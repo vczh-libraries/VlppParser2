@@ -1,14 +1,14 @@
 # TODO
 
-## Next task
+## RegexTokenizer
 
-- Document algorithm and syntax
-- Try to make large AST not causing stack overflow while disposing.
-  - Generate a helper function to flatten an AST tree to a node list, disconnect all fields.
 - Extensible tokens, for example, recognize `R"[^\s(]\(` and invoke a callback function to determine the end of the string.
   - `RegexTokenizer`
   - New syntax for tokenizers for such extensible tokens.
   - We can try `/***/` with extensible tokens.
+
+## File Groups
+
 - AST file groups.
   - An AST file only sees:
     - [x] Types defined in this file.
@@ -17,6 +17,11 @@
   - C++ codegen are created per groups.
     - Only AST classes `#include` depended files groups, visitors do not.
     - When a visitor need to call types in different file groups, leave it abstract.
+
+## Next task
+
+- Try to make large AST not causing stack overflow while disposing.
+  - Generate a helper function to flatten an AST tree to a node list, disconnect all fields.
 - Render input text in Trace-3
   - Try to visualize ambiguity using input text
   - Built-in parsers: C++ Non-traced test cases save json files with extra field recording the input code at the beginning
