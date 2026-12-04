@@ -31,3 +31,44 @@ Introduce `VlppRegex`'s extended token to `VlppParser2`.
 - In generated lexer C++ code:
   - we need a new `*TokenEnding` function, returns null when it is not an extended token, returns the replacer string when it is, no matter discard or not.
   - `*TokenDisplayText` will always return null for extended tokens, no matter discard or not. The meaning of this function is that, it returns non-null if there is only one possible match for a token. Extended token is naturally going to have infinite matches because the text between regex and replacer could be anything that does not contain the replacer.
+
+## DETAILS
+
+### Calculator definitions
+
+Use the following definitions in both Calculator lexers. The opener captures one tag, so `(<$0>)` copies it. For `R"tag(` the delimiter is `)tag"`. The `(<$*>)` in the original example is a list anchor. VlppRegex reports position `-1` when that anchor appears outside an expansion body.
+
+```text
+begin STRING:R"(?[^(]*)/(
+end STRING:/)(<$0>)"
+discard begin COMMENT:///*
+discard end COMMENT:/*//
+```
+
+The manual AST definition is `<VlppParser2 repo>/Test/Source/Calculator/BuildAst.cpp`. Use the lowercase field `StringExpr.value` in both ASTs to match `STRING:value`. The project that runs `GenerateCalculatorLexer` is `ParserTest_AstParserGen`. Append the new tokens after `SPACE` in both definitions to preserve existing Calculator token IDs.
+
+### Lexer compilation and generation
+
+- Pair declarations by name and discard status. The proposed reading of “requires ... to exist” allows separated lines in either order. The `begin` line determines the token ID and tie-breaking priority relative to ordinary tokens and other openers. Each pair contributes one token. A repeated half or an ordinary definition claiming the same name is a duplicate. A discard mismatch leaves each half without its required partner.
+- Keep the existing line grammar for ordinary tokens and fragments, including ordinary token names `begin` and `end` followed directly by a colon. Expand earlier `{$fragment}` references in the opener at its declaration. Pass the entire text after the closing declaration's colon to the replacer parser, including spaces. Require a nonempty replacer expression for explicit extended tokens because VlppRegex uses empty source to select an ordinary rule. A valid expression can still format to an empty delimiter.
+- Return `TokenSymbol*` from both new creation functions. Use `HasNoExtension()` for ordinary regexes. Use VlppRegex's `CanTreatAsPure()` for extended openers so captures are accepted, and validate the closing expression with `ParseReplacerExpression`. Keep the source row and the column after each colon when pairing declarations. This lets the compiler report an error on either line while preserving the public API's single optional range.
+- Supply ordered `vl::regex::RegexTokenDefinition` values to all four consumers that currently take only `TokenSymbol::regex`. These are `WriteLexerCppFile`, `VisitorContext::GetCachedLexer`, and the two assembler tests in `<VlppParser2 repo>/Test/UnitTest/ParserTest_AstParserGen/TestAstAssembler.cpp` and `<VlppParser2 repo>/Test/UnitTest/ParserTest_AstParserGen/TestAstAssemblerExceptions.cpp`. Both tests hard-code 23 as the discarded token ID. Use the symbol's discard flag when filtering so they also handle `COMMENT`.
+- Leave extended tokens out of `TokensByDisplayText()` even for the fixed opener `/*`. Generate `*TokenRegex` from the resolved opener and `*TokenEnding` from the original replacer expression, using the existing C++ string escaping and enum bounds check. Document the grammar and metadata in `<VlppParser2 repo>/doc/GrammarCompilation.md`, `<VlppParser2 repo>/doc/CodeGeneration.md`, and the GlrParserGen knowledge-base entry.
+
+## VERIFICATION
+
+1. In `ParserTest_ParserGen`, exercise missing halves, mismatched discard flags, repeated begins and ends, and collisions with ordinary or discarded names in both declaration orders. Use separated pairs and equal-length competing openers to check that priority follows the begin line. Cover a fragment in an opener, a forbidden regex extension, and an empty ending.
+2. Assert each diagnostic's type, token name, row, and column. The existing `AssertError` checks only the first error's type and arguments. Use these examples with a valid partner on a different row.
+
+   | Failing line | Expected position on that line (zero-based) |
+   | --- | --- |
+   | `begin STRING:/q` | Column 14, the invalid regex escape `q` |
+   | `end STRING:/q` | Column 12, the invalid replacer escape `q` |
+   | `end STRING:/)(<$*>)"` | Column 11, the first slash, because VlppRegex reports `-1` |
+
+3. Compile a syntax rule with the conditional literal `'R"tag(x)tag"'` and verify it resolves to `STRING` through the cached lexer. A rule with `'/*skip*/'` should report `ConditionalLiteralIsDiscardedToken`. In the generated lexer, check the exact `TokenRegex` and `TokenEnding` strings, null display text for both extended tokens, and the discard flag for each. Check that `MUL` still displays as `*` and that ordinary tokens and invalid enum values return a null ending.
+4. In the generated-utilities test, append a multiplication by a tagged raw string to `abs((sin(x) + cos(y)))`. Update the expected JSON, builder tree, traversed token values, and expression ranges. The existing call is the left operand and retains its range. The right operand's `StringExpr.value` includes both delimiters, and the outer `Binary` range spans the entire product.
+5. Give both Calculator parser paths the same hand-written JSON baseline. For example, `export 2 /*skip*/ * R"tag(a)other"/*kept*/)tag"` yields a `Module` whose exported `Binary` has `op` equal to `Multiply`, a left `NumExpr` with value `2`, and a right `StringExpr` with value `R"tag(a)other"/*kept*/)tag"`. Also cover an empty tag and a multiline body. For unterminated input, check the lexer produces an unrecognized token at the opener. Keep invalid inputs in lexer tests because the Calculator fixture runners expect every input to parse as a module.
+6. Run the ordered C++ projects and intermediate rebuilds in `<VlppParser2 repo>/Project.md` so each consumer uses freshly generated files. Then run `<VlppParser2 repo>/Test/TypeScript/prepare.ps1` and `npm run build` from `<VlppParser2 repo>/Test/TypeScript`.
+
+## REVIEW COMMENTS
