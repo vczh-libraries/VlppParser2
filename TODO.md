@@ -2,10 +2,9 @@
 
 ## RegexTokenizer
 
-- Extensible tokens, for example, recognize `R"[^\s(]\(` and invoke a callback function to determine the end of the string.
-  - `RegexTokenizer`
-  - New syntax for tokenizers for such extensible tokens.
-  - We can try `/***/` with extensible tokens.
+- Extended tokens.
+  - Add raw string literals to `BuiltIn_Cpp`.
+  - `job:release`.
 
 ## File Groups
 
