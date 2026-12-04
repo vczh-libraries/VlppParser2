@@ -28,13 +28,13 @@ Build `Test/UnitTest/UnitTest.sln`, then run these projects in order. Rebuild th
 4. **Rebuild the solution.**
 5. **ParserTest_LexerAndParser**: Test basic parsing and generate Calculator and parser-definition parser types.
 6. **Rebuild the solution.**
-7. **ParserTest_LexerAndParser_Generated**: Test the generated Calculator lexer and the manually defined Calculator parser.
-8. **ParserTest_ParserGen**: Test parser-definition error detection.
-9. **ParserTest_ParserGen_Compiler**: Test the generated Calculator and parser-definition parsers, then generate the external parsers used by the next project.
-10. **Rebuild the solution.**
-11. **ParserTest_ParserGen_Generated**: Run the generated external parsers and compare their results with baselines.
-12. **BuiltInTest_Compiler**: Generate the JSON, XML, Workflow, and C++ parsers.
-13. **Rebuild the solution.**
+7. Run **ParserTest_ParserGen** to test parser-definition error detection.
+8. Run **ParserTest_ParserGen_Compiler** to test the generated Calculator and parser-definition parsers and generate the external parsers.
+9. **Rebuild the solution.**
+10. Run **BuiltInTest_Compiler** to generate the JSON, XML, Workflow, and C++ parsers.
+11. **Rebuild the solution.**
+12. Run **ParserTest_LexerAndParser_Generated** to test the generated Calculator lexer, the manually defined parser, and JSON round trips.
+13. Run **ParserTest_ParserGen_Generated** to verify AST round trips with the built-in JSON parser and compare the external parsers' results with baselines.
 14. Run **BuiltInTest_Json**, **BuiltInTest_Xml**, **BuiltInTest_Workflow**, and **BuiltInTest_Cpp**, in that order.
 
 `BuiltInTest_Workflow` expects the [Workflow repository](https://github.com/vczh-libraries/Workflow) to be cloned as a sibling of this repository.

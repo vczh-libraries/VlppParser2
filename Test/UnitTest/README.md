@@ -13,20 +13,18 @@ Run the following projects in order.
 - `ParserTest_LexerAndParser`
   - Generate Calculator parser C++ types from manual definitions.
   - Generate Parser parser C++ types from manual definitions.
-- `ParserTest_LexerAndParser_Generated`
-  - Run generated Calculator lexer types from previous projects.
-  - Run Calculator parser from manual definitions.
 - `ParserTest_ParserGen`
   - ParserGen error detection.
 - `ParserTest_ParserGen_Compiler`
   - Run generated Calculator parser from previous projects.
   - Run generated Parser parser from previous projects.
     - Build multiple parsers from external syntax definitions.
-- `ParserTest_ParserGen_Generated`
-  - Run generated multiple parser from previous projects.
-
 - `BuiltInTest_Compiler`
-  - Build real world parsers below
+  - Generate the JSON, XML, Workflow, and C++ parsers, then rebuild the solution.
+- `ParserTest_LexerAndParser_Generated`
+  - Run the generated Calculator lexer and the parser from manual definitions, including the JSON round trips.
+- `ParserTest_ParserGen_Generated`
+  - Run the generated external parsers and round-trip their ASTs through the built-in JSON parser.
 - `BuiltInTest_Json`
   - Run generated JSON parser against real world examples.
 - `BuiltInTest_Xml`

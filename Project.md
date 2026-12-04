@@ -46,13 +46,13 @@ Each project must be executed in the correct order because most of them generate
   - **Rebuild the solution after execution**.
 - `ParserTest_LexerAndParser`: Generate Calculator parser C++ types from manual definitions. Generate Parser parser C++ types from manual definitions.
   - **Rebuild the solution after execution**.
-- `ParserTest_LexerAndParser_Generated`: Run generated Calculator lexer types from previous projects. Run Calculator parser from manual definitions.
 - `ParserTest_ParserGen`: ParserGen error detection.
 - `ParserTest_ParserGen_Compiler`: Run generated Calculator parser from previous projects. Run generated Parser parser from previous projects. Build multiple parsers from external syntax definitions.
   - **Rebuild the solution after execution**.
-- `ParserTest_ParserGen_Generated`: Run generated multiple parsers from previous projects.
-- `BuiltInTest_Compiler`: Build real world parsers below.
+- `BuiltInTest_Compiler` generates the JSON, XML, Workflow, and C++ parsers.
   - **Rebuild the solution after execution**.
+- `ParserTest_LexerAndParser_Generated` tests the generated Calculator lexer and manually defined parser, including AST round trips through the built-in JSON parser.
+- `ParserTest_ParserGen_Generated` runs the generated external parsers, reads their serialized ASTs with the built-in JSON parser, and compares the output with baselines.
 - `BuiltInTest_Json`: Run generated JSON parser against real world examples.
 - `BuiltInTest_Xml`: Run generated XML parser against real world examples.
 - `BuiltInTest_Workflow`: Run generated Workflow parser against real world examples from `Workflow` repo directly. It assumes `Workflow` repo is cloned as a sibiling folder.
