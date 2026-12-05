@@ -14,6 +14,19 @@ using namespace TestError_Lexer_TestObjects;
 
 TEST_FILE
 {
+	TEST_CASE(L"Extended token order follows the opener")
+	{
+		ParserSymbolManager global;
+		LexerSymbolManager lexerManager(global);
+		CompileLexer(lexerManager, L"end LAST:x\nbegin FIRST:a\nMIDDLE:/w\nbegin LAST:b\nend FIRST:y");
+		TEST_ASSERT(global.Errors().Count() == 0);
+		TEST_ASSERT(lexerManager.TokenOrder().Count() == 3);
+		TEST_ASSERT(lexerManager.TokenOrder()[0] == L"FIRST");
+		TEST_ASSERT(lexerManager.TokenOrder()[1] == L"MIDDLE");
+		TEST_ASSERT(lexerManager.TokenOrder()[2] == L"LAST");
+		TEST_ASSERT(lexerManager.TokensByDisplayText().Count() == 0);
+	});
+
 	TEST_CASE(L"InvalidTokenDefinition 1")
 	{
 		const wchar_t* input =
