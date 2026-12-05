@@ -86,15 +86,26 @@ The lexer file is read one line at a time:
 TOKEN_NAME:REGEX
 discard TOKEN_NAME:REGEX
 $FRAGMENT_NAME:REGEX
+```
+
+`discard` removes the matched token before parsing. Ordinary tokens use the pure regex subset. Insert a previously declared fragment with `{$FRAGMENT_NAME}`. Expansion copies the fragment text, so add parentheses around the reference when it needs grouping. Everything after a declaration's colon belongs to the expression, including trailing spaces. Write comments on their own lines with `//` in column zero. Blank or whitespace-only lines are accepted.
+
+### Extended tokens
+
+Use an extended token for text that runs from an opener to a closing delimiter. Write one `begin NAME:REGEX` and one `end NAME:REPLACER` on separate lines. Give the pair a unique token name. To skip the whole token, put `discard` on both lines.
+
+```text
 begin STRING:R"(?[^(]*)/(
 end STRING:/)(<$0>)"
 discard begin COMMENT:///*
 discard end COMMENT:/*//
 ```
 
-`discard` tokens are recognized but removed before parsing. A previously declared fragment is inserted textually with `{$FRAGMENT_NAME}`; fragments are neither recursive nor forward-referenced and do not add parentheses automatically. Everything after the colon belongs to the opener or ending expression, including trailing spaces. Trailing comments are unavailable. A full-line `//` comment must begin in column zero in the current reader. Blank or whitespace-only lines are accepted.
+For `STRING`, the opener captures the tag between `R"` and `(`. The ending copies that first capture with `(<$0>)`, so `R"tag(` closes at the first literal `)tag"` and `R"(` closes at `)"`. The body may span lines. For `COMMENT`, the fixed opener matches `/*` and the ending produces `*/`. If the input ends before the delimiter appears, the lexer reports an unrecognized token at the opener.
 
-Pair `begin` and `end` by token name and discard status. They can appear in either order on separate lines. The opener sets the token ID, breaks equal-length ties, and expands earlier fragments. Ordinary regexes use the pure subset. Extended openers also allow captures. A nonempty ending expression formats those captures into a literal delimiter. The complete token includes that delimiter. A fixed ordinary token can be used as a double-quoted syntax literal. A retained extended token can be matched by a single-quoted conditional literal.
+Use the token name in a syntax rule. For example, `STRING:value as StringExpr` stores the entire spelling in the AST's `value` token field. In `2 /*skip*/ * R"tag(a)other"/*kept*/)tag"`, the parser skips the first comment and the string keeps `/*kept*/` as part of its value. To match one exact spelling, use a single-quoted conditional literal such as `'R"tag(x)tag"'`. Double-quoted syntax literals require a token with fixed display text.
+
+The two declarations can appear in either order with other definitions between them. The longest matching opener wins. The position of the `begin` line sets the token ID and breaks equal-length ties with other rules. The opener can use earlier fragments and can capture text. The `end` expression must be nonempty and uses VlppRegex replacer syntax. [Replacer syntax](./KB_VlppRegex_MatchFormatting.md)
 
 ## Syntax definitions
 
