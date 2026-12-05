@@ -154,11 +154,17 @@ Without this split, the ambiguity wrapper would either need ordinary fields it c
 TOKEN_NAME:REGEX
 discard TOKEN_NAME:REGEX
 $FRAGMENT_NAME:REGEX
+begin TOKEN_NAME:OPENER
+end TOKEN_NAME:REPLACER
+discard begin COMMENT:///*
+discard end COMMENT:/*//
 ```
 
 `{$FRAGMENT_NAME}` references are replaced while a token is read. Expansion is textual, so a fragment does not gain grouping parentheses automatically. Fragments must have appeared earlier in the file; forward and recursive fragments are not supported. A fragment cannot be marked `discard`.
 
-The colon is the last piece of lexer-definition syntax: everything after it belongs to the regular expression. Consequently the reader does not support trailing comments. Full-line comments are recognized separately when `//` is the first two characters; a whitespace-indented comment is not accepted by the current reader. This choice avoids accidentally treating the regex library's slash syntax as definition-file comments.
+An extended token has one `begin` and one `end` with the same name and discard status. Either declaration may appear first, with other declarations between them. The `begin` line sets the token ID and priority and expands any earlier fragments. Ordinary tokens and extended pairs share one namespace. `begin:` and `end:` still declare ordinary tokens named `begin` and `end`.
+
+Everything after the colon belongs to the expression, including spaces. On an `end` line this is a VlppRegex replacer. Its source must be nonempty. The reader accepts no trailing comments. Full-line comments are recognized separately when `//` is the first two characters; a whitespace-indented comment is not accepted by the current reader. This choice avoids accidentally treating the regex library's slash syntax as definition-file comments.
 
 Each line receives a source range anchored at that line. Malformed lines, duplicate fragments, and unknown fragments are reported through `LexerSymbolManager::AddError`.
 
@@ -169,13 +175,15 @@ Each line receives a source range anchored at that line. Malformed lines, duplic
 - it is the numeric token ID used by syntax edges and generated APIs;
 - it is the expression order supplied to `vl::regex::RegexLexer`.
 
-Each `TokenSymbol` stores its resolved regex, optional fixed display text, and whether it is discarded.
+Each `TokenSymbol` stores its resolved opener, original replacer expression, optional fixed display text, and discard flag.
 
 `LexerSymbolManager::CreateToken` parses the regex with `regex_internal::ParseRegexExpression` and requires `HasNoExtension()`. Tokenization needs the pure regular-language subset that can be compiled into one combined lexer; extension features that require a different matching model are rejected as `TokenRegexNotPure`.
 
+`CreateExtendedToken` and `CreateDiscardedExtendedToken` allow captures in the opener through `CanTreatAsPure()`. VlppRegex formats the replacer with the winning opener’s captures, then consumes through the first occurrence of that literal delimiter. For example, `R"(?[^(]*)/(` captures the tag and `/)(<$0>)"` produces `)tag"` for `R"tag(`. An empty formatted delimiter ends the token at the opener. A missing delimiter yields an unrecognized token at the opener. The compiler locates an invalid opener or replacer on its own declaration line. An error within expanded fragment text points to the fragment reference. A replacer error without an offset points immediately after the colon.
+
 ### Fixed display text
 
-After parsing a token regex, `CreateToken` walks sequences of single-character character sets. If the whole expression is a fixed string, it records that string in `TokenSymbol::displayText` and in `TokensByDisplayText`. Duplicate fixed strings are rejected.
+After parsing a token regex, `CreateToken` walks sequences of single-character character sets. If the whole expression is a fixed string, it records that string in `TokenSymbol::displayText` and in `TokensByDisplayText`. Duplicate fixed strings are rejected. Extended tokens have no fixed display text, even when the opener is a literal. A single-quoted conditional literal can still match the complete extended token through the cached lexer.
 
 This is what connects a syntax literal to a token without repeating lexer knowledge:
 

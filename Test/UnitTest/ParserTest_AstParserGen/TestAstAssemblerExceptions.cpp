@@ -10,34 +10,31 @@ using namespace calculator;
 
 extern void GenerateCalculatorLexer(LexerSymbolManager& manager);
 
-namespace
+static void BuildNumExprToSlot(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex, vint slotIndex)
 {
-	void BuildNumExprToSlot(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex, vint slotIndex)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::NumExpr }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::NumExpr_value, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackSlot, -1, slotIndex }, tokens[tokenIndex], tokenIndex);
-	}
+	receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::NumExpr }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::NumExpr_value, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackSlot, -1, slotIndex }, tokens[tokenIndex], tokenIndex);
+}
 
-	void BuildTrueToSlot(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex, vint slotIndex)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::True }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackSlot, -1, slotIndex }, tokens[tokenIndex], tokenIndex);
-	}
+static void BuildTrueToSlot(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex, vint slotIndex)
+{
+	receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::True }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackSlot, -1, slotIndex }, tokens[tokenIndex], tokenIndex);
+}
 
-	void BuildMinimalModule(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[0], 0);
-		BuildNumExprToSlot(receiver, tokens, 1, 0);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Module }, tokens[0], 0);
-		receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Module_exported, 0 }, tokens[1], 1);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[1], 1);
-	}
+static void BuildMinimalModule(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens)
+{
+	receiver.Execute({ AstInsType::StackBegin }, tokens[0], 0);
+	BuildNumExprToSlot(receiver, tokens, 1, 0);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Module }, tokens[0], 0);
+	receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Module_exported, 0 }, tokens[1], 1);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[1], 1);
 }
 
 TEST_FILE
@@ -46,15 +43,15 @@ TEST_FILE
 	LexerSymbolManager lexerManager(global);
 	GenerateCalculatorLexer(lexerManager);
 
-	RegexLexer lexer(
-		From(lexerManager.TokenOrder())
-			.Select([&](const WString& name) { return lexerManager.Tokens()[name]->regex; })
-		);
-	TEST_CASE_ASSERT(lexerManager.TokenOrder().IndexOf(L"SPACE") == 23);
+	RegexLexer lexer(lexerManager.TokenDefinitions());
+	auto keepToken = [&](const RegexToken& token)
+	{
+		return token.token < 0 || !lexerManager.Tokens()[lexerManager.TokenOrder()[token.token]]->discarded;
+	};
 
 #define LEXER(INPUT, NAME)\
 		List<RegexToken> NAME;\
-		lexer.Parse(INPUT).ReadToEnd(NAME, [](vint id) { return id == 23; })
+		CopyFrom(NAME, From(lexer.Parse(INPUT)).Where(keepToken))
 
 /***********************************************************************
 Common Exceptions

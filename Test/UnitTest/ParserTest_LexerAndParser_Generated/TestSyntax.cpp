@@ -179,6 +179,38 @@ TEST_FILE
 	lexerData.SeekFromBegin(0);
 	RegexLexer lexer(lexerData);
 
+	TEST_CASE(L"Extended token metadata")
+	{
+		using T = CalculatorTokens;
+		TEST_ASSERT(WString(CalculatorTokenRegex(T::STRING)) == L"R\"(?[^(]*)/(");
+		TEST_ASSERT(WString(CalculatorTokenEnding(T::STRING)) == L"/)(<$0>)\"");
+		TEST_ASSERT(WString(CalculatorTokenRegex(T::COMMENT)) == L"///*");
+		TEST_ASSERT(WString(CalculatorTokenEnding(T::COMMENT)) == L"/*//");
+		TEST_ASSERT(CalculatorTokenDisplayText(T::STRING) == nullptr);
+		TEST_ASSERT(CalculatorTokenDisplayText(T::COMMENT) == nullptr);
+		TEST_ASSERT(!CalculatorTokenDeleter((vint)T::STRING));
+		TEST_ASSERT(CalculatorTokenDeleter((vint)T::COMMENT));
+		TEST_ASSERT(WString(CalculatorTokenDisplayText(T::MUL)) == L"*");
+		for (vint i = 0; i <= (vint)T::SPACE; i++)
+		{
+			TEST_ASSERT(CalculatorTokenEnding((T)i) == nullptr);
+		}
+		TEST_ASSERT(CalculatorTokenEnding((T)-1) == nullptr);
+		TEST_ASSERT(CalculatorTokenEnding((T)CalculatorTokenCount) == nullptr);
+	});
+
+	TEST_CASE(L"Unterminated extended tokens start with an unrecognized token")
+	{
+		for (auto input : { L"R\"tag(unfinished)other\"", L"/*unfinished" })
+		{
+			List<RegexToken> tokens;
+			lexer.Parse(WString::Unmanaged(input)).ReadToEnd(tokens);
+			TEST_ASSERT(tokens.Count() > 0);
+			TEST_ASSERT(tokens[0].start == 0);
+			TEST_ASSERT(tokens[0].token == -1);
+		}
+	});
+
 	TEST_CASE(L"Launch Calculator Syntax")
 	{
 		WString input = LR"(
@@ -201,42 +233,51 @@ export 1
 import sin
 import cos
 import abs
-export abs((sin(x) + cos(y)))
+export abs((sin(x) + cos(y))) * R"tag(value)tag"
 )";
 		const wchar_t* output = LR"({
     "$ast": "Module",
     "exported": {
-        "$ast": "Call",
-        "args": [{
-            "$ast": "Binary",
-            "expanded": null,
-            "left": {
-                "$ast": "Call",
-                "args": [{
-                    "$ast": "Ref",
-                    "name": "x"
-                }],
-                "func": {
-                    "$ast": "Ref",
-                    "name": "sin"
+        "$ast": "Binary",
+        "expanded": null,
+        "left": {
+            "$ast": "Call",
+            "args": [{
+                "$ast": "Binary",
+                "expanded": null,
+                "left": {
+                    "$ast": "Call",
+                    "args": [{
+                        "$ast": "Ref",
+                        "name": "x"
+                    }],
+                    "func": {
+                        "$ast": "Ref",
+                        "name": "sin"
+                    }
+                },
+                "op": "Add",
+                "right": {
+                    "$ast": "Call",
+                    "args": [{
+                        "$ast": "Ref",
+                        "name": "y"
+                    }],
+                    "func": {
+                        "$ast": "Ref",
+                        "name": "cos"
+                    }
                 }
-            },
-            "op": "Add",
-            "right": {
-                "$ast": "Call",
-                "args": [{
-                    "$ast": "Ref",
-                    "name": "y"
-                }],
-                "func": {
-                    "$ast": "Ref",
-                    "name": "cos"
-                }
+            }],
+            "func": {
+                "$ast": "Ref",
+                "name": "abs"
             }
-        }],
-        "func": {
-            "$ast": "Ref",
-            "name": "abs"
+        },
+        "op": "Multiply",
+        "right": {
+            "$ast": "StringExpr",
+            "value": "R\"tag(value)tag\""
         }
     },
     "imports": [{
@@ -274,7 +315,7 @@ export abs((sin(x) + cos(y)))
 		{
 			CalculatorInspectTokenVisitor visitor;
 			visitor.InspectInto(ast.Obj());
-			TEST_ASSERT(visitor.visitedTokens == L"[x][sin][y][cos][abs][sin][cos][abs]");
+			TEST_ASSERT(visitor.visitedTokens == L"[x][sin][y][cos][abs][R\"tag(value)tag\"][sin][cos][abs]");
 		});
 
 		TEST_CASE(L"Test Builder")
@@ -283,19 +324,23 @@ export abs((sin(x) + cos(y)))
 				.imports(MakeImport().name(L"sin"))
 				.imports(MakeImport().name(L"cos"))
 				.imports(MakeImport().name(L"abs"))
-				.exported(MakeCall()
-					.func(MakeRef().name(L"abs"))
-					.args(MakeBinary()
-						.op(BinaryOp::Add)
-						.left(MakeCall()
-							.func(MakeRef().name(L"sin"))
-							.args(MakeRef().name(L"x"))
-							)
-						.right(MakeCall()
-							.func(MakeRef().name(L"cos"))
-							.args(MakeRef().name(L"y"))
+				.exported(MakeBinary()
+					.op(BinaryOp::Multiply)
+					.left(MakeCall()
+						.func(MakeRef().name(L"abs"))
+						.args(MakeBinary()
+							.op(BinaryOp::Add)
+							.left(MakeCall()
+								.func(MakeRef().name(L"sin"))
+								.args(MakeRef().name(L"x"))
+								)
+							.right(MakeCall()
+								.func(MakeRef().name(L"cos"))
+								.args(MakeRef().name(L"y"))
+								)
 							)
 						)
+					.right(MakeStringExpr().value(L"R\"tag(value)tag\""))
 					);
 			AssertAst<json_visitor::ExprAstVisitor>(makedAst, output);
 		});
@@ -315,6 +360,8 @@ export abs((sin(x) + cos(y)))
 			expected.Add(L"(sin(x) + cos(y))");
 			expected.Add(L"abs");
 			expected.Add(L"abs((sin(x) + cos(y)))");
+			expected.Add(L"R\"tag(value)tag\"");
+			expected.Add(L"abs((sin(x) + cos(y))) * R\"tag(value)tag\"");
 
 			TEST_ASSERT(CompareEnumerable(expected, visitor.visitorExprs) == 0);
 		});

@@ -63,6 +63,7 @@ WriteLexerHeaderFile
 					writer.WriteLine(prefix + L"extern const wchar_t* " + manager.Global().name + L"TokenId(" + manager.Global().name + L"Tokens token);");
 					writer.WriteLine(prefix + L"extern const wchar_t* " + manager.Global().name + L"TokenDisplayText(" + manager.Global().name + L"Tokens token);");
 					writer.WriteLine(prefix + L"extern const wchar_t* " + manager.Global().name + L"TokenRegex(" + manager.Global().name + L"Tokens token);");
+					writer.WriteLine(prefix + L"extern const wchar_t* " + manager.Global().name + L"TokenEnding(" + manager.Global().name + L"Tokens token);");
 					WriteLoadDataFunctionHeader(prefix, manager.Global().name + L"LexerData", writer);
 				}
 				WriteNssEnd(manager.Global().cppNss, writer);
@@ -129,22 +130,23 @@ WriteLexerCppFile
 					writer.WriteLine(prefix + L"\treturn 0 <= index && index < " + manager.Global().name + L"TokenCount ? results[index] : nullptr;");
 					writer.WriteLine(prefix + L"}");
 				}
+				auto writeTokenProperty = [&](const WString& functionName, WString TokenSymbol::*property, bool nullIfEmpty)
 				{
 					writer.WriteLine(L"");
-					writer.WriteLine(prefix + L"const wchar_t* " + manager.Global().name + L"TokenDisplayText(" + manager.Global().name + L"Tokens token)");
+					writer.WriteLine(prefix + L"const wchar_t* " + manager.Global().name + functionName + L"(" + manager.Global().name + L"Tokens token)");
 					writer.WriteLine(prefix + L"{");
 					writer.WriteLine(prefix + L"\tstatic const wchar_t* results[] = {");
 					for (auto tokenName : manager.TokenOrder())
 					{
-						auto displayText = manager.Tokens()[tokenName]->displayText;
-						if (displayText == L"")
+						auto&& value = manager.Tokens()[tokenName]->*property;
+						if (nullIfEmpty && value.Length() == 0)
 						{
 							writer.WriteLine(prefix + L"\t\tnullptr,");
 						}
 						else
 						{
 							writer.WriteString(prefix + L"\t\tL\"");
-							WriteCppStringBody(displayText, writer);
+							WriteCppStringBody(value, writer);
 							writer.WriteLine(L"\",");
 						}
 					}
@@ -152,30 +154,14 @@ WriteLexerCppFile
 					writer.WriteLine(prefix + L"\tvl::vint index = (vl::vint)token;");
 					writer.WriteLine(prefix + L"\treturn 0 <= index && index < " + manager.Global().name + L"TokenCount ? results[index] : nullptr;");
 					writer.WriteLine(prefix + L"}");
-				}
-				{
-					writer.WriteLine(L"");
-					writer.WriteLine(prefix + L"const wchar_t* " + manager.Global().name + L"TokenRegex(" + manager.Global().name + L"Tokens token)");
-					writer.WriteLine(prefix + L"{");
-					writer.WriteLine(prefix + L"\tstatic const wchar_t* results[] = {");
-					for (auto tokenName : manager.TokenOrder())
-					{
-						writer.WriteString(prefix + L"\t\tL\"");
-						WriteCppStringBody(manager.Tokens()[tokenName]->regex, writer);
-						writer.WriteLine(L"\",");
-					}
-					writer.WriteLine(prefix + L"\t};");
-					writer.WriteLine(prefix + L"\tvl::vint index = (vl::vint)token;");
-					writer.WriteLine(prefix + L"\treturn 0 <= index && index < " + manager.Global().name + L"TokenCount ? results[index] : nullptr;");
-					writer.WriteLine(prefix + L"}");
-				}
+				};
+				writeTokenProperty(L"TokenDisplayText", &TokenSymbol::displayText, true);
+				writeTokenProperty(L"TokenRegex", &TokenSymbol::regex, false);
+				writeTokenProperty(L"TokenEnding", &TokenSymbol::replacer, true);
 				{
 					MemoryStream lexerData;
 					{
-						RegexLexer lexer(
-							From(manager.TokenOrder())
-								.Select([&](const WString& name) { return manager.Tokens()[name]->regex; })
-							);
+						RegexLexer lexer(manager.TokenDefinitions());
 						lexer.Serialize(lexerData);
 					}
 					lexerData.SeekFromBegin(0);

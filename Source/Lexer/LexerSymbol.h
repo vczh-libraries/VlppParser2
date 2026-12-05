@@ -31,6 +31,7 @@ LexerSymbolManager
 				TokenSymbol(LexerSymbolManager* _ownerManager, const WString& _name);
 			public:
 				WString						regex;
+				WString						replacer;
 				WString						displayText;
 				bool						discarded = false;
 				
@@ -40,17 +41,27 @@ LexerSymbolManager
 
 			class LexerSymbolManager : public Object
 			{
+				friend void CompileLexer(LexerSymbolManager&, const WString&);
 				using TokenMap = collections::Dictionary<WString, TokenSymbol*>;
 			protected:
 				MappedOwning<TokenSymbol>	tokens;
 				TokenMap					tokensByDisplayText;
 				ParserSymbolManager&		global;
 
+				TokenSymbol*				CreateTokenInternal(
+												const WString& name, const WString& regex, const WString* replacer, bool discarded,
+												ParsingTextRange regexRange, ParsingTextRange replacerRange,
+												const collections::List<vint>& regexSourceOffsets = {});
+
 			public:
 				LexerSymbolManager(ParserSymbolManager& _global);
 
 				TokenSymbol*				CreateToken(const WString& _name, const WString& _regex, ParsingTextRange codeRange = {});
 				TokenSymbol*				CreateDiscardedToken(const WString& _name, const WString& _regex, ParsingTextRange codeRange = {});
+
+				TokenSymbol*				CreateExtendedToken(const WString& _name, const WString& _regex, const WString& _replacer, ParsingTextRange codeRange = {});
+				TokenSymbol*				CreateDiscardedExtendedToken(const WString& _name, const WString& _regex, const WString& _replacer, ParsingTextRange codeRange = {});
+				collections::LazyList<regex::RegexTokenDefinition> TokenDefinitions() const;
 
 				const ParserSymbolManager&	Global() const { return global; }
 				const auto&					Tokens() const { return tokens.map; }

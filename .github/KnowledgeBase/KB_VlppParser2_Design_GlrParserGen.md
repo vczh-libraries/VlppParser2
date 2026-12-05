@@ -86,11 +86,15 @@ The lexer file is read one line at a time:
 TOKEN_NAME:REGEX
 discard TOKEN_NAME:REGEX
 $FRAGMENT_NAME:REGEX
+begin STRING:R"(?[^(]*)/(
+end STRING:/)(<$0>)"
+discard begin COMMENT:///*
+discard end COMMENT:/*//
 ```
 
-`discard` tokens are recognized but removed before parsing. A previously declared fragment is inserted textually with `{$FRAGMENT_NAME}`; fragments are neither recursive nor forward-referenced and do not add parentheses automatically. Everything after the colon is regex text, so trailing comments are not supported. A full-line `//` comment must begin in column zero in the current reader. Blank or whitespace-only lines are accepted.
+`discard` tokens are recognized but removed before parsing. A previously declared fragment is inserted textually with `{$FRAGMENT_NAME}`; fragments are neither recursive nor forward-referenced and do not add parentheses automatically. Everything after the colon belongs to the opener or ending expression, including trailing spaces. Trailing comments are unavailable. A full-line `//` comment must begin in column zero in the current reader. Blank or whitespace-only lines are accepted.
 
-Token order is significant: it determines both the generated token enum values and the expression order supplied to the combined regex lexer. Fixed-string regexes also become display text, allowing syntax files to use a matching double-quoted literal. Regexes must belong to the pure regular-language subset accepted by the combined lexer.
+Pair `begin` and `end` by token name and discard status. They can appear in either order on separate lines. The opener sets the token ID, breaks equal-length ties, and expands earlier fragments. Ordinary regexes use the pure subset. Extended openers also allow captures. A nonempty ending expression formats those captures into a literal delimiter. The complete token includes that delimiter. A fixed ordinary token can be used as a double-quoted syntax literal. A retained extended token can be matched by a single-quoted conditional literal.
 
 ## Syntax definitions
 
@@ -168,7 +172,7 @@ Each additional AST group adds its own 13-file AST family. The assembler, lexer,
 | --- | --- |
 | `{P}_Assembler.h` | Includes every core AST-group header and declares stable class/field enums, diagnostic name lookups, and the generated `AstInsReceiverBase` subclass. Parser code uses this receiver to turn generic AST instructions into strongly typed object creation and field assignment without reflection. |
 | `{P}_Assembler.cpp` | Implements class creation, object/token/enum field setters, ambiguity wrapping, and class/field diagnostic names. Compile and link it with the parser. |
-| `{P}_Lexer.h` | Declares the token enum in definition order, token count, discarded-token predicate, token name/display/regex lookup functions, and the serialized-lexer loader. Tools can use the metadata APIs; the generated parser uses the deleter and loader. |
+| `{P}_Lexer.h` | Declares the token enum in definition order, token count, discarded-token predicate, token name, display text, resolved regex and ending lookups, and the serialized-lexer loader. `{P}TokenEnding` returns the original replacer for extended tokens and `nullptr` for ordinary or out-of-range IDs. Extended tokens have null display text regardless of discard status. Tools can use the metadata APIs; the generated parser uses the deleter and loader. |
 | `{P}_Lexer.cpp` | Implements token metadata and embeds the serialized combined `vl::regex::RegexLexer` as compressed byte-string rows. Compile it with the generated parser; runtime startup deserializes this table instead of recompiling regexes. |
 | `{P}{S}.h` | Declares rule start-state values, rule/state diagnostic lookups, the parser-data loader, and class `{S}` derived from `vl::glr::ParserBase`. It exposes string- and token-list-based `ParseRule` overloads only for rules marked `@parser`. This is the normal client entry header. |
 | `{P}{S}.cpp` | Embeds the compressed serialized `vl::glr::automaton::Executable`, state labels and rule names, common-base lookup for ambiguity, parser construction callbacks, and each typed parse wrapper. Compile and link it with the assembler and lexer implementations. |

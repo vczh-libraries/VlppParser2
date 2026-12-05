@@ -27,3 +27,7 @@ NUM:/d+(./d+)?
 ID:[a-zA-Z_][a-zA-Z0-9_]*
 
 discard SPACE:/s+
+begin STRING:R"(?[^(]*)/(
+end STRING:/)(<$0>)"
+discard begin COMMENT:///*
+discard end COMMENT:/*//

@@ -34,4 +34,6 @@ void GenerateCalculatorLexer(LexerSymbolManager& manager)
 	manager.CreateToken(L"ID", L"[a-zA-Z_][a-zA-Z0-9_]*");
 
 	manager.CreateDiscardedToken(L"SPACE", L"/s+");
+	manager.CreateExtendedToken(L"STRING", L"R\"(?[^(]*)/(", L"/)(<$0>)\"");
+	manager.CreateDiscardedExtendedToken(L"COMMENT", L"///*", L"/*//");
 }

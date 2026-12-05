@@ -84,9 +84,7 @@ namespace vl
 					{
 						if (!cachedLexer)
 						{
-							auto tokens = From(lexerManager.TokenOrder())
-								.Select([&](const WString& name) { return lexerManager.Tokens()[name]->regex; });
-							cachedLexer = Ptr(new regex::RegexLexer(tokens));
+							cachedLexer = Ptr(new regex::RegexLexer(lexerManager.TokenDefinitions()));
 						}
 						return *cachedLexer.Obj();
 					}

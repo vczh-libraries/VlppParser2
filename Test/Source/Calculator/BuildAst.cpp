@@ -18,6 +18,10 @@ void GenerateCalculatorAst(AstSymbolManager& manager)
 		_num->SetBaseClass(L"Expr");
 		_num->CreateProp(L"value")->SetPropType(AstPropType::Token);
 
+		auto _string = _ast->CreateClass(L"StringExpr");
+		_string->SetBaseClass(L"Expr");
+		_string->CreateProp(L"value")->SetPropType(AstPropType::Token);
+
 		auto _ref = _ast->CreateClass(L"Ref");
 		_ref->SetBaseClass(L"Expr");
 		_ref->CreateProp(L"name")->SetPropType(AstPropType::Token);

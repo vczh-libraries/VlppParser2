@@ -86,6 +86,9 @@ ParserSymbolManager
 			ERROR_ITEM(DuplicatedToken,																				tokenName)\
 			ERROR_ITEM(DuplicatedTokenByDisplayText,																tokenName)\
 			ERROR_ITEM(InvalidTokenRegex,																			tokenName, errorMessage)\
+			ERROR_ITEM(InvalidTokenReplacer,																		tokenName, errorMessage)\
+			ERROR_ITEM(MissingTokenBegin,																			tokenName)\
+			ERROR_ITEM(MissingTokenEnd,																				tokenName)\
 			ERROR_ITEM(TokenRegexNotPure,																			tokenName)\
 			ERROR_ITEM(DuplicatedTokenFragment,																		fragmentName)\
 			ERROR_ITEM(TokenFragmentNotExists,																		fragmentName)\

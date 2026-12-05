@@ -63,6 +63,8 @@ void GenerateCalculatorSyntax(AstSymbolManager& ast, SyntaxSymbolManager& manage
 
 	// NUM:value as NumExpr
 	Clause{ _exp0 } = create(tok(T::NUM, F::NumExpr_value), C::NumExpr);
+	// STRING:value as StringExpr
+	Clause{ _exp0 } = create(tok(T::STRING, F::StringExpr_value), C::StringExpr);
 	// ID:name as Ref
 	Clause{ _exp0 } = create(tok(T::ID, F::Ref_name), C::Ref);
 	// "true" as True

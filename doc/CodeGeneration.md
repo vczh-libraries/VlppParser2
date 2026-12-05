@@ -244,10 +244,11 @@ The helper creates one `ToResolve` node, copies compatible candidates, and flatt
 - `{Parser}TokenDeleter` for discarded tokens;
 - `{Parser}TokenId`;
 - `{Parser}TokenDisplayText`;
-- `{Parser}TokenRegex`;
+- `{Parser}TokenRegex` for the resolved opener
+- `{Parser}TokenEnding` for the original trailing replacer expression
 - `{Parser}LexerData(IStream&)`.
 
-The metadata functions support diagnostics, generated syntax labels, and tools. The parser itself loads the serialized combined lexer instead of recompiling all token regexes at application startup.
+For extended tokens, `{Parser}TokenEnding` returns the replacer source and `{Parser}TokenDisplayText` returns `nullptr`, including for discarded tokens. Ordinary tokens and out-of-range enum values have a null ending. The metadata functions support diagnostics, generated syntax labels, and tools. The parser itself loads the serialized combined lexer instead of recompiling all token regexes at application startup.
 
 ## Generated parser artifacts
 
@@ -295,7 +296,7 @@ Partial-rule packing makes this distinction explicit. `EliminateEpsilonEdges` gi
 
 ### Data production
 
-`WriteLexerCppFile` constructs a `RegexLexer` from token regexes and calls `Serialize`.
+`WriteLexerCppFile` constructs a `RegexLexer` from ordered `vl::regex::RegexTokenDefinition` values and calls `Serialize`. The stored lexer retains each opener and ending and uses the same token order as the grammar compiler’s conditional-literal lexer.
 
 After the syntax manager reaches its cross-referenced phase, `SyntaxSymbolManager::BuildAutomaton` fills an `automaton::Executable` and metadata. `WriteSyntaxCppFile` calls `Executable::Serialize`.
 

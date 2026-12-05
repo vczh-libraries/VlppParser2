@@ -8,34 +8,31 @@ using namespace calculator;
 
 extern void GenerateCalculatorLexer(LexerSymbolManager& manager);
 
-namespace
+static void BuildNumExpr(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
 {
-	void BuildNumExpr(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::NumExpr }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::NumExpr_value, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
-	}
+	receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::NumExpr }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::NumExpr_value, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
+}
 
-	void BuildImport(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Import }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Import_name, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
-	}
+static void BuildImport(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
+{
+	receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Import }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Import_name, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
+}
 
-	void BuildRef(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
-	{
-		receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Ref }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Ref_name, 0 }, tokens[tokenIndex], tokenIndex);
-		receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
-	}
+static void BuildRef(CalculatorAstInsReceiver& receiver, List<RegexToken>& tokens, vint32_t tokenIndex)
+{
+	receiver.Execute({ AstInsType::StackBegin }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Token, -1, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::CreateObject, (vint32_t)CalculatorClasses::Ref }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::Field, (vint32_t)CalculatorFields::Ref_name, 0 }, tokens[tokenIndex], tokenIndex);
+	receiver.Execute({ AstInsType::StackEnd }, tokens[tokenIndex], tokenIndex);
 }
 
 TEST_FILE
@@ -44,20 +41,20 @@ TEST_FILE
 	LexerSymbolManager lexerManager(global);
 	GenerateCalculatorLexer(lexerManager);
 
-	RegexLexer lexer(
-		From(lexerManager.TokenOrder())
-			.Select([&](const WString& name) { return lexerManager.Tokens()[name]->regex; })
-		);
-	TEST_CASE_ASSERT(lexerManager.TokenOrder().IndexOf(L"SPACE") == 23);
+	RegexLexer lexer(lexerManager.TokenDefinitions());
+	auto keepToken = [&](const RegexToken& token)
+	{
+		return token.token < 0 || !lexerManager.Tokens()[lexerManager.TokenOrder()[token.token]]->discarded;
+	};
 
 #define LEXER(INPUT, NAME)\
 		List<RegexToken> NAME;\
-		lexer.Parse(INPUT).ReadToEnd(NAME, [](vint id) { return id == 23; })\
+		CopyFrom(NAME, From(lexer.Parse(INPUT)).Where(keepToken))\
 
-	TEST_CASE(L"export 1")
+	TEST_CASE(L"export /* skipped */ 1")
 	{
 		WString input = LR"(
-export 1
+export /* skipped */ 1
 )";
 		LEXER(input, tokens);
 		TEST_ASSERT(tokens.Count() == 2);
