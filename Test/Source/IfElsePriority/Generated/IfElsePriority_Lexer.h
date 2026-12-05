@@ -29,6 +29,7 @@ namespace ifelsepriority
 	extern const wchar_t* IfElsePriorityTokenId(IfElsePriorityTokens token);
 	extern const wchar_t* IfElsePriorityTokenDisplayText(IfElsePriorityTokens token);
 	extern const wchar_t* IfElsePriorityTokenRegex(IfElsePriorityTokens token);
+	extern const wchar_t* IfElsePriorityTokenEnding(IfElsePriorityTokens token);
 	extern void IfElsePriorityLexerData(vl::stream::IStream& outputStream);
 }
 #endif

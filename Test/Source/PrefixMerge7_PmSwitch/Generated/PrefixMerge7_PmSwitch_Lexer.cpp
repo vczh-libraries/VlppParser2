@@ -82,6 +82,27 @@ namespace prefixmerge7_pmswitch
 		return 0 <= index && index < PrefixMerge7_PmSwitchTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* PrefixMerge7_PmSwitchTokenEnding(PrefixMerge7_PmSwitchTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < PrefixMerge7_PmSwitchTokenCount ? results[index] : nullptr;
+	}
+
 	void PrefixMerge7_PmSwitchLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 451; // 3339 bytes before compressing

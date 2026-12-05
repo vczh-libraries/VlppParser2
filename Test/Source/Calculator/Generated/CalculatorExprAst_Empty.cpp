@@ -19,6 +19,10 @@ ExprVisitor
 	{
 	}
 
+	void ExprVisitor::Visit(StringExpr* node)
+	{
+	}
+
 	void ExprVisitor::Visit(Ref* node)
 	{
 	}

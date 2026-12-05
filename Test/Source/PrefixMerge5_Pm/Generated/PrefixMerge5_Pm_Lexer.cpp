@@ -73,6 +73,24 @@ namespace prefixmerge5_pm
 		return 0 <= index && index < PrefixMerge5_PmTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* PrefixMerge5_PmTokenEnding(PrefixMerge5_PmTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < PrefixMerge5_PmTokenCount ? results[index] : nullptr;
+	}
+
 	void PrefixMerge5_PmLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 306; // 1911 bytes before compressing

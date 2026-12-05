@@ -76,6 +76,25 @@ namespace prefixmerge6_pm2
 		return 0 <= index && index < PrefixMerge6_Pm2TokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* PrefixMerge6_Pm2TokenEnding(PrefixMerge6_Pm2Tokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < PrefixMerge6_Pm2TokenCount ? results[index] : nullptr;
+	}
+
 	void PrefixMerge6_Pm2LexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 396; // 2891 bytes before compressing

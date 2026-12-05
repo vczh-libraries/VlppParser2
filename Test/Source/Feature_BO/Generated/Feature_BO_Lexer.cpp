@@ -52,6 +52,17 @@ namespace feature_bo
 		return 0 <= index && index < Feature_BOTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_BOTokenEnding(Feature_BOTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_BOTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_BOLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 247; // 1943 bytes before compressing

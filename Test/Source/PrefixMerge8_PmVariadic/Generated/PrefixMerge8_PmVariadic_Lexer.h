@@ -33,6 +33,7 @@ namespace prefixmerge8_pmvariadic
 	extern const wchar_t* PrefixMerge8_PmVariadicTokenId(PrefixMerge8_PmVariadicTokens token);
 	extern const wchar_t* PrefixMerge8_PmVariadicTokenDisplayText(PrefixMerge8_PmVariadicTokens token);
 	extern const wchar_t* PrefixMerge8_PmVariadicTokenRegex(PrefixMerge8_PmVariadicTokens token);
+	extern const wchar_t* PrefixMerge8_PmVariadicTokenEnding(PrefixMerge8_PmVariadicTokens token);
 	extern void PrefixMerge8_PmVariadicLexerData(vl::stream::IStream& outputStream);
 }
 #endif

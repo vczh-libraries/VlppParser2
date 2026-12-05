@@ -30,6 +30,7 @@ namespace binaryop
 	extern const wchar_t* BinaryOpTokenId(BinaryOpTokens token);
 	extern const wchar_t* BinaryOpTokenDisplayText(BinaryOpTokens token);
 	extern const wchar_t* BinaryOpTokenRegex(BinaryOpTokens token);
+	extern const wchar_t* BinaryOpTokenEnding(BinaryOpTokens token);
 	extern void BinaryOpLexerData(vl::stream::IStream& outputStream);
 }
 #endif

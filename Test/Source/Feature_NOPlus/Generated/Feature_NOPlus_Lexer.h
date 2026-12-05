@@ -23,6 +23,7 @@ namespace feature_noplus
 	extern const wchar_t* Feature_NOPlusTokenId(Feature_NOPlusTokens token);
 	extern const wchar_t* Feature_NOPlusTokenDisplayText(Feature_NOPlusTokens token);
 	extern const wchar_t* Feature_NOPlusTokenRegex(Feature_NOPlusTokens token);
+	extern const wchar_t* Feature_NOPlusTokenEnding(Feature_NOPlusTokens token);
 	extern void Feature_NOPlusLexerData(vl::stream::IStream& outputStream);
 }
 #endif

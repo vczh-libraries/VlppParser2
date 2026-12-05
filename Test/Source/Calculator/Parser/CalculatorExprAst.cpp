@@ -17,6 +17,11 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
+	void StringExpr::Accept(Expr::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
 	void Ref::Accept(Expr::IVisitor* visitor)
 	{
 		visitor->Visit(this);
@@ -69,6 +74,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(calculator::Expr, calculator::Expr)
 	IMPL_TYPE_INFO_RENAME(calculator::Expr::IVisitor, calculator::Expr::IVisitor)
 	IMPL_TYPE_INFO_RENAME(calculator::NumExpr, calculator::NumExpr)
+	IMPL_TYPE_INFO_RENAME(calculator::StringExpr, calculator::StringExpr)
 	IMPL_TYPE_INFO_RENAME(calculator::Ref, calculator::Ref)
 	IMPL_TYPE_INFO_RENAME(calculator::True, calculator::True)
 	IMPL_TYPE_INFO_RENAME(calculator::False, calculator::False)
@@ -99,6 +105,14 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_FIELD(value)
 	END_CLASS_MEMBER(calculator::NumExpr)
+
+	BEGIN_CLASS_MEMBER(calculator::StringExpr)
+		CLASS_MEMBER_BASE(calculator::Expr)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<calculator::StringExpr>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(value)
+	END_CLASS_MEMBER(calculator::StringExpr)
 
 	BEGIN_CLASS_MEMBER(calculator::Ref)
 		CLASS_MEMBER_BASE(calculator::Expr)
@@ -222,6 +236,7 @@ namespace vl::reflection::description
 
 	BEGIN_INTERFACE_MEMBER(calculator::Expr::IVisitor)
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::NumExpr* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::StringExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::Ref* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::True* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::False* node))
@@ -247,6 +262,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(calculator::Expr)
 			ADD_TYPE_INFO(calculator::Expr::IVisitor)
 			ADD_TYPE_INFO(calculator::NumExpr)
+			ADD_TYPE_INFO(calculator::StringExpr)
 			ADD_TYPE_INFO(calculator::Ref)
 			ADD_TYPE_INFO(calculator::True)
 			ADD_TYPE_INFO(calculator::False)

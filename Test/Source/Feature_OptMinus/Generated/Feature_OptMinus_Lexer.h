@@ -23,6 +23,7 @@ namespace feature_optminus
 	extern const wchar_t* Feature_OptMinusTokenId(Feature_OptMinusTokens token);
 	extern const wchar_t* Feature_OptMinusTokenDisplayText(Feature_OptMinusTokens token);
 	extern const wchar_t* Feature_OptMinusTokenRegex(Feature_OptMinusTokens token);
+	extern const wchar_t* Feature_OptMinusTokenEnding(Feature_OptMinusTokens token);
 	extern void Feature_OptMinusLexerData(vl::stream::IStream& outputStream);
 }
 #endif

@@ -181,6 +181,7 @@ namespace cpp_parser
 	extern const wchar_t* CppTokenId(CppTokens token);
 	extern const wchar_t* CppTokenDisplayText(CppTokens token);
 	extern const wchar_t* CppTokenRegex(CppTokens token);
+	extern const wchar_t* CppTokenEnding(CppTokens token);
 	extern void CppLexerData(vl::stream::IStream& outputStream);
 }
 #endif

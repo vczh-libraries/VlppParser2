@@ -21,6 +21,7 @@ namespace calculator::empty_visitor
 	public:
 		// Visitor Members -----------------------------------
 		void Visit(NumExpr* node) override;
+		void Visit(StringExpr* node) override;
 		void Visit(Ref* node) override;
 		void Visit(True* node) override;
 		void Visit(False* node) override;

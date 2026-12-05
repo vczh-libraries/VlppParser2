@@ -52,6 +52,17 @@ namespace feature_optminus
 		return 0 <= index && index < Feature_OptMinusTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_OptMinusTokenEnding(Feature_OptMinusTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_OptMinusTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_OptMinusLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 228; // 1667 bytes before compressing

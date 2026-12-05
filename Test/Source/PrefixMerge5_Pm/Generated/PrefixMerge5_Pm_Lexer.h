@@ -30,6 +30,7 @@ namespace prefixmerge5_pm
 	extern const wchar_t* PrefixMerge5_PmTokenId(PrefixMerge5_PmTokens token);
 	extern const wchar_t* PrefixMerge5_PmTokenDisplayText(PrefixMerge5_PmTokens token);
 	extern const wchar_t* PrefixMerge5_PmTokenRegex(PrefixMerge5_PmTokens token);
+	extern const wchar_t* PrefixMerge5_PmTokenEnding(PrefixMerge5_PmTokens token);
 	extern void PrefixMerge5_PmLexerData(vl::stream::IStream& outputStream);
 }
 #endif

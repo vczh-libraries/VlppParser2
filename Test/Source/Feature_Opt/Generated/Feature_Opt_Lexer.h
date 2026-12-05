@@ -23,6 +23,7 @@ namespace feature_opt
 	extern const wchar_t* Feature_OptTokenId(Feature_OptTokens token);
 	extern const wchar_t* Feature_OptTokenDisplayText(Feature_OptTokens token);
 	extern const wchar_t* Feature_OptTokenRegex(Feature_OptTokens token);
+	extern const wchar_t* Feature_OptTokenEnding(Feature_OptTokens token);
 	extern void Feature_OptLexerData(vl::stream::IStream& outputStream);
 }
 #endif

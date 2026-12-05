@@ -33,6 +33,7 @@ namespace prefixmerge7_pmswitch
 	extern const wchar_t* PrefixMerge7_PmSwitchTokenId(PrefixMerge7_PmSwitchTokens token);
 	extern const wchar_t* PrefixMerge7_PmSwitchTokenDisplayText(PrefixMerge7_PmSwitchTokens token);
 	extern const wchar_t* PrefixMerge7_PmSwitchTokenRegex(PrefixMerge7_PmSwitchTokens token);
+	extern const wchar_t* PrefixMerge7_PmSwitchTokenEnding(PrefixMerge7_PmSwitchTokens token);
 	extern void PrefixMerge7_PmSwitchLexerData(vl::stream::IStream& outputStream);
 }
 #endif

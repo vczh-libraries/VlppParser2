@@ -61,6 +61,20 @@ namespace prefixmerge9_pmloop
 		return 0 <= index && index < PrefixMerge9_PmLoopTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* PrefixMerge9_PmLoopTokenEnding(PrefixMerge9_PmLoopTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < PrefixMerge9_PmLoopTokenCount ? results[index] : nullptr;
+	}
+
 	void PrefixMerge9_PmLoopLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 194; // 1034 bytes before compressing

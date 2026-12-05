@@ -29,6 +29,7 @@ namespace ifelseambiguityonstat
 	extern const wchar_t* IfElseAmbiguityOnStatTokenId(IfElseAmbiguityOnStatTokens token);
 	extern const wchar_t* IfElseAmbiguityOnStatTokenDisplayText(IfElseAmbiguityOnStatTokens token);
 	extern const wchar_t* IfElseAmbiguityOnStatTokenRegex(IfElseAmbiguityOnStatTokens token);
+	extern const wchar_t* IfElseAmbiguityOnStatTokenEnding(IfElseAmbiguityOnStatTokens token);
 	extern void IfElseAmbiguityOnStatLexerData(vl::stream::IStream& outputStream);
 }
 #endif

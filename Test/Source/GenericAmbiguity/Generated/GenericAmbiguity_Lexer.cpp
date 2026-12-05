@@ -70,6 +70,23 @@ namespace genericambiguity
 		return 0 <= index && index < GenericAmbiguityTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* GenericAmbiguityTokenEnding(GenericAmbiguityTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < GenericAmbiguityTokenCount ? results[index] : nullptr;
+	}
+
 	void GenericAmbiguityLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 193; // 962 bytes before compressing

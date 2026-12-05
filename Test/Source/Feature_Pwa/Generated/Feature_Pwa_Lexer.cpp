@@ -61,6 +61,20 @@ namespace feature_pwa
 		return 0 <= index && index < Feature_PwaTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_PwaTokenEnding(Feature_PwaTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_PwaTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_PwaLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 335; // 3468 bytes before compressing

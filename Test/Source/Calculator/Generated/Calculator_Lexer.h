@@ -37,13 +37,16 @@ namespace calculator
 		NUM = 21,
 		ID = 22,
 		SPACE = 23,
+		STRING = 24,
+		COMMENT = 25,
 	};
 
-	constexpr vl::vint CalculatorTokenCount = 24;
+	constexpr vl::vint CalculatorTokenCount = 26;
 	extern bool CalculatorTokenDeleter(vl::vint token);
 	extern const wchar_t* CalculatorTokenId(CalculatorTokens token);
 	extern const wchar_t* CalculatorTokenDisplayText(CalculatorTokens token);
 	extern const wchar_t* CalculatorTokenRegex(CalculatorTokens token);
+	extern const wchar_t* CalculatorTokenEnding(CalculatorTokens token);
 	extern void CalculatorLexerData(vl::stream::IStream& outputStream);
 }
 #endif

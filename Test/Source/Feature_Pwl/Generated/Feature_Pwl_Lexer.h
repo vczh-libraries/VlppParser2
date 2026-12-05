@@ -25,6 +25,7 @@ namespace feature_pwl
 	extern const wchar_t* Feature_PwlTokenId(Feature_PwlTokens token);
 	extern const wchar_t* Feature_PwlTokenDisplayText(Feature_PwlTokens token);
 	extern const wchar_t* Feature_PwlTokenRegex(Feature_PwlTokens token);
+	extern const wchar_t* Feature_PwlTokenEnding(Feature_PwlTokens token);
 	extern void Feature_PwlLexerData(vl::stream::IStream& outputStream);
 }
 #endif

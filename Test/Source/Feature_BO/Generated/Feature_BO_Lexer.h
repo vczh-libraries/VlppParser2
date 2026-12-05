@@ -23,6 +23,7 @@ namespace feature_bo
 	extern const wchar_t* Feature_BOTokenId(Feature_BOTokens token);
 	extern const wchar_t* Feature_BOTokenDisplayText(Feature_BOTokens token);
 	extern const wchar_t* Feature_BOTokenRegex(Feature_BOTokens token);
+	extern const wchar_t* Feature_BOTokenEnding(Feature_BOTokens token);
 	extern void Feature_BOLexerData(vl::stream::IStream& outputStream);
 }
 #endif

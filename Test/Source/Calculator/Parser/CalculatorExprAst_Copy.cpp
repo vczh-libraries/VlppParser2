@@ -90,6 +90,12 @@ namespace calculator::copy_visitor
 		to->name = from->name;
 	}
 
+	void ExprAstVisitor::CopyFields(StringExpr* from, StringExpr* to)
+	{
+		CopyFields(static_cast<Expr*>(from), static_cast<Expr*>(to));
+		to->value = from->value;
+	}
+
 	void ExprAstVisitor::CopyFields(True* from, True* to)
 	{
 		CopyFields(static_cast<Expr*>(from), static_cast<Expr*>(to));
@@ -126,6 +132,13 @@ namespace calculator::copy_visitor
 	void ExprAstVisitor::Visit(NumExpr* node)
 	{
 		auto newNode = vl::Ptr(new NumExpr);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void ExprAstVisitor::Visit(StringExpr* node)
+	{
+		auto newNode = vl::Ptr(new StringExpr);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -269,6 +282,12 @@ namespace calculator::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<Expr*>(node)).Cast<Ref>();
+	}
+
+	vl::Ptr<StringExpr> ExprAstVisitor::CopyNode(StringExpr* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<Expr*>(node)).Cast<StringExpr>();
 	}
 
 	vl::Ptr<True> ExprAstVisitor::CopyNode(True* node)

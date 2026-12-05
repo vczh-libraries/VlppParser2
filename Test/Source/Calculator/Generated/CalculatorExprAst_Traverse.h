@@ -32,6 +32,7 @@ namespace calculator::traverse_visitor
 		virtual void Traverse(Module* node);
 		virtual void Traverse(NumExpr* node);
 		virtual void Traverse(Ref* node);
+		virtual void Traverse(StringExpr* node);
 		virtual void Traverse(True* node);
 		virtual void Traverse(Unary* node);
 
@@ -49,11 +50,13 @@ namespace calculator::traverse_visitor
 		virtual void Finishing(Module* node);
 		virtual void Finishing(NumExpr* node);
 		virtual void Finishing(Ref* node);
+		virtual void Finishing(StringExpr* node);
 		virtual void Finishing(True* node);
 		virtual void Finishing(Unary* node);
 
 	protected:
 		void Visit(NumExpr* node) override;
+		void Visit(StringExpr* node) override;
 		void Visit(Ref* node) override;
 		void Visit(True* node) override;
 		void Visit(False* node) override;

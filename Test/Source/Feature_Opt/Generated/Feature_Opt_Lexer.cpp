@@ -52,6 +52,17 @@ namespace feature_opt
 		return 0 <= index && index < Feature_OptTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_OptTokenEnding(Feature_OptTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_OptTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_OptLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 176; // 794 bytes before compressing

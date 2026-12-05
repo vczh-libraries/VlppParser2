@@ -25,6 +25,7 @@ namespace feature_pba
 	extern const wchar_t* Feature_PbaTokenId(Feature_PbaTokens token);
 	extern const wchar_t* Feature_PbaTokenDisplayText(Feature_PbaTokens token);
 	extern const wchar_t* Feature_PbaTokenRegex(Feature_PbaTokens token);
+	extern const wchar_t* Feature_PbaTokenEnding(Feature_PbaTokens token);
 	extern void Feature_PbaLexerData(vl::stream::IStream& outputStream);
 }
 #endif

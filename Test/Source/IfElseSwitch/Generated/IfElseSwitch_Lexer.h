@@ -29,6 +29,7 @@ namespace ifelseswitch
 	extern const wchar_t* IfElseSwitchTokenId(IfElseSwitchTokens token);
 	extern const wchar_t* IfElseSwitchTokenDisplayText(IfElseSwitchTokens token);
 	extern const wchar_t* IfElseSwitchTokenRegex(IfElseSwitchTokens token);
+	extern const wchar_t* IfElseSwitchTokenEnding(IfElseSwitchTokens token);
 	extern void IfElseSwitchLexerData(vl::stream::IStream& outputStream);
 }
 #endif

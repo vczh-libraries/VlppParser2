@@ -23,6 +23,7 @@ namespace feature_nominus
 	extern const wchar_t* Feature_NOMinusTokenId(Feature_NOMinusTokens token);
 	extern const wchar_t* Feature_NOMinusTokenDisplayText(Feature_NOMinusTokens token);
 	extern const wchar_t* Feature_NOMinusTokenRegex(Feature_NOMinusTokens token);
+	extern const wchar_t* Feature_NOMinusTokenEnding(Feature_NOMinusTokens token);
 	extern void Feature_NOMinusLexerData(vl::stream::IStream& outputStream);
 }
 #endif

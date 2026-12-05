@@ -29,6 +29,7 @@ namespace genericambiguity
 	extern const wchar_t* GenericAmbiguityTokenId(GenericAmbiguityTokens token);
 	extern const wchar_t* GenericAmbiguityTokenDisplayText(GenericAmbiguityTokens token);
 	extern const wchar_t* GenericAmbiguityTokenRegex(GenericAmbiguityTokens token);
+	extern const wchar_t* GenericAmbiguityTokenEnding(GenericAmbiguityTokens token);
 	extern void GenericAmbiguityLexerData(vl::stream::IStream& outputStream);
 }
 #endif

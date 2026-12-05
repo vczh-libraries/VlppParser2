@@ -73,6 +73,24 @@ namespace binaryop
 		return 0 <= index && index < BinaryOpTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* BinaryOpTokenEnding(BinaryOpTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < BinaryOpTokenCount ? results[index] : nullptr;
+	}
+
 	void BinaryOpLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 218; // 1090 bytes before compressing

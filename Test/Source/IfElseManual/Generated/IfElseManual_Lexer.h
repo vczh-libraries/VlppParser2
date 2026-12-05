@@ -29,6 +29,7 @@ namespace ifelsemanual
 	extern const wchar_t* IfElseManualTokenId(IfElseManualTokens token);
 	extern const wchar_t* IfElseManualTokenDisplayText(IfElseManualTokens token);
 	extern const wchar_t* IfElseManualTokenRegex(IfElseManualTokens token);
+	extern const wchar_t* IfElseManualTokenEnding(IfElseManualTokens token);
 	extern void IfElseManualLexerData(vl::stream::IStream& outputStream);
 }
 #endif

@@ -70,6 +70,23 @@ namespace ifelsemanual
 		return 0 <= index && index < IfElseManualTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* IfElseManualTokenEnding(IfElseManualTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < IfElseManualTokenCount ? results[index] : nullptr;
+	}
+
 	void IfElseManualLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 251; // 1931 bytes before compressing

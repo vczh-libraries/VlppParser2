@@ -52,6 +52,17 @@ namespace feature_fa
 		return 0 <= index && index < Feature_FATokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_FATokenEnding(Feature_FATokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_FATokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_FALexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 377; // 2311 bytes before compressing

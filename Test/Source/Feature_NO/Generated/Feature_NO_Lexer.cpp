@@ -52,6 +52,17 @@ namespace feature_no
 		return 0 <= index && index < Feature_NOTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_NOTokenEnding(Feature_NOTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_NOTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_NOLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 220; // 1523 bytes before compressing

@@ -70,6 +70,23 @@ namespace ifelseswitch
 		return 0 <= index && index < IfElseSwitchTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* IfElseSwitchTokenEnding(IfElseSwitchTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < IfElseSwitchTokenCount ? results[index] : nullptr;
+	}
+
 	void IfElseSwitchLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 251; // 1931 bytes before compressing

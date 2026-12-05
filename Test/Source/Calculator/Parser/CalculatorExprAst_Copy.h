@@ -30,6 +30,7 @@ namespace calculator::copy_visitor
 		void CopyFields(Module* from, Module* to);
 		void CopyFields(NumExpr* from, NumExpr* to);
 		void CopyFields(Ref* from, Ref* to);
+		void CopyFields(StringExpr* from, StringExpr* to);
 		void CopyFields(True* from, True* to);
 		void CopyFields(Unary* from, Unary* to);
 
@@ -39,6 +40,7 @@ namespace calculator::copy_visitor
 		virtual void Visit(Module* node);
 
 		void Visit(NumExpr* node) override;
+		void Visit(StringExpr* node) override;
 		void Visit(Ref* node) override;
 		void Visit(True* node) override;
 		void Visit(False* node) override;
@@ -64,6 +66,7 @@ namespace calculator::copy_visitor
 		vl::Ptr<LetExpr> CopyNode(LetExpr* node);
 		vl::Ptr<NumExpr> CopyNode(NumExpr* node);
 		vl::Ptr<Ref> CopyNode(Ref* node);
+		vl::Ptr<StringExpr> CopyNode(StringExpr* node);
 		vl::Ptr<True> CopyNode(True* node);
 		vl::Ptr<Unary> CopyNode(Unary* node);
 	};

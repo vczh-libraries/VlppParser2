@@ -52,6 +52,17 @@ namespace feature_nominus
 		return 0 <= index && index < Feature_NOMinusTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_NOMinusTokenEnding(Feature_NOMinusTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_NOMinusTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_NOMinusLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 275; // 2412 bytes before compressing

@@ -52,6 +52,17 @@ namespace feature_ero
 		return 0 <= index && index < Feature_EROTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_EROTokenEnding(Feature_EROTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_EROTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_EROLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 240; // 1811 bytes before compressing

@@ -80,6 +80,12 @@ namespace calculator::builder
 		MakeRef& name(const vl::WString& value);
 	};
 
+	class MakeStringExpr : public vl::glr::ParsingAstBuilder<StringExpr>
+	{
+	public:
+		MakeStringExpr& value(const vl::WString& value);
+	};
+
 	class MakeUnary : public vl::glr::ParsingAstBuilder<Unary>
 	{
 	public:

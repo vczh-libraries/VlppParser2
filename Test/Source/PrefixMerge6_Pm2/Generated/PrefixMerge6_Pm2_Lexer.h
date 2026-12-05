@@ -31,6 +31,7 @@ namespace prefixmerge6_pm2
 	extern const wchar_t* PrefixMerge6_Pm2TokenId(PrefixMerge6_Pm2Tokens token);
 	extern const wchar_t* PrefixMerge6_Pm2TokenDisplayText(PrefixMerge6_Pm2Tokens token);
 	extern const wchar_t* PrefixMerge6_Pm2TokenRegex(PrefixMerge6_Pm2Tokens token);
+	extern const wchar_t* PrefixMerge6_Pm2TokenEnding(PrefixMerge6_Pm2Tokens token);
 	extern void PrefixMerge6_Pm2LexerData(vl::stream::IStream& outputStream);
 }
 #endif

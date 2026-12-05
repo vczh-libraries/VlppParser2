@@ -23,6 +23,7 @@ namespace calculator
 	class Module;
 	class NumExpr;
 	class Ref;
+	class StringExpr;
 	class True;
 	class Unary;
 
@@ -55,6 +56,7 @@ namespace calculator
 		{
 		public:
 			virtual void Visit(NumExpr* node) = 0;
+			virtual void Visit(StringExpr* node) = 0;
 			virtual void Visit(Ref* node) = 0;
 			virtual void Visit(True* node) = 0;
 			virtual void Visit(False* node) = 0;
@@ -68,6 +70,14 @@ namespace calculator
 	};
 
 	class NumExpr : public Expr, vl::reflection::Description<NumExpr>
+	{
+	public:
+		vl::glr::ParsingToken value;
+
+		void Accept(Expr::IVisitor* visitor) override;
+	};
+
+	class StringExpr : public Expr, vl::reflection::Description<StringExpr>
 	{
 	public:
 		vl::glr::ParsingToken value;
@@ -187,6 +197,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(calculator::Expr)
 	DECL_TYPE_INFO(calculator::Expr::IVisitor)
 	DECL_TYPE_INFO(calculator::NumExpr)
+	DECL_TYPE_INFO(calculator::StringExpr)
 	DECL_TYPE_INFO(calculator::Ref)
 	DECL_TYPE_INFO(calculator::True)
 	DECL_TYPE_INFO(calculator::False)
@@ -207,6 +218,11 @@ namespace vl::reflection::description
 
 	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(calculator::Expr::IVisitor)
 		void Visit(calculator::NumExpr* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+		void Visit(calculator::StringExpr* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}

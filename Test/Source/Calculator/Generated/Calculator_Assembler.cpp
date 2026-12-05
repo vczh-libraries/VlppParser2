@@ -38,6 +38,8 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new calculator::NumExpr);
 		case CalculatorClasses::Ref:
 			return vl::Ptr(new calculator::Ref);
+		case CalculatorClasses::StringExpr:
+			return vl::Ptr(new calculator::StringExpr);
 		case CalculatorClasses::True:
 			return vl::Ptr(new calculator::True);
 		case CalculatorClasses::Unary:
@@ -96,6 +98,8 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetTokenField(&calculator::NumExpr::value, object, field, token, tokenIndex, cppFieldName);
 		case CalculatorFields::Ref_name:
 			return vl::glr::AssemblerSetTokenField(&calculator::Ref::name, object, field, token, tokenIndex, cppFieldName);
+		case CalculatorFields::StringExpr_value:
+			return vl::glr::AssemblerSetTokenField(&calculator::StringExpr::value, object, field, token, tokenIndex, cppFieldName);
 		default:
 			return vl::glr::AssemblyThrowFieldNotToken(field, cppFieldName);
 		}
@@ -130,11 +134,12 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"Module",
 			L"NumExpr",
 			L"Ref",
+			L"StringExpr",
 			L"True",
 			L"Unary",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 14 ? results[index] : nullptr;
+		return 0 <= index && index < 15 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CalculatorCppTypeName(CalculatorClasses type)
@@ -152,11 +157,12 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"calculator::Module",
 			L"calculator::NumExpr",
 			L"calculator::Ref",
+			L"calculator::StringExpr",
 			L"calculator::True",
 			L"calculator::Unary",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 14 ? results[index] : nullptr;
+		return 0 <= index && index < 15 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CalculatorFieldName(CalculatorFields field)
@@ -179,11 +185,12 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"Module::imports",
 			L"NumExpr::value",
 			L"Ref::name",
+			L"StringExpr::value",
 			L"Unary::op",
 			L"Unary::operand",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 19 ? results[index] : nullptr;
+		return 0 <= index && index < 20 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CalculatorCppFieldName(CalculatorFields field)
@@ -206,11 +213,12 @@ CalculatorAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"calculator::Module::imports",
 			L"calculator::NumExpr::value",
 			L"calculator::Ref::name",
+			L"calculator::StringExpr::value",
 			L"calculator::Unary::op",
 			L"calculator::Unary::operand",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 19 ? results[index] : nullptr;
+		return 0 <= index && index < 20 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> CalculatorAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)

@@ -26,6 +26,7 @@ namespace feature_pwa
 	extern const wchar_t* Feature_PwaTokenId(Feature_PwaTokens token);
 	extern const wchar_t* Feature_PwaTokenDisplayText(Feature_PwaTokens token);
 	extern const wchar_t* Feature_PwaTokenRegex(Feature_PwaTokens token);
+	extern const wchar_t* Feature_PwaTokenEnding(Feature_PwaTokens token);
 	extern void Feature_PwaLexerData(vl::stream::IStream& outputStream);
 }
 #endif

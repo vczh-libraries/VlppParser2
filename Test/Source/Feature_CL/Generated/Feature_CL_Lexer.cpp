@@ -52,6 +52,17 @@ namespace feature_cl
 		return 0 <= index && index < Feature_CLTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_CLTokenEnding(Feature_CLTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_CLTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_CLLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 410; // 2715 bytes before compressing

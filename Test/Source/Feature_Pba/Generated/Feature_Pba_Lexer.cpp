@@ -58,6 +58,19 @@ namespace feature_pba
 		return 0 <= index && index < Feature_PbaTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* Feature_PbaTokenEnding(Feature_PbaTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < Feature_PbaTokenCount ? results[index] : nullptr;
+	}
+
 	void Feature_PbaLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 300; // 2988 bytes before compressing

@@ -23,6 +23,7 @@ namespace feature_fa
 	extern const wchar_t* Feature_FATokenId(Feature_FATokens token);
 	extern const wchar_t* Feature_FATokenDisplayText(Feature_FATokens token);
 	extern const wchar_t* Feature_FATokenRegex(Feature_FATokens token);
+	extern const wchar_t* Feature_FATokenEnding(Feature_FATokens token);
 	extern void Feature_FALexerData(vl::stream::IStream& outputStream);
 }
 #endif

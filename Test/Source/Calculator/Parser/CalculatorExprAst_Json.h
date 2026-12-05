@@ -33,11 +33,13 @@ namespace calculator
 			virtual void PrintFields(Module* node);
 			virtual void PrintFields(NumExpr* node);
 			virtual void PrintFields(Ref* node);
+			virtual void PrintFields(StringExpr* node);
 			virtual void PrintFields(True* node);
 			virtual void PrintFields(Unary* node);
 
 		protected:
 			void Visit(NumExpr* node) override;
+			void Visit(StringExpr* node) override;
 			void Visit(Ref* node) override;
 			void Visit(True* node) override;
 			void Visit(False* node) override;
@@ -96,11 +98,13 @@ namespace calculator
 			virtual void FillFields(Module* node);
 			virtual void FillFields(NumExpr* node);
 			virtual void FillFields(Ref* node);
+			virtual void FillFields(StringExpr* node);
 			virtual void FillFields(True* node);
 			virtual void FillFields(Unary* node);
 
 		protected:
 			void Visit(NumExpr* node) override;
+			void Visit(StringExpr* node) override;
 			void Visit(Ref* node) override;
 			void Visit(True* node) override;
 			void Visit(False* node) override;

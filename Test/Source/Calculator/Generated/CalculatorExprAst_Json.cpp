@@ -152,6 +152,12 @@ namespace calculator
 			WriteToken(node->name);
 			EndField();
 		}
+		void ExprAstVisitor::PrintFields(StringExpr* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"value"));
+			WriteToken(node->value);
+			EndField();
+		}
 		void ExprAstVisitor::PrintFields(True* node)
 		{
 		}
@@ -186,6 +192,20 @@ namespace calculator
 			WriteType(vl::WString::Unmanaged(L"NumExpr"), node);
 			PrintFields(static_cast<Expr*>(node));
 			PrintFields(static_cast<NumExpr*>(node));
+			EndObject();
+		}
+
+		void ExprAstVisitor::Visit(StringExpr* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"StringExpr"), node);
+			PrintFields(static_cast<Expr*>(node));
+			PrintFields(static_cast<StringExpr*>(node));
 			EndObject();
 		}
 
@@ -429,6 +449,10 @@ namespace calculator
 				fieldNames.Add(name);
 				bool fieldFound = name == L"$ast";
 				if (typeName == L"NumExpr")
+				{
+					fieldFound = fieldFound || name == L"value";
+				}
+				else if (typeName == L"StringExpr")
 				{
 					fieldFound = fieldFound || name == L"value";
 				}
@@ -761,6 +785,17 @@ namespace calculator
 			}
 		}
 
+		void ExprAstVisitor::FillFields(StringExpr* node)
+		{
+			FillFields(static_cast<Expr*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"value")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"value\" must be a string.");
+				node->value.value = jsonString->content.value;
+			}
+		}
+
 		void ExprAstVisitor::FillFields(True* node)
 		{
 			FillFields(static_cast<Expr*>(node));
@@ -795,6 +830,11 @@ namespace calculator
 		}
 
 		void ExprAstVisitor::Visit(NumExpr* node)
+		{
+			FillFields(node);
+		}
+
+		void ExprAstVisitor::Visit(StringExpr* node)
 		{
 			FillFields(node);
 		}
@@ -850,6 +890,14 @@ namespace calculator
 			if (typeName == L"NumExpr")
 			{
 				auto node = vl::Ptr(new NumExpr);
+				JsonObjectScope scope(jsonObjects, json);
+				static_cast<Expr*>(node.Obj())->Accept(static_cast<Expr::IVisitor*>(this));
+				ValidateFields(json, typeName);
+				return node;
+			}
+			if (typeName == L"StringExpr")
+			{
+				auto node = vl::Ptr(new StringExpr);
 				JsonObjectScope scope(jsonObjects, json);
 				static_cast<Expr*>(node.Obj())->Accept(static_cast<Expr::IVisitor*>(this));
 				ValidateFields(json, typeName);

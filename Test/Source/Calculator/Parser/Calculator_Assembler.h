@@ -25,8 +25,9 @@ namespace calculator
 		Module = 9,
 		NumExpr = 10,
 		Ref = 11,
-		True = 12,
-		Unary = 13,
+		StringExpr = 12,
+		True = 13,
+		Unary = 14,
 	};
 
 	enum class CalculatorFields : vl::vint32_t
@@ -48,8 +49,9 @@ namespace calculator
 		Module_imports = 14,
 		NumExpr_value = 15,
 		Ref_name = 16,
-		Unary_op = 17,
-		Unary_operand = 18,
+		StringExpr_value = 17,
+		Unary_op = 18,
+		Unary_operand = 19,
 	};
 
 	extern const wchar_t* CalculatorTypeName(CalculatorClasses type);

@@ -82,6 +82,27 @@ namespace prefixmerge8_pmvariadic
 		return 0 <= index && index < PrefixMerge8_PmVariadicTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* PrefixMerge8_PmVariadicTokenEnding(PrefixMerge8_PmVariadicTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < PrefixMerge8_PmVariadicTokenCount ? results[index] : nullptr;
+	}
+
 	void PrefixMerge8_PmVariadicLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 362; // 2495 bytes before compressing

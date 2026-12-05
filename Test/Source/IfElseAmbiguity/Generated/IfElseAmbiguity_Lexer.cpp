@@ -70,6 +70,23 @@ namespace ifelseambiguity
 		return 0 <= index && index < IfElseAmbiguityTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* IfElseAmbiguityTokenEnding(IfElseAmbiguityTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < IfElseAmbiguityTokenCount ? results[index] : nullptr;
+	}
+
 	void IfElseAmbiguityLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 251; // 1931 bytes before compressing

@@ -23,6 +23,7 @@ namespace feature_cl
 	extern const wchar_t* Feature_CLTokenId(Feature_CLTokens token);
 	extern const wchar_t* Feature_CLTokenDisplayText(Feature_CLTokens token);
 	extern const wchar_t* Feature_CLTokenRegex(Feature_CLTokens token);
+	extern const wchar_t* Feature_CLTokenEnding(Feature_CLTokens token);
 	extern void Feature_CLLexerData(vl::stream::IStream& outputStream);
 }
 #endif

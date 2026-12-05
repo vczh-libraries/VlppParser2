@@ -26,6 +26,7 @@ namespace prefixmerge9_pmloop
 	extern const wchar_t* PrefixMerge9_PmLoopTokenId(PrefixMerge9_PmLoopTokens token);
 	extern const wchar_t* PrefixMerge9_PmLoopTokenDisplayText(PrefixMerge9_PmLoopTokens token);
 	extern const wchar_t* PrefixMerge9_PmLoopTokenRegex(PrefixMerge9_PmLoopTokens token);
+	extern const wchar_t* PrefixMerge9_PmLoopTokenEnding(PrefixMerge9_PmLoopTokens token);
 	extern void PrefixMerge9_PmLoopLexerData(vl::stream::IStream& outputStream);
 }
 #endif

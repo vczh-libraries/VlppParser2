@@ -29,6 +29,7 @@ namespace ifelseambiguity
 	extern const wchar_t* IfElseAmbiguityTokenId(IfElseAmbiguityTokens token);
 	extern const wchar_t* IfElseAmbiguityTokenDisplayText(IfElseAmbiguityTokens token);
 	extern const wchar_t* IfElseAmbiguityTokenRegex(IfElseAmbiguityTokens token);
+	extern const wchar_t* IfElseAmbiguityTokenEnding(IfElseAmbiguityTokens token);
 	extern void IfElseAmbiguityLexerData(vl::stream::IStream& outputStream);
 }
 #endif

@@ -2,7 +2,7 @@ export type UnaryOp = "Positive" | "Negative";
 
 export type BinaryOp = "Add" | "Minus" | "Multiply" | "Divid" | "GT" | "GE" | "LT" | "LE" | "EQ" | "NE";
 
-export type Expr = NumExpr | Ref | True | False | Func | Call | LetExpr | Unary | Binary;
+export type Expr = NumExpr | StringExpr | Ref | True | False | Func | Call | LetExpr | Unary | Binary;
 
 export type Expandable = LetExpr | Unary | Binary;
 
@@ -12,6 +12,11 @@ export interface Expandable_Common {
 
 export interface NumExpr {
     $ast: "NumExpr";
+    value: string;
+}
+
+export interface StringExpr {
+    $ast: "StringExpr";
     value: string;
 }
 

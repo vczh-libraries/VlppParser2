@@ -23,6 +23,7 @@ namespace feature_ero
 	extern const wchar_t* Feature_EROTokenId(Feature_EROTokens token);
 	extern const wchar_t* Feature_EROTokenDisplayText(Feature_EROTokens token);
 	extern const wchar_t* Feature_EROTokenRegex(Feature_EROTokens token);
+	extern const wchar_t* Feature_EROTokenEnding(Feature_EROTokens token);
 	extern void Feature_EROLexerData(vl::stream::IStream& outputStream);
 }
 #endif
