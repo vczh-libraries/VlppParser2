@@ -88,3 +88,15 @@ Verify declaration pairing, collisions, source positions and conditional literal
 The Debug x64 solution built successfully. In `ParserTest_ParserGen`, “Extended token order follows the opener” failed at `global.Errors().Count() == 0`. The lexer-definition reader rejects the new declaration forms before it can assign token IDs.
 
 # PROPOSALS
+
+- No.1 Carry the opener and ending through lexer compilation and generation
+
+## No.1 Carry the opener and ending through lexer compilation and generation
+
+The imported VlppRegex lexer already accepts, serializes and restores ordered opener/replacer definitions. The grammar compiler, symbol manager, generated metadata and assembler tests currently represent each token with its regex alone.
+
+### CODE CHANGE
+
+Pair declarations by name and discard status, expand fragments at the opener, and emit one symbol at the opener's position in declaration order. Keep the source positions of both expressions for diagnostics. Validate ordinary regexes and capturing openers with their respective VlppRegex predicates, and validate the ending with the VlppRegex replacer parser. Share the ordered token definitions between the grammar compiler, C++ generator and assembler tests. Generate the ending lookup and exclude extended tokens from fixed display text.
+
+Add the raw string and discarded block comment to both Calculator definitions. Verify both grammar paths, generated utilities and source ranges against explicit expectations, and document the lexer grammar and metadata.
