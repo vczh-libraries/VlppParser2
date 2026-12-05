@@ -89,7 +89,7 @@ The Debug x64 solution built successfully. In `ParserTest_ParserGen`, “Extende
 
 # PROPOSALS
 
-- No.1 Carry the opener and ending through lexer compilation and generation
+- No.1 Carry the opener and ending through lexer compilation and generation [CONFIRMED]
 
 ## No.1 Carry the opener and ending through lexer compilation and generation
 
@@ -100,3 +100,15 @@ The imported VlppRegex lexer already accepts, serializes and restores ordered op
 Pair declarations by name and discard status, expand fragments at the opener, and emit one symbol at the opener's position in declaration order. Keep the source positions of both expressions for diagnostics. Validate ordinary regexes and capturing openers with their respective VlppRegex predicates, and validate the ending with the VlppRegex replacer parser. Share the ordered token definitions between the grammar compiler, C++ generator and assembler tests. Generate the ending lookup and exclude extended tokens from fixed display text.
 
 Add the raw string and discarded block comment to both Calculator definitions. Verify both grammar paths, generated utilities and source ranges against explicit expectations, and document the lexer grammar and metadata.
+
+Fragment expansion can change the length of the opener before an invalid escape. Map the regex parser's offset back to the original declaration and check the column after a shortened fragment. A syntax error within inserted text points to the fragment reference. Match the existing Calculator fixture format at end of file and keep the multiline input's literal line feed stable across checkouts.
+
+### CONFIRMED
+
+The compiler tests verified opener priority with equal-length matches, declaration pairs in both orders, duplicate names, missing halves, discard mismatches, and ordinary tokens named `begin` and `end`. The invalid opener escape pointed to column 14, the invalid ending escape to column 12, and the misplaced list anchor to column 11. Errors after fragment expansion retained their original source columns.
+
+The conditional raw-string literal compiled to a transition for `STRING`. A conditional block comment produced `ConditionalLiteralIsDiscardedToken`. Both Calculator definitions generated identical lexer headers and implementations. The generated metadata tests checked the opener, ending, discard flag, fixed display text and enum bounds. Unterminated strings and comments produced an unrecognized token at the opener.
+
+Both Calculator parsers matched the hand-written ASTs for the tagged string with a false delimiter and embedded comment text, and for the empty-tag multiline string. The generated JSON reader, writer, builder, copy and traversal tests passed. Source-range checks covered the original call, the entire raw string, and the enclosing product.
+
+All 2,829 test cases passed across the 12 Windows Debug x64 C++ projects in the required order, including the five intermediate solution rebuilds. The generated-parser runner matched all 415 discovered inputs against their baselines. TypeScript preparation and `npm run build` also passed.
