@@ -82,6 +82,27 @@ namespace vl::glr::xml
 		return 0 <= index && index < XmlTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* XmlTokenEnding(XmlTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < XmlTokenCount ? results[index] : nullptr;
+	}
+
 	void XmlLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 1107; // 7534 bytes before compressing

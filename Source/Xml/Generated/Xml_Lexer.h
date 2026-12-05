@@ -33,6 +33,7 @@ namespace vl::glr::xml
 	extern const wchar_t* XmlTokenId(XmlTokens token);
 	extern const wchar_t* XmlTokenDisplayText(XmlTokens token);
 	extern const wchar_t* XmlTokenRegex(XmlTokens token);
+	extern const wchar_t* XmlTokenEnding(XmlTokens token);
 	extern void XmlLexerData(vl::stream::IStream& outputStream);
 }
 #endif

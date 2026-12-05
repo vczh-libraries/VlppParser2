@@ -149,6 +149,49 @@ namespace vl::glr::parsergen
 		return 0 <= index && index < ParserGenTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* ParserGenTokenEnding(ParserGenTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < ParserGenTokenCount ? results[index] : nullptr;
+	}
+
 	void ParserGenLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 1801; // 25500 bytes before compressing

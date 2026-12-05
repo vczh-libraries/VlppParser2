@@ -79,6 +79,26 @@ namespace vl::glr::json
 		return 0 <= index && index < JsonTokenCount ? results[index] : nullptr;
 	}
 
+	const wchar_t* JsonTokenEnding(JsonTokens token)
+	{
+		static const wchar_t* results[] = {
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr,
+		};
+		vl::vint index = (vl::vint)token;
+		return 0 <= index && index < JsonTokenCount ? results[index] : nullptr;
+	}
+
 	void JsonLexerData(vl::stream::IStream& outputStream)
 	{
 		static const vl::vint dataLength = 797; // 8654 bytes before compressing

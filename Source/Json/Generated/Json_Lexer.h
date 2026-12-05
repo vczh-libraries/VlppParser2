@@ -32,6 +32,7 @@ namespace vl::glr::json
 	extern const wchar_t* JsonTokenId(JsonTokens token);
 	extern const wchar_t* JsonTokenDisplayText(JsonTokens token);
 	extern const wchar_t* JsonTokenRegex(JsonTokens token);
+	extern const wchar_t* JsonTokenEnding(JsonTokens token);
 	extern void JsonLexerData(vl::stream::IStream& outputStream);
 }
 #endif

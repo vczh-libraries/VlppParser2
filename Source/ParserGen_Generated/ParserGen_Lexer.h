@@ -55,6 +55,7 @@ namespace vl::glr::parsergen
 	extern const wchar_t* ParserGenTokenId(ParserGenTokens token);
 	extern const wchar_t* ParserGenTokenDisplayText(ParserGenTokens token);
 	extern const wchar_t* ParserGenTokenRegex(ParserGenTokens token);
+	extern const wchar_t* ParserGenTokenEnding(ParserGenTokens token);
 	extern void ParserGenLexerData(vl::stream::IStream& outputStream);
 }
 #endif
