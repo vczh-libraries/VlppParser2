@@ -35,6 +35,12 @@ These files are prepared for foreign dependencies.
 When files here are modified, they should be included in a dedicated commit, aka manually udpated files and generated files should be included in different commits:
 - The commit title for files in `REPO-ROOT/Source/ParserGen_Generated` or `REPO-ROOT/Source/PARSER-NAME/Generated` should be the original commit appending `[parser]`.
 - The commit title for files in `REPO-ROOT/Test/Source/<PARSER-NAME>/Generated` should be the original commit appending `[test-parser]`.
+- The commit title for files in `REPO-ROOT/Test/Source/<PARSER-NAME>/Output` should be the original commit appending `[test-output]`.
+  - These folder stores parsed ASTs.
+  - There is no hard requirement that they cannot change.
+  - Unexpected changes here usually means introducing regression, you must carefully take a look into them to make sure everything is expected, otherwise it is a bug to fix.
+  - Based on the above usage you are strictly forbidden to introduce unstable outout across multiple unit test runs.
+- The commit title for files in `REPO-ROOT/Test/ParserLog` should be the original commit appending `[parser-log]`.
 
 ## Projects for Verification
 
