@@ -15,12 +15,17 @@
     - [ ] `@extern` types defined in different **depended** file groups **as field type only**.
   - C++ codegen are created per groups.
     - Only AST classes `#include` depended files groups, visitors do not.
-    - When a visitor need to call types in different file groups, leave it abstract.
+    - When a visitor need to call types in different file groups, leave the redirection an abstract method.
 
-## Next task
+## Performance
 
 - Try to make large AST not causing stack overflow while disposing.
   - Generate a helper function to flatten an AST tree to a node list, disconnect all fields.
+- Add union type and remove `TypeOrExprOrOthers` in C++.
+  - Consider what does `@ambiguous union` mean.
+
+## Logging
+
 - Render input text in Trace-3
   - Try to visualize ambiguity using input text
   - Built-in parsers: C++ Non-traced test cases save json files with extra field recording the input code at the beginning
@@ -75,8 +80,6 @@
 
 - Indirect and multiple left recursion.
 - Twist slot number in alternative branches in a clause and see if it is possible to merge prefix
-- Add union type and remove `TypeOrExprOrOthers` in C++.
-  - Consider what does `@ambiguous union` mean.
 - Try to see if it is possible to
   - Remove `PushReturnStack` last argument.
   - Remove `ReturnDesc::ruleType`.
