@@ -48,13 +48,16 @@
   - Ambiguity
   - It should be invalid, because `::a::b::c` are always parsed as one QualifiedName, instead of being `::a(::b::c::*)` and `::a::b(::c::*)` and `(::a::b) ::c::*`
   - Refer to `Priority in left recursive transition` (?)
-  - Potential solution is to introducr `@no_discard_token` and `@has_discard_token` operator:
-    - It requires the token being consumed just before this must be a discard or non-discard token.
-    - It must be put before non-empty syntax, that is it should ne be the end of a rule.
-    - `@has_discard_token` qualified when the next token is the first token of thr input.
+  - Potential solution is to introducr `@prefer_no_dtoken` and `@prefer_dtoken` operator:
+    - It requires the token being consumed just before this is better to be a discard or non-discard token.
+    - It must be put before non-empty syntax, that is it should not be the end of a rule.
+    - Both are qualified when the next token is the first token of the input.
     - When multiple edges are available, qualified operators immediately win against qualified edges that do not have such operators.
-    - `& @no_discard_token &` only parses `&&` instead of `& &`.
+    - When only choices are edges with disqualified token, it won't be rejected.
+    - `& @prefer_no_dtonen &` only accepts `&&` operator when in some cases `& &` could mean other things.
     - Such technique could solve the ambiguity which requires `a::b` without space to mean b of a.
+    - Such technique accepts invalid C++ type `a ::b::*` where it should be `a(::b::*)`.
+      - It makes `a ::b c;` only means `a::b c;` because `a (::b c)` is invalid (needs verify).
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
