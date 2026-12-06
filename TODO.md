@@ -48,6 +48,13 @@
   - Ambiguity
   - It should be invalid, because `::a::b::c` are always parsed as one QualifiedName, instead of being `::a(::b::c::*)` and `::a::b(::c::*)` and `(::a::b) ::c::*`
   - Refer to `Priority in left recursive transition` (?)
+  - Potential solution is to introducr `@no_discard_token` and `@has_discard_token` operator:
+    - It requires the token being consumed just before this must be a discard or non-discard token.
+    - It must be put before non-empty syntax, that is it should ne be the end of a rule.
+    - `@has_discard_token` qualified when the next token is the first token of thr input.
+    - When multiple edges are available, qualified operators immediately win against qualified edges that do not have such operators.
+    - `& @no_discard_token &` only parses `&&` instead of `& &`.
+    - Such technique could solve the ambiguity which requires `a::b` without space to mean b of a.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
@@ -91,9 +98,11 @@
       - completitions created after the first token are closed
     - Do not copy, share it.
 - Serializing
-  - Escaping and Unescaping pairs (instead of only unescaping)
-  - Calculate ambiguous **ToString** cases
-  - Generate **ToString** algorithm
+  - Escaping and Unescaping pairs (instead of only unescaping).
+  - Calculate ambiguous **ToString** cases.
+    - Decision is made only based on field (including indirect field) types.
+  - Generate **ToString** algorithm.
+  - Consider how to add formatting options.
 - Generate LL parser if possible (print error if failed but forced to do)
 - Generate SLR parser if possible (print error if failed but forced to do)
 - Document the algorithm in a markdown file
