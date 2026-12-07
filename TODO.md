@@ -36,6 +36,7 @@
     - Such technique could solve the ambiguity which requires `a::b` without space to mean b of a.
     - Such technique accepts invalid C++ type `a ::b::*` where it should be `a(::b::*)`.
       - It makes `a ::b c;` only means `a::b c;` because `a (::b c)` is invalid (needs verify).
+  - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
