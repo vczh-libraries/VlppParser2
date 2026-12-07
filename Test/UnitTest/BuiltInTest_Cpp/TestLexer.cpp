@@ -341,6 +341,9 @@ vint CheckTokens(List<RegexToken>& tokens)
 				TEST_ASSERT(token.length == (vint)(reading - token.reading + 1));
 			}
 			break;
+		case CppTokens::RAWSTRING:
+			TEST_ASSERT(token.completeToken);
+			break;
 		case CppTokens::CHAR:
 			{
 				auto reading = token.reading;
@@ -473,9 +476,22 @@ u8'\''
 /*second*/)tag",)cpp";
 		List<RegexToken> tokens;
 		cppLexer->Parse(input).ReadToEnd(tokens);
-		TEST_ASSERT(tokens.Count() == 2);
+		TEST_ASSERT(CheckTokens(tokens) == 2);
+		TEST_ASSERT(tokens[0].token == (vint)CppTokens::RAWSTRING);
 		TEST_ASSERT(tokens[0].length == input.Length() - 1);
 		TEST_ASSERT(tokens[1].token == (vint)CppTokens::COMMA);
+	});
+
+	TEST_CASE(L"Invalid raw string delimiters")
+	{
+		for (WString delimiter : { L"0123456789abcdefg", L" ", L"\t", L")", L"\\", L"\u00E9" })
+		{
+			auto input = L"R\"" + delimiter + L"(x)" + delimiter + L"\"";
+			List<RegexToken> tokens;
+			cppLexer->Parse(input).ReadToEnd(tokens);
+			TEST_ASSERT(tokens.Count() > 0);
+			TEST_ASSERT(tokens[0].token != (vint)CppTokens::RAWSTRING);
+		}
 	});
 
 	TEST_CASE(L"Comments")

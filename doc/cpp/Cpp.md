@@ -130,7 +130,7 @@ The following audit follows every language-syntax domain in [C++26 Annex A](http
 | Annex area | Included syntax | Parser result | Principal complication |
 | --- | --- | --- | --- |
 | Keywords and context-dependent names | Keywords; identifiers that acquire type, namespace, class, enum, or template roles | **Ambiguity-preserving** | A token does not reveal its declared role. |
-| Lexical conventions | Unicode identifiers, pp-numbers, literals, raw strings, user-defined literals, operators and punctuators | **External scanner, then supported** | Several token boundaries depend on context or correlated delimiters. |
+| Lexical conventions | Unicode identifiers, pp-numbers, literals, raw strings, user-defined literals, operators and punctuators | **Generated lexer for raw strings, external scanner for context-sensitive forms** | Header-name boundaries depend on directive or import context. |
 | Basics | Translation units, module-unit form, splice specifiers and splice specializations | **Supported except empty input** | The ordinary generated entry cannot accept zero tokens; splice meaning is semantic. |
 | Expressions | Names, lambdas, folds, requires, splices, pack indexing, calls, casts, operators, allocation, coroutines, reflection | **Supported with ambiguity** | Type/expression/name roles and template delimiters can require lookup. |
 | Statements | Labels, blocks, selection, loops, expansion statements, jumps, contract assertions, declarations, try blocks | **Supported with ambiguity** | Declaration versus expression; expansion semantics are not parsing. |
@@ -167,7 +167,7 @@ The lexical domain includes:
 
 Most individual token languages are regular and are suitable for a generated lexer. The complete C++ tokenization procedure is nevertheless not just a static list of independent regular expressions. [Preprocessing-token formation](https://eel.is/c++draft/lex.pptoken) includes longest-match rules and exceptions; a header name is recognized only in particular directive/import contexts; user-defined literals depend on adjacency; and a raw string ends only at a delimiter equal to the delimiter captured at its beginning.
 
-The generated lexer definitions are required to be pure regular expressions by [`LexerSymbolManager::CreateToken`](../../Source/Lexer/LexerSymbol.cpp). [`RegexProc::extendProc`](../../Import/VlppRegex.h) is an existing escape hatch and its documentation includes a raw-string matching example. The generated `ParseWithString` path does not install such a callback: a frontend using `RegexProc` must call `Lexer().Parse` itself, validate/filter the resulting tokens, and then call a generated token-list entry overload. A production C++ frontend should go one step further and own the complete scanning policy.
+ParserGen supports both ordinary regex tokens and extended tokens. BuiltIn-Cpp uses an extended token for `RAWSTRING`. The opener captures the delimiter and the ending uses that capture to find the matching terminator. The generated text entry point handles this directly. A frontend that needs directive context or preprocessing can supply its own token list. [Extended token definitions](../../.github/KnowledgeBase/KB_VlppParser2_Design_GlrParserGen.md#extended-tokens)
 
 **Verdict:** all tokens can be delivered to VlppParser2, but the bundled declarative lexer alone is not a complete conforming C++26 scanner.
 
@@ -487,7 +487,6 @@ The default generated lexer path cannot alone implement the whole C++26 characte
 - translation-character processing and Unicode normalization/identifier diagnostics;
 - preservation of lines and token-separating whitespace for directives;
 - context-sensitive header-name recognition;
-- raw-string delimiter correlation;
 - maximal-munch exceptions, including new reflection punctuators;
 - user-defined literal adjacency and final token categorization;
 - source locations across line splicing and transformed input.
@@ -537,7 +536,7 @@ These are framework details a full C++26 implementation must design around or im
 | Direct left recursion is supported. | Expression precedence, qualified names, lists, and declarator continuations remain practical. | Prefer direct LR where it reflects the structure. |
 | Ambiguity candidates must be AST objects with an ambiguity-enabled common base. | Raw token/enum alternatives cannot themselves become `ToResolve` candidates. | Use broad semantic bases and token wrapper nodes where necessary. |
 | There is no wildcard-token terminal. | Balanced attributes/`asm` need a finite leaf rule or scanner normalization. | Enumerate token kinds or map payload leaves to a generic token. |
-| Generated token regexes must be pure regular expressions. | Practical raw-string correlation and genuinely context-sensitive token formation do not belong in the default lexer definition. Contextual spellings can remain one broad identifier token and use grammar conditional literals. | Use `RegexProc` or a dedicated C++ scanner for token formation; use generated token-list entry overloads for parsing. |
+| Extended tokens can use opener captures in a literal terminator. | The generated lexer handles raw-string delimiters. Header-name recognition still needs directive or import context. | Supply externally prepared tokens for context-sensitive scanning. |
 | A token carries one linear source range. | Macro expansion and token pasting can have multiple origins. | Maintain a separate provenance/origin table keyed by prepared tokens. |
 | [`TraceManager::AddTraceToCollection`](../../Source/TraceManager/TraceManager.cpp) rejects a general many-to-many predecessor/successor topology. | There is no unconditional implementation-level proof that every highly ambiguous C++ trace graph will survive. | Stress generated C++ grammars; generalize the relation representation if a reproducer reaches this topology. |
 | Branches meeting at one ambiguity merge must have compatible symbolic object/create-stack depths and object dependencies, followed by compatible ambiguity boundaries. | A common `@ambiguous` AST base is necessary but not sufficient; incompatible AST instruction shapes fail during trace preparation. | Design alternatives to construct equivalent local object regions and stress nested/overlapping cases. |

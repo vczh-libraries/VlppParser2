@@ -456,6 +456,8 @@ The private `_File` rule is a generated parser entry that assembles one or more 
 | `_Expr_NoComma_Raw` | Comma-free expression endpoint that inherits the caller's switch values. |
 | `_Expr_Raw` | Full-expression endpoint that inherits the caller's switch values. |
 
+`_StringLiteralFragment` stores the complete spelling of each `STRING` or `RAWSTRING` token with kind `String`. When literals are adjacent, `_PrimitiveExpr` collects the fragments in source order in one `StringLiteral` node.
+
 Each precedence level reuses the tighter level and uses direct left recursion for its left-associative operators. Add an operator at the level matching its binding and associativity instead of creating a special consumer rule.
 
 ### `Types.txt`

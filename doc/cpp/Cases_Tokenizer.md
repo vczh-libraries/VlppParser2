@@ -23,7 +23,7 @@
   - Case No.1
   - Case No.2
 - C++26 Basic-Character Additions and Fallback Tokens
-  - Case No.1
+  - Case No.1 [Implemented]
   - ~~Case No.2 [WON'T FIX]~~
 - Digit Separators in Numeric Literals
   - Case No.1
@@ -41,7 +41,7 @@
   - Case No.2
 - ~~Preprocessing-Number Tokens [WON'T FIX]~~
   - ~~Case No.1 [WON'T FIX]~~
-- Raw String Literals Require a Stateful Extension
+- Raw String Literal Delimiters [Implemented]
   - Case No.1
   - Case No.2
 - Translation-Phase Line Splicing Requires a Scanner
@@ -78,7 +78,7 @@ The important boundary is that `Lexer.txt` is a convenient phase-7 lexer, not a 
 2. Stateful source translation and token formation that need `RegexProc` or a dedicated C++ scanner.
 3. Preprocessing operations that transform the token stream and therefore remain outside BuiltIn-Cpp syntax.
 
-The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on captured delimiters, physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The final `Preprocessing Requires a Separate Component` section records the third group as **WON'T FIX** for this syntax project. A caller that needs macro-expanded input may still supply an externally prepared linear token list through the generated parser overload; that external tool is not part of BuiltIn-Cpp.
+The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The final `Preprocessing Requires a Separate Component` section records the third group as **WON'T FIX** for this syntax project. A caller that needs macro-expanded input may supply an externally prepared linear token list through the generated parser overload.
 
 Exact rejection of invalid text is not a goal. For example, assembling `>` `>` into a shift in the grammar is useful even though it also accepts `a > > b`. The cases below focus on accepting valid source spellings with the smallest orthogonal token contract; token adjacency, provenance, Unicode normalization, and edition-specific branches are retained only when the index actually needs them.
 
@@ -289,9 +289,9 @@ using Reflected = [:info:];
 
 ## C++26 Basic-Character Additions and Fallback Tokens
 
-C++26 adds `$`, `@`, and the grave accent `` ` `` to the basic character set. They are valid raw-string delimiter characters. They can also be formed as the fallback single-character preprocessing-token category, which matters in skipped conditional groups even when no phase-7 token uses them. The current lexer recognizes none of the three.
+C++26 adds `$`, `@`, and the grave accent `` ` `` to the basic character set. The generated lexer accepts all three in raw-string delimiters. Their use as standalone fallback preprocessing tokens concerns skipped conditional groups.
 
-### Case No.1
+### Case No.1 [Implemented]
 
 ```C++
 auto dollarDelimiter = R"$(text)$";
@@ -308,8 +308,6 @@ $ @ `
 ```
 
 **Reason for not fixing Case No.2:** The characters occur only in a skipped preprocessing group. BuiltIn-Cpp does not tokenize or evaluate conditional groups; a raw-source wrapper may skip the complete directive-controlled region or an external tool may supply prepared tokens.
-
-**Implementation suggestion — Additive:** Extend only the raw-string scanner's delimiter classifier with `$`, `@`, and grave accent. Phase-7 syntax needs no general fallback-character token because no supported syntax construct consumes one.
 
 ## Digit Separators in Numeric Literals
 
@@ -436,11 +434,9 @@ const char* text = STRINGIZE(0xe+foo);
 
 **Reason for not fixing:** A `pp-number` exists to support macro argument collection, stringizing, token pasting, and rescanning. BuiltIn-Cpp begins from phase-7-shaped input and does not implement those preprocessing transformations. An external preprocessor may classify its surviving output into the existing literal token families before calling the prepared-token parser overload.
 
-## Raw String Literals Require a Stateful Extension
+## Raw String Literal Delimiters [Implemented]
 
-All raw prefixes and delimiter forms are missing. The closing delimiter must equal the delimiter captured at the start and can be up to sixteen characters. The language is bounded and theoretically regular, but encoding every delimiter state in `Lexer.txt` is impractical; a backreference is not a pure VlppRegex expression and generated token definitions must pass `HasNoExtension()`.
-
-`RegexProc::extendProc` is explicitly documented with a C++ raw-string example, so the overall library has an escape hatch. The generated `ParserBase::Tokenize` path does not install such a callback. A frontend using it must tokenize manually and then call a generated token-list parser overload, or use a dedicated C++ scanner for the whole lexical stage.
+The generated `RAWSTRING` token accepts all five encoding forms. Its opener captures up to sixteen delimiter characters. Its ending matches the first closing parenthesis followed by that exact delimiter and a quote. Newlines, backslashes, comment markers and mismatched closers in the body retain their spelling. [C++ working draft, string literals](https://eel.is/c++draft/lex.string)
 
 ### Case No.1
 
@@ -460,10 +456,10 @@ auto utf32 = UR"tag(text)tag";
 auto emptyDelimiter = R"(text)";
 auto falseCloser = R"tag(text)other" more text)tag";
 auto maxDelimiter = R"abcdefghijklmnop(text)abcdefghijklmnop";
-auto suffixed = R"tag(text)tag"_suffix;
+auto adjacent = R"(first)" u8R"tag(second)tag";
 ```
 
-**Implementation suggestion — Additive:** Implement raw-string matching in the dedicated C++ scanner (or a `RegexProc`-backed tokenization adapter) and emit it through the same `StringLiteralFragment` contract used by ordinary strings. Delimiter capture and matching belong entirely to token formation; `_StringLiteralFragment` and the shared permissive literal-suffix rule should not duplicate raw-delimiter states.
+The expression grammar keeps one fragment per source literal. User-defined suffixes are covered separately. [User-defined literal tokens](#user-defined-literal-tokens)
 
 ## Translation-Phase Line Splicing Requires a Scanner
 

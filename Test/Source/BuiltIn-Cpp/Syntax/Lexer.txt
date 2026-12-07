@@ -176,9 +176,15 @@ FLOATHEX				:0[xX]{$CPP_FLOATHEX_DIGITS}{$CPP_FLOATHEX_POSTFIX}
 // STRINGS
 //////////////////////////////////////////////////////////////////
 
+$CPP_ENCODING_PREFIX	:([uUL]|u8)?
+// A raw delimiter uses printable ASCII except space, parentheses and backslash.
+$CPP_RAW_DELIMITER		:[!-'*-/[/]-~]{0,16}
+
 MACRO_LPREFIX			:__LPREFIX/s*/(/s*/w+/s*/)
-STRING				    :([uUL]|u8)?"([^/\"]|/\/.)*"
-CHAR					:([uUL]|u8)?'([^/\']|/\/.)*'
+STRING					:{$CPP_ENCODING_PREFIX}"([^/\"]|/\/.)*"
+CHAR					:{$CPP_ENCODING_PREFIX}'([^/\']|/\/.)*'
+begin RAWSTRING			:{$CPP_ENCODING_PREFIX}R"(?{$CPP_RAW_DELIMITER})/(
+end RAWSTRING			:/)(<$0>)"
 
 //////////////////////////////////////////////////////////////////
 // MISC
