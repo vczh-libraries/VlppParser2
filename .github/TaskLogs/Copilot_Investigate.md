@@ -17,7 +17,7 @@ commit and push once finishing.
 
 # PROPOSALS
 
-- No.1 Match raw strings with an extended token and reuse string literal fragments.
+- No.1 Match raw strings with an extended token and reuse string literal fragments [CONFIRMED]
 
 ## No.1 Match raw strings with an extended token and reuse string literal fragments
 
@@ -25,4 +25,8 @@ Define `RAWSTRING` with a `begin` expression that consumes the encoding prefix, 
 
 ### CODE CHANGE
 
-Share the encoding prefix across character, ordinary string and raw string tokens. Accept `RAWSTRING` alongside `STRING` in `_StringLiteralFragment`, so the existing fragment sequence also handles raw/raw and ordinary/raw concatenations. Exercise the delimiter boundaries in the lexer tests, regenerate the built-in parser and verify the five argument ASTs and parser logs.
+Share the encoding prefix across character, ordinary string and raw string tokens. Give `RAWSTRING` and `STRING` one clause each in `_StringLiteralFragment` so each fragment writes `literal` once. The existing fragment sequence handles raw/raw and ordinary/raw concatenations. Exercise the delimiter boundaries in the lexer tests, regenerate the built-in parser and verify the five argument ASTs and parser logs.
+
+### CONFIRMED
+
+All 2,837 tests in the 12 ordered verification projects passed, including all 896 BuiltIn-Cpp cases. The TypeScript build passed. The trace and instruction log show six raw tokens and one ordinary string. The JSON AST preserves all seven original spellings in order, grouped into five `StringLiteral` arguments with 1, 1, 1, 2 and 2 fragments. The new AST, instructions and trace also matched byte for byte across repeated runs.
