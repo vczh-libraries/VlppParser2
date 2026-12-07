@@ -14,3 +14,15 @@ commit and push once finishing.
 - Trace a five-argument call and round-trip its AST through JSON. Each argument must be a string literal. The last two must each retain two source fragments in order, one raw/raw pair and one ordinary/raw pair. Check the token spellings in the trace and JSON output.
 - Adjacent string literals may share one explicit encoding prefix, including when some fragments have no prefix. Rawness does not affect that choice. [C++ working draft, string literals](https://eel.is/c++draft/lex.string#7)
 - The original lexer failed the token-count assertion for a multiline tagged raw string followed by a comma. Its body contains a mismatched terminator and comment markers. The traced call also failed before it could produce an AST.
+
+# PROPOSALS
+
+- No.1 Match raw strings with an extended token and reuse string literal fragments.
+
+## No.1 Match raw strings with an extended token and reuse string literal fragments
+
+Define `RAWSTRING` with a `begin` expression that consumes the encoding prefix, `R"`, the captured delimiter and the opening parenthesis. Bound the delimiter to 0–16 permitted characters. Build the ending from a closing parenthesis, the captured text and a quote. ParserGen can then deliver the entire raw spelling through the generated parser's existing text entry point. [C++ working draft, raw string delimiters](https://eel.is/c++draft/lex.string#2)
+
+### CODE CHANGE
+
+Share the encoding prefix across character, ordinary string and raw string tokens. Accept `RAWSTRING` alongside `STRING` in `_StringLiteralFragment`, so the existing fragment sequence also handles raw/raw and ordinary/raw concatenations. Exercise the delimiter boundaries in the lexer tests, regenerate the built-in parser and verify the five argument ASTs and parser logs.
