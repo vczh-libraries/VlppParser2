@@ -72,14 +72,13 @@ SyntaxSymbolManager::BuildCrossReferencedNFAInternal
 
 			void SyntaxSymbolManager::BuildCrossReferencedNFAInternal()
 			{
-				List<StateSymbol*> states;
-				GetStatesInStableOrder(states);
+				GetStatesInStableOrder(compactStateOrder);
 
 				Group<StateSymbol*, EdgeSymbol*> orderedEdges;
-				for (auto state : states)
+				for (auto state : compactStateOrder)
 				{
 					List<EdgeSymbol*> edges;
-					state->GetOutEdgesInStableOrder(states, edges);
+					state->GetOutEdgesInStableOrder(compactStateOrder, edges);
 					for (auto edge : edges)
 					{
 						orderedEdges.Add(state, edge);
@@ -90,7 +89,7 @@ SyntaxSymbolManager::BuildCrossReferencedNFAInternal
 				// when a cross-referenced edge is executed, for each Rule edge:
 				//   insBeforeInput instructions are executed
 				//   insAfterInput instructions are executed in its returnEdges
-				for (auto state : states)
+				for (auto state : compactStateOrder)
 				{
 					vint index = orderedEdges.Keys().IndexOf(state);
 					if (index != -1)
@@ -107,7 +106,7 @@ SyntaxSymbolManager::BuildCrossReferencedNFAInternal
 					}
 				}
 
-				for (auto state : states)
+				for (auto state : compactStateOrder)
 				{
 					for (auto edge : state->OutEdges())
 					{

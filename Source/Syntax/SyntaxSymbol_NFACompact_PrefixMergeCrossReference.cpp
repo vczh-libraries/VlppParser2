@@ -845,10 +845,6 @@ SyntaxSymbolManager::PrefixMergeCrossReference_AccumulatedEdges
 				ic.createdStates.Add(newState);
 				newState->label = fromState->label + pmLabel;
 
-				// newEdge to connect fromState to newState
-				auto newEdge = Ptr(new EdgeSymbol(fromState, newState.Obj()));
-				ic.createdEdges.Add(newEdge);
-
 				SortedList<WString> contStateLabels;
 				Group<Pair<StateSymbol*, StateSymbol*>, EdgeSymbol*> createdContEdges;
 				for (auto [edges, index] : indexed(accumulatedEdgesList))
@@ -883,7 +879,9 @@ SyntaxSymbolManager::PrefixMergeCrossReference_AccumulatedEdges
 						auto lastState = lastEdge->To();
 						for (auto contEdge : lastState->OutEdges())
 						{
-							if (contEdge->input.type == EdgeInputType::PrefixMergeDiscardedRule)
+							if (contEdge->input.type == EdgeInputType::PrefixMergeDiscardedRule ||
+								contEdge->input.type == EdgeInputType::PrefixMergeRule ||
+								contEdge->input.type == EdgeInputType::CrossReferencedToken)
 							{
 								continue;
 							}
@@ -996,6 +994,8 @@ SyntaxSymbolManager::PrefixMergeCrossReference_AccumulatedEdges
 					}
 				}
 
+				auto newEdge = Ptr(new EdgeSymbol(fromState, newState.Obj()));
+				ic.createdEdges.Add(newEdge);
 				return newEdge.Obj();
 			}
 
@@ -1114,7 +1114,7 @@ SyntaxSymbolManager::PrefixMergeCrossReference_Apply
 #endif
 						auto&& accumulatedEdgesList = pmai.tokenToEdges.GetByIndex(i);
 						auto newEdge = PrefixMergeCrossReference_AccumulatedEdges(currentState, (L"[pm-cr-token: " + (condition ? condition.Value() : itow(pmToken)) + L"]"), accumulatedEdgesList, ic);
-						newEdge->input.type = EdgeInputType::Token;
+						newEdge->input.type = EdgeInputType::CrossReferencedToken;
 						newEdge->input.token = pmToken;
 						newEdge->input.condition = condition;
 					}

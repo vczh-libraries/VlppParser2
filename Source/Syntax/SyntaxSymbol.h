@@ -62,7 +62,7 @@ EdgeSymbol
 				Epsilon,						// No input is needed to execute this edge.
 				PrefixMergeRule,				// Rule transition that created from accumulated transitions, it is a temporarily mark and will be converted back to Rule, during prefix-merge process
 				PrefixMergeDiscardedRule,		// Rule transition that leads accmuulated transitions, converted to PrefixMergeDiscardedRule during prefix-merge process
-				CrossReferencedToken,			// Token transition that created from accumulated transitions, it is a temporarily mark and will be converted back to Token, during cross-reference process
+				CrossReferencedToken,			// Token shortcut made from accumulated transitions. Converted to Token after prefix merge or cross-reference finishes.
 
 				Ending,							// An epsilon edge that reduces the current rule.
 				LeftRec,						// An epsilon edge that reduces the current rule, which is the first input of one of its left recursive clause.
@@ -220,6 +220,7 @@ SyntaxSymbolManager
 				MappedOwning<RuleSymbol>						rules;
 				StateList										states;
 				EdgeList										edges;
+				collections::List<StateSymbol*>					compactStateOrder;
 				ParserSymbolManager&							global;
 				SyntaxPhase										phase = SyntaxPhase::EpsilonNFA;
 

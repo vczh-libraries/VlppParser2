@@ -83,7 +83,7 @@ SyntaxSymbolManager::BuildCompactNFAInternal
 
 				// apply each solution
 				// unnecessary edges will be removed later as they could be still needed
-				// prefix-merge created Rule becomes PrefixMergeRule and later changed back to Rule
+				// Keep new rule and token edges hidden until every solution has read the original graph.
 				Array<IncrementalChange> ics(prefixMergeSolutions.Count());
 				for (auto [key, index] : indexed(prefixMergeSolutions.Keys()))
 				{
@@ -118,6 +118,10 @@ SyntaxSymbolManager::BuildCompactNFAInternal
 						if (edge->input.type == EdgeInputType::PrefixMergeRule)
 						{
 							edge->input.type = EdgeInputType::Rule;
+						}
+						else if (edge->input.type == EdgeInputType::CrossReferencedToken)
+						{
+							edge->input.type = EdgeInputType::Token;
 						}
 					}
 				}

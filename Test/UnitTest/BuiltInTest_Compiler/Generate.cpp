@@ -192,10 +192,15 @@ void GenerateParser(
 			syntaxManager.BuildCompactNFA();
 			TEST_ASSERT(global.Errors().Count() == 0);
 			logSyntax(2, syntaxManager);
+			List<StateSymbol*> compactStates;
+			syntaxManager.GetStatesInStableOrder(compactStates);
 
 			unittest::UnitTest::PrintMessage(L"BuildCrossReferencedNFA() ...", unittest::UnitTest::MessageKind::Info);
 			syntaxManager.BuildCrossReferencedNFA();
 			TEST_ASSERT(global.Errors().Count() == 0);
+			List<StateSymbol*> crossReferencedStates;
+			syntaxManager.GetStatesInStableOrder(crossReferencedStates);
+			TEST_ASSERT(CompareEnumerable(compactStates, crossReferencedStates) == 0);
 			logSyntax(3, syntaxManager);
 
 			unittest::UnitTest::PrintMessage(L"BuildAutomaton() ...", unittest::UnitTest::MessageKind::Info);

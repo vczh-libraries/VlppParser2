@@ -18,6 +18,7 @@ commit and push once finishing.
 # PROPOSALS
 
 - No.1 Match raw strings with an extended token and reuse string literal fragments [CONFIRMED]
+- No.2 Make prefix merging and state numbering reproducible [CONFIRMED]
 
 ## No.1 Match raw strings with an extended token and reuse string literal fragments
 
@@ -30,3 +31,17 @@ Share the encoding prefix across character, ordinary string and raw string token
 ### CONFIRMED
 
 All 2,837 tests in the 12 ordered verification projects passed, including all 896 BuiltIn-Cpp cases. The TypeScript build passed. The trace and instruction log show six raw tokens and one ordinary string. The JSON AST preserves all seven original spellings in order, grouped into five `StringLiteral` arguments with 1, 1, 1, 2 and 2 fragments. The new AST, instructions and trace also matched byte for byte across repeated runs.
+
+## No.2 Make prefix merging and state numbering reproducible
+
+Two runs of the same generator on the original C++ grammar produced different parser tables. With the raw-string grammar, the epsilon and compact NFA logs matched, but cross-referenced left-recursion edges exchanged the numeric IDs of identically labeled `[pm-dup]` states. Cross-referencing adds edges between existing states. Rediscovering states over those new edges can change the tie order among equal labels and the numbers assigned to return descriptors.
+
+A second difference appeared in compaction. Depending on which prefix-merge application ran first, `_ExprStat` received three additional token shortcuts. An application could follow shortcuts that a previous application had added while traversing the same grammar.
+
+### CODE CHANGE
+
+Keep new rule and token shortcuts inactive until every prefix-merge application has read the original paths and continuations. Retain the compact state order for cross-referencing, automaton packing and diagnostics. Compare the compact and final state lists by identity in the built-in generator tests.
+
+### CONFIRMED
+
+The state-order assertion reproduced the numbering change and now passes for all four built-in grammars. Before the prefix-merge fix, the Release generator switched parser tables on the seventh run. After both changes, 25 consecutive Release runs of the generator and C++ tests matched the Debug run byte for byte across 116 generated C++ parser files, recorded parser outputs and the rewritten grammar. The full ordered test suite and TypeScript build passed.

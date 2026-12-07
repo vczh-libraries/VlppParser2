@@ -121,7 +121,7 @@ The driver performs these stages in a fixed order:
 2. Parse every AST file with the generated `vl::glr::parsergen::TypeParser`, compile every AST group, assign filenames, and generate AST/assembler text in memory.
 3. Compile the handwritten lexer-definition format, build the combined regex lexer, and generate lexer text in memory.
 4. Parse every syntax file with `vl::glr::parsergen::RuleParser`, resolve and validate it against the AST and tokens, then build the epsilon NFA.
-5. Compact and cross-reference the NFA and pack it into `vl::glr::automaton::Executable` plus diagnostic metadata.
+5. Compact and cross-reference the NFA and pack it into `vl::glr::automaton::Executable` plus diagnostic metadata. Cross-referenced edges and packed tables use the compact NFA's state numbers, including for states that share a diagnostic label.
 6. Generate the typed parser and embedded executable data in memory.
 7. Remove blocked utility entries, create `OutputDir`, compare each remaining output with the existing file, and write only changed UTF-8 files.
 

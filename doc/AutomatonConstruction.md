@@ -461,7 +461,7 @@ The implementation recognizes a trailing pure reuse edge as an identity wrapper 
 
 Such tails can be shortened while reconstructing continuations because they do not create or replace the object. This special case is much smaller than the historical prefix-merge machinery precisely because the StackBegin instruction set has already normalized all other AST differences.
 
-New rule-prefix edges are temporarily tagged `PrefixMergeRule`; new token-prefix edges are ordinary token edges. Original participating rule edges are marked `PrefixMergeDiscardedRule` after all applications have been built. New rule edges are then normalized to `Rule`. Discarded edges stay owned but are ignored by cross-reference and final packing.
+Each application follows the original rule and token paths. New prefix edges stay tagged as `PrefixMergeRule` or `CrossReferencedToken` until every application has finished, so one application cannot copy shortcuts introduced by another. The generator then marks the original participating rule edges as `PrefixMergeDiscardedRule` and activates the new rule and token edges. Discarded edges stay owned and are ignored by cross-reference and final packing.
 
 ## Cross-referencing rule calls
 
@@ -512,7 +512,7 @@ Determinism matters for generated files, serialized data, diagnostics, and repro
 4. excludes every state owned by a partial rule (including its compact placeholder start and end states);
 5. sorts each rule's states by their diagnostic label.
 
-`StateSymbol::GetOutEdgesInStableOrder` orders edges by input kind and value, target state, competitions, instructions, and return path. Cross-reference uses this stable snapshot when creating new edges.
+`StateSymbol::GetOutEdgesInStableOrder` orders edges by input kind and value, target state, competitions, instructions, and return path. Cross-reference adds edges between existing states. It keeps the compact state order for the new edges and for automaton packing, so shortcuts cannot renumber states that share a diagnostic label.
 
 Synthetic labels include their constituent original labels, so state-set and prefix transformations remain inspectable in generated `StateLabel` metadata.
 

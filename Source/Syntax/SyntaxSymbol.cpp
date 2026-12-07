@@ -157,6 +157,12 @@ SyntaxSymbolManager
 
 			void SyntaxSymbolManager::GetStatesInStableOrder(collections::List<StateSymbol*>& order)
 			{
+				if (phase == SyntaxPhase::CrossReferencedNFA)
+				{
+					CopyFrom(order, compactStateOrder, true);
+					return;
+				}
+
 				Group<RuleSymbol*, StateSymbol*> groupedStates;
 				{
 					List<StateSymbol*> visited;
