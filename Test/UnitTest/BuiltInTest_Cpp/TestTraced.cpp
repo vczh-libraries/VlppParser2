@@ -65,11 +65,27 @@ TEST_FILE
 		auto typedAst = ast.template Cast<T>();
 		TEST_ASSERT(typedAst);
 		AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(typedAst, astJson, jsonParser);
+		return typedAst;
 	};
 
 	TEST_CASE(L"true")
 	{
 		runParser.operator()<CppPrimitiveExprLiteral>(L"TypeOrExpr", L"TrueExpr", [&]() { return GetCppParser().Parse_TypeOrExpr(L"true"); });
+	});
+
+	TEST_CASE(L"Call with raw string literals")
+	{
+		auto call = runParser.operator()<CppCallExpr>(L"TypeOrExpr", L"RawStringCall", [&]()
+		{
+			return GetCppParser().Parse_TypeOrExpr(LR"cpp(call(R"(a)", LR"tag(b)"b)tag", uR"(c\c)", UR"(d)" R"(D)", "e" u8R"(E)"))cpp");
+		});
+		TEST_ASSERT(call->arguments.Count() == 5);
+		for (auto&& [argument, index] : indexed(call->arguments))
+		{
+			auto literal = argument.Cast<CppStringLiteral>();
+			TEST_ASSERT(literal);
+			TEST_ASSERT(literal->fragments.Count() == (index < 3 ? 1 : 2));
+		}
 	});
 
 	TEST_CASE(L"int")

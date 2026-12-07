@@ -467,6 +467,17 @@ u8'\''
 		TEST_ASSERT(CheckTokens(tokens) == 21);
 	});
 
+	TEST_CASE(L"Multiline raw string followed by punctuation")
+	{
+		WString input = LR"cpp(R"tag(first )other"
+/*second*/)tag",)cpp";
+		List<RegexToken> tokens;
+		cppLexer->Parse(input).ReadToEnd(tokens);
+		TEST_ASSERT(tokens.Count() == 2);
+		TEST_ASSERT(tokens[0].length == input.Length() - 1);
+		TEST_ASSERT(tokens[1].token == (vint)CppTokens::COMMA);
+	});
+
 	TEST_CASE(L"Comments")
 	{
 		WString input = LR"(
