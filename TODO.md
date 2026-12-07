@@ -22,7 +22,6 @@
 
 ### BuiltIn-Cpp
 
-- Everytime `BuiltInTest_Compiler` seem to update `BuiltInTest_Cpp` with no reason
 - `::a::b::c::*`
   - Ambiguity
   - It should be invalid, because `::a::b::c` are always parsed as one QualifiedName, instead of being `::a(::b::c::*)` and `::a::b(::c::*)` and `(::a::b) ::c::*`
