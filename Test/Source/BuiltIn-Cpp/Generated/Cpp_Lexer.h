@@ -169,14 +169,15 @@ namespace cpp_parser
 		MACRO_LPREFIX = 153,
 		STRING = 154,
 		CHAR = 155,
-		ID = 156,
-		SPACE = 157,
-		DOCUMENT = 158,
-		COMMENT1 = 159,
-		COMMENT2 = 160,
+		RAWSTRING = 156,
+		ID = 157,
+		SPACE = 158,
+		DOCUMENT = 159,
+		COMMENT1 = 160,
+		COMMENT2 = 161,
 	};
 
-	constexpr vl::vint CppTokenCount = 161;
+	constexpr vl::vint CppTokenCount = 162;
 	extern bool CppTokenDeleter(vl::vint token);
 	extern const wchar_t* CppTokenId(CppTokens token);
 	extern const wchar_t* CppTokenDisplayText(CppTokens token);
