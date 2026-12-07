@@ -1,12 +1,8 @@
 # TODO
 
-## RegexTokenizer
+## Current Release
 
-- Extended tokens.
-  - Add raw string literals to `BuiltIn_Cpp`.
-  - `job:release`.
-
-## File Groups
+### File Groups
 
 - AST file groups.
   - An AST file only sees:
@@ -17,31 +13,14 @@
     - Only AST classes `#include` depended files groups, visitors do not.
     - When a visitor need to call types in different file groups, leave the redirection an abstract method.
 
-## Performance
+### Performance
 
 - Try to make large AST not causing stack overflow while disposing.
   - Generate a helper function to flatten an AST tree to a node list, disconnect all fields.
 - Add union type and remove `TypeOrExprOrOthers` in C++.
   - Consider what does `@ambiguous union` mean.
 
-## Logging
-
-- Render input text in Trace-3
-  - Try to visualize ambiguity using input text
-  - Built-in parsers: C++ Non-traced test cases save json files with extra field recording the input code at the beginning
-- Refactor TraceTree logging and put together with WriteMonospacedEnglishTable
-  - Reorganize log utilities for better dependency
-
-## Test Cases
-
-- Code Coverage
-  - Collect uncovered code again by break points in executator (trace manager).
-- Reconsider in new implementation:
-  - Test `SyntaxSymbolManager::PrefixMergeCrossReference_Solve` firmly.
-  - Test `TraceManager::BuildStepListForAmbiguity` with nested ambiguity firmly.
-  - Create ambiguity test case caused by only one clause with alternative syntax.
-
-## Issues (BuiltIn-Cpp)
+### BuiltIn-Cpp
 
 - Everytime `BuiltInTest_Compiler` seem to update `BuiltInTest_Cpp` with no reason
 - `::a::b::c::*`
@@ -64,9 +43,35 @@
 - Write a powershell script to generate all `.i` files from `.cpp` and `.h` in every `Source` folder, collect them in a central place to create test cases.
   - `Release\IncludeOnly` will be useful to resolve cross-repo dependencies.
 
-## Issues (Glr)
+### MISC
 
 - When `XToResolve` is in another `XToResolve`, flatten them.
+- AST `ToString`:
+  - Escaping and Unescaping pairs (instead of only unescaping).
+  - Calculate ambiguous **ToString** cases.
+    - Decision is made only based on field (including indirect field) types.
+  - Generate **ToString** algorithm.
+  - Consider how to add formatting options.
+
+## Logging
+
+- Render input text in Trace-3
+  - Try to visualize ambiguity using input text
+  - Built-in parsers: C++ Non-traced test cases save json files with extra field recording the input code at the beginning
+- Refactor TraceTree logging and put together with WriteMonospacedEnglishTable
+  - Reorganize log utilities for better dependency
+
+## Test Cases
+
+- Code Coverage
+  - Collect uncovered code again by break points in executator (trace manager).
+- Reconsider in new implementation:
+  - Test `SyntaxSymbolManager::PrefixMergeCrossReference_Solve` firmly.
+  - Test `TraceManager::BuildStepListForAmbiguity` with nested ambiguity firmly.
+  - Create ambiguity test case caused by only one clause with alternative syntax.
+
+## Issues (Glr)
+
 - TODO in `CalculateRuleAndClauseTypes`.
 - TODO in `ValidateDirectPrefixMergeRuleVisitor`.
 - Optimize `CalculateFirstSet_IndirectStartRules` using partial ordering.
@@ -100,15 +105,8 @@
       - competitions created before the first token are not attended
       - completitions created after the first token are closed
     - Do not copy, share it.
-- Serializing
-  - Escaping and Unescaping pairs (instead of only unescaping).
-  - Calculate ambiguous **ToString** cases.
-    - Decision is made only based on field (including indirect field) types.
-  - Generate **ToString** algorithm.
-  - Consider how to add formatting options.
 - Generate LL parser if possible (print error if failed but forced to do)
 - Generate SLR parser if possible (print error if failed but forced to do)
-- Document the algorithm in a markdown file
 
 ## Work Items (enhancement)
 
