@@ -16,13 +16,13 @@ Classify the complete base type before choosing the first declarator. Each compl
 
 | Base-type rule | Examples | First declarator |
 | --- | --- | --- |
-| `_TypeBeforeDeclarator_EndingWithQName` | `T`, `::a::b`, `T<X>`, `typename T::U`, `const T`, `decltype(x)`, `decltype(auto)::T` | Set `allow_global` off. A relative owner such as `C::*` is valid. |
+| `_TypeBeforeDeclarator_EndingWithQName` | `T`, `::a::b`, `T<X>`, `typename T::U`, `const T`, `decltype(x)`, `decltype(x)::T` | Set `allow_global` off. A relative owner such as `C::*` is valid. |
 | `_TypeBeforeDeclarator_Else` | `int`, `const int`, `auto`, `decltype(auto)`, `T const`, `const T volatile` | Set `allow_global` on. Both `C::*` and `::C::*` are valid, as are ordinary declarators such as `*`. |
 
 After a name, `::` continues the qualification. Cutting the first input after `a` or `b` would reuse that token to start a new global name. Taking the whole name leaves `::*` without a class. In the third input, `(` ends the base type and opens a declarator where global qualification is valid again. Spaces and comments do not create that boundary. [C++ qualified name lookup](https://eel.is/c++draft/basic.lookup.qual.general#1) · [Abstract declarators](https://eel.is/c++draft/dcl.name#1) · [Pointers to members](https://eel.is/c++draft/dcl.mptr#2)
 
 1. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt`, route a leading `const` or `volatile` by the type it wraps. A trailing qualifier always finishes in `_Else`. Share the base type and cv productions so `T` can finish in the first rule and `T const` can finish in the second at a later token. Keep `_TypeBeforeDeclarator` as their union for type-only callers. At each typed declarator or `firstVarPart`, use the two rules directly. This removes the second completed type for the same span before the parser reads the declarator.
-2. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, give bare `auto` and the exact token sequence `decltype ( auto )` one placeholder production each. A required `::` component after either spelling makes the complete type a qualified name. For ordinary `decltype(expr)`, accept every existing expression shape except the single `auto` atom. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt`, each precedence level offers bare `auto` or an expression with another spelling. Each operator is defined once. A bare `auto` used as its left operand must be followed by that operator. This preserves `decltype(auto(1))`, the existing `allow_GT` scope, and the `Decltype` node with its `Auto` operand for `decltype(auto)`.
+2. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, give `auto` and `decltype(auto)` one placeholder rule each. Keep placeholders out of the name prefix and member owner. In `auto::b::c::*p`, `auto` supplies the base type and `::b::c` supplies the owner. Compiler-checked input uses bare `auto` as a placeholder. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt`, use `_ExprName` for expression names, add `auto(...)` to `_PostfixUnaryExpr`, and keep the existing brace form for `auto{...}`. Ordinary `decltype(expr)` then uses `_Expr` with its usual precedence. `decltype(auto)` has an `Auto` operand and `decltype(auto(1))` has a call operand.
 3. The existing name grammar also accepts conversion-function names. Its conversion target can itself consume a final cv-qualifier. For `C::operator int const` in a base type, the outer `const` finishes in `_Else`. In a member expression, the full conversion-function-id can still own `int const`. The diff factors the target and the abstract declarator by trailing cv to preserve these spellings, including `operator int* const`.
 4. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt`, declare `allow_global` as a permission with a default of on. Test it at the root `::` of the first member owner. Ordinary names, owners after another prefix, nested declarators, and declarators after a comma use the on setting. Thus `T C< ::U>::*`, `T * ::C::*` and `T (::C::*)` keep their ordinary meanings. Apply the pairing in `_Type`, `_TypeWithoutFuncVar`, typed declarations, function/catch/range-for parameters, conditions and typed template parameters. Keep the untyped constructor/destructor path through `_DeclaratorAKCtorDtor`.
 
@@ -53,12 +53,6 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt" "<
 +      | _TypeBeforeDeclarator_Else:type [!(allow_global; _DeclaratorWithoutName:declarator)]) as DeclaratorType
    ;
 
-@@ -17,4 +20,5 @@
- @public _Expr_NoComma            ::= !( allow_GT; !_Expr_NoComma_Raw);
- @public @parser _Expr            ::= !( allow_GT; !_Expr_Raw);
-+@public _ExprExceptBareAuto      ::= !( allow_GT; !_BExpr_NoBareAuto);
-
- @public _Expr_Argument
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
@@ -167,7 +161,7 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" 
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
-@@ -88,28 +88,80 @@
+@@ -88,28 +88,76 @@
    ;
 
 -_MemberQualifiedNameFragment
@@ -191,9 +185,8 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedNa
    ::= _QualifiedNameFragment as QualifiedName {kind = Context}
 -  ::= "::" _QualifiedNameFragment as QualifiedName {kind = Root}
 -  ::= "auto" as QualifiedName {kind = Auto}
--  ::= "decltype" "(" _Expr:expr ")" as QualifiedName {kind = Decltype}
 +  ::= ?(allow_global: "::" _QualifiedNameFragment) as QualifiedName {kind = Root}
-+  ::= "decltype" "(" _ExprExceptBareAuto:expr ")" as QualifiedName {kind = Decltype}
+   ::= "decltype" "(" _Expr:expr ")" as QualifiedName {kind = Decltype}
    ;
 
 -_NextLevelQualifiedName
@@ -205,7 +198,6 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedNa
 
 +_QualifiedNamePrefix
 +  ::= !_NamedHead
-+  ::= !_PlaceholderType
 +  ::= _QualifiedNamePrefix:parent _NextNameLevel as QualifiedName
 +  ::= _QualifiedNamePrefix:parent "::" _OperatorTypeIdentifier:id as QualifiedName {kind = Member}
 +  ;
@@ -233,15 +225,19 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedNa
 +
 +@public _DeclaratorOwner
 +  ::= !_NamedHead
-+  ::= !_PlaceholderType
 +  ::= !_TypeNameTail
 +  ::= !_CVConversionTail
++  ;
++
++@public _ExprName
++  ::= !(allow_global; !_DeclaratorOwner)
 +  ;
 +
  @public _QualifiedName
 -  ::= !_SingleLevelQualifiedName
 -  ::= _QualifiedName:parent _NextLevelQualifiedName as QualifiedName
-+  ::= !(allow_global; !_DeclaratorOwner)
++  ::= !_ExprName
++  ::= !_PlaceholderType
    ;
 
  @public _QualifiedNameAfterTypename
@@ -253,267 +249,23 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedNa
 +@public _QualifiedTypeName
 +  ::= !(allow_global; !_NamedHead)
 +  ::= !_QualifiedNameAfterTypename
-+  ;
-+
-+@public _ExprNameExceptBareAuto
-+  ::= !(allow_global; !_NamedHead)
-+  ::= !_DecltypeAuto
-+  ::= !(allow_global; !_TypeNameTail)
-+  ::= !(allow_global; !_CVConversionTail)
    ;
 \ No newline at end of file
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
-@@ -61,22 +61,27 @@
- //////////////////////////////////////////////////////////////////
-
--_QualifiedName_PrimitiveExpr
-+_ExprAtomExceptBareAuto
+@@ -63,9 +63,10 @@
+ _QualifiedName_PrimitiveExpr
    ::= !_PrimitiveExpr
 -  ::= !_QualifiedName
-+  ::= !_ExprNameExceptBareAuto
++  ::= !_ExprName
    ;
 
--_PostfixUnaryExpr
--  ::= !_QualifiedName_PrimitiveExpr
-+_PostfixUnaryExpr_NoBareAuto
-+  ::= !_ExprAtomExceptBareAuto
+ _PostfixUnaryExpr
+   ::= !_QualifiedName_PrimitiveExpr
++  ::= _AutoName:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
    ::= _QualifiedName:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
    ::= _CallConstructibleType:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
-   ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
--  ::= _PostfixUnaryExpr:left "." _QualifiedName:right as BinaryExpr {op = Member}
--  ::= _PostfixUnaryExpr:left "->" _QualifiedName:right as BinaryExpr {op = Pointer}
--  ::= _PostfixUnaryExpr:operand "++" as PostfixUnaryExpr {op = Increase}
--  ::= _PostfixUnaryExpr:operand "--" as PostfixUnaryExpr {op = Decrease}
--  ::= _PostfixUnaryExpr:operand "[" _Expr:index "]" as IndexExpr
--  ::= _PostfixUnaryExpr:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-+  ::= (_PostfixUnaryExpr_NoBareAuto:left | _AutoName:left) "." _QualifiedName:right as BinaryExpr {op = Member}
-+  ::= (_PostfixUnaryExpr_NoBareAuto:left | _AutoName:left) "->" _QualifiedName:right as BinaryExpr {op = Pointer}
-+  ::= (_PostfixUnaryExpr_NoBareAuto:operand | _AutoName:operand) "++" as PostfixUnaryExpr {op = Increase}
-+  ::= (_PostfixUnaryExpr_NoBareAuto:operand | _AutoName:operand) "--" as PostfixUnaryExpr {op = Decrease}
-+  ::= (_PostfixUnaryExpr_NoBareAuto:operand | _AutoName:operand) "[" _Expr:index "]" as IndexExpr
-+  ::= (_PostfixUnaryExpr_NoBareAuto:operand | _AutoName:operand) "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-   ;
-
-+_PostfixUnaryExpr
-+  ::= !_PostfixUnaryExpr_NoBareAuto
-+  ::= !_AutoName
-+  ;
-+
- //////////////////////////////////////////////////////////////////
- // PrefixUnaryExpr
-@@ -135,9 +140,14 @@
-   ;
-
--_PrefixUnaryExpr
--  ::= !_PostfixUnaryExpr
-+_PrefixUnaryExpr_NoBareAuto
-+  ::= !_PostfixUnaryExpr_NoBareAuto
-   ::= !_AllPrefixUnaryExpr
-   ;
-
-+_PrefixUnaryExpr
-+  ::= !_PrefixUnaryExpr_NoBareAuto
-+  ::= !_AutoName
-+  ;
-+
- //////////////////////////////////////////////////////////////////
- // BinaryExpr
-@@ -150,71 +160,131 @@
-   ;
-
-+_BExpr0_NoBareAuto
-+  ::= !_PrefixUnaryExpr_NoBareAuto
-+  ::= (_BExpr0_NoBareAuto:left | _AutoName:left) ".*" _PrefixUnaryExpr:right as BinaryExpr {op = MemberDeref}
-+  ::= (_BExpr0_NoBareAuto:left | _AutoName:left) "->*" _PrefixUnaryExpr:right as BinaryExpr {op = PointerDeref}
-+  ;
-+
- _BExpr0
--  ::= !_PrefixUnaryExpr
--  ::= _BExpr0:left ".*" _PrefixUnaryExpr:right as BinaryExpr {op = MemberDeref}
--  ::= _BExpr0:left "->*" _PrefixUnaryExpr:right as BinaryExpr {op = PointerDeref}
-+  ::= !_BExpr0_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr1_NoBareAuto
-+  ::= !_BExpr0_NoBareAuto
-+  ::= (_BExpr1_NoBareAuto:left | _AutoName:left) "*" _BExpr0:right as BinaryExpr {op = Mul}
-+  ::= (_BExpr1_NoBareAuto:left | _AutoName:left) "/" _BExpr0:right as BinaryExpr {op = Div}
-+  ::= (_BExpr1_NoBareAuto:left | _AutoName:left) "%" _BExpr0:right as BinaryExpr {op = Mod}
-+  ;
-+
- _BExpr1
--  ::= !_BExpr0
--  ::= _BExpr1:left "*" _BExpr0:right as BinaryExpr {op = Mul}
--  ::= _BExpr1:left "/" _BExpr0:right as BinaryExpr {op = Div}
--  ::= _BExpr1:left "%" _BExpr0:right as BinaryExpr {op = Mod}
-+  ::= !_BExpr1_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr2_NoBareAuto
-+  ::= !_BExpr1_NoBareAuto
-+  ::= (_BExpr2_NoBareAuto:left | _AutoName:left) "+" _BExpr1:right as BinaryExpr {op = Plus}
-+  ::= (_BExpr2_NoBareAuto:left | _AutoName:left) "-" _BExpr1:right as BinaryExpr {op = Minus}
-+  ;
-+
- _BExpr2
--  ::= !_BExpr1
--  ::= _BExpr2:left "+" _BExpr1:right as BinaryExpr {op = Plus}
--  ::= _BExpr2:left "-" _BExpr1:right as BinaryExpr {op = Minus}
-+  ::= !_BExpr2_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr3_NoBareAuto
-+  ::= !_BExpr2_NoBareAuto
-+  ::= (_BExpr3_NoBareAuto:left | _AutoName:left) "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
-+  ::= (_BExpr3_NoBareAuto:left | _AutoName:left) ">" ">" _BExpr2:right as BinaryExpr {op = RightShift}
-+  ;
-+
- _BExpr3
--  ::= !_BExpr2
--  ::= _BExpr3:left "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
--  ::= _BExpr3:left ">" ">" _BExpr2:right as BinaryExpr {op = RightShift}
-+  ::= !_BExpr3_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr4_NoBareAuto
-+  ::= !_BExpr3_NoBareAuto
-+  ::= (_BExpr4_NoBareAuto:left | _AutoName:left) "<=>" _BExpr3:right as BinaryExpr {op = Compare}
-+  ;
-+
- _BExpr4
--  ::= !_BExpr3
--  ::= _BExpr4:left "<=>" _BExpr3:right as BinaryExpr {op = Compare}
-+  ::= !_BExpr4_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr5_NoBareAuto
-+  ::= !_BExpr4_NoBareAuto
-+  ::= (_BExpr5_NoBareAuto:left | _AutoName:left) "<" _BExpr4:right as BinaryExpr {op = LT}
-+  ::= (_BExpr5_NoBareAuto:left | _AutoName:left) ?(allow_GT: ">" _BExpr4:right) as BinaryExpr {op = GT}
-+  ::= (_BExpr5_NoBareAuto:left | _AutoName:left) "<" "=" _BExpr4:right as BinaryExpr {op = LE}
-+  ::= (_BExpr5_NoBareAuto:left | _AutoName:left) ">" "=" _BExpr4:right as BinaryExpr {op = GE}
-+  ;
-+
- _BExpr5
--  ::= !_BExpr4
--  ::= _BExpr5:left "<" _BExpr4:right as BinaryExpr {op = LT}
--  ::= _BExpr5:left ?(allow_GT: ">" _BExpr4:right) as BinaryExpr {op = GT}
--  ::= _BExpr5:left "<" "=" _BExpr4:right as BinaryExpr {op = LE}
--  ::= _BExpr5:left ">" "=" _BExpr4:right as BinaryExpr {op = GE}
-+  ::= !_BExpr5_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr6_NoBareAuto
-+  ::= !_BExpr5_NoBareAuto
-+  ::= (_BExpr6_NoBareAuto:left | _AutoName:left) "==" _BExpr5:right as BinaryExpr {op = EQ}
-+  ::= (_BExpr6_NoBareAuto:left | _AutoName:left) "!=" _BExpr5:right as BinaryExpr {op = NE}
-+  ;
-+
- _BExpr6
--  ::= !_BExpr5
--  ::= _BExpr6:left "==" _BExpr5:right as BinaryExpr {op = EQ}
--  ::= _BExpr6:left "!=" _BExpr5:right as BinaryExpr {op = NE}
-+  ::= !_BExpr6_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr7_NoBareAuto
-+  ::= !_BExpr6_NoBareAuto
-+  ::= (_BExpr7_NoBareAuto:left | _AutoName:left) "&" _BExpr6:right as BinaryExpr {op = BitwiseAnd}
-+  ;
-+
- _BExpr7
--  ::= !_BExpr6
--  ::= _BExpr7:left "&" _BExpr6:right as BinaryExpr {op = BitwiseAnd}
-+  ::= !_BExpr7_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr8_NoBareAuto
-+  ::= !_BExpr7_NoBareAuto
-+  ::= (_BExpr8_NoBareAuto:left | _AutoName:left) "^" _BExpr7:right as BinaryExpr {op = Xor}
-+  ;
-+
- _BExpr8
--  ::= !_BExpr7
--  ::= _BExpr8:left "^" _BExpr7:right as BinaryExpr {op = Xor}
-+  ::= !_BExpr8_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr9_NoBareAuto
-+  ::= !_BExpr8_NoBareAuto
-+  ::= (_BExpr9_NoBareAuto:left | _AutoName:left) "|" _BExpr8:right as BinaryExpr {op = BitwiseOr}
-+  ;
-+
- _BExpr9
--  ::= !_BExpr8
--  ::= _BExpr9:left "|" _BExpr8:right as BinaryExpr {op = BitwiseOr}
-+  ::= !_BExpr9_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr10_NoBareAuto
-+  ::= !_BExpr9_NoBareAuto
-+  ::= (_BExpr10_NoBareAuto:left | _AutoName:left) "&&" _BExpr9:right as BinaryExpr {op = And}
-+  ;
-+
- _BExpr10
--  ::= !_BExpr9
--  ::= _BExpr10:left "&&" _BExpr9:right as BinaryExpr {op = And}
-+  ::= !_BExpr10_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-+_BExpr11_NoBareAuto
-+  ::= !_BExpr10_NoBareAuto
-+  ::= (_BExpr11_NoBareAuto:left | _AutoName:left) "||" _BExpr10:right as BinaryExpr {op = Or}
-+  ;
-+
- _BExpr11
--  ::= !_BExpr10
--  ::= _BExpr11:left "||" _BExpr10:right as BinaryExpr {op = Or}
-+  ::= !_BExpr11_NoBareAuto
-+  ::= !_AutoName
-   ;
-
-@@ -223,6 +293,6 @@
-   ;
-
--@public _BExpr_NoComma
--  ::= !_BExpr11
-+_BExpr_NoComma_NoBareAuto
-+  ::= !_BExpr11_NoBareAuto
-   ::= !_ThrowExpr
-   ::= _BExpr11:condition "?" _Expr:trueBranch ":" _BExpr_NoComma:falseBranch as IfExpr
-@@ -240,7 +310,17 @@
-   ;
-
-+@public _BExpr_NoComma
-+  ::= !_BExpr_NoComma_NoBareAuto
-+  ::= !_AutoName
-+  ;
-+
-+@public _BExpr_NoBareAuto
-+  ::= !_BExpr_NoComma_NoBareAuto
-+  ::= (_BExpr_NoBareAuto:left | _AutoName:left) "," _BExpr_NoComma:right as BinaryExpr {op = Comma}
-+  ;
-+
- @public _BExpr
--  ::= !_BExpr_NoComma
--  ::= _BExpr:left "," _BExpr_NoComma:right as BinaryExpr {op = Comma}
-+  ::= !_BExpr_NoBareAuto
-+  ::= !_AutoName
-   ;
-
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
@@ -685,8 +437,8 @@ In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, derive a
 
 | Only `_EndingWithQName` accepts | Only `_Else` accepts |
 | --- | --- |
-| `T`, `::a::b::c`, `T<X>`, `typename T::U`, `const volatile T` | `int`, `const int`, `auto`, `const auto`, `decltype(/*gap*/auto)` |
-| `decltype(x)`, `decltype((auto))`, `decltype(auto(1))`, `decltype(auto)::T` | `T const`, `const T volatile`, `T<X> const volatile`, `decltype(x) const` |
+| `T`, `::a::b::c`, `T<X>`, `typename T::U`, `const volatile T` | `int`, `const int`, `auto`, `const auto`, `decltype(auto)`, `decltype(/*gap*/auto)` |
+| `decltype(x)`, `decltype((x))`, `decltype(auto(1))`, `decltype(x)::T` | `T const`, `const T volatile`, `T<X> const volatile`, `decltype(x) const` |
 | `C::operator int`, `C::operator int*` | `C::operator int const`, `C::operator int* const` |
 
 Check that `decltype(auto)` still has a `Decltype` node with an `Auto` operand. Cover `decltype(x + y)`, `decltype(f(auto(1)))` and `decltype(a > b)` as name-ending types. Check that `Parse_Expr` on `C::operator int const` retains the cv-qualified conversion target.
@@ -698,14 +450,24 @@ In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`, give each 
 - For `::a::b::c*`, assert a `DeclaratorType` with the qualified-name chain rooted at `a`, followed by `b` and `c`. The declarator has exactly one `Pointer` in `advancedTypes`.
 - For `::a(::b::c::*)`, assert base `::a` and an `innerDeclarator` whose `advancedTypes` are `Member` with argument `::b::c`, then `Pointer`. The outer `funcPart` is empty. Both accepted ASTs must be free of `ToResolve` nodes.
 - For `::a::b::c::*`, set the trace name before calling the parser directly under `TEST_ERROR`. Check that `OnError` reports a recognition failure and writes the failure trace. Use the existing `runParser` helper for the two accepted cases and inspect their AST and instruction logs in `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
+- Trace `Parse_File` on the initialized member pointer `p` and the variable `x` from the declaration fixture below. Require one typed declaration for each. For `p`, assert an `Auto` base and two `advancedTypes` in order, `Member` with owner `::b::c`, then `Pointer`. For `x`, assert a `Decltype` base with an `Auto` operand.
 - Trace `int*`, `int ::C::*`, `T C::*` and `T const ::C::*` separately. At the boundary before each declarator, inspect the completed type rule and its token range. `T` in `T const` may finish at a shorter range. The two rules must never finish on the same range at that boundary.
 - Compare the current grammar and the revision on identical `Parse_Type` inputs with 8, 16 and 32 qualified components, ending in `*` and in `::*`. Include repeated `int* p;` and `T const ::C::*m;` declarations in a `Parse_File` input. In a test-only measurement, sample `TraceManager::concurrentCount` after each `Input` and count recognition-phase trace and return-stack pool allocations. Record the peak live count and both allocation totals alongside the inputs. The end-of-input trace shows surviving paths and cannot by itself measure discarded work.
 
 ### Non-traced BuiltIn-Cpp tests
 
 - Add the two accepted table rows, `::a /*gap*/ ::b::c *`, `::a::b(::c::*)`, `int ::a::b::c::*`, `T U::*`, `T const ::C::*`, `T * ::C::*`, `T C< ::U>::*` and `decltype(x) (::C::*)` to `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_Declarators_Anonymous.txt`. Its existing test exercises `Parse_TypeOrExpr`.
-- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, check that both `Parse_Type` and `Parse_TypeOrExpr` reject `::a::b::c::*`, `::a /*gap*/ ::b::c::*`, `::a::b::*` and `const T ::C::*`. Also exercise the type-only entry with `T<X> ::C::*`, `typename T::U ::C::*`, `decltype(x) ::C::*` and `decltype(auto)::T ::C::*`. Collect the recognition error with a scoped non-throwing handler and assert a null AST for each rejection. Use `Parse_Type` on `auto ::C::*` and `decltype(auto) ::C::*` as syntax-only controls for the unrestricted placeholder branch.
-- Add `::a::b::c* p;`, `::a (::b::c::*m);`, `::a x, ::b::c::*q;`, `typedef T First, ::C::*Second;`, `template<T C::*P> struct S;` and `void f(::a (::b::c::*arg));` to a new fixture at `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedMemberPointers.txt`. The declaration suite discovers it automatically. In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`, check the base and owner for the named member pointer and the declarator after the comma. Add direct `Parse_File` rejection cases for `::a::b::c::*p;`, `void f(::a::b::c::*p);` and `template<T ::C::*P> struct S;`.
+- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, check that both `Parse_Type` and `Parse_TypeOrExpr` reject `::a::b::c::*`, `::a /*gap*/ ::b::c::*`, `::a::b::*` and `const T ::C::*`. Also exercise the type-only entry with `T<X> ::C::*`, `typename T::U ::C::*`, `decltype(x) ::C::*` and `decltype(x)::T ::C::*`. Collect the recognition error with a scoped non-throwing handler and assert a null AST for each rejection. Check `Parse_TypeOrExpr("auto")` for a single `Auto` type. With `Parse_Expr`, check `auto(1)` and `auto{1}` for a single `CallExpr` with an `Auto` operand, one argument and the corresponding parenthesized or braced form. Check `auto(1) + auto{2}` for addition with those two call operands.
+- Add `::a::b::c* ptr;`, `::a (::b::c::*m);`, `::a first, ::b::c::*q;`, `typedef T First, ::C::*Second;`, `template<T C::*P> struct S;` and `void f(::a (::b::c::*arg));` to a new fixture at `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedMemberPointers.txt`. The declaration suite discovers it automatically. In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`, check the base and owner for the named member pointer and the declarator after the comma. Add direct `Parse_File` rejection cases for `::a::b::c::*p;`, `void f(::a::b::c::*p);` and `template<T ::C::*P> struct S;`.
+- Include the following compiler-valid declarations in the same fixture. Assert the base and member owner of `p`, the placeholder in `x`, and a single typed function definition for `::b::c::f` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`.
+
+  ```cpp
+  namespace b { struct c { int m; decltype(auto) f(); }; }
+  auto::b::c::*p = &b::c::m;
+  decltype(auto) x = 1;
+  decltype(auto) ::b::c::f() { return 1; }
+  ```
+
 - In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp`, exercise `Parse_Stat` with `try {} catch (int ::C::*p) {}`, `if (int ::C::*p = v) {}` and `for (int ::C::*p : items) {}`. Substitute `const T` for `int` in each and require a recognition failure. These cases cover the three statement-specific type/declarator joins.
 
 When verifying the implementation, follow the generation and test order in `<VlppParser2 repo>/Project.md`. Review the existing `File_AmbiguousDecl2` through `File_AmbiguousDecl4` traces for the removal of the split typed candidates and preservation of the untyped function parses.
