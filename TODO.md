@@ -19,6 +19,7 @@
   - Generate a helper function to flatten an AST tree to a node list, disconnect all fields.
 - Add union type and remove `TypeOrExprOrOthers` in C++.
   - Consider what does `@ambiguous union` mean.
+- When `XToResolve` is in another `XToResolve`, flatten them.
 
 ### BuiltIn-Cpp
 
@@ -29,9 +30,9 @@
   - Related syntax:
     - Clauses begin with `_TypeBeforeDeclarator:type`.
     - Clauses making `DeclaratorType`.
-      - When `type` is a qualified name the `declarator` could not be.
-    - Clauses making `VariableDeclaration`.
-      - When `type` is a qualified name the `firstVarPart` could not be.
+      - When `type` is a qualified name the `declarator` could not be `_DeclaratorUntypedFuncWithoutKeyword`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
+    - Clauses making `VariablesDeclaration`.
+      - When `type` is a qualified name the `firstVarPart` could not be `...`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
   - Is it better to put restriction on syntax or ast?
   - Is it better to filter during parsing or ast building?
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
@@ -41,9 +42,8 @@
 - Write a powershell script to generate all `.i` files from `.cpp` and `.h` in every `Source` folder, collect them in a central place to create test cases.
   - `Release\IncludeOnly` will be useful to resolve cross-repo dependencies.
 
-### MISC
+### ToString
 
-- When `XToResolve` is in another `XToResolve`, flatten them.
 - AST `ToString`:
   - Escaping and Unescaping pairs (instead of only unescaping).
   - Calculate ambiguous **ToString** cases.
