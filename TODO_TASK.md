@@ -1,74 +1,47 @@
-Introduce `VlppRegex`'s extended token to `VlppParser2`.
+# BuiltIn-Cpp qualified names in pointer declarators
 
-`LexerSymbolManager::Create(Discarded)?ExtendedToken(const WString& _name, const WString& _regex, const WString& _replacer, ParsingTextRange codeRange = {});`
-- Use `STRING` in `ParserTest_AstGen`'s `BuildAst.app`'s `GenerateCalculatorAst` function.
-  - Add a `StringExpr` with `Value` whose type will be a token, inheriting from `Expr`.
-  - `TestCreateCalculatorAst.cpp` will generate a C++ file for calculator ast.
-- Test this function in `ParserGen_AstParserGen`'s `BuildLexer.cpp`'s `GenerateCalculatorLexer` function.
-  - `COMMENT`: a C++ `/*...*/` comment as a discarded extended token, match `///*` and then look for `/*//`.
-  - `STRING`: a C++ raw string literal as a token, match `R"(?[^(]*)/(` and then look for `/)(<$*>)"`.
-  - `TestCreateCalculatorLexer.cpp` will generate a C++ file for calculator lexer.
-- Use `STRING` in `ParserTest_LexerAndParser`'s `BuildSyntax.cpp`'s `GenerateCalculatorSyntax` function.
-  - Add `STRING:value as StringExpr` to `_exp0`.
-  - `TestCreateCalculatorSyntax.cpp` will generate a C++ file for calculator syntax.
-- Actual parser running will be in `ParserTest_LexerAndParser_Generated`:
-  - `TestSyntax.cpp`: In "Test Generated Utilities" and "Test CodeRange", add one line for 1 raw string literal, change "abs((sin(x) + cos(y)))" to append multiplication with a raw string literal.
+Use a BuiltIn-Cpp grammar switch to prevent a declarator from starting with global `::` immediately after a type name. Allow it again inside a parenthesized declarator. Require these results for complete type-ids.
 
-`Test\Source\Calculator\Syntax\` calculator parser
-- `Source\ParserGen\CompileLexer.cpp` needs to be updated to support the new extended token syntax.
-- We will add `begin NAME` with `end NAME` for an extended token, and `discard begin NAME` with `discard end NAME` for an extended discard token:
-  - begin and end takes two lines in total. begin will lead the regex, end will lead the replacer.
-  - a begin NAME requires an end NAME to exist, an end NAME requires a begin NAME to exist.
-  - two lines form an extended token or an extended discard token, such token should have an unique name, just like how NAME and discard NAME can't use the same name.
-  - Use `ParserTest_ParserGen` to test against lexer errors in `TestError_Lexer.cpp`:
-    - Basically add 2 new errors about, can't find matching end NAME, can't find matching begin NAME.
-    - Check duplication in different combinations.
-    - Report begin regex and end replacer syntax error, this will be offered from `VlppRegex`. When you see an -1 position reported from `ParseReplacerExpression`, use the first character of the replacer code, that is, the character after `:`.
-- Update the calculator parser to match the manual built one above.
-- Add test input to `Test\Source\Calculator\Input`.
-- Add assertion output to `Test\Source\Calculator\Output`, the point is that, you are not just going to save the result here, you are going to write what you expected to see in the parsed AST here, and the parser test will check if they match.
-- `ParserTest_ParserGen_Compiler` will generate the calculator parser and `ParserTest_ParserGen_Generated` will launch the test.
-- In generated lexer C++ code:
-  - we need a new `*TokenEnding` function, returns null when it is not an extended token, returns the replacer string when it is, no matter discard or not.
-  - `*TokenDisplayText` will always return null for extended tokens, no matter discard or not. The meaning of this function is that, it returns non-null if there is only one possible match for a token. Extended token is naturally going to have infinite matches because the text between regex and replacer could be anything that does not contain the replacer.
+| Input | Required result |
+| --- | --- |
+| `::a::b::c::*` | Reject. |
+| `::a::b::c*` | One ordinary pointer to `::a::b::c`. |
+| `::a(::b::c::*)` | One pointer to a member of class `::b::c` of type `::a`. |
+
+Prove the rule in a small test parser first. Then add traced and non-traced tests to `BuiltInTest_Cpp`.
 
 ## DETAILS
 
-### Calculator definitions
+After a name, `::` continues the qualification. Cutting the first input after `a` or `b` would reuse that token to start a new global name. Taking the whole name leaves `::*` without a class. In the third input, `(` ends the base type and opens a declarator where global qualification is valid again. Spaces and comments do not create that boundary. [C++ qualified name lookup](https://eel.is/c++draft/basic.lookup.qual.general#1) · [Abstract declarators](https://eel.is/c++draft/dcl.name#1) · [Pointers to members](https://eel.is/c++draft/dcl.mptr#2)
 
-Use the following definitions in both Calculator lexers. The opener captures one tag, so `(<$0>)` copies it. For `R"tag(` the delimiter is `)tag"`. The `(<$*>)` in the original example is a list anchor. VlppRegex reports position `-1` when that anchor appears outside an expansion body.
+1. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt`, split `_TypeBeforeDeclarator` into two disjoint forms by the end of the spelling. A name, template-id or `decltype(expr)` selects a first declarator that excludes leading `::`. This includes `const T` and `typename T::U`. A built-in type, a placeholder such as `auto`, or a trailing `const` or `volatile` allows the ordinary first declarator. Keep the combined rule for callers that consume only a type.
+2. Declare a switch such as `allow_initial_global_scope` in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt`. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt`, specialize only the standalone first `_DeclaratorAKMember` in `_DeclaratorBeforeInner`. Its restricted form accepts relative owners such as `U::` and `ns::U::`. Reuse the member component in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt` and the name fragments in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`. Only the owner's initial `::` is conditional. Use ordinary qualification inside template arguments, in a parenthesized declarator, after another prefix such as `*`, and after a declarator-list comma. The untyped constructor and destructor path uses its own `_DeclaratorAKCtorDtor`.
+3. Set the switch explicitly at each `_TypeBeforeDeclarator:type` followed by a declarator or `firstVarPart`. Cover `_Type`, `_TypeWithoutFuncVar`, typed declarations and parameters in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt`, and typed template parameters in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt`. The parameter rule also prevents a second reading of `::a(::b::c::*)` as a function returning `::a` with a parameter split after `::b`.
 
-```text
-begin STRING:R"(?[^(]*)/(
-end STRING:/)(<$0>)"
-discard begin COMMENT:///*
-discard end COMMENT:/*//
-```
-
-The manual AST definition is `<VlppParser2 repo>/Test/Source/Calculator/BuildAst.cpp`. Use the lowercase field `StringExpr.value` in both ASTs to match `STRING:value`. The project that runs `GenerateCalculatorLexer` is `ParserTest_AstParserGen`. Append the new tokens after `SPACE` in both definitions to preserve existing Calculator token IDs.
-
-### Lexer compilation and generation
-
-- Pair declarations by name and discard status. The proposed reading of “requires ... to exist” allows separated lines in either order. The `begin` line determines the token ID and tie-breaking priority relative to ordinary tokens and other openers. Each pair contributes one token. A repeated half or an ordinary definition claiming the same name is a duplicate. A discard mismatch leaves each half without its required partner.
-- Keep the existing line grammar for ordinary tokens and fragments, including ordinary token names `begin` and `end` followed directly by a colon. Expand earlier `{$fragment}` references in the opener at its declaration. Pass the entire text after the closing declaration's colon to the replacer parser, including spaces. Require a nonempty replacer expression for explicit extended tokens because VlppRegex uses empty source to select an ordinary rule. A valid expression can still format to an empty delimiter.
-- Return `TokenSymbol*` from both new creation functions. Use `HasNoExtension()` for ordinary regexes. Use VlppRegex's `CanTreatAsPure()` for extended openers so captures are accepted, and validate the closing expression with `ParseReplacerExpression`. Keep the source row and the column after each colon when pairing declarations. This lets the compiler report an error on either line while preserving the public API's single optional range.
-- Supply ordered `vl::regex::RegexTokenDefinition` values to all four consumers that currently take only `TokenSymbol::regex`. These are `WriteLexerCppFile`, `VisitorContext::GetCachedLexer`, and the two assembler tests in `<VlppParser2 repo>/Test/UnitTest/ParserTest_AstParserGen/TestAstAssembler.cpp` and `<VlppParser2 repo>/Test/UnitTest/ParserTest_AstParserGen/TestAstAssemblerExceptions.cpp`. Both tests hard-code 23 as the discarded token ID. Use the symbol's discard flag when filtering so they also handle `COMMENT`.
-- Leave extended tokens out of `TokensByDisplayText()` even for the fixed opener `/*`. Generate `*TokenRegex` from the resolved opener and `*TokenEnding` from the original replacer expression, using the existing C++ string escaping and enum bounds check. Document the grammar and metadata in `<VlppParser2 repo>/doc/GrammarCompilation.md`, `<VlppParser2 repo>/doc/CodeGeneration.md`, and the GlrParserGen knowledge-base entry.
+Document the boundary in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`. In `<VlppParser2 repo>/doc/cpp/Cases_Improvement.md`, identify `int ::a::b::c::*` as a valid control because `int` supplies the member type.
 
 ## VERIFICATION
 
-1. In `ParserTest_ParserGen`, exercise missing halves, mismatched discard flags, repeated begins and ends, and collisions with ordinary or discarded names in both declaration orders. Use separated pairs and equal-length competing openers to check that priority follows the begin line. Cover a fragment in an opener, a forbidden regex extension, and an empty ending.
-2. Assert each diagnostic's type, token name, row, and column. The existing `AssertError` checks only the first error's type and arguments. Use these examples with a valid partner on a different row.
+### Isolated parser
 
-   | Failing line | Expected position on that line (zero-based) |
-   | --- | --- |
-   | `begin STRING:/q` | Column 14, the invalid regex escape `q` |
-   | `end STRING:/q` | Column 12, the invalid replacer escape `q` |
-   | `end STRING:/)(<$*>)"` | Column 11, the first slash, because VlppRegex reports `-1` |
+Add a fixture under `<VlppParser2 repo>/Test/Source/MemberPointerScope` with identifiers, `int`, `::`, `*`, parentheses and discarded whitespace. Give it a `Module` entry that parses one complete type-id and records the base, pointer kind and owner. Supply the expected switch rewrite in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Syntax/SyntaxRewritten.txt`. Register the fixture in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Compiler/TestParserGen.cpp` and enable it in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Generated/TestParser_Generated.cpp`, including its generated sources in that project.
 
-3. Compile a syntax rule with the conditional literal `'R"tag(x)tag"'` and verify it resolves to `STRING` through the cached lexer. A rule with `'/*skip*/'` should report `ConditionalLiteralIsDiscardedToken`. In the generated lexer, check the exact `TokenRegex` and `TokenEnding` strings, null display text for both extended tokens, and the discard flag for each. Check that `MUL` still displays as `*` and that ordinary tokens and invalid enum values return a null ending.
-4. In the generated-utilities test, append a multiplication by a tagged raw string to `abs((sin(x) + cos(y)))`. Update the expected JSON, builder tree, traversed token values, and expression ranges. The existing call is the left operand and retains its range. The right operand's `StringExpr.value` includes both delimiters, and the outer `Binary` range spans the entire product.
-5. Give both Calculator parser paths the same hand-written JSON baseline. For example, `export 2 /*skip*/ * R"tag(a)other"/*kept*/)tag"` yields a `Module` whose exported `Binary` has `op` equal to `Multiply`, a left `NumExpr` with value `2`, and a right `StringExpr` with value `R"tag(a)other"/*kept*/)tag"`. Also cover an empty tag and a multiline body. For unterminated input, check the lexer produces an unrecognized token at the opener. Keep invalid inputs in lexer tests because the Calculator fixture runners expect every input to parse as a module.
-6. Run the ordered C++ projects and intermediate rebuilds in `<VlppParser2 repo>/Project.md` so each consumer uses freshly generated files. Then run `<VlppParser2 repo>/Test/TypeScript/prepare.ps1` and `npm run build` from `<VlppParser2 repo>/Test/TypeScript`.
+Give each accepted example from the table, plus `int ::a::b::c::*` and `T U::*`, a text file in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Input` and a matching hand-written JSON baseline in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Output`. The file-driven runner expects every input to produce an AST. Add explicit rejection tests in the generated test runner for `::a::b::c::*` and `::a::b::*`. The shorter input catches a fix that merely ranks successful parses, since it has just one possible early split.
+
+### Traced BuiltIn-Cpp tests
+
+In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`, give each of the three table rows a separate trace name and call `Parse_Type`.
+
+- For `::a::b::c*`, assert a `DeclaratorType` with the qualified-name chain rooted at `a`, followed by `b` and `c`. The declarator has exactly one `Pointer` in `advancedTypes`.
+- For `::a(::b::c::*)`, assert base `::a` and an `innerDeclarator` whose `advancedTypes` are `Member` with argument `::b::c`, then `Pointer`. The outer `funcPart` is empty. Both accepted ASTs must be free of `ToResolve` nodes.
+- For `::a::b::c::*`, set the trace name before calling the parser directly under `TEST_ERROR`. Check that `OnError` reports a recognition failure and writes the failure trace. Use the existing `runParser` helper for the two accepted cases and inspect their AST and instruction logs in `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
+
+### Non-traced BuiltIn-Cpp tests
+
+- Add the two accepted table rows, `::a /*gap*/ ::b::c *`, `::a::b(::c::*)`, `int ::a::b::c::*`, `T U::*`, `T const ::C::*`, `T * ::C::*` and `T C< ::U>::*` to `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_Declarators_Anonymous.txt`. Its existing test exercises `Parse_TypeOrExpr`.
+- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, check that both `Parse_Type` and `Parse_TypeOrExpr` reject `::a::b::c::*`, `::a /*gap*/ ::b::c::*`, `::a::b::*` and `const T ::C::*`. Also exercise the type-only entry with `T<X> ::C::*`, `typename T::U ::C::*` and `decltype(x) ::C::*`. Collect the recognition error with a scoped non-throwing handler and assert a null AST for each rejection.
+- Add `::a::b::c* p;`, `::a (::b::c::*m);`, `::a x, ::b::c::*q;` and `void f(::a (::b::c::*arg));` to a new fixture at `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedMemberPointers.txt`. The declaration suite discovers it automatically. In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`, check the base and owner for the named member pointer and the declarator after the comma. Add direct `Parse_File` rejection cases for `::a::b::c::*p;` and `void f(::a::b::c::*p);`.
+
+When verifying the implementation, follow the generation and test order in `<VlppParser2 repo>/Project.md`. Review the existing `File_AmbiguousDecl2` through `File_AmbiguousDecl4` traces for the removal of the split typed candidates and preservation of the untyped function parses.
 
 ## REVIEW COMMENTS
