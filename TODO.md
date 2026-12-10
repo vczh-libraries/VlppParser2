@@ -33,8 +33,11 @@
       - When `type` is a qualified name the `declarator` could not be `_DeclaratorUntypedFuncWithoutKeyword`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
     - Clauses making `VariablesDeclaration`.
       - When `type` is a qualified name the `firstVarPart` could not be `...`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
-  - Is it better to put restriction on syntax or ast?
-  - Is it better to filter during parsing or ast building?
+  - Possible solutions:
+    - Is it better to put restriction on syntax or ast?
+    - Is it better to filter during parsing or ast building?
+    - Is it better to break the prefix into pure qualified name and others, with a switch to limit the first `_DeclaratorAKMember`?
+      - e.g. in `_DeclaratorUntypedFuncWithoutKeyword` and all clauses referenced above we could explicitly offer a switch value so that out it blocks out outer values.
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
