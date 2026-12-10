@@ -8,10 +8,10 @@ Treat these documents as semantic companions to the code. When a related code ch
 
 ## BuildIn_Cpp
 
-- The C++ syntax is mainly a super heavy test case, it used the parser generator to make a C++ syntax parser.
-- The parser aims about parsing already validated C++ code, instead of a component of an actual parser. In the future it could become part of a comment-to-document generator.
+- The C++ syntax is mainly a super heavy test case, it uses the parser generator to make a C++ syntax parser.
+- The parser aims about parsing already validated C++ code, instead of being a component of an actual parser. In the future it could become part of a comment-to-document generator.
 - The parser does not really care about telling what C++ input is wrong, error tolerance is welcome if it simplies the syntax without reducing the accuracy of recognizing the structure of valid C++ inputs.
-- The parser is super heavy, the traced tests could easily give you a concept about how many transition occurs during parsing. It is very useful when a diff of log files occur, a massive change of state id would mean massive change of patser generator performance.
+- The parser is super heavy, the traced tests could easily give you a concept about how many transition occurs during parsing. It is very useful when a diff of log files occur, a massive change of state id would mean massive change of generated paraer performance.
 - The parser uses every features of the parser generator, it is considered another full test coverage guarantee. But the unit test project should still do full coverage since small parsers are much easier to debug, and also provide clear repro of regression bugs.
 
 # General Instruction
