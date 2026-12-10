@@ -6,7 +6,7 @@
 
 Treat these documents as semantic companions to the code. When a related code change alters a documented behavior, invariant, public grammar contract, or responsibility boundary, update the owning document in the same change. Do not churn documentation for formatting, generated output, or mechanical code refactoring that leaves those semantics unchanged; reference repairs are still required when files move.
 
-## BuildIn_Cpp
+## BuildInTest_Cpp
 
 - The C++ syntax is mainly a super heavy test case, it uses the parser generator to make a C++ syntax parser.
 - The parser aims about parsing already validated C++ code, instead of being a component of an actual parser. In the future it could become part of a comment-to-document generator.
