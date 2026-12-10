@@ -26,15 +26,16 @@
   - Ambiguity
   - It should be invalid, because `::a::b::c` are always parsed as one QualifiedName, instead of being `::a(::b::c::*)` and `::a::b(::c::*)` and `(::a::b) ::c::*`
   - Refer to `Priority in left recursive transition` (?)
-  - Potential solution is to introducr `@prefer_no_dtoken` and `@prefer_dtoken` operator:
+  - Potential solution is to introduce `@dtoken+` and `@dtoken-` operator:
     - It requires the token being consumed just before this is better to be a discard or non-discard token.
     - It must be put before non-empty syntax, that is it should not be the end of a rule.
     - Both are qualified when the next token is the first token of the input.
     - When multiple edges are available, qualified operators immediately win against qualified edges that do not have such operators.
     - When only choices are edges with disqualified token, it won't be rejected.
-    - `& @prefer_no_dtonen &` only accepts `&&` operator when in some cases `& &` could mean other things.
+    - `& @dtoken- &` only accepts `&&` operator when in some cases `& &` could mean other things.
     - Such technique could solve the ambiguity which requires `a::b` without space to mean b of a.
     - Such technique accepts invalid C++ type `a ::b::*` where it should be `a(::b::*)`.
+      - `a ::b ::c ::*` still ambiguous.
       - It makes `a ::b c;` only means `a::b c;` because `a (::b c)` is invalid (needs verify).
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
