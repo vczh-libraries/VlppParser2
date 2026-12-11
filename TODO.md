@@ -26,6 +26,8 @@
 - `::a::b::c::*` ambiguity
   - Splitting prefix with switch in `TODO_TASK.md`.
   - Is it doable to make add eager parsing to qualified name?
+    - `_QualifiedName`.
+    - `_QualifiedNameAfterTypename`.
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
