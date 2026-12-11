@@ -166,6 +166,22 @@ LR"AST(
 		ExpectError(parser, inputs, { ParserErrorType::BaseClassNotPublic,L"Ast1",L"B",L"A" });
 	});
 
+	TEST_CASE(L"BaseClassIsSealed")
+	{
+		const wchar_t* inputs[] = {
+LR"AST(
+			@public @sealed class Node {}
+			@public @sealed @ambiguous class Expr { var name : token; }
+			class LocalNode : Node {}
+			@public class LocalExpr : Expr {}
+)AST",
+LR"AST(
+			class Use : LocalExpr { var node : Node; var exprs : Expr[]; }
+			class ForeignExpr : Expr {}
+)AST" };
+		ExpectError(parser, inputs, { ParserErrorType::BaseClassIsSealed,L"Ast1",L"ForeignExpr",L"Expr" });
+	});
+
 	TEST_CASE(L"BaseClassCyclicDependency")
 	{
 		const wchar_t* input =

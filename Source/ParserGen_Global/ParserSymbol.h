@@ -77,6 +77,7 @@ ParserSymbolManager
 			ERROR_ITEM(BaseClassNotExists,																			fileName, className, typeName)\
 			ERROR_ITEM(BaseClassNotClass,																			fileName, className, typeName)\
 			ERROR_ITEM(BaseClassNotPublic,																			fileName, className, typeName)\
+			ERROR_ITEM(BaseClassIsSealed,																			fileName, className, typeName)\
 			ERROR_ITEM(BaseClassCyclicDependency,																	fileName, className)\
 			ERROR_ITEM(FieldTypeNotExists,																			fileName, className, propName)\
 			ERROR_ITEM(FieldTypeNotClass,																			fileName, className, propName)\
