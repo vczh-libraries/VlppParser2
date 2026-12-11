@@ -30,3 +30,15 @@ To verify the test, you need to update AST in `Test/Source/BuiltIn-Cpp/Syntax/As
 - In two files of one group, derive locally from both a sealed class and a sealed ambiguous class with a field. Expose one local subclass as public, then derive from it in the second file and use the sealed types as scalar and array fields. Only the last declaration in the second file derives directly from the foreign sealed class. The first diagnostic must be `BaseClassIsSealed` for that file, derived class and named base.
 - Check every declared base in the built-in C++ AST files before annotating the public classes that have no declared subclasses. Run the ordered solution tests and verify the generated TypeScript declarations.
 - The original definition parser stopped in the new test at its first sealed declaration. The Debug x64 build succeeded, and the test executable reported a parse error before it reached base-class validation.
+
+# PROPOSALS
+
+- No.1 Restrict inheritance at the named base class
+
+## No.1 Restrict inheritance at the named base class
+
+Represent `@sealed` as an optional class token inside the optional `@public` clause. Record it on the class symbol during declaration so forward references see it. Check visibility and sealing on the named base before resolving an ambiguous class to its generated common class. That generated class represents the same declaration for ordinary subclasses and should carry its sealing flag. An explicitly declared subclass has its own flag.
+
+### CODE CHANGE
+
+Add the class token, symbol flag, and base-class diagnostic. Preserve the attribute when converting symbols back to definitions and printing them. Annotate the ten public classes with no declared subclasses in the built-in C++ AST, regenerate through the ordered test projects, and check the generated declaration package.
