@@ -1,12 +1,15 @@
 # AST Definition
 
-An AST definition file declares enums and classes. Prefix a type declaration with `@public` to make it visible to other AST files in the same group.
+An AST definition file declares enums and classes. A declaration is private to its file by default. Use `@public` to make an enum or class visible to other AST files in the same group. A public class can also serve as a base throughout that group.
+
+To restrict direct inheritance to the file that declares a public class, write `@public @sealed`. Other files in the group can still use the class as a field type or an array element. Class modifiers follow the order `[@public [@sealed]] [@ambiguous]`. Enums accept only the optional `@public` modifier.
 
 Single line comments are allowed using **//**.
 
 ## Enum
 
 ```AST
+// Nodes.txt
 enum Season
 {
     Spring,
@@ -19,6 +22,7 @@ enum Season
 ## Class
 
 ```AST
+// Nodes.txt
 @public @sealed class Base
 {
     var name : token;
@@ -27,11 +31,17 @@ enum Season
 class Derived : Base
 {
     var season : Season;
+}
+
+// Model.txt (same AST group)
+class Model
+{
+    var root : Base;
     var baseArray : Base[];
 }
 ```
 
-AST classes use single inheritance. A public class can add `@sealed` immediately after `@public` and before an optional `@ambiguous`. Only classes in the same file can name it as a base, as `Derived` does above. Other files in the group can use it as a field type or an array element type.
+`Derived` can inherit from `Base` because both are declared in `Nodes.txt`. In `Model.txt`, the fields can use `Base` and `Base[]`. Declaring `class Model : Base` there would report `BaseClassIsSealed`.
 
 Here are a list of supported field types:
 - **token**: vl::glr::ParsingToken
