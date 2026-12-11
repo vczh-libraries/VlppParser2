@@ -7,8 +7,10 @@
 - AST file groups.
   - An AST file only sees:
     - [x] Types defined in this file.
-    - [x] `@public` types defined in the same file group.
-    - [ ] `@extern` types defined in different **depended** file groups **as field type only**.
+    - [x] `@public` allow types to be used in other files in the same group.
+    - [ ] `@sealed` restricts a `@public` type to be used only as a field, it cannot be inherited in other files. It requires `@public` to exist on the same type.
+    - [ ] `@extern` is `@public` plus a type can be used in other group, meanwhile `@sealed` still apply the same restriction.
+    - The only valid combination will be `@public`, `@public @sealed`, `@extern`, `@extern @sealed`.
   - AST files are generated per group, `#include` depended file groups.
   - Per group visitor files are generated, leaving abstract function to call extern types.
     - Functions on tokens should be virtual.
