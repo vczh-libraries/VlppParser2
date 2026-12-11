@@ -38,18 +38,24 @@ int wmain(int argc, wchar_t* argv[])
 		}
 	});
 
-	auto ast = parser.Parse_File(input);
+	WString message = L"Input is incomplete at end of file.";
+	try
+	{
+		if (parser.Parse_File(input) && !firstError) return 0;
+	}
+	catch (const Exception& error)
+	{
+		message = error.Message();
+	}
 	if (firstError)
 	{
 		auto& error = firstError.Value();
 		auto& pos = error.codeRange.start;
 		Console::WriteLine(path + L"(" + itow(pos.row + 1) + L"," + itow(pos.column + 1) + L"): " + error.message);
-		return 1;
 	}
-	if (!ast)
+	else
 	{
-		Console::WriteLine(path + L": Input is incomplete at end of file.");
-		return 1;
+		Console::WriteLine(path + L": " + message);
 	}
-	return 0;
+	return 1;
 }
