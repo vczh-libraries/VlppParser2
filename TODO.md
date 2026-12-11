@@ -32,7 +32,7 @@
     - `_QualifiedNameAfterTypename`.
     - Potential solution is to add a `@eager { ... }` syntax.
       - The `@eager` tag is added to all edges after the syntax.
-      - The syntax in `{}` should be accept zero-length input.
+      - The syntax in `{}` should not accept zero-length input.
       - When the execution finishes for one step, there will be multiple candidates. If there is any candidate walks an eager transition, doesn't matter which one in the whole incremented transition path for this step, all candidate which never walks an eager transition will be canceled.
         - This could be an extra step in `TraceManager::(End)?Input`, before `EndSwap();`.
       - To solve the issue, turn `_NextLevelQualifiedName` into `@eager { _NextLevelQualifiedName }` in these two rules.
