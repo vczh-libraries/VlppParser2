@@ -92,7 +92,7 @@ An `AstDefFileGroup` is one generated AST artifact family. It has:
 
 `AstDefFile::CreateSymbol` checks both duplicates in the current file and duplicates elsewhere in the same group. `AstSymbolManager::Symbols` is a grouped global name index. Syntax type lookup uses that index and reports `TypeNotUniqueInRule` when the same short name resolves to multiple AST groups.
 
-`isPublic` controls references across AST definition files. `AstClassSymbol::SetBaseClass` and `AstClassPropSymbol::SetPropType` allow private symbols within their owning file but reject a private target from another file.
+`isPublic` exposes a type to other AST files in the same group. A public class can add `@sealed` immediately after `@public` and before an optional `@ambiguous`. The class can then serve as a scalar or array field type throughout the group. Only declarations in its own file can name it as a base.
 
 ### Types and fields
 
@@ -120,7 +120,7 @@ Only if pass 1 produced no errors, `FillAstSymbolVisitor`:
 - resolves class bases;
 - creates fields and resolves their types.
 
-`AstClassSymbol::SetBaseClass` validates existence, class-ness, public visibility, and cycles. `AstClassPropSymbol::SetPropType` performs the corresponding field checks. Separating declaration from filling prevents a failed or later declaration from being mistaken for a missing type.
+`AstClassSymbol::SetBaseClass` checks that the named base exists, is a class, and is visible. For a public base from another file it reports `BaseClassIsSealed` if the base has `isSealed` set. It checks for inheritance cycles before linking the classes. `AstClassPropSymbol::SetPropType` checks field type and visibility. Separating declaration from filling allows both checks to resolve forward references.
 
 ### How `@ambiguous` changes the class tree
 
@@ -130,7 +130,7 @@ Only if pass 1 produced no errors, `FillAstSymbolVisitor`:
 candidates : Name[]
 ```
 
-If the declared ambiguous class owns fields, `CreateDerivedClass_Common` also creates `NameCommon`. The fields are placed on `NameCommon`, and subclasses that name `Name` as their base are redirected to `NameCommon`:
+If the declared ambiguous class owns fields, `CreateDerivedClass_Common` also creates `NameCommon` with the same visibility and sealing as the declaration. The fields are placed on `NameCommon`, and subclasses that name `Name` as their base are redirected to `NameCommon`.
 
 ```text
 DeclaredBase

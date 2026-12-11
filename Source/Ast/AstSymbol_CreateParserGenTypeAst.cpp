@@ -43,6 +43,7 @@ CreateParserGenTypeAst
 
 				auto _class = _ast->CreateClass(L"Class");
 				_class->SetBaseClass(L"Type");
+				_class->CreateProp(L"attSealed")->SetPropType(AstPropType::Token);
 				_class->CreateProp(L"attAmbiguous")->SetPropType(AstPropType::Token);
 				_class->CreateProp(L"baseClass")->SetPropType(AstPropType::Token);
 				_class->CreateProp(L"props")->SetPropType(AstPropType::Array, L"ClassProp");

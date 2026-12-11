@@ -1,6 +1,6 @@
 # AST Definition
 
-An AST definition consists of multiple **Enum** and **Class**. A **@public** can be used before any type definition to make it visible from another AST definition file.
+An AST definition file declares enums and classes. Prefix a type declaration with `@public` to make it visible to other AST files in the same group.
 
 Single line comments are allowed using **//**.
 
@@ -19,7 +19,7 @@ enum Season
 ## Class
 
 ```AST
-class Base
+@public @sealed class Base
 {
     var name : token;
 }
@@ -31,7 +31,7 @@ class Derived : Base
 }
 ```
 
-Inheriting between classes works as other programming languages.
+AST classes use single inheritance. A public class can add `@sealed` immediately after `@public` and before an optional `@ambiguous`. Only classes in the same file can name it as a base, as `Derived` does above. Other files in the group can use it as a field type or an array element type.
 
 Here are a list of supported field types:
 - **token**: vl::glr::ParsingToken

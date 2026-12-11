@@ -55,7 +55,7 @@ namespace vl::glr::parsergen
 			{
 				if (node->attPublic)
 				{
-					writer.WriteString(L"@public ");
+					writer.WriteString(node->attSealed ? L"@public @sealed " : L"@public ");
 				}
 				if (node->attAmbiguous)
 				{

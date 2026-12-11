@@ -33,6 +33,7 @@ AstSymbol
 				AstSymbol(AstDefFile* _file, const WString& _name);
 			public:
 				bool								isPublic = false;
+				bool								isSealed = false;
 				AstDefFile*							Owner() const { return ownerFile; }
 				const WString&						Name() const { return name; }
 			};

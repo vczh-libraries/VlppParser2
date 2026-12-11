@@ -76,7 +76,7 @@ An AST file declares enums and classes. Class fields can be:
 - a class type, generated as `vl::Ptr<T>`;
 - a class array, generated as `vl::collections::List<vl::Ptr<T>>`.
 
-Classes support single inheritance and generated visitor dispatch. `@public` exposes a declaration to other files in the same group. `@ambiguous` requests generated `ToResolve` support so local parse alternatives can be represented in the typed AST. All AST files are parsed first, declarations are created in one pass, and bases/fields are resolved in a second pass, so forward declarations within the group do not depend on file order.
+Classes support single inheritance and generated visitor dispatch. `@public` exposes a declaration to other files in the same group. A class declared `@public @sealed` can serve as a field type throughout the group and as a base class only in its defining file. An optional `@ambiguous` follows these attributes and requests generated `ToResolve` support so local parse alternatives can be represented in the typed AST. All AST files are parsed first, declarations are created in one pass, and bases/fields are resolved in a second pass, so forward declarations within the group do not depend on file order.
 
 ## Lexer definitions
 

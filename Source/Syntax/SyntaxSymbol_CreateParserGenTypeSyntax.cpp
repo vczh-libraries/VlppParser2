@@ -62,8 +62,9 @@ CreateParserGenTypeSyntax
 				// ID:name [":" ID:baseClass] "{" {ClassProp} "}" as partial Class
 				auto _classBody = (tok(T::ID, F::Type_name) + opt(tok(T::COLON) + tok(T::ID, F::Class_baseClass)) + tok(T::OPEN_CURLY) + loop(rule(_classProp, F::Class_props)) + tok(T::CLOSE_CURLY));
 
-				// ["@public"] ["@ambiguous"] "class" ClassBody {ambiguity = Yes}
-				Clause{ _class } = create(opt(tok(T::ATT_PUBLIC, F::Type_attPublic)) + opt(tok(T::ATT_AMBIGUOUS, F::Class_attAmbiguous)) + tok(T::CLASS) + _classBody, C::Class);
+				// ["@public" ["@sealed"]] ["@ambiguous"] "class" ClassBody as Class
+				auto _classVisibility = opt(tok(T::ATT_PUBLIC, F::Type_attPublic) + opt(tok(T::ATT_SEALED, F::Class_attSealed)));
+				Clause{ _class } = create(_classVisibility + opt(tok(T::ATT_AMBIGUOUS, F::Class_attAmbiguous)) + tok(T::CLASS) + _classBody, C::Class);
 
 				// !Class | !Enum
 				Clause{ _type } = use(_enum) | use(_class);

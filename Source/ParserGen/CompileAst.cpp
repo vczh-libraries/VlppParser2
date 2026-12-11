@@ -24,14 +24,13 @@ CompileAst
 
 				void Visit(GlrEnum* node) override
 				{
-					auto symbol = astDefFile->CreateEnum(node->name.value, node->attPublic, node->name.codeRange);
-					symbol->isPublic = node->attPublic;
+					astDefFile->CreateEnum(node->name.value, node->attPublic, node->name.codeRange);
 				}
 
 				void Visit(GlrClass* node) override
 				{
 					auto symbol = astDefFile->CreateClass(node->name.value, node->attPublic, node->name.codeRange);
-					symbol->isPublic = node->attPublic;
+					symbol->isSealed = node->attSealed;
 
 					if (node->attAmbiguous)
 					{

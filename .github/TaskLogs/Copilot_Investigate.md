@@ -33,7 +33,7 @@ To verify the test, you need to update AST in `Test/Source/BuiltIn-Cpp/Syntax/As
 
 # PROPOSALS
 
-- No.1 Restrict inheritance at the named base class
+- No.1 Restrict inheritance at the named base class [CONFIRMED]
 
 ## No.1 Restrict inheritance at the named base class
 
@@ -41,4 +41,10 @@ Represent `@sealed` as an optional class token inside the optional `@public` cla
 
 ### CODE CHANGE
 
-Add the class token, symbol flag, and base-class diagnostic. Preserve the attribute when converting symbols back to definitions and printing them. Annotate the ten public classes with no declared subclasses in the built-in C++ AST, regenerate through the ordered test projects, and check the generated declaration package.
+The definition lexer appends `ATT_SEALED` to preserve the existing token IDs. The class grammar stores the token in `GlrClass::attSealed`, and declaration compilation copies it to `AstSymbol::isSealed`, which defaults to `false`. In `<VlppParser2 repo>/Source/Ast/AstSymbol.cpp`, `AstClassSymbol::SetBaseClass` reports `BaseClassIsSealed` at the named base before linking a foreign subclass. Symbol conversion and the AST printer preserve the modifier.
+
+### CONFIRMED
+
+- The new case's first error identifies `Ast1`, `ForeignExpr`, and `Expr`. Same-file inheritance, inheritance through the public unsealed subclass, and cross-file scalar and array fields all precede that declaration. The generated parser accepts exactly six class modifier combinations and two enum combinations.
+- Of 95 declared classes across nine built-in C++ AST files, 18 are public and ten have no declared subclasses. All ten carry the modifier in the source and the rewritten AST. The three generated common classes for sealed ambiguous declarations also carry it.
+- All 2,838 Debug x64 tests passed across the 12 verification projects, including 896 built-in C++ tests. The TypeScript package and the regenerated definition-AST declaration both passed type checking. Across 30 JSON snapshots of existing AST definitions, the only change was the new empty attribute on 186 class declarations.

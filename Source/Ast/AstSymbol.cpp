@@ -150,10 +150,10 @@ AstClassSymbol
 						);
 					return false;
 				}
-				else if (ownerFile != newBaseClass->Owner() && !newBaseClass->isPublic)
+				else if (ownerFile != newBaseClass->Owner() && (!newBaseClass->isPublic || newBaseClass->isSealed))
 				{
 					ownerFile->AddError(
-						ParserErrorType::BaseClassNotPublic,
+						newBaseClass->isPublic ? ParserErrorType::BaseClassIsSealed : ParserErrorType::BaseClassNotPublic,
 						codeRange,
 						ownerFile->Name(),
 						name,
@@ -218,6 +218,7 @@ AstClassSymbol
 				if (!derivedClass_Common)
 				{
 					auto derived = ownerFile->CreateClass(name + L"Common", isPublic, codeRange);
+					derived->isSealed = isSealed;
 					derived->classType = AstClassType::Generated_Common;
 					derived->baseClass = this;
 					derivedClasses.Add(derived);

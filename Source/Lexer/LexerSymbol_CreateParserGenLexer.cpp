@@ -56,6 +56,9 @@ CreateParserGenAst
 
 				manager.CreateDiscardedToken(L"SPACE", L"/s+");
 				manager.CreateDiscardedToken(L"COMMENT", L"////[^/r/n]*");
+
+				// Keep the existing definition-language token IDs stable.
+				manager.CreateToken(L"ATT_SEALED", L"@sealed");
 			}
 		}
 	}

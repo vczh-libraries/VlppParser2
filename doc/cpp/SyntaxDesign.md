@@ -9,7 +9,7 @@ Read [C++ Syntax Implementation Philosophy](Philosophy.md) before changing this 
 The parser input has three layers:
 
 - [`Syntax/Lexer.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt) defines the regular-expression lexer used by the test project.
-- [`Syntax/Ast`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast) defines the typed AST, including ambiguity-enabled common bases.
+- [`Syntax/Ast`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast) defines the typed AST, including ambiguity-enabled common bases. Public classes without declared subclasses, such as `BlockStat` and `Declarator`, use `@public @sealed`. Other AST files in the group can refer to them in fields.
 - [`Syntax/Syntax`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax) defines grammar rules that assemble those AST types.
 
 [`GenerateCpp.cpp`](../../Test/UnitTest/BuiltInTest_Compiler/GenerateCpp.cpp) lists the AST and syntax files supplied to the parser compiler. Generated files under [`Generated`](../../Test/Source/BuiltIn-Cpp/Generated) are outputs, not the source of the design.

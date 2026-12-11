@@ -48,7 +48,11 @@ namespace vl::glr::parsergen
 					auto classType = Ptr(new GlrClass);
 					generated->types.Add(classType);
 
-					if (classSymbol->isPublic) classType->attPublic.value = L"@public";
+					if (classSymbol->isPublic)
+					{
+						classType->attPublic.value = L"@public";
+						if (classSymbol->isSealed) classType->attSealed.value = L"@sealed";
+					}
 					if (classSymbol->derivedClass_ToResolve) classType->attAmbiguous.value = L"@ambiguous";
 					classType->name.value = classSymbol->Name();
 

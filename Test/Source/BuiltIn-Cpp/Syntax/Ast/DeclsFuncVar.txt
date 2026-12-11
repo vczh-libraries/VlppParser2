@@ -33,14 +33,14 @@ class VarStatInit : VarInit
     var stat : BlockStat;
 }
 
-@public @ambiguous class DeclaratorVariablePart
+@public @sealed @ambiguous class DeclaratorVariablePart
 {
     var declarator : Declarator;
     var init : VarInit;
     var nextVarPart : DeclaratorVariablePart;
 }
 
-@public class VariablesDeclaration : Declaration
+@public @sealed class VariablesDeclaration : Declaration
 {
     var type : TypeOrExpr;
     var firstVarPart : DeclaratorVariablePart;
