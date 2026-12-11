@@ -49,6 +49,7 @@ namespace vl::glr::parsergen::traverse_visitor
 		Traverse(static_cast<GlrType*>(node));
 		Traverse(static_cast<GlrClass*>(node));
 		Traverse(node->attAmbiguous);
+		Traverse(node->attSealed);
 		Traverse(node->baseClass);
 		for (auto&& listItem : node->props)
 		{

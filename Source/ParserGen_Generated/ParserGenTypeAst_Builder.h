@@ -21,6 +21,7 @@ namespace vl::glr::parsergen::builder
 	{
 	public:
 		MakeClass& attAmbiguous(const vl::WString& value);
+		MakeClass& attSealed(const vl::WString& value);
 		MakeClass& baseClass(const vl::WString& value);
 		MakeClass& props(const vl::Ptr<GlrClassProp>& value);
 		MakeClass& attPublic(const vl::WString& value);

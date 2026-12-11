@@ -19,8 +19,8 @@ namespace vl::glr::parsergen
 		Enum = 4,
 		classProp = 12,
 		Class = 23,
-		Type = 34,
-		File = 38,
+		Type = 35,
+		File = 39,
 	};
 
 	const wchar_t* TypeParserRuleName(vl::vint index);

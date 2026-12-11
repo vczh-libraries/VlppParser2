@@ -20,6 +20,7 @@ namespace vl::glr::parsergen::copy_visitor
 	{
 		CopyFields(static_cast<GlrType*>(from), static_cast<GlrType*>(to));
 		to->attAmbiguous = from->attAmbiguous;
+		to->attSealed = from->attSealed;
 		to->baseClass = from->baseClass;
 		for (auto&& listItem : from->props)
 		{

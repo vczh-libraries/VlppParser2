@@ -82,6 +82,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<vl::glr::parsergen::GlrClass>(), NO_PARAMETER)
 
+		CLASS_MEMBER_FIELD(attSealed)
 		CLASS_MEMBER_FIELD(attAmbiguous)
 		CLASS_MEMBER_FIELD(baseClass)
 		CLASS_MEMBER_FIELD(props)

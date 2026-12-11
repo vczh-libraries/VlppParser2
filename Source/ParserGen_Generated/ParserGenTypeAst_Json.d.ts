@@ -26,6 +26,7 @@ export interface ClassProp {
 
 export interface Class extends Type_Common {
     $ast: "Class";
+    attSealed: string;
     attAmbiguous: string;
     baseClass: string;
     props: (ClassProp | null)[];

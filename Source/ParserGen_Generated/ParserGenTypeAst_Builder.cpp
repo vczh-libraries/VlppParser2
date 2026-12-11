@@ -29,6 +29,12 @@ MakeClass
 		return *this;
 	}
 
+	MakeClass& MakeClass::attSealed(const vl::WString& value)
+	{
+		node->attSealed.value = value;
+		return *this;
+	}
+
 	MakeClass& MakeClass::baseClass(const vl::WString& value)
 	{
 		node->baseClass.value = value;

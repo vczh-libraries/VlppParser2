@@ -67,6 +67,7 @@ namespace vl::glr::parsergen
 	class GlrClass : public GlrType, vl::reflection::Description<GlrClass>
 	{
 	public:
+		vl::glr::ParsingToken attSealed;
 		vl::glr::ParsingToken attAmbiguous;
 		vl::glr::ParsingToken baseClass;
 		vl::collections::List<vl::Ptr<GlrClassProp>> props;

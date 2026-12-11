@@ -28,6 +28,9 @@ namespace vl::glr::parsergen
 			BeginField(vl::WString::Unmanaged(L"attAmbiguous"));
 			WriteToken(node->attAmbiguous);
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"attSealed"));
+			WriteToken(node->attSealed);
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"baseClass"));
 			WriteToken(node->baseClass);
 			EndField();
@@ -263,6 +266,7 @@ namespace vl::glr::parsergen
 				{
 					fieldFound = fieldFound || name == L"attPublic";
 					fieldFound = fieldFound || name == L"name";
+					fieldFound = fieldFound || name == L"attSealed";
 					fieldFound = fieldFound || name == L"attAmbiguous";
 					fieldFound = fieldFound || name == L"baseClass";
 					fieldFound = fieldFound || name == L"props";
@@ -301,6 +305,12 @@ namespace vl::glr::parsergen
 		void TypeAstVisitor::FillFields(GlrClass* node)
 		{
 			FillFields(static_cast<GlrType*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"attSealed")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"attSealed\" must be a string.");
+				node->attSealed.value = jsonString->content.value;
+			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"attAmbiguous")))
 			{
 				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
