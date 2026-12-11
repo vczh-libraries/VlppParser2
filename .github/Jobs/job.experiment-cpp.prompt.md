@@ -30,6 +30,36 @@ If `Preprocess.ps1` created any new files, update them in this list.
 
 - [ ] **Vlpp** Project
   - [ ] Vlpp.i
+  - [ ] Vlpp.Linux.i
+  - [ ] Vlpp.Windows.i
+- [ ] **VlppOS** Project
+  - [ ] VlppOS.i
+  - [ ] VlppOS.Linux.i
+  - [ ] VlppOS.Windows.i
+- [ ] **VlppRegex** Project
+  - [ ] VlppRegex.i
+- [ ] **VlppReflection** Project
+  - [ ] VlppReflection.i
+- [ ] **VlppParser2** Project
+  - [ ] VlppGlrParser.i
+  - [ ] VlppGlrParserCompiler.i
+- [ ] **Workflow** Project
+  - [ ] VlppWorkflowCompiler.i
+  - [ ] VlppWorkflowLibrary.i
+  - [ ] VlppWorkflowRuntime.i
+- [ ] **GacUI** Project
+  - [ ] GacUI.i
+  - [ ] DarkSkin.i
+  - [ ] DarkSkinReflection.i
+  - [ ] GacUI.UnitTest.i
+  - [ ] GacUI.UnitTest.UI.i
+  - [ ] GacUI.UnitTest.UIReflection.i
+  - [ ] GacUI.Windows.i
+  - [ ] GacUICompiler.i
+  - [ ] GacUIReflection.i
+  - [ ] Test.RemotingHelpers.i
+  - [ ] TuiSkin.i
+  - [ ] TuiSkinReflection.i
 
 ## Pick the first File
 

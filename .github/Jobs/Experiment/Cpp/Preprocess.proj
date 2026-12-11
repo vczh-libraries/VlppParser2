@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Preprocess" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <TranslationUnit Include="$(SourceDir)\*.cpp" />
+  </ItemGroup>
+  <Target Name="Preprocess">
+    <Error Condition="'@(TranslationUnit)' == ''" Text="No release translation units in $(SourceDir)." />
+    <Exec WorkingDirectory="$(SourceDir)"
+          Command="cl /nologo /std:c++20 /permissive- /utf-8 /MD /DNDEBUG /D_CONSOLE /I..\..\Import /P /EP /Fi&quot;$(OutputDir)\%(TranslationUnit.Filename).i&quot; &quot;%(TranslationUnit.Filename)%(TranslationUnit.Extension)&quot;" />
+  </Target>
+</Project>
