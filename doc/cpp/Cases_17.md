@@ -102,6 +102,8 @@
   - Case No.2
 - Typename Template-Template Parameter Keys
   - Case No.1
+- Dependent Template Names as Template Arguments
+  - Case No.1
 - Deduction-Guide AST Classification
   - Case No.1
 - Historical Exported Templates
@@ -1110,6 +1112,17 @@ struct UsesContainer
 ```
 
 **Implementation suggestion — Structural:** Factor a shared type-parameter-key rule for `class` and `typename` in `Generic.txt` and reuse it both for ordinary type parameters and after a template-template parameter's inner `_GenericHeader`. The existing `OrdinaryGenericParameter.typenameToken` field can retain either spelling.
+
+## Dependent Template Names as Template Arguments
+
+The `template` disambiguator can name a dependent member template passed as a template-template argument. The member name then has no argument list of its own. The parser stops at the delimiter following that bare name.
+
+### Case No.1
+
+```cpp
+template<template<class> class, class> struct Apply;
+template<class T> using Result = Apply<T::template Rebind, int>;
+```
 
 ## Deduction-Guide AST Classification
 

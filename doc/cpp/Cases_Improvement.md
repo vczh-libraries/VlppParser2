@@ -26,6 +26,19 @@
   - Case No.1 — Declaration or Expression
   - Case No.2 — Template-Id or Relational Operators
   - Case No.3 — Call, Binary Expression, or Function Type
+- Nested Template-Ids in Qualified Names
+  - Case No.1
+  - Case No.2
+- Commas After Enumerator Initializers
+  - Case No.1
+- Three-Way Comparison Between Template Calls
+  - Case No.1
+- Local Declarations with a Function Type as a Template Argument
+  - Case No.1
+- Constructors with One Unnamed Parameter of a Named Type
+  - Case No.1
+- Template Argument Commas in Constructor Member Initializers
+  - Case No.1
 - AST Reclassification Without Lookup
   - Case No.1 — Deduction Guide
   - Case No.2 — Using-Enum Declaration
@@ -347,6 +360,94 @@ A<B>(C);
 ```
 
 **Implementation suggestion — Additive:** Keep all call, binary-expression, and function-type candidates in one local ambiguity node after structural deduplication. The audit pass should verify that each candidate covers the same source range, expose its unavailable lookup facts, and publish the unresolved node without a selection step.
+
+## Nested Template-Ids in Qualified Names
+
+### Case No.1
+
+```cpp
+template<class T> struct B {};
+template<class T> struct A { static constexpr bool value = true; };
+template<class T> constexpr bool nested = A<B<T>>::value;
+```
+
+The file rule recognizes the tokens. While building the AST execution order, the ambiguity resolver encounters a branch with no associated ambiguity and throws. The same expression with a single template-id, `A<T>::value`, completes. Extending the member chain after the nested template-id also reproduces the exception. An AST postpass cannot run until this expression produces an AST.
+
+### Case No.2
+
+```cpp
+template<class T> using X = typename A<B<T>>::template C<D<E<T>>, T>::type;
+```
+
+This type alias reaches the same execution-order phase. Its exception reports inconsistent trace ordering. Replacing `A<B<T>>` with `A<T>` produces an AST for the remaining qualified member template. The simpler type alias `typename A<B<T>>::type` also completes.
+
+## Commas After Enumerator Initializers
+
+### Case No.1
+
+```cpp
+enum Two { A = 1, B = 2 };
+enum Three { X = 1, Y = 2, Z = 3 };
+```
+
+The enum-item rule accepts a full expression after the equals sign. Both that expression and the enclosing enum body can consume the comma. For the two-item declaration, the debugger shows one candidate with one enumerator and another with two. The receiver cannot store both. The three-item declaration throws while building the execution order. A list of uninitialized enumerators succeeds even with a trailing comma.
+
+## Three-Way Comparison Between Template Calls
+
+### Case No.1
+
+```cpp
+template<class T> T f(T);
+template<class T> auto compare(T a, T b) { return f<T>(a) <=> f<T>(b); }
+```
+
+With a template call on both sides of the comparison, the file rule recognizes the tokens and the ambiguity resolver throws while building the execution order. Both `f<T>(a) <=> b` and `a <=> f<T>(b)` succeed. Parenthesizing each complete call also lets `(f<T>(a)) <=> (f<T>(b))` produce an AST.
+
+## Local Declarations with a Function Type as a Template Argument
+
+### Case No.1
+
+```cpp
+template<class> struct Ptr {};
+template<class> struct Func {};
+template<class U, class T> void make()
+{
+    Func<Ptr<U>(T)> value;
+}
+```
+
+The local declaration reaches ambiguity resolution and fails when the function type's return type is a template-id. Moving the variable to namespace scope succeeds. Naming the return type first with `using Result = Ptr<U>;` also lets the local declaration `Func<Result(T)> value;` produce an AST.
+
+## Constructors with One Unnamed Parameter of a Named Type
+
+### Case No.1
+
+```cpp
+template<class T> struct Owner
+{
+public:
+    Owner(T) {}
+};
+```
+
+The resolver can produce two class-member sections for a constructor with an unnamed parameter spelled as an identifier or qualified name. The generated receiver cannot store that ambiguity. Giving the parameter a name allows the same constructor to parse. An unnamed parameter spelled with the fundamental keyword `int` also succeeds.
+
+## Template Argument Commas in Constructor Member Initializers
+
+### Case No.1
+
+```cpp
+template<class, class> struct Pair { Pair(int); };
+using T = int;
+using U = long;
+struct Owner
+{
+    Pair<T, U>* member;
+    Owner(int n) : member(new Pair<T, U>(n)) {}
+};
+```
+
+When the template arguments are identifier names, the AST receiver sees two parenthesized initializer candidates. One contains a single argument and the other splits it at the template comma. Enclosing the entire allocation in parentheses produces one initializer argument.
 
 ## AST Reclassification Without Lookup
 

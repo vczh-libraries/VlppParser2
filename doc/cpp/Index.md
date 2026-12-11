@@ -14,6 +14,7 @@ For grammar maintenance, begin with [C++ Syntax Implementation Philosophy](Philo
 
 - [Tokenizer and Preprocessor Gaps](Cases_Tokenizer.md) separates missing lexer declarations from features requiring stateful scanning, source translation, or preprocessing across all standard editions.
 - [De-ambiguation Improvements](Cases_Improvement.md) defines syntax-only normalization, AST reclassification, ambiguity that must remain, and deliberate practical over-acceptance.
+- [Microsoft C++ Extensions](Cases_MSVC.md) records compiler-specific syntax found in preprocessed Windows translation units.
 
 ## Phase-7 syntax and AST gaps
 

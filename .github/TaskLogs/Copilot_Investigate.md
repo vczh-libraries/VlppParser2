@@ -18,6 +18,7 @@ The seven release IncludeOnly directories contain 25 translation units. The prep
 
 - No.1 Preprocess the seven release source sets [CONFIRMED]
 - No.2 Run the generated file parser on one input [CONFIRMED]
+- No.3 Isolate the syntax rejected in Vlpp.i [CONFIRMED]
 
 ## No.1 Preprocess the seven release source sets
 
@@ -39,6 +40,26 @@ Use the same shared generated sources, parser runtime and reflection configurati
 
 Add `<VlppParser2 repo>/Test/UnitTest/Experiment_Cpp/Main.cpp` and register the console project in the existing solution. Read the path from the command line, print a single diagnostic on failure, and return success only for a complete file accepted by the parser.
 
+The full-file experiment also reached an ambiguity-resolution exception after token recognition. Handle the library's reported exception at the CLI boundary and return its message and exit code 1, preserving any earlier source diagnostic.
+
 ### CONFIRMED
 
 The Release x64 solution built with zero warnings and errors. The runner accepted a complete namespace and function. For two errors in one input it reported only the earlier syntax error at line 2, column 5, even though the lexer encountered a later invalid character first. A separate lexical error reported line 2, column 1. Empty and unfinished inputs both returned one end-of-file diagnostic. The original Vlpp.i returned exit code 1 at the `#` of `#pragma once` on line 29, column 1.
+
+The runner also printed the exception for a nested template-id and returned exit code 1. The final solution built in Debug and Release for both x64 and Win32. All 2,838 cases in the 12 ordered Debug x64 verification projects passed, and the TypeScript package compiled.
+
+## No.3 Isolate the syntax rejected in Vlpp.i
+
+Run the Release x64 file parser on the first unchecked input. For each failure, remove or simplify the offending construction in a temporary copy while preserving its line numbers. Reparse the whole copy and cite examples from the original input.
+
+### CODE CHANGE
+
+Record the observed failures in the job's progress section and add missing cases to the C++ coverage documentation. Keep the original input unchecked when only the reduced copy passes.
+
+### CONFIRMED
+
+The [experiment report](../Jobs/job.experiment-cpp.prompt.md#current-progress-vlppi) records 24 lexical, preprocessing and grammar cases and six ambiguity cases. Every entry has original line numbers and a matching coverage heading. For each of the 30 entries the Release x64 runner rejected an isolated example and accepted its control.
+
+The debugger distinguished failures during execution-order construction from failures in the generated AST receiver. For the enum and constructor-initializer cases, the receiver saw two candidates with different item or argument counts. The final working copy retained all 43,953 physical lines and returned exit code 0.
+
+After restoration the working copy and original both had SHA-256 `27444390962487BFB159F5AA0F66D2FC805AAC14E3A2FC647E8214DE6FAD185B`. Rerunning the original reproduced the line 29 diagnostic. Its checklist entry remains open.
