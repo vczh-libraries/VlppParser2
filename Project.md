@@ -50,6 +50,11 @@ When files here are modified, they should be included in a dedicated commit, aka
   - Based on the above usage you are strictly forbidden to introduce unstable outout across multiple unit test runs.
 - The commit title for files in `REPO-ROOT/Test/ParserLog` should be the original commit appending `[parser-log]`.
 
+## Projects for Experimentation
+
+- `Experiment_Cpp`: This is an experiment only project which will never be used for any validation unless explicitly required.
+  - Check out `REPO-ROOT/.github/Jobs/job.experiment-cpp.prompt.md` for details.
+
 ## Projects for Verification
 
 Here is a list of unit test projects in `REPO-ROOT/Test/UnitTest/{NAME}/{NAME}.vcxproj` folder, you are required to run all of them in order.
