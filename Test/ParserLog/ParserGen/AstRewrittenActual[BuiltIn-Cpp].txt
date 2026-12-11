@@ -56,12 +56,12 @@ class OrdinaryGenericParameter : TypeOrExprOrOthers
   var init : TypeOrExpr;
 }
 
-@public class GenericHeader
+@public @sealed class GenericHeader
 {
   var parameters : TypeOrExprOrOthers[];
 }
 
-@public class File
+@public @sealed class File
 {
   var decls : Declaration[];
 }
@@ -155,7 +155,7 @@ class GenericArgument : TypeOrExprOrOthers
   var variadic : token;
 }
 
-@public class GenericArguments
+@public @sealed class GenericArguments
 {
   var arguments : TypeOrExprOrOthers[];
 }
@@ -169,7 +169,7 @@ enum QualifiedNameKinds
   Member,
 }
 
-@public class QualifiedName : TypeOrExpr
+@public @sealed class QualifiedName : TypeOrExpr
 {
   var kind : QualifiedNameKinds;
   var expr : TypeOrExpr;
@@ -413,7 +413,7 @@ class AdvancedType
   var argument : TypeOrExpr;
 }
 
-@public class DeclaratorKeyword
+@public @sealed class DeclaratorKeyword
 {
   var keyword : token;
 }
@@ -424,7 +424,7 @@ class FunctionKeyword
   var arguments : TypeOrExpr[];
 }
 
-@public @ambiguous class DeclaratorFunctionPart
+@public @sealed @ambiguous class DeclaratorFunctionPart
 {
 }
 
@@ -433,7 +433,7 @@ class DeclaratorFunctionPartToResolve : DeclaratorFunctionPart
   var candidates : DeclaratorFunctionPart[];
 }
 
-@public class DeclaratorFunctionPartCommon : DeclaratorFunctionPart
+@public @sealed class DeclaratorFunctionPartCommon : DeclaratorFunctionPart
 {
   var parameters : TypeOrExprOrOthers[];
   var variadic : token;
@@ -446,7 +446,7 @@ class DeclaratorArrayPart
   var argument : TypeOrExpr;
 }
 
-@public @ambiguous class Declarator
+@public @sealed @ambiguous class Declarator
 {
 }
 
@@ -455,7 +455,7 @@ class DeclaratorToResolve : Declarator
   var candidates : Declarator[];
 }
 
-@public class DeclaratorCommon : Declarator
+@public @sealed class DeclaratorCommon : Declarator
 {
   var keywords : DeclaratorKeyword[];
   var advancedTypes : AdvancedType[];
@@ -506,7 +506,7 @@ class VarStatInit : VarInit
   var stat : BlockStat;
 }
 
-@public @ambiguous class DeclaratorVariablePart
+@public @sealed @ambiguous class DeclaratorVariablePart
 {
 }
 
@@ -515,14 +515,14 @@ class DeclaratorVariablePartToResolve : DeclaratorVariablePart
   var candidates : DeclaratorVariablePart[];
 }
 
-@public class DeclaratorVariablePartCommon : DeclaratorVariablePart
+@public @sealed class DeclaratorVariablePartCommon : DeclaratorVariablePart
 {
   var declarator : Declarator;
   var init : VarInit;
   var nextVarPart : DeclaratorVariablePart;
 }
 
-@public class VariablesDeclaration : DeclarationCommon
+@public @sealed class VariablesDeclaration : DeclarationCommon
 {
   var type : TypeOrExpr;
   var firstVarPart : DeclaratorVariablePart;
@@ -656,7 +656,7 @@ class EmptyStat : Statement
 {
 }
 
-@public class BlockStat : Statement
+@public @sealed class BlockStat : Statement
 {
   var statements : Statement[];
 }

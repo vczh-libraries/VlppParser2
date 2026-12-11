@@ -139,124 +139,134 @@
 
 [23][Class] BEGIN 
 [RULE: 3]
-	token: "@ambiguous" -> [26][Class]< [ "@public" ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
-		+ StackBegin()
-		+ Token(1)
-	token: "@public" -> [25][Class]< [ "@public" @ ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
-		+ StackBegin()
-		+ Token(0)
-	token: "class" -> [27][Class]< [ "@public" ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+	token: "@ambiguous" -> [27][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 		+ StackBegin()
 		+ Token(2)
+	token: "@public" -> [25][Class]< [ "@public" @ [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
+		+ StackBegin()
+		+ Token(0)
+	token: "class" -> [28][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+		+ StackBegin()
+		+ Token(3)
 
 [24][Class] END [ENDING]
 [RULE: 3]
 
-[25][Class]< [ "@public" @ ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
+[25][Class]< [ "@public" @ [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 [RULE: 3]
-	token: "@ambiguous" -> [26][Class]< [ "@public" ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
+	token: "@ambiguous" -> [27][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
+		+ Token(2)
+	token: "class" -> [28][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+		+ Token(3)
+	token: "@sealed" -> [26][Class]< [ "@public" [ "@sealed" @ ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 		+ Token(1)
-	token: "class" -> [27][Class]< [ "@public" ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
-		+ Token(2)
 
-[26][Class]< [ "@public" ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
+[26][Class]< [ "@public" [ "@sealed" @ ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 [RULE: 3]
-	token: "class" -> [27][Class]< [ "@public" ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+	token: "@ambiguous" -> [27][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 		+ Token(2)
-
-[27][Class]< [ "@public" ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
-[RULE: 3]
-	token: ID -> [28][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID @ [ ":" ID ] "{" { classProp } "}" >
+	token: "class" -> [28][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
 		+ Token(3)
 
-[28][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID @ [ ":" ID ] "{" { classProp } "}" >
+[27][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 [RULE: 3]
-	token: "{" -> [31][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
-		+ Token(6)
-	token: ":" -> [29][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" @ ID ] "{" { classProp } "}" >
+	token: "class" -> [28][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+		+ Token(3)
+
+[28][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+[RULE: 3]
+	token: ID -> [29][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID @ [ ":" ID ] "{" { classProp } "}" >
 		+ Token(4)
 
-[29][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" @ ID ] "{" { classProp } "}" >
+[29][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID @ [ ":" ID ] "{" { classProp } "}" >
 [RULE: 3]
-	token: ID -> [30][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID @ ] "{" { classProp } "}" >
+	token: "{" -> [32][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
+		+ Token(7)
+	token: ":" -> [30][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" @ ID ] "{" { classProp } "}" >
 		+ Token(5)
 
-[30][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID @ ] "{" { classProp } "}" >
+[30][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" @ ID ] "{" { classProp } "}" >
 [RULE: 3]
-	token: "{" -> [31][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
+	token: ID -> [31][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID @ ] "{" { classProp } "}" >
 		+ Token(6)
 
-[31][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
+[31][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID @ ] "{" { classProp } "}" >
 [RULE: 3]
-	token: "}" -> [33][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
-		+ Token(8)
-	rule: classProp -> [32][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
-		+ StackSlot(7)
+	token: "{" -> [32][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
+		+ Token(7)
 
-[32][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+[32][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
 [RULE: 3]
-	token: "}" -> [33][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
-		+ Token(8)
-	rule: classProp -> [32][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
-		+ StackSlot(7)
+	token: "}" -> [34][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
+		+ Token(9)
+	rule: classProp -> [33][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+		+ StackSlot(8)
 
-[33][Class]< [ "@public" ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
+[33][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+[RULE: 3]
+	token: "}" -> [34][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
+		+ Token(9)
+	rule: classProp -> [33][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+		+ StackSlot(8)
+
+[34][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
 [RULE: 3]
 	ending -> [24][Class] END [ENDING]
 		+ CreateObject(Class)
 		+ Field(Type::attPublic, 0)
-		+ Field(Class::attAmbiguous, 1)
-		+ Field(Type::name, 3)
-		+ Field(Class::baseClass, 5)
-		+ Field(Class::props, 7)
+		+ Field(Class::attSealed, 1)
+		+ Field(Class::attAmbiguous, 2)
+		+ Field(Type::name, 4)
+		+ Field(Class::baseClass, 6)
+		+ Field(Class::props, 8)
 		+ StackEnd()
 
-[34][Type] BEGIN 
+[35][Type] BEGIN 
 [RULE: 4]
-	rule: Enum -> [36][Type]<! ( !Enum @ | !Class ) !>
+	rule: Enum -> [37][Type]<! ( !Enum @ | !Class ) !>
 		+ StackBegin()
-	rule: Class -> [37][Type]<! ( !Enum | !Class @ ) !>
+	rule: Class -> [38][Type]<! ( !Enum | !Class @ ) !>
 		+ StackBegin()
 
-[35][Type] END [ENDING]
+[36][Type] END [ENDING]
 [RULE: 4]
 
-[36][Type]<! ( !Enum @ | !Class ) !>
+[37][Type]<! ( !Enum @ | !Class ) !>
 [RULE: 4]
-	ending -> [35][Type] END [ENDING]
+	ending -> [36][Type] END [ENDING]
 		+ StackEnd()
 
-[37][Type]<! ( !Enum | !Class @ ) !>
+[38][Type]<! ( !Enum | !Class @ ) !>
 [RULE: 4]
-	ending -> [35][Type] END [ENDING]
+	ending -> [36][Type] END [ENDING]
 		+ StackEnd()
 
-[38][File] BEGIN 
+[39][File] BEGIN 
 [RULE: 5]
-	rule: Type -> [40][File]< Type @ { Type } >
+	rule: Type -> [41][File]< Type @ { Type } >
 		+ StackBegin()
 		+ StackSlot(0)
 
-[39][File] END [ENDING]
+[40][File] END [ENDING]
 [RULE: 5]
 
-[40][File]< Type @ { Type } >
+[41][File]< Type @ { Type } >
 [RULE: 5]
-	ending -> [39][File] END [ENDING]
+	ending -> [40][File] END [ENDING]
 		+ CreateObject(AstFile)
 		+ Field(AstFile::types, 0)
 		+ Field(AstFile::types, 1)
 		+ StackEnd()
-	rule: Type -> [41][File]< Type { Type @ } >
+	rule: Type -> [42][File]< Type { Type @ } >
 		+ StackSlot(1)
 
-[41][File]< Type { Type @ } >
+[42][File]< Type { Type @ } >
 [RULE: 5]
-	ending -> [39][File] END [ENDING]
+	ending -> [40][File] END [ENDING]
 		+ CreateObject(AstFile)
 		+ Field(AstFile::types, 0)
 		+ Field(AstFile::types, 1)
 		+ StackEnd()
-	rule: Type -> [41][File]< Type { Type @ } >
+	rule: Type -> [42][File]< Type { Type @ } >
 		+ StackSlot(1)
 
