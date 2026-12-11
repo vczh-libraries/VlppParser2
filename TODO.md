@@ -28,6 +28,11 @@
   - Is it doable to make add eager parsing to qualified name?
     - `_QualifiedName`.
     - `_QualifiedNameAfterTypename`.
+    - Potential solution is to add a `@eager { ... }` syntax.
+      - The `@eager` tag is added to all edges after the syntax.
+      - To solve the issue, turn `_NextLevelQualifiedName` into `@eager { _NextLevelQualifiedName }` in these two rules.
+      - When the execution finishes for one step, there will be multiple candidates. If there is any candidate walks an eager transition, doesn't matter which one in the whole incremented transition path for this step, all candidate which never walks an eager transition will be canceled.
+      - This could be an extra step.
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
