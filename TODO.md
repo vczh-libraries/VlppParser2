@@ -107,7 +107,7 @@
 ## Work Items (enhancement)
 
 - Use `@partial` on a rule instead of `partial` on a clause.
-  - Currently a rule with a partial clause is a partial rule, and it restricts that there should be no non-partial clause, and any reuse clause should reuse a partial rule.
+  - Currently a rule with a partial clause is a partial rule, and it restricts that there should be no non-partial clause and reuse clause.
   - The validation and syntax is not direct enough, using `@partial` to decorate a rule is much more obvious and clear.
 - Switching lexical analyzer during parsing.
   - Refactor some properties in `LexerSymbolManager` into `LexerFile` with a name.
