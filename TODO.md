@@ -23,22 +23,9 @@
 
 ### BuiltIn-Cpp
 
-- `::a::b::c::*`
-  - Ambiguity
-  - It should be invalid, because `::a::b::c` are always parsed as one QualifiedName, instead of being `::a(::b::c::*)` and `::a::b(::c::*)` and `(::a::b) ::c::*`
-  - Refer to `Priority in left recursive transition` (?)
-  - Related syntax:
-    - Clauses begin with `_TypeBeforeDeclarator:type`.
-    - Clauses making `DeclaratorType`.
-      - When `type` is a qualified name the `declarator` could not be `_DeclaratorUntypedFuncWithoutKeyword`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
-    - Clauses making `VariablesDeclaration`.
-      - When `type` is a qualified name the `firstVarPart` could not be `...`->`_DeclaratorBeforeInner`->`_DeclaratorAKMember`.
-  - Possible solutions:
-    - Is it better to put restriction on syntax or ast?
-    - Is it better to filter during parsing or ast building?
-    - Is it better to break the prefix into pure qualified name and others, with a switch to limit the first `_DeclaratorAKMember`?
-      - In this way no new feature is needed.
-      - e.g. in `_DeclaratorUntypedFuncWithoutKeyword` and all clauses referenced above we could explicitly offer a switch value so that out it blocks out outer values.
+- `::a::b::c::*` ambiguity
+  - Splitting prefix with switch in `TODO_TASK.md`.
+  - Is it doable to make add eager parsing to qualified name?
   - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
