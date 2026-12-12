@@ -13,6 +13,7 @@ Treat these documents as semantic companions to the code. When a related code ch
 - The parser does not really care about telling what C++ input is wrong, error tolerance is welcome if it simplies the syntax without reducing the accuracy of recognizing the structure of valid C++ inputs.
 - The parser is super heavy, the traced tests could easily give you a concept about how many transition occurs during parsing. It is very useful when a diff of log files occur, a massive change of state id would mean massive change of generated paraer performance.
 - The parser uses every features of the parser generator, it is considered another full test coverage guarantee. But the unit test project should still do full coverage since small parsers are much easier to debug, and also provide clear repro of regression bugs.
+- In the AST design, a decorator type or declaration only focus on the syntax itself, there will be a future pass to analyse them and eventually produce actual C++ concept. The current stage is about syntax structure only.
 
 # General Instruction
 
