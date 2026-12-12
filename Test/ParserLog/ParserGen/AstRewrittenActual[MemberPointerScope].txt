@@ -1,0 +1,41 @@
+﻿class Name
+{
+  var id : token;
+  var parent : Name;
+  var root : token;
+}
+
+class Base
+{
+  var builtin : token;
+  var leading : token;
+  var name : Name;
+  var trailing : token;
+}
+
+class Component
+{
+}
+
+class Member : Component
+{
+  var argument : Name;
+}
+
+class Pointer : Component
+{
+}
+
+class Declarator
+{
+  var inner : Declarator;
+  var parameter : Type;
+  var prefix : Component[];
+}
+
+class Type
+{
+  var base : Base;
+  var declarator : Declarator;
+}
+

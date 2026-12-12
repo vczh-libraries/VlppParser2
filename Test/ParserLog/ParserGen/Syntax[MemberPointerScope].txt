@@ -1,0 +1,386 @@
+﻿{
+    "$ast": "SyntaxFile",
+    "rules": [{
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "RefSyntax",
+                "field": "id",
+                "literal": "ID",
+                "refType": "Id"
+            },
+            "type": "Name"
+        }, {
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "TestConditionSyntax",
+                "branches": [{
+                    "$ast": "TestConditionBranch",
+                    "condition": {
+                        "$ast": "RefCondition",
+                        "name": "allow_global"
+                    },
+                    "syntax": {
+                        "$ast": "SequenceSyntax",
+                        "first": {
+                            "$ast": "RefSyntax",
+                            "field": "root",
+                            "literal": "\"::\"",
+                            "refType": "Literal"
+                        },
+                        "second": {
+                            "$ast": "RefSyntax",
+                            "field": "id",
+                            "literal": "ID",
+                            "refType": "Id"
+                        }
+                    }
+                }]
+            },
+            "type": "Name"
+        }, {
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "parent",
+                        "literal": "Name",
+                        "refType": "Id"
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "",
+                        "literal": "\"::\"",
+                        "refType": "Literal"
+                    }
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "id",
+                    "literal": "ID",
+                    "refType": "Id"
+                }
+            },
+            "type": "Name"
+        }],
+        "name": "Name",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "OptionalSyntax",
+                    "priority": "Equal",
+                    "syntax": {
+                        "$ast": "RefSyntax",
+                        "field": "leading",
+                        "literal": "\"const\"",
+                        "refType": "Literal"
+                    }
+                },
+                "second": {
+                    "$ast": "PushConditionSyntax",
+                    "switches": [{
+                        "$ast": "SwitchItem",
+                        "name": "allow_global",
+                        "value": "True"
+                    }],
+                    "syntax": {
+                        "$ast": "RefSyntax",
+                        "field": "name",
+                        "literal": "Name",
+                        "refType": "Id"
+                    }
+                }
+            },
+            "type": "Base"
+        }],
+        "name": "Named",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "OptionalSyntax",
+                        "priority": "Equal",
+                        "syntax": {
+                            "$ast": "RefSyntax",
+                            "field": "leading",
+                            "literal": "\"const\"",
+                            "refType": "Literal"
+                        }
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "builtin",
+                        "literal": "\"int\"",
+                        "refType": "Literal"
+                    }
+                },
+                "second": {
+                    "$ast": "OptionalSyntax",
+                    "priority": "Equal",
+                    "syntax": {
+                        "$ast": "RefSyntax",
+                        "field": "trailing",
+                        "literal": "\"const\"",
+                        "refType": "Literal"
+                    }
+                }
+            },
+            "type": "Base"
+        }, {
+            "$ast": "ReuseClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "UseSyntax",
+                    "name": "Named"
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "trailing",
+                    "literal": "\"const\"",
+                    "refType": "Literal"
+                }
+            }
+        }],
+        "name": "Other",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "RefSyntax",
+                    "field": "argument",
+                    "literal": "Name",
+                    "refType": "Id"
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "",
+                    "literal": "\"::\"",
+                    "refType": "Literal"
+                }
+            },
+            "type": "Member"
+        }],
+        "name": "Member",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "RefSyntax",
+                "field": "",
+                "literal": "\"*\"",
+                "refType": "Literal"
+            },
+            "type": "Pointer"
+        }],
+        "name": "Pointer",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "OptionalSyntax",
+                    "priority": "Equal",
+                    "syntax": {
+                        "$ast": "RefSyntax",
+                        "field": "prefix",
+                        "literal": "Member",
+                        "refType": "Id"
+                    }
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "prefix",
+                    "literal": "Pointer",
+                    "refType": "Id"
+                }
+            },
+            "type": "Declarator"
+        }, {
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "",
+                        "literal": "\"(\"",
+                        "refType": "Literal"
+                    },
+                    "second": {
+                        "$ast": "PushConditionSyntax",
+                        "switches": [{
+                            "$ast": "SwitchItem",
+                            "name": "allow_global",
+                            "value": "True"
+                        }],
+                        "syntax": {
+                            "$ast": "RefSyntax",
+                            "field": "inner",
+                            "literal": "Declarator",
+                            "refType": "Id"
+                        }
+                    }
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "",
+                    "literal": "\")\"",
+                    "refType": "Literal"
+                }
+            },
+            "type": "Declarator"
+        }, {
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "",
+                        "literal": "\"(\"",
+                        "refType": "Literal"
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "parameter",
+                        "literal": "Module",
+                        "refType": "Id"
+                    }
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "",
+                    "literal": "\")\"",
+                    "refType": "Literal"
+                }
+            },
+            "type": "Declarator"
+        }],
+        "name": "Declarator",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "@parser",
+        "attPublic": "",
+        "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "RefSyntax",
+                    "field": "base",
+                    "literal": "Named",
+                    "refType": "Id"
+                },
+                "second": {
+                    "$ast": "OptionalSyntax",
+                    "priority": "Equal",
+                    "syntax": {
+                        "$ast": "PushConditionSyntax",
+                        "switches": [{
+                            "$ast": "SwitchItem",
+                            "name": "allow_global",
+                            "value": "False"
+                        }],
+                        "syntax": {
+                            "$ast": "RefSyntax",
+                            "field": "declarator",
+                            "literal": "Declarator",
+                            "refType": "Id"
+                        }
+                    }
+                }
+            },
+            "type": "Type"
+        }, {
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "RefSyntax",
+                    "field": "base",
+                    "literal": "Other",
+                    "refType": "Id"
+                },
+                "second": {
+                    "$ast": "OptionalSyntax",
+                    "priority": "Equal",
+                    "syntax": {
+                        "$ast": "PushConditionSyntax",
+                        "switches": [{
+                            "$ast": "SwitchItem",
+                            "name": "allow_global",
+                            "value": "True"
+                        }],
+                        "syntax": {
+                            "$ast": "RefSyntax",
+                            "field": "declarator",
+                            "literal": "Declarator",
+                            "refType": "Id"
+                        }
+                    }
+                }
+            },
+            "type": "Type"
+        }],
+        "name": "Module",
+        "type": ""
+    }],
+    "switches": [{
+        "$ast": "SwitchItem",
+        "name": "allow_global",
+        "value": "True"
+    }]
+}

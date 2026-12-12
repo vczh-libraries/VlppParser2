@@ -1,11 +1,11 @@
 ﻿================ EXECUTION STEPS ================
-[0]: 0@0 - 16@0
+[0]: 0@0 - 17@0
 
 ==================== TRACES =====================
 
 +----------------------------+
 | [0]: <Start>               |
-| [1717][_TypeOrExpr] BEGIN  |
+| [1704][_TypeOrExpr] BEGIN  |
 | [AST-INSTRUCTIONS]:        |
 | [SUCCESORS 1-1]: [1]       |
 +----------------------------+
@@ -16,15 +16,15 @@
 [0]
 ++===================================================================================================================================================================================++
 || [1]: {EXPR_SIZEOF} sizeof                                                                                                                                                         ||
-|| [317][_SizeofExpr]{{< ( "sizeof" @ [ "..." ] ) "(" _Type ")" > ; < ( "sizeof" @ [ "..." ] ) _AllPrefixUnaryExpr_NoCStyleCast > ; < ( "sizeof" @ [ "..." ] ) _PostfixUnaryExpr >}} ||
+|| [305][_SizeofExpr]{{< ( "sizeof" @ [ "..." ] ) "(" _Type ")" > ; < ( "sizeof" @ [ "..." ] ) _AllPrefixUnaryExpr_NoCStyleCast > ; < ( "sizeof" @ [ "..." ] ) _PostfixUnaryExpr >}} ||
 || [AST-INSTRUCTIONS]:                                                                                                                                                               ||
 ||   + StackBegin()                                                                                                                                                                  ||
 ||   + Token(0)                                                                                                                                                                      ||
 || [RETURN STACK]:                                                                                                                                                                   ||
-||   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                                                          ||
-||   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                                             ||
-||   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                                                             ||
-||   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                                                    ||
+||   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                                                          ||
+||   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                                             ||
+||   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                                                             ||
+||   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                                                    ||
 || [PREDECESSORS 0-0]: [0]                                                                                                                                                           ||
 || [SUCCESORS 2-2]: [2]                                                                                                                                                              ||
 ++===================================================================================================================================================================================++
@@ -33,111 +33,117 @@
  +
  |
 [0]
-++===================================================================================================================================================++
-|| [2]: {ID} a                                                                                                                                       ||
-|| [2][_NameIdentifier]< ID @ >                                                                                                                      ||
-|| [AST-INSTRUCTIONS]:                                                                                                                               ||
-||   + StackBegin()                                                                                                                                  ||
-||   + Token(0)                                                                                                                                      ||
-|| [RETURN STACK]:                                                                                                                                   ||
-||   [8][10][1]: _NameIdentifier -> [78][_Identifier]<! !_NameIdentifier @ !>                                                                        ||
-||   [7][5][1]: _Identifier -> [94][_SingleLevelQualifiedName]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) > ||
-||   [6][4][1]: _SingleLevelQualifiedName -> [111][_QualifiedName]<! !_SingleLevelQualifiedName @ !>                                                 ||
-||   [5][34][1]: _QualifiedName -> [250][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedName]                                                       ||
-||   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                              ||
-||   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                          ||
-||   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                             ||
-||   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                             ||
-||   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                    ||
-|| [PREDECESSORS 1-1]: [1]                                                                                                                           ||
-|| [SUCCESORS 3-3]: [3]                                                                                                                              ||
-++===================================================================================================================================================++
+++==============================================================================================================================================================++
+|| [2]: {ID} a                                                                                                                                                  ||
+|| [2][_NameIdentifier]< ID @ >                                                                                                                                 ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                          ||
+||   + StackBegin()                                                                                                                                             ||
+||   + Token(0)                                                                                                                                                 ||
+|| [RETURN STACK]:                                                                                                                                              ||
+||   [9][15][1]: _NameIdentifier -> [78][_Identifier]<! !_NameIdentifier @ !>                                                                                   ||
+||   [8][5][1]: _Identifier -> [1723][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) > ||
+||   [7][4][1]: _QualifiedName_Raw_SWITCH_COMBINED -> [2547][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                ||
+||   [6][3][1]: _QualifiedName_Raw_SWITCH_1allow_global -> [93][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                             ||
+||   [5][67][1]: _QualifiedTypeName -> [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                          ||
+||   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                                         ||
+||   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                                     ||
+||   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                        ||
+||   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                                        ||
+||   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                               ||
+|| [PREDECESSORS 1-1]: [1]                                                                                                                                      ||
+|| [SUCCESORS 3-3]: [3]                                                                                                                                         ||
+++==============================================================================================================================================================++
 |
 +
 |
-+---------------------------------------------------------------------------------------------------------------------------------------------------+
-| [3]: <Ending>                                                                                                                                     |
-| [78][_Identifier]<! !_NameIdentifier @ !>                                                                                                         |
-| [AST-INSTRUCTIONS]:                                                                                                                               |
-|   + EnumItem(0, 1)                                                                                                                                |
-|   + CreateObject(NameIdentifier)                                                                                                                  |
-|   + Field(NameIdentifier::name, 0)                                                                                                                |
-|   + Field(NameIdentifier::kind, 1)                                                                                                                |
-|   + StackEnd()                                                                                                                                    |
-|   > StackBegin()                                                                                                                                  |
-| [RETURN STACK]:                                                                                                                                   |
-|   [7][5][1]: _Identifier -> [94][_SingleLevelQualifiedName]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) > |
-|   [6][4][1]: _SingleLevelQualifiedName -> [111][_QualifiedName]<! !_SingleLevelQualifiedName @ !>                                                 |
-|   [5][34][1]: _QualifiedName -> [250][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedName]                                                       |
-|   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                              |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                          |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                             |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                             |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                    |
-| [PREDECESSORS 2-2]: [2]                                                                                                                           |
-| [SUCCESORS 4-4]: [4]                                                                                                                              |
-+---------------------------------------------------------------------------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [3]: <Ending>                                                                                                                                                |
+| [78][_Identifier]<! !_NameIdentifier @ !>                                                                                                                    |
+| [AST-INSTRUCTIONS]:                                                                                                                                          |
+|   + EnumItem(0, 1)                                                                                                                                           |
+|   + CreateObject(NameIdentifier)                                                                                                                             |
+|   + Field(NameIdentifier::name, 0)                                                                                                                           |
+|   + Field(NameIdentifier::kind, 1)                                                                                                                           |
+|   + StackEnd()                                                                                                                                               |
+|   > StackBegin()                                                                                                                                             |
+| [RETURN STACK]:                                                                                                                                              |
+|   [8][5][1]: _Identifier -> [1723][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) > |
+|   [7][4][1]: _QualifiedName_Raw_SWITCH_COMBINED -> [2547][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                |
+|   [6][3][1]: _QualifiedName_Raw_SWITCH_1allow_global -> [93][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                             |
+|   [5][67][1]: _QualifiedTypeName -> [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                          |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                                         |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                                     |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                        |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                                        |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                               |
+| [PREDECESSORS 2-2]: [2]                                                                                                                                      |
+| [SUCCESORS 4-4]: [4]                                                                                                                                         |
++--------------------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+-----------------------------------------------------------------------------------------------------------------------+
-| [4]: <Ending>                                                                                                         |
-| [94][_SingleLevelQualifiedName]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) > |
-| [AST-INSTRUCTIONS]:                                                                                                   |
-|   + StackEnd()                                                                                                        |
-|   > StackBegin()                                                                                                      |
-|   > StackSlot(0)                                                                                                      |
-| [RETURN STACK]:                                                                                                       |
-|   [6][4][1]: _SingleLevelQualifiedName -> [111][_QualifiedName]<! !_SingleLevelQualifiedName @ !>                     |
-|   [5][34][1]: _QualifiedName -> [250][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedName]                           |
-|   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
-| [PREDECESSORS 3-3]: [3]                                                                                               |
-| [SUCCESORS 5-5]: [5]                                                                                                  |
-+-----------------------------------------------------------------------------------------------------------------------+
++-----------------------------------------------------------------------------------------------------------------------------------------------+
+| [4]: <Ending>                                                                                                                                 |
+| [1723][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) >              |
+| [AST-INSTRUCTIONS]:                                                                                                                           |
+|   + StackEnd()                                                                                                                                |
+|   > StackBegin()                                                                                                                              |
+|   > StackSlot(0)                                                                                                                              |
+| [RETURN STACK]:                                                                                                                               |
+|   [7][4][1]: _QualifiedName_Raw_SWITCH_COMBINED -> [2547][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !> |
+|   [6][3][1]: _QualifiedName_Raw_SWITCH_1allow_global -> [93][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>              |
+|   [5][67][1]: _QualifiedTypeName -> [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                                           |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                          |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                      |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                         |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                         |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                                |
+| [PREDECESSORS 3-3]: [3]                                                                                                                       |
+| [SUCCESORS 5-5]: [5]                                                                                                                          |
++-----------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+-----------------------------------------------------------------------------------------------------------------------+
-| [5]: <Ending>                                                                                                         |
-| [111][_QualifiedName]<! !_SingleLevelQualifiedName @ !>                                                               |
-| [AST-INSTRUCTIONS]:                                                                                                   |
-|   + EnumItem(1, 5)                                                                                                    |
-|   + CreateObject(QualifiedName)                                                                                       |
-|   + Field(QualifiedName::id, 0)                                                                                       |
-|   + Field(QualifiedName::arguments, 1)                                                                                |
-|   + Field(QualifiedName::id, 3)                                                                                       |
-|   + Field(QualifiedName::arguments, 4)                                                                                |
-|   + Field(QualifiedName::kind, 5)                                                                                     |
-|   + StackEnd()                                                                                                        |
-|   > StackBegin()                                                                                                      |
-| [RETURN STACK]:                                                                                                       |
-|   [5][34][1]: _QualifiedName -> [250][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedName]                           |
-|   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
-| [PREDECESSORS 4-4]: [4]                                                                                               |
-| [SUCCESORS 6-6]: [6]                                                                                                  |
-+-----------------------------------------------------------------------------------------------------------------------+
++----------------------------------------------------------------------------------------------------------------------------------+
+| [5]: <Ending>                                                                                                                    |
+| [2547][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                       |
+| [AST-INSTRUCTIONS]:                                                                                                              |
+|   + EnumItem(1, 5)                                                                                                               |
+|   + CreateObject(QualifiedName)                                                                                                  |
+|   + Field(QualifiedName::id, 0)                                                                                                  |
+|   + Field(QualifiedName::arguments, 1)                                                                                           |
+|   + Field(QualifiedName::id, 3)                                                                                                  |
+|   + Field(QualifiedName::arguments, 4)                                                                                           |
+|   + Field(QualifiedName::kind, 5)                                                                                                |
+|   + StackEnd()                                                                                                                   |
+|   > StackBegin()                                                                                                                 |
+| [RETURN STACK]:                                                                                                                  |
+|   [6][3][1]: _QualifiedName_Raw_SWITCH_1allow_global -> [93][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !> |
+|   [5][67][1]: _QualifiedTypeName -> [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                              |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                             |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                         |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>            |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]            |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>                   |
+| [PREDECESSORS 4-4]: [4]                                                                                                          |
+| [SUCCESORS 6-6]: [6]                                                                                                             |
++----------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
 +-----------------------------------------------------------------------------------------------------------------------+
 | [6]: <Ending>                                                                                                         |
-| [250][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedName]                                                           |
+| [93][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                                              |
 | [AST-INSTRUCTIONS]:                                                                                                   |
 |   + StackEnd()                                                                                                        |
+|   > StackBegin()                                                                                                      |
 | [RETURN STACK]:                                                                                                       |
-|   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+|   [5][67][1]: _QualifiedTypeName -> [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                   |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
 | [PREDECESSORS 5-5]: [5]                                                                                               |
 | [SUCCESORS 7-7]: [7]                                                                                                  |
 +-----------------------------------------------------------------------------------------------------------------------+
@@ -145,21 +151,38 @@
 +
 |
 +-----------------------------------------------------------------------------------------------------------------------+
-| [7]: <Leftrec>                                                                                                        |
-| [274][_PostfixUnaryExpr]< _PostfixUnaryExpr @ "(" { _Expr_Argument ; "," } ")" >                                      |
+| [7]: <Ending>                                                                                                         |
+| [237][_PostfixUnaryExpr] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                       |
+| [AST-INSTRUCTIONS]:                                                                                                   |
+|   + StackEnd()                                                                                                        |
+| [RETURN STACK]:                                                                                                       |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+| [PREDECESSORS 6-6]: [6]                                                                                               |
+| [SUCCESORS 8-8]: [8]                                                                                                  |
++-----------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-----------------------------------------------------------------------------------------------------------------------+
+| [8]: <Leftrec>                                                                                                        |
+| [262][_PostfixUnaryExpr]< _PostfixUnaryExpr @ "(" { _Expr_Argument ; "," } ")" >                                      |
 | [AST-INSTRUCTIONS]:                                                                                                   |
 |   + StackBegin()                                                                                                      |
 |   + StackEnd()                                                                                                        |
 |   + StackBegin()                                                                                                      |
 |   + StackSlot(0)                                                                                                      |
 | [RETURN STACK]:                                                                                                       |
-|   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
-| [PREDECESSORS 6-6]: [6]                                                                                               |
-| [SUCCESORS 9-9]: [9]                                                                                                  |
+|   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+| [PREDECESSORS 7-7]: [7]                                                                                               |
+| [SUCCESORS 10-10]: [10]                                                                                               |
 +-----------------------------------------------------------------------------------------------------------------------+
 [0]
  |
@@ -167,18 +190,18 @@
  |
 [0]
 ++=======================================================================================================================++
-|| [9]: {LPARENTHESIS} (                                                                                                 ||
-|| [261][_PostfixUnaryExpr]< _PostfixUnaryExpr "(" @ { _Expr_Argument ; "," } ")" >                                      ||
+|| [10]: {LPARENTHESIS} (                                                                                                ||
+|| [249][_PostfixUnaryExpr]< _PostfixUnaryExpr "(" @ { _Expr_Argument ; "," } ")" >                                      ||
 || [AST-INSTRUCTIONS]:                                                                                                   ||
 ||   + Token(1)                                                                                                          ||
 || [RETURN STACK]:                                                                                                       ||
-||   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  ||
-||   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              ||
-||   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> ||
-||   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] ||
-||   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        ||
-|| [PREDECESSORS 7-7]: [7]                                                                                               ||
-|| [SUCCESORS 10-10]: [10]                                                                                               ||
+||   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  ||
+||   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              ||
+||   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> ||
+||   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] ||
+||   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        ||
+|| [PREDECESSORS 8-8]: [8]                                                                                               ||
+|| [SUCCESORS 11-11]: [11]                                                                                               ||
 ++=======================================================================================================================++
 [0]
  |
@@ -186,25 +209,25 @@
  |
 [0]
 ++=======================================================================================================================++
-|| [10]: {RPARENTHESIS} )                                                                                                ||
-|| [263][_PostfixUnaryExpr]< _PostfixUnaryExpr "(" { _Expr_Argument ; "," } ")" @ >                                      ||
+|| [11]: {RPARENTHESIS} )                                                                                                ||
+|| [251][_PostfixUnaryExpr]< _PostfixUnaryExpr "(" { _Expr_Argument ; "," } ")" @ >                                      ||
 || [AST-INSTRUCTIONS]:                                                                                                   ||
 ||   + Token(4)                                                                                                          ||
 || [RETURN STACK]:                                                                                                       ||
-||   [4][150][1]: _PostfixUnaryExpr -> [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  ||
-||   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              ||
-||   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> ||
-||   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] ||
-||   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        ||
-|| [PREDECESSORS 9-9]: [9]                                                                                               ||
-|| [SUCCESORS 11-11]: [11]                                                                                               ||
+||   [4][153][1]: _PostfixUnaryExpr -> [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                  ||
+||   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              ||
+||   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> ||
+||   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] ||
+||   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        ||
+|| [PREDECESSORS 10-10]: [10]                                                                                            ||
+|| [SUCCESORS 12-12]: [12]                                                                                               ||
 ++=======================================================================================================================++
 |
 +
 |
 +-----------------------------------------------------------------------------------------------------------------------+
-| [11]: <Ending>                                                                                                        |
-| [316][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                                      |
+| [12]: <Ending>                                                                                                        |
+| [304][_SizeofExpr]< ( "sizeof" [ "..." ] ) _PostfixUnaryExpr @ >                                                      |
 | [AST-INSTRUCTIONS]:                                                                                                   |
 |   + EnumItem(0, 5)                                                                                                    |
 |   + CreateObject(CallExpr)                                                                                            |
@@ -214,29 +237,10 @@
 |   + StackEnd()                                                                                                        |
 |   > StackSlot(2)                                                                                                      |
 | [RETURN STACK]:                                                                                                       |
-|   [3][42][0]: _SizeofExpr -> [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
-| [PREDECESSORS 10-10]: [10]                                                                                            |
-| [SUCCESORS 12-12]: [12]                                                                                               |
-+-----------------------------------------------------------------------------------------------------------------------+
-|
-+
-|
-+-----------------------------------------------------------------------------------------------------------------------+
-| [12]: <Ending>                                                                                                        |
-| [339][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                           |
-| [AST-INSTRUCTIONS]:                                                                                                   |
-|   + CreateObject(SizeofExpr)                                                                                          |
-|   + Field(SizeofExpr::variadic, 1)                                                                                    |
-|   + Field(SizeofExpr::argument, 2)                                                                                    |
-|   + StackEnd()                                                                                                        |
-|   > StackBegin()                                                                                                      |
-| [RETURN STACK]:                                                                                                       |
-|   [2][36][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+|   [3][78][0]: _SizeofExpr -> [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                              |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
 | [PREDECESSORS 11-11]: [11]                                                                                            |
 | [SUCCESORS 13-13]: [13]                                                                                               |
 +-----------------------------------------------------------------------------------------------------------------------+
@@ -245,49 +249,68 @@
 |
 +-----------------------------------------------------------------------------------------------------------------------+
 | [13]: <Ending>                                                                                                        |
-| [346][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                                   |
+| [327][_AllPrefixUnaryExpr_NoCStyleCast]<! !_SizeofExpr @ !>                                                           |
 | [AST-INSTRUCTIONS]:                                                                                                   |
+|   + CreateObject(SizeofExpr)                                                                                          |
+|   + Field(SizeofExpr::variadic, 1)                                                                                    |
+|   + Field(SizeofExpr::argument, 2)                                                                                    |
 |   + StackEnd()                                                                                                        |
 |   > StackBegin()                                                                                                      |
 | [RETURN STACK]:                                                                                                       |
-|   [1][92][0]: _AllPrefixUnaryExpr -> [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+|   [2][69][0]: _AllPrefixUnaryExpr_NoCStyleCast -> [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !> |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
 | [PREDECESSORS 12-12]: [12]                                                                                            |
 | [SUCCESORS 14-14]: [14]                                                                                               |
 +-----------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
++-----------------------------------------------------------------------------------------------------------------------+
+| [14]: <Ending>                                                                                                        |
+| [334][_AllPrefixUnaryExpr]<! !_AllPrefixUnaryExpr_NoCStyleCast @ !>                                                   |
+| [AST-INSTRUCTIONS]:                                                                                                   |
+|   + StackEnd()                                                                                                        |
+|   > StackBegin()                                                                                                      |
+| [RETURN STACK]:                                                                                                       |
+|   [1][83][0]: _AllPrefixUnaryExpr -> [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr] |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !>        |
+| [PREDECESSORS 13-13]: [13]                                                                                            |
+| [SUCCESORS 15-15]: [15]                                                                                               |
++-----------------------------------------------------------------------------------------------------------------------+
+|
++
+|
 +----------------------------------------------------------------------------------------------------------------+
-| [14]: <Ending>                                                                                                 |
-| [1947][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                               |
+| [15]: <Ending>                                                                                                 |
+| [2623][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _AllPrefixUnaryExpr]                               |
 | [AST-INSTRUCTIONS]:                                                                                            |
 |   + StackEnd()                                                                                                 |
 | [RETURN STACK]:                                                                                                |
-|   [0][90][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
-| [PREDECESSORS 13-13]: [13]                                                                                     |
-| [SUCCESORS 15-15]: [15]                                                                                        |
+|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
+| [PREDECESSORS 14-14]: [14]                                                                                     |
+| [SUCCESORS 16-16]: [16]                                                                                        |
 +----------------------------------------------------------------------------------------------------------------+
 |
 +
 |
 +--------------------------------------------------------------+
-| [15]: <Ending>                                               |
-| [1719][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
+| [16]: <Ending>                                               |
+| [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
 | [AST-INSTRUCTIONS]:                                          |
 |   + StackBegin()                                             |
 |   + StackEnd()                                               |
 |   > StackBegin()                                             |
-| [PREDECESSORS 14-14]: [14]                                   |
-| [SUCCESORS 16-16]: [16]                                      |
+| [PREDECESSORS 15-15]: [15]                                   |
+| [SUCCESORS 17-17]: [17]                                      |
 +--------------------------------------------------------------+
 |
 +
 |
 +----------------------------------+
-| [16]: <Ending>                   |
-| [1718][_TypeOrExpr] END [ENDING] |
+| [17]: <Ending>                   |
+| [1705][_TypeOrExpr] END [ENDING] |
 | [AST-INSTRUCTIONS]:              |
 |   + StackEnd()                   |
-| [PREDECESSORS 15-15]: [15]       |
+| [PREDECESSORS 16-16]: [16]       |
 +----------------------------------+

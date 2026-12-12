@@ -1,0 +1,855 @@
+﻿[0][Named] BEGIN 
+[RULE: 0]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: "const" -> [2][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+		+ StackBegin()
+		+ Token(0)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[1][Named] END [ENDING]
+[RULE: 0]
+
+[2][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+[RULE: 0]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+[RULE: 0]
+	ending -> [1][Named] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::name, 1)
+		+ StackEnd()
+
+[4][Other] BEGIN 
+[RULE: 1]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [10][Other]<! !Named @ "const" !>
+			+ StackBegin()
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: "int" -> [7][Other]< [ "const" ] "int" @ [ "const" ] >
+		+ StackBegin()
+		+ Token(1)
+	token: "const" -> [2][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [10][Other]<! !Named @ "const" !>
+			+ StackBegin()
+	token: "const" -> [6][Other]< [ "const" @ ] "int" [ "const" ] >
+		+ StackBegin()
+		+ Token(0)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [10][Other]<! !Named @ "const" !>
+			+ StackBegin()
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[5][Other] END [ENDING]
+[RULE: 1]
+
+[6][Other]< [ "const" @ ] "int" [ "const" ] >
+[RULE: 1]
+	token: "int" -> [7][Other]< [ "const" ] "int" @ [ "const" ] >
+		+ Token(1)
+
+[7][Other]< [ "const" ] "int" @ [ "const" ] >
+[RULE: 1]
+	ending -> [5][Other] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::builtin, 1)
+		+ Field(Base::trailing, 2)
+		+ StackEnd()
+	token: "const" -> [8][Other]< [ "const" ] "int" [ "const" @ ] >
+		+ Token(2)
+
+[8][Other]< [ "const" ] "int" [ "const" @ ] >
+[RULE: 1]
+	ending -> [5][Other] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::builtin, 1)
+		+ Field(Base::trailing, 2)
+		+ StackEnd()
+
+[9][Other]<! !Named "const" @ !>
+[RULE: 1]
+	ending -> [5][Other] END [ENDING]
+		+ Field(Base::trailing, 1)
+		+ StackEnd()
+
+[10][Other]<! !Named @ "const" !>
+[RULE: 1]
+	token: "const" -> [9][Other]<! !Named "const" @ !>
+		+ Token(1)
+
+[11][Pointer] BEGIN 
+[RULE: 2]
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+
+[12][Pointer] END [ENDING]
+[RULE: 2]
+
+[13][Pointer]< "*" @ >
+[RULE: 2]
+	ending -> [12][Pointer] END [ENDING]
+		+ CreateObject(Pointer)
+		+ StackEnd()
+
+[14][Module] BEGIN 
+[RULE: 3]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [15][Module] BEGIN [pm-cr-rule: Named]
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: "int" -> [18][Module] BEGIN [pm-cr-token: 4]
+	token: "const" -> [2][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [15][Module] BEGIN [pm-cr-rule: Named]
+	token: "const" -> [20][Module] BEGIN [pm-cr-token: 5]
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Named -> [15][Module] BEGIN [pm-cr-rule: Named]
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackBegin()
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[15][Module] BEGIN [pm-cr-rule: Named]
+[RULE: 3]
+	ending -> [22][Module] END [ENDING]
+		+ StackBegin()
+		+ StackSlot(0)
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+	leftrec -> [16][Module] BEGIN [pm-cr-rule: Named] Named
+		+ StackBegin()
+		+ StackSlot(0)
+	leftrec -> [17][Module] BEGIN [pm-cr-rule: Named] Other Named
+		+ StackBegin()
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+
+[16][Module] BEGIN [pm-cr-rule: Named] Named
+[RULE: 3]
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+			+ StackBegin()
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Pointer -> [53][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Member_SWITCH_0allow_global -> [52][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_0allow_global -> [63][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[17][Module] BEGIN [pm-cr-rule: Named] Other Named
+[RULE: 3]
+	token: "const" -> [9][Other]<! !Named "const" @ !>
+		+ Token(1)
+
+[18][Module] BEGIN [pm-cr-token: 4]
+[RULE: 3]
+	leftrec -> [19][Module] BEGIN [pm-cr-token: 4] Other [TOKEN] 4
+		+ StackBegin()
+		+ Token(1)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+
+[19][Module] BEGIN [pm-cr-token: 4] Other [TOKEN] 4
+[RULE: 3]
+	ending -> [5][Other] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::builtin, 1)
+		+ Field(Base::trailing, 2)
+		+ StackEnd()
+	token: "const" -> [8][Other]< [ "const" ] "int" [ "const" @ ] >
+		+ Token(2)
+
+[20][Module] BEGIN [pm-cr-token: 5]
+[RULE: 3]
+	leftrec -> [21][Module] BEGIN [pm-cr-token: 5] Other [TOKEN] 5
+		+ StackBegin()
+		+ Token(0)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+
+[21][Module] BEGIN [pm-cr-token: 5] Other [TOKEN] 5
+[RULE: 3]
+	token: "int" -> [7][Other]< [ "const" ] "int" @ [ "const" ] >
+		+ Token(1)
+
+[22][Module] END [ENDING]
+[RULE: 3]
+
+[23][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	ending -> [22][Module] END [ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+			+ StackBegin()
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Pointer -> [53][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Member_SWITCH_0allow_global -> [52][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_0allow_global -> [63][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+[RULE: 3]
+	ending -> [22][Module] END [ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+
+[25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	ending -> [22][Module] END [ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Declarator_SWITCH_COMBINED -> [59][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+			+ StackBegin()
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Pointer -> [58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+			+ StackSlot(1)
+		> rule: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+[RULE: 3]
+	ending -> [22][Module] END [ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+
+[27][Declarator_SWITCH_COMBINED] BEGIN 
+[RULE: 4]
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+
+[28][Declarator_SWITCH_COMBINED] END [ENDING]
+[RULE: 4]
+
+[29][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" @ >
+[RULE: 4]
+	ending -> [28][Declarator_SWITCH_COMBINED] END [ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::inner, 1)
+		+ StackEnd()
+
+[30][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+[RULE: 4]
+	token: ")" -> [29][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" @ >
+		+ Token(2)
+
+[31][Declarator_SWITCH_COMBINED]< "(" Module ")" @ >
+[RULE: 4]
+	ending -> [28][Declarator_SWITCH_COMBINED] END [ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::parameter, 1)
+		+ StackEnd()
+
+[32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+[RULE: 4]
+	token: ")" -> [31][Declarator_SWITCH_COMBINED]< "(" Module ")" @ >
+		+ Token(2)
+
+[33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+[RULE: 4]
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_COMBINED -> [34][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Declarator_SWITCH_COMBINED]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [35][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global]
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Pointer -> [39][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Pointer]
+	token: "int" -> [41][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4]
+	token: "const" -> [43][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5]
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [35][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global]
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[34][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Declarator_SWITCH_COMBINED]
+[RULE: 4]
+	token: ")" -> [29][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" @ >
+		+ StackSlot(1)
+		+ Token(2)
+
+[35][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global]
+[RULE: 4]
+	leftrec -> [36][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Declarator_SWITCH_1allow_global Member_SWITCH_1allow_global Name_SWITCH_1allow_global
+		+ StackBegin()
+		+ StackSlot(0)
+		> rule: Declarator_SWITCH_1allow_global -> [30][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+			+ StackSlot(1)
+		> rule: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+	leftrec -> [37][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Module Named Name_SWITCH_1allow_global
+		+ StackBegin()
+		+ StackSlot(1)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Named -> [23][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+	leftrec -> [38][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Module Other Named Name_SWITCH_1allow_global
+		+ StackBegin()
+		+ StackSlot(1)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Named -> [10][Other]<! !Named @ "const" !>
+			+ StackBegin()
+
+[36][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Declarator_SWITCH_1allow_global Member_SWITCH_1allow_global Name_SWITCH_1allow_global
+[RULE: 4]
+	token: "::" -> [66][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >
+		+ Token(1)
+
+[37][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Module Named Name_SWITCH_1allow_global
+[RULE: 4]
+	ending -> [1][Named] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::name, 1)
+		+ StackEnd()
+
+[38][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Name_SWITCH_1allow_global] Module Other Named Name_SWITCH_1allow_global
+[RULE: 4]
+	ending -> [1][Named] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::name, 1)
+		+ StackEnd()
+
+[39][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Pointer]
+[RULE: 4]
+	leftrec -> [40][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Pointer] Declarator_SWITCH_1allow_global Pointer
+		+ StackBegin()
+		+ StackSlot(1)
+		> rule: Declarator_SWITCH_1allow_global -> [30][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+			+ StackSlot(1)
+
+[40][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-rule: Pointer] Declarator_SWITCH_1allow_global Pointer
+[RULE: 4]
+	ending -> [56][Declarator_SWITCH_1allow_global] END [ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::prefix, 0)
+		+ Field(Declarator::prefix, 1)
+		+ StackEnd()
+
+[41][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4]
+[RULE: 4]
+	leftrec -> [42][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4] Module Other [TOKEN] 4
+		+ StackBegin()
+		+ Token(1)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+
+[42][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4] Module Other [TOKEN] 4
+[RULE: 4]
+	ending -> [5][Other] END [ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::builtin, 1)
+		+ Field(Base::trailing, 2)
+		+ StackEnd()
+	token: "const" -> [8][Other]< [ "const" ] "int" [ "const" @ ] >
+		+ Token(2)
+
+[43][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5]
+[RULE: 4]
+	leftrec -> [44][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Named [TOKEN] 5
+		+ StackBegin()
+		+ Token(0)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Named -> [23][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+	leftrec -> [45][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Other Named [TOKEN] 5
+		+ StackBegin()
+		+ Token(0)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Named -> [10][Other]<! !Named @ "const" !>
+			+ StackBegin()
+	leftrec -> [46][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Other [TOKEN] 5
+		+ StackBegin()
+		+ Token(0)
+		> rule: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+			+ StackSlot(1)
+		> rule: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+			+ StackBegin()
+			+ StackSlot(0)
+
+[44][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Named [TOKEN] 5
+[RULE: 4]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[45][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Other Named [TOKEN] 5
+[RULE: 4]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+			+ StackSlot(1)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[46][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 5] Module Other [TOKEN] 5
+[RULE: 4]
+	token: "int" -> [7][Other]< [ "const" ] "int" @ [ "const" ] >
+		+ Token(1)
+
+[47][Name_SWITCH_COMBINED] BEGIN 
+[RULE: 5]
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+
+[48][Name_SWITCH_COMBINED] END [ENDING]
+[RULE: 5]
+
+[49][Name_SWITCH_COMBINED]< ID @ >
+[RULE: 5]
+	ending -> [48][Name_SWITCH_COMBINED] END [ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::id, 0)
+		+ StackEnd()
+
+[50][Declarator_SWITCH_0allow_global] BEGIN 
+[RULE: 6]
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+			+ StackBegin()
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Pointer -> [53][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Member_SWITCH_0allow_global -> [52][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_0allow_global -> [63][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[51][Declarator_SWITCH_0allow_global] END [ENDING]
+[RULE: 6]
+
+[52][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+[RULE: 6]
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Pointer -> [53][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+			+ StackSlot(1)
+
+[53][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+[RULE: 6]
+	ending -> [51][Declarator_SWITCH_0allow_global] END [ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::prefix, 0)
+		+ Field(Declarator::prefix, 1)
+		+ StackEnd()
+
+[54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+[RULE: 6]
+	ending -> [51][Declarator_SWITCH_0allow_global] END [ENDING]
+		+ StackEnd()
+
+[55][Declarator_SWITCH_1allow_global] BEGIN 
+[RULE: 7]
+	token: "(" -> [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}
+		+ StackBegin()
+		+ Token(0)
+		> rule: Declarator_SWITCH_COMBINED -> [59][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+			+ StackBegin()
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Pointer -> [58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+			+ StackBegin()
+			+ StackSlot(1)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[56][Declarator_SWITCH_1allow_global] END [ENDING]
+[RULE: 7]
+
+[57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+[RULE: 7]
+	token: "*" -> [13][Pointer]< "*" @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Pointer -> [58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+			+ StackSlot(1)
+
+[58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+[RULE: 7]
+	ending -> [56][Declarator_SWITCH_1allow_global] END [ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::prefix, 0)
+		+ Field(Declarator::prefix, 1)
+		+ StackEnd()
+
+[59][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+[RULE: 7]
+	ending -> [56][Declarator_SWITCH_1allow_global] END [ENDING]
+		+ StackEnd()
+
+[60][Member_SWITCH_0allow_global] BEGIN 
+[RULE: 8]
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_0allow_global -> [63][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[61][Member_SWITCH_0allow_global] END [ENDING]
+[RULE: 8]
+
+[62][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ >
+[RULE: 8]
+	ending -> [61][Member_SWITCH_0allow_global] END [ENDING]
+		+ CreateObject(Member)
+		+ Field(Member::argument, 0)
+		+ StackEnd()
+
+[63][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+[RULE: 8]
+	token: "::" -> [62][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ >
+		+ Token(1)
+
+[64][Member_SWITCH_1allow_global] BEGIN 
+[RULE: 9]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+			+ StackBegin()
+			+ StackSlot(0)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[65][Member_SWITCH_1allow_global] END [ENDING]
+[RULE: 9]
+
+[66][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >
+[RULE: 9]
+	ending -> [65][Member_SWITCH_1allow_global] END [ENDING]
+		+ CreateObject(Member)
+		+ Field(Member::argument, 0)
+		+ StackEnd()
+
+[67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+[RULE: 9]
+	token: "::" -> [66][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >
+		+ Token(1)
+
+[68][Name_SWITCH_1allow_global] BEGIN 
+[RULE: 10]
+	token: "::" -> [70][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ StackBegin()
+		+ Token(0)
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_COMBINED -> [75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[69][Name_SWITCH_1allow_global] END [ENDING]
+[RULE: 10]
+
+[70][Name_SWITCH_1allow_global]< "::" @ ID >
+[RULE: 10]
+	token: ID -> [71][Name_SWITCH_1allow_global]< "::" ID @ >
+		+ Token(1)
+
+[71][Name_SWITCH_1allow_global]< "::" ID @ >
+[RULE: 10]
+	ending -> [69][Name_SWITCH_1allow_global] END [ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::root, 0)
+		+ Field(Name::id, 1)
+		+ StackEnd()
+	leftrec -> [74][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+		+ CreateObject(Name)
+		+ Field(Name::root, 0)
+		+ Field(Name::id, 1)
+		+ StackEnd()
+		+ StackBegin()
+		+ StackSlot(0)
+
+[72][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+[RULE: 10]
+	token: ID -> [73][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID @ >
+		+ Token(2)
+
+[73][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID @ >
+[RULE: 10]
+	ending -> [69][Name_SWITCH_1allow_global] END [ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+	leftrec -> [74][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+		+ StackBegin()
+		+ StackSlot(0)
+
+[74][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+[RULE: 10]
+	token: "::" -> [72][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+		+ Token(1)
+
+[75][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+[RULE: 10]
+	ending -> [69][Name_SWITCH_1allow_global] END [ENDING]
+		+ StackEnd()
+	leftrec -> [74][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+		+ StackEnd()
+		+ StackBegin()
+		+ StackSlot(0)
+
+[76][Name_SWITCH_0allow_global] BEGIN 
+[RULE: 11]
+	token: ID -> [49][Name_SWITCH_COMBINED]< ID @ >
+		+ StackBegin()
+		+ Token(0)
+		> rule: Name_SWITCH_COMBINED -> [81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+			+ StackBegin()
+
+[77][Name_SWITCH_0allow_global] END [ENDING]
+[RULE: 11]
+
+[78][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+[RULE: 11]
+	token: ID -> [79][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID @ >
+		+ Token(2)
+
+[79][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID @ >
+[RULE: 11]
+	ending -> [77][Name_SWITCH_0allow_global] END [ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+	leftrec -> [80][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+		+ StackBegin()
+		+ StackSlot(0)
+
+[80][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+[RULE: 11]
+	token: "::" -> [78][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+		+ Token(1)
+
+[81][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+[RULE: 11]
+	ending -> [77][Name_SWITCH_0allow_global] END [ENDING]
+		+ StackEnd()
+	leftrec -> [80][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+		+ StackEnd()
+		+ StackBegin()
+		+ StackSlot(0)
+

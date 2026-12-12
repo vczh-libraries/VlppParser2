@@ -1,0 +1,629 @@
+﻿[0][Named]< @ [ "const" ] Name_SWITCH_1allow_global >
+[RULE: 0]
+	epsilon -> [3][Named]< [ "const" ] @ Name_SWITCH_1allow_global >
+	epsilon -> [6][Named]< [ @ "const" ] Name_SWITCH_1allow_global >
+
+[1][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+[RULE: 0]
+	epsilon -> [3][Named]< [ "const" ] @ Name_SWITCH_1allow_global >
+
+[2][Named]< [ "const" ] @ Name_SWITCH_1allow_global >
+[RULE: 0]
+	rule: Name_SWITCH_1allow_global -> [5][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+		+ StackSlot(1)
+
+[3][Named]< [ "const" ] @ Name_SWITCH_1allow_global >
+[RULE: 0]
+	epsilon -> [2][Named]< [ "const" ] @ Name_SWITCH_1allow_global >
+
+[4][Named]< [ "const" ] Name_SWITCH_1allow_global > @[ENDING]
+[RULE: 0]
+
+[5][Named]< [ "const" ] Name_SWITCH_1allow_global @ >
+[RULE: 0]
+	epsilon -> [4][Named]< [ "const" ] Name_SWITCH_1allow_global > @[ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::name, 1)
+		+ StackEnd()
+
+[6][Named]< [ @ "const" ] Name_SWITCH_1allow_global >
+[RULE: 0]
+	token: "const" -> [1][Named]< [ "const" @ ] Name_SWITCH_1allow_global >
+		+ Token(0)
+
+[7][Named]@ < [ "const" ] Name_SWITCH_1allow_global >
+[RULE: 0]
+	epsilon -> [0][Named]< @ [ "const" ] Name_SWITCH_1allow_global >
+		+ StackBegin()
+
+[8][Other]< @ [ "const" ] "int" [ "const" ] >
+[RULE: 1]
+	epsilon -> [16][Other]< [ "const" ] @ "int" [ "const" ] >
+	epsilon -> [18][Other]< [ @ "const" ] "int" [ "const" ] >
+
+[9][Other]< [ "const" @ ] "int" [ "const" ] >
+[RULE: 1]
+	epsilon -> [16][Other]< [ "const" ] @ "int" [ "const" ] >
+
+[10][Other]< [ "const" ] "int" @ [ "const" ] >
+[RULE: 1]
+	epsilon -> [14][Other]< [ "const" ] "int" [ "const" ] @ >
+	epsilon -> [15][Other]< [ "const" ] "int" [ @ "const" ] >
+
+[11][Other]< [ "const" ] "int" @ [ "const" ] >
+[RULE: 1]
+	epsilon -> [10][Other]< [ "const" ] "int" @ [ "const" ] >
+
+[12][Other]< [ "const" ] "int" [ "const" @ ] >
+[RULE: 1]
+	epsilon -> [14][Other]< [ "const" ] "int" [ "const" ] @ >
+
+[13][Other]< [ "const" ] "int" [ "const" ] > @[ENDING]
+[RULE: 1]
+
+[14][Other]< [ "const" ] "int" [ "const" ] @ >
+[RULE: 1]
+	epsilon -> [13][Other]< [ "const" ] "int" [ "const" ] > @[ENDING]
+		+ CreateObject(Base)
+		+ Field(Base::leading, 0)
+		+ Field(Base::builtin, 1)
+		+ Field(Base::trailing, 2)
+		+ StackEnd()
+
+[15][Other]< [ "const" ] "int" [ @ "const" ] >
+[RULE: 1]
+	token: "const" -> [12][Other]< [ "const" ] "int" [ "const" @ ] >
+		+ Token(2)
+
+[16][Other]< [ "const" ] @ "int" [ "const" ] >
+[RULE: 1]
+	epsilon -> [17][Other]< [ "const" ] @ "int" [ "const" ] >
+
+[17][Other]< [ "const" ] @ "int" [ "const" ] >
+[RULE: 1]
+	token: "int" -> [11][Other]< [ "const" ] "int" @ [ "const" ] >
+		+ Token(1)
+
+[18][Other]< [ @ "const" ] "int" [ "const" ] >
+[RULE: 1]
+	token: "const" -> [9][Other]< [ "const" @ ] "int" [ "const" ] >
+		+ Token(0)
+
+[19][Other]<! !Named "const" !> @[ENDING]
+[RULE: 1]
+
+[20][Other]<! !Named "const" @ !>
+[RULE: 1]
+	epsilon -> [19][Other]<! !Named "const" !> @[ENDING]
+		+ Field(Base::trailing, 1)
+		+ StackEnd()
+
+[21][Other]<! !Named @ "const" !>
+[RULE: 1]
+	token: "const" -> [20][Other]<! !Named "const" @ !>
+		+ Token(1)
+
+[22][Other]<! !Named @ "const" !>
+[RULE: 1]
+	epsilon -> [21][Other]<! !Named @ "const" !>
+
+[23][Other]<! @ !Named "const" !>
+[RULE: 1]
+	rule: Named -> [22][Other]<! !Named @ "const" !>
+
+[24][Other]@ < [ "const" ] "int" [ "const" ] >
+[RULE: 1]
+	epsilon -> [8][Other]< @ [ "const" ] "int" [ "const" ] >
+		+ StackBegin()
+
+[25][Other]@ <! !Named "const" !>
+[RULE: 1]
+	epsilon -> [23][Other]<! @ !Named "const" !>
+		+ StackBegin()
+
+[26][Pointer]< "*" > @[ENDING]
+[RULE: 2]
+
+[27][Pointer]< "*" @ >
+[RULE: 2]
+	epsilon -> [26][Pointer]< "*" > @[ENDING]
+		+ CreateObject(Pointer)
+		+ StackEnd()
+
+[28][Pointer]< @ "*" >
+[RULE: 2]
+	token: "*" -> [27][Pointer]< "*" @ >
+		+ Token(0)
+
+[29][Pointer]@ < "*" >
+[RULE: 2]
+	epsilon -> [28][Pointer]< @ "*" >
+		+ StackBegin()
+
+[30][Module]< @ Named [ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	rule: Named -> [32][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+		+ StackSlot(0)
+
+[31][Module]< @ Other [ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	rule: Other -> [38][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+		+ StackSlot(0)
+
+[32][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	epsilon -> [33][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+
+[33][Module]< Named @ [ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	epsilon -> [34][Module]< Named [ @ Declarator_SWITCH_0allow_global ] >
+	epsilon -> [37][Module]< Named [ Declarator_SWITCH_0allow_global ] @ >
+
+[34][Module]< Named [ @ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	rule: Declarator_SWITCH_0allow_global -> [35][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+		+ StackSlot(1)
+
+[35][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >
+[RULE: 3]
+	epsilon -> [37][Module]< Named [ Declarator_SWITCH_0allow_global ] @ >
+
+[36][Module]< Named [ Declarator_SWITCH_0allow_global ] > @[ENDING]
+[RULE: 3]
+
+[37][Module]< Named [ Declarator_SWITCH_0allow_global ] @ >
+[RULE: 3]
+	epsilon -> [36][Module]< Named [ Declarator_SWITCH_0allow_global ] > @[ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+
+[38][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	epsilon -> [39][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+
+[39][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	epsilon -> [40][Module]< Other [ @ Declarator_SWITCH_1allow_global ] >
+	epsilon -> [43][Module]< Other [ Declarator_SWITCH_1allow_global ] @ >
+
+[40][Module]< Other [ @ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	rule: Declarator_SWITCH_1allow_global -> [41][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+		+ StackSlot(1)
+
+[41][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >
+[RULE: 3]
+	epsilon -> [43][Module]< Other [ Declarator_SWITCH_1allow_global ] @ >
+
+[42][Module]< Other [ Declarator_SWITCH_1allow_global ] > @[ENDING]
+[RULE: 3]
+
+[43][Module]< Other [ Declarator_SWITCH_1allow_global ] @ >
+[RULE: 3]
+	epsilon -> [42][Module]< Other [ Declarator_SWITCH_1allow_global ] > @[ENDING]
+		+ CreateObject(Type)
+		+ Field(Type::base, 0)
+		+ Field(Type::declarator, 1)
+		+ StackEnd()
+
+[44][Module]@ < Named [ Declarator_SWITCH_0allow_global ] >
+[RULE: 3]
+	epsilon -> [30][Module]< @ Named [ Declarator_SWITCH_0allow_global ] >
+		+ StackBegin()
+
+[45][Module]@ < Other [ Declarator_SWITCH_1allow_global ] >
+[RULE: 3]
+	epsilon -> [31][Module]< @ Other [ Declarator_SWITCH_1allow_global ] >
+		+ StackBegin()
+
+[46][Declarator_SWITCH_COMBINED]< "(" @ Declarator_SWITCH_1allow_global ")" >
+[RULE: 4]
+	rule: Declarator_SWITCH_1allow_global -> [53][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+		+ StackSlot(1)
+
+[47][Declarator_SWITCH_COMBINED]< "(" @ Declarator_SWITCH_1allow_global ")" >
+[RULE: 4]
+	epsilon -> [46][Declarator_SWITCH_COMBINED]< "(" @ Declarator_SWITCH_1allow_global ")" >
+
+[48][Declarator_SWITCH_COMBINED]< "(" @ Module ")" >
+[RULE: 4]
+	epsilon -> [49][Declarator_SWITCH_COMBINED]< "(" @ Module ")" >
+
+[49][Declarator_SWITCH_COMBINED]< "(" @ Module ")" >
+[RULE: 4]
+	rule: Module -> [57][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+		+ StackSlot(1)
+
+[50][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" > @[ENDING]
+[RULE: 4]
+
+[51][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" @ >
+[RULE: 4]
+	epsilon -> [50][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" > @[ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::inner, 1)
+		+ StackEnd()
+
+[52][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+[RULE: 4]
+	token: ")" -> [51][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global ")" @ >
+		+ Token(2)
+
+[53][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+[RULE: 4]
+	epsilon -> [52][Declarator_SWITCH_COMBINED]< "(" Declarator_SWITCH_1allow_global @ ")" >
+
+[54][Declarator_SWITCH_COMBINED]< "(" Module ")" > @[ENDING]
+[RULE: 4]
+
+[55][Declarator_SWITCH_COMBINED]< "(" Module ")" @ >
+[RULE: 4]
+	epsilon -> [54][Declarator_SWITCH_COMBINED]< "(" Module ")" > @[ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::parameter, 1)
+		+ StackEnd()
+
+[56][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+[RULE: 4]
+	token: ")" -> [55][Declarator_SWITCH_COMBINED]< "(" Module ")" @ >
+		+ Token(2)
+
+[57][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+[RULE: 4]
+	epsilon -> [56][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >
+
+[58][Declarator_SWITCH_COMBINED]< @ "(" Declarator_SWITCH_1allow_global ")" >
+[RULE: 4]
+	token: "(" -> [47][Declarator_SWITCH_COMBINED]< "(" @ Declarator_SWITCH_1allow_global ")" >
+		+ Token(0)
+
+[59][Declarator_SWITCH_COMBINED]< @ "(" Module ")" >
+[RULE: 4]
+	token: "(" -> [48][Declarator_SWITCH_COMBINED]< "(" @ Module ")" >
+		+ Token(0)
+
+[60][Declarator_SWITCH_COMBINED]@ < "(" Declarator_SWITCH_1allow_global ")" >
+[RULE: 4]
+	epsilon -> [58][Declarator_SWITCH_COMBINED]< @ "(" Declarator_SWITCH_1allow_global ")" >
+		+ StackBegin()
+
+[61][Declarator_SWITCH_COMBINED]@ < "(" Module ")" >
+[RULE: 4]
+	epsilon -> [59][Declarator_SWITCH_COMBINED]< @ "(" Module ")" >
+		+ StackBegin()
+
+[62][Name_SWITCH_COMBINED]< @ ID >
+[RULE: 5]
+	token: ID -> [64][Name_SWITCH_COMBINED]< ID @ >
+		+ Token(0)
+
+[63][Name_SWITCH_COMBINED]< ID > @[ENDING]
+[RULE: 5]
+
+[64][Name_SWITCH_COMBINED]< ID @ >
+[RULE: 5]
+	epsilon -> [63][Name_SWITCH_COMBINED]< ID > @[ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::id, 0)
+		+ StackEnd()
+
+[65][Name_SWITCH_COMBINED]@ < ID >
+[RULE: 5]
+	epsilon -> [62][Name_SWITCH_COMBINED]< @ ID >
+		+ StackBegin()
+
+[66][Declarator_SWITCH_0allow_global]< @ [ Member_SWITCH_0allow_global ] Pointer >
+[RULE: 6]
+	epsilon -> [67][Declarator_SWITCH_0allow_global]< [ @ Member_SWITCH_0allow_global ] Pointer >
+	epsilon -> [69][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] @ Pointer >
+
+[67][Declarator_SWITCH_0allow_global]< [ @ Member_SWITCH_0allow_global ] Pointer >
+[RULE: 6]
+	rule: Member_SWITCH_0allow_global -> [68][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+		+ StackSlot(0)
+
+[68][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global @ ] Pointer >
+[RULE: 6]
+	epsilon -> [69][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] @ Pointer >
+
+[69][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] @ Pointer >
+[RULE: 6]
+	epsilon -> [70][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] @ Pointer >
+
+[70][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] @ Pointer >
+[RULE: 6]
+	rule: Pointer -> [72][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+		+ StackSlot(1)
+
+[71][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer > @[ENDING]
+[RULE: 6]
+
+[72][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer @ >
+[RULE: 6]
+	epsilon -> [71][Declarator_SWITCH_0allow_global]< [ Member_SWITCH_0allow_global ] Pointer > @[ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::prefix, 0)
+		+ Field(Declarator::prefix, 1)
+		+ StackEnd()
+
+[73][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED !> @[ENDING]
+[RULE: 6]
+
+[74][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+[RULE: 6]
+	epsilon -> [73][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED !> @[ENDING]
+		+ StackEnd()
+
+[75][Declarator_SWITCH_0allow_global]<! @ !Declarator_SWITCH_COMBINED !>
+[RULE: 6]
+	rule: Declarator_SWITCH_COMBINED -> [74][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+
+[76][Declarator_SWITCH_0allow_global]@ < [ Member_SWITCH_0allow_global ] Pointer >
+[RULE: 6]
+	epsilon -> [66][Declarator_SWITCH_0allow_global]< @ [ Member_SWITCH_0allow_global ] Pointer >
+		+ StackBegin()
+
+[77][Declarator_SWITCH_0allow_global]@ <! !Declarator_SWITCH_COMBINED !>
+[RULE: 6]
+	epsilon -> [75][Declarator_SWITCH_0allow_global]<! @ !Declarator_SWITCH_COMBINED !>
+		+ StackBegin()
+
+[78][Declarator_SWITCH_1allow_global]< @ [ Member_SWITCH_1allow_global ] Pointer >
+[RULE: 7]
+	epsilon -> [79][Declarator_SWITCH_1allow_global]< [ @ Member_SWITCH_1allow_global ] Pointer >
+	epsilon -> [81][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] @ Pointer >
+
+[79][Declarator_SWITCH_1allow_global]< [ @ Member_SWITCH_1allow_global ] Pointer >
+[RULE: 7]
+	rule: Member_SWITCH_1allow_global -> [80][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+		+ StackSlot(0)
+
+[80][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >
+[RULE: 7]
+	epsilon -> [81][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] @ Pointer >
+
+[81][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] @ Pointer >
+[RULE: 7]
+	epsilon -> [82][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] @ Pointer >
+
+[82][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] @ Pointer >
+[RULE: 7]
+	rule: Pointer -> [84][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+		+ StackSlot(1)
+
+[83][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer > @[ENDING]
+[RULE: 7]
+
+[84][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >
+[RULE: 7]
+	epsilon -> [83][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer > @[ENDING]
+		+ CreateObject(Declarator)
+		+ Field(Declarator::prefix, 0)
+		+ Field(Declarator::prefix, 1)
+		+ StackEnd()
+
+[85][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED !> @[ENDING]
+[RULE: 7]
+
+[86][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+[RULE: 7]
+	epsilon -> [85][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED !> @[ENDING]
+		+ StackEnd()
+
+[87][Declarator_SWITCH_1allow_global]<! @ !Declarator_SWITCH_COMBINED !>
+[RULE: 7]
+	rule: Declarator_SWITCH_COMBINED -> [86][Declarator_SWITCH_1allow_global]<! !Declarator_SWITCH_COMBINED @ !>
+
+[88][Declarator_SWITCH_1allow_global]@ < [ Member_SWITCH_1allow_global ] Pointer >
+[RULE: 7]
+	epsilon -> [78][Declarator_SWITCH_1allow_global]< @ [ Member_SWITCH_1allow_global ] Pointer >
+		+ StackBegin()
+
+[89][Declarator_SWITCH_1allow_global]@ <! !Declarator_SWITCH_COMBINED !>
+[RULE: 7]
+	epsilon -> [87][Declarator_SWITCH_1allow_global]<! @ !Declarator_SWITCH_COMBINED !>
+		+ StackBegin()
+
+[90][Member_SWITCH_0allow_global]< @ Name_SWITCH_0allow_global "::" >
+[RULE: 8]
+	rule: Name_SWITCH_0allow_global -> [94][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+		+ StackSlot(0)
+
+[91][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" > @[ENDING]
+[RULE: 8]
+
+[92][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ >
+[RULE: 8]
+	epsilon -> [91][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" > @[ENDING]
+		+ CreateObject(Member)
+		+ Field(Member::argument, 0)
+		+ StackEnd()
+
+[93][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+[RULE: 8]
+	token: "::" -> [92][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ >
+		+ Token(1)
+
+[94][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+[RULE: 8]
+	epsilon -> [93][Member_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" >
+
+[95][Member_SWITCH_0allow_global]@ < Name_SWITCH_0allow_global "::" >
+[RULE: 8]
+	epsilon -> [90][Member_SWITCH_0allow_global]< @ Name_SWITCH_0allow_global "::" >
+		+ StackBegin()
+
+[96][Member_SWITCH_1allow_global]< @ Name_SWITCH_1allow_global "::" >
+[RULE: 9]
+	rule: Name_SWITCH_1allow_global -> [100][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+		+ StackSlot(0)
+
+[97][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" > @[ENDING]
+[RULE: 9]
+
+[98][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >
+[RULE: 9]
+	epsilon -> [97][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" > @[ENDING]
+		+ CreateObject(Member)
+		+ Field(Member::argument, 0)
+		+ StackEnd()
+
+[99][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+[RULE: 9]
+	token: "::" -> [98][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >
+		+ Token(1)
+
+[100][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+[RULE: 9]
+	epsilon -> [99][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >
+
+[101][Member_SWITCH_1allow_global]@ < Name_SWITCH_1allow_global "::" >
+[RULE: 9]
+	epsilon -> [96][Member_SWITCH_1allow_global]< @ Name_SWITCH_1allow_global "::" >
+		+ StackBegin()
+
+[102][Name_SWITCH_1allow_global]< "::" @ ID >
+[RULE: 10]
+	token: ID -> [105][Name_SWITCH_1allow_global]< "::" ID @ >
+		+ Token(1)
+
+[103][Name_SWITCH_1allow_global]< "::" @ ID >
+[RULE: 10]
+	epsilon -> [102][Name_SWITCH_1allow_global]< "::" @ ID >
+
+[104][Name_SWITCH_1allow_global]< "::" ID > @[ENDING]
+[RULE: 10]
+
+[105][Name_SWITCH_1allow_global]< "::" ID @ >
+[RULE: 10]
+	epsilon -> [104][Name_SWITCH_1allow_global]< "::" ID > @[ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::root, 0)
+		+ Field(Name::id, 1)
+		+ StackEnd()
+
+[106][Name_SWITCH_1allow_global]< @ "::" ID >
+[RULE: 10]
+	token: "::" -> [103][Name_SWITCH_1allow_global]< "::" @ ID >
+		+ Token(0)
+
+[107][Name_SWITCH_1allow_global]< @ Name_SWITCH_1allow_global "::" ID >
+[RULE: 10]
+	rule: Name_SWITCH_1allow_global -> [112][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+		+ StackSlot(0)
+
+[108][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+[RULE: 10]
+	epsilon -> [109][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+
+[109][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+[RULE: 10]
+	token: ID -> [111][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID @ >
+		+ Token(2)
+
+[110][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID > @[ENDING]
+[RULE: 10]
+
+[111][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID @ >
+[RULE: 10]
+	epsilon -> [110][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID > @[ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+
+[112][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+[RULE: 10]
+	epsilon -> [113][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+
+[113][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >
+[RULE: 10]
+	token: "::" -> [108][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >
+		+ Token(1)
+
+[114][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED !> @[ENDING]
+[RULE: 10]
+
+[115][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+[RULE: 10]
+	epsilon -> [114][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED !> @[ENDING]
+		+ StackEnd()
+
+[116][Name_SWITCH_1allow_global]<! @ !Name_SWITCH_COMBINED !>
+[RULE: 10]
+	rule: Name_SWITCH_COMBINED -> [115][Name_SWITCH_1allow_global]<! !Name_SWITCH_COMBINED @ !>
+
+[117][Name_SWITCH_1allow_global]@ < "::" ID >
+[RULE: 10]
+	epsilon -> [106][Name_SWITCH_1allow_global]< @ "::" ID >
+		+ StackBegin()
+
+[118][Name_SWITCH_1allow_global]@ < Name_SWITCH_1allow_global "::" ID >
+[RULE: 10]
+	epsilon -> [107][Name_SWITCH_1allow_global]< @ Name_SWITCH_1allow_global "::" ID >
+		+ StackBegin()
+
+[119][Name_SWITCH_1allow_global]@ <! !Name_SWITCH_COMBINED !>
+[RULE: 10]
+	epsilon -> [116][Name_SWITCH_1allow_global]<! @ !Name_SWITCH_COMBINED !>
+		+ StackBegin()
+
+[120][Name_SWITCH_0allow_global]< @ Name_SWITCH_0allow_global "::" ID >
+[RULE: 11]
+	rule: Name_SWITCH_0allow_global -> [125][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+		+ StackSlot(0)
+
+[121][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+[RULE: 11]
+	token: ID -> [124][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID @ >
+		+ Token(2)
+
+[122][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+[RULE: 11]
+	epsilon -> [121][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+
+[123][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID > @[ENDING]
+[RULE: 11]
+
+[124][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID @ >
+[RULE: 11]
+	epsilon -> [123][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" ID > @[ENDING]
+		+ CreateObject(Name)
+		+ Field(Name::parent, 0)
+		+ Field(Name::id, 2)
+		+ StackEnd()
+
+[125][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+[RULE: 11]
+	epsilon -> [126][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+
+[126][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global @ "::" ID >
+[RULE: 11]
+	token: "::" -> [122][Name_SWITCH_0allow_global]< Name_SWITCH_0allow_global "::" @ ID >
+		+ Token(1)
+
+[127][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED !> @[ENDING]
+[RULE: 11]
+
+[128][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+[RULE: 11]
+	epsilon -> [127][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED !> @[ENDING]
+		+ StackEnd()
+
+[129][Name_SWITCH_0allow_global]<! @ !Name_SWITCH_COMBINED !>
+[RULE: 11]
+	rule: Name_SWITCH_COMBINED -> [128][Name_SWITCH_0allow_global]<! !Name_SWITCH_COMBINED @ !>
+
+[130][Name_SWITCH_0allow_global]@ < Name_SWITCH_0allow_global "::" ID >
+[RULE: 11]
+	epsilon -> [120][Name_SWITCH_0allow_global]< @ Name_SWITCH_0allow_global "::" ID >
+		+ StackBegin()
+
+[131][Name_SWITCH_0allow_global]@ <! !Name_SWITCH_COMBINED !>
+[RULE: 11]
+	epsilon -> [129][Name_SWITCH_0allow_global]<! @ !Name_SWITCH_COMBINED !>
+		+ StackBegin()
+

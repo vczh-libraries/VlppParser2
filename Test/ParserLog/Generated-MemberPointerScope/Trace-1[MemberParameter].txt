@@ -1,0 +1,455 @@
+﻿================ EXECUTION STEPS ================
+[0]: 0@0 - 32@3
+
+==================== TRACES =====================
+
++----------------------+
+| [0]: <Start>         |
+| [14][Module] BEGIN   |
+| [AST-INSTRUCTIONS]:  |
+| [SUCCESORS 1-1]: [1] |
++----------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=================================================================================================++
+|| [1]: {SCOPE} ::                                                                                 ||
+|| [70][Name_SWITCH_1allow_global]< "::" @ ID >                                                    ||
+|| [AST-INSTRUCTIONS]:                                                                             ||
+||   + StackBegin()                                                                                ||
+||   + Token(0)                                                                                    ||
+|| [RETURN STACK]:                                                                                 ||
+||   [1][0][0]: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ > ||
+||   [0][4][0]: Named -> [15][Module] BEGIN [pm-cr-rule: Named]                                    ||
+|| [PREDECESSORS 0-0]: [0]                                                                         ||
+|| [SUCCESORS 2-2]: [2]                                                                            ||
+++=================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=================================================================================================++
+|| [2]: {ID} a                                                                                     ||
+|| [71][Name_SWITCH_1allow_global]< "::" ID @ >                                                    ||
+|| [AST-INSTRUCTIONS]:                                                                             ||
+||   + Token(1)                                                                                    ||
+|| [RETURN STACK]:                                                                                 ||
+||   [1][0][0]: Name_SWITCH_1allow_global -> [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ > ||
+||   [0][4][0]: Named -> [15][Module] BEGIN [pm-cr-rule: Named]                                    ||
+|| [PREDECESSORS 1-1]: [1]                                                                         ||
+|| [SUCCESORS 3-3]: [3]                                                                            ||
+++=================================================================================================++
+|
++
+|
++--------------------------------------------------------------+
+| [3]: <Ending>                                                |
+| [3][Named]< [ "const" ] Name_SWITCH_1allow_global @ >        |
+| [AST-INSTRUCTIONS]:                                          |
+|   + CreateObject(Name)                                       |
+|   + Field(Name::root, 0)                                     |
+|   + Field(Name::id, 1)                                       |
+|   + StackEnd()                                               |
+|   > StackBegin()                                             |
+|   > StackSlot(1)                                             |
+| [RETURN STACK]:                                              |
+|   [0][4][0]: Named -> [15][Module] BEGIN [pm-cr-rule: Named] |
+| [PREDECESSORS 2-2]: [2]                                      |
+| [SUCCESORS 4-4]: [4]                                         |
++--------------------------------------------------------------+
+|
++
+|
++----------------------------------------+
+| [4]: <Ending>                          |
+| [15][Module] BEGIN [pm-cr-rule: Named] |
+| [AST-INSTRUCTIONS]:                    |
+|   + CreateObject(Base)                 |
+|   + Field(Base::leading, 0)            |
+|   + Field(Base::name, 1)               |
+|   + StackEnd()                         |
+| [PREDECESSORS 3-3]: [3]                |
+| [SUCCESORS 5-5]: [5]                   |
++----------------------------------------+
+|
++
+|
++----------------------------------------------+
+| [5]: <Leftrec>                               |
+| [16][Module] BEGIN [pm-cr-rule: Named] Named |
+| [AST-INSTRUCTIONS]:                          |
+|   + StackBegin()                             |
+|   + StackSlot(0)                             |
+| [PREDECESSORS 4-4]: [4]                      |
+| [SUCCESORS 7-7]: [7]                         |
++----------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================++
+|| [7]: {OPEN_ROUND} (                                                                                                 ||
+|| [33][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}            ||
+|| [AST-INSTRUCTIONS]:                                                                                                 ||
+||   + StackBegin()                                                                                                    ||
+||   + Token(0)                                                                                                        ||
+|| [RETURN STACK]:                                                                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         ||
+|| [PREDECESSORS 5-5]: [5]                                                                                             ||
+|| [SUCCESORS 8-8]: [8]                                                                                                ||
+++=====================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==========================================================================================================================++
+|| [8]: {INT} int                                                                                                           ||
+|| [41][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4] ||
+|| [AST-INSTRUCTIONS]:                                                                                                      ||
+|| [RETURN STACK]:                                                                                                          ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>      ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >              ||
+|| [PREDECESSORS 7-7]: [7]                                                                                                  ||
+|| [SUCCESORS 9-9]: [9]                                                                                                     ||
+++==========================================================================================================================++
+|
++
+|
++-------------------------------------------------------------------------------------------------------------------------------------------------+
+| [9]: <Leftrec>                                                                                                                                  |
+| [42][Declarator_SWITCH_COMBINED]{{< "(" @ Declarator_SWITCH_1allow_global ")" > ; < "(" @ Module ")" >}}[pm-cr-token: 4] Module Other [TOKEN] 4 |
+| [AST-INSTRUCTIONS]:                                                                                                                             |
+|   + StackBegin()                                                                                                                                |
+|   + Token(1)                                                                                                                                    |
+| [RETURN STACK]:                                                                                                                                 |
+|   [5][5][8]: Other -> [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >                                                               |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                                    |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>                             |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                                     |
+| [PREDECESSORS 8-8]: [8]                                                                                                                         |
+| [SUCCESORS 10-10]: [10]                                                                                                                         |
++-------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------+
+| [10]: <Ending>                                                                                                      |
+| [25][Module]< Other @ [ Declarator_SWITCH_1allow_global ] >                                                         |
+| [AST-INSTRUCTIONS]:                                                                                                 |
+|   + CreateObject(Base)                                                                                              |
+|   + Field(Base::leading, 0)                                                                                         |
+|   + Field(Base::builtin, 1)                                                                                         |
+|   + Field(Base::trailing, 2)                                                                                        |
+|   + StackEnd()                                                                                                      |
+|   > StackBegin()                                                                                                    |
+|   > StackSlot(0)                                                                                                    |
+| [RETURN STACK]:                                                                                                     |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                        |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         |
+| [PREDECESSORS 9-9]: [9]                                                                                             |
+| [SUCCESORS 12-12]: [12]                                                                                             |
++---------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================++
+|| [12]: {SCOPE} ::                                                                                                                 ||
+|| [70][Name_SWITCH_1allow_global]< "::" @ ID >                                                                                     ||
+|| [AST-INSTRUCTIONS]:                                                                                                              ||
+||   + StackBegin()                                                                                                                 ||
+||   + Token(0)                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                  ||
+||   [8][16][10]: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                ||
+||   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      ||
+|| [PREDECESSORS 10-10]: [10]                                                                                                       ||
+|| [SUCCESORS 13-13]: [13]                                                                                                          ||
+++==================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================++
+|| [13]: {ID} b                                                                                                                     ||
+|| [71][Name_SWITCH_1allow_global]< "::" ID @ >                                                                                     ||
+|| [AST-INSTRUCTIONS]:                                                                                                              ||
+||   + Token(1)                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                  ||
+||   [8][16][10]: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                ||
+||   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      ||
+|| [PREDECESSORS 12-12]: [12]                                                                                                       ||
+|| [SUCCESORS 14-14]: [14]                                                                                                          ||
+++==================================================================================================================================++
+|
++
+|
++----------------------------------------------------------------------------------------------------------------------------------+
+| [14]: <Leftrec>                                                                                                                  |
+| [74][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" ID >                                                           |
+| [AST-INSTRUCTIONS]:                                                                                                              |
+|   + CreateObject(Name)                                                                                                           |
+|   + Field(Name::root, 0)                                                                                                         |
+|   + Field(Name::id, 1)                                                                                                           |
+|   + StackEnd()                                                                                                                   |
+|   + StackBegin()                                                                                                                 |
+|   + StackSlot(0)                                                                                                                 |
+| [RETURN STACK]:                                                                                                                  |
+|   [8][16][10]: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                |
+|   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > |
+|   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      |
+| [PREDECESSORS 13-13]: [13]                                                                                                       |
+| [SUCCESORS 16-16]: [16]                                                                                                          |
++----------------------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================++
+|| [16]: {SCOPE} ::                                                                                                                 ||
+|| [72][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ ID >                                                           ||
+|| [AST-INSTRUCTIONS]:                                                                                                              ||
+||   + Token(1)                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                  ||
+||   [8][16][10]: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                ||
+||   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      ||
+|| [PREDECESSORS 14-14]: [14]                                                                                                       ||
+|| [SUCCESORS 19-19]: [19]                                                                                                          ||
+++==================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================++
+|| [19]: {ID} c                                                                                                                     ||
+|| [73][Name_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" ID @ >                                                           ||
+|| [AST-INSTRUCTIONS]:                                                                                                              ||
+||   + Token(2)                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                  ||
+||   [8][16][10]: Name_SWITCH_1allow_global -> [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                ||
+||   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      ||
+|| [PREDECESSORS 16-16]: [16]                                                                                                       ||
+|| [SUCCESORS 21-21]: [21]                                                                                                          ||
+++==================================================================================================================================++
+|
++
+|
++----------------------------------------------------------------------------------------------------------------------------------+
+| [21]: <Ending>                                                                                                                   |
+| [67][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global @ "::" >                                                            |
+| [AST-INSTRUCTIONS]:                                                                                                              |
+|   + CreateObject(Name)                                                                                                           |
+|   + Field(Name::parent, 0)                                                                                                       |
+|   + Field(Name::id, 2)                                                                                                           |
+|   + StackEnd()                                                                                                                   |
+|   > StackBegin()                                                                                                                 |
+|   > StackSlot(0)                                                                                                                 |
+| [RETURN STACK]:                                                                                                                  |
+|   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > |
+|   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      |
+| [PREDECESSORS 19-19]: [19]                                                                                                       |
+| [SUCCESORS 23-23]: [23]                                                                                                          |
++----------------------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================++
+|| [23]: {SCOPE} ::                                                                                                                 ||
+|| [66][Member_SWITCH_1allow_global]< Name_SWITCH_1allow_global "::" @ >                                                            ||
+|| [AST-INSTRUCTIONS]:                                                                                                              ||
+||   + Token(1)                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                  ||
+||   [7][15][10]: Member_SWITCH_1allow_global -> [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer > ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                    ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>              ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >                      ||
+|| [PREDECESSORS 21-21]: [21]                                                                                                       ||
+|| [SUCCESORS 24-24]: [24]                                                                                                          ||
+++==================================================================================================================================++
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------+
+| [24]: <Ending>                                                                                                      |
+| [57][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global @ ] Pointer >                                  |
+| [AST-INSTRUCTIONS]:                                                                                                 |
+|   + CreateObject(Member)                                                                                            |
+|   + Field(Member::argument, 0)                                                                                      |
+|   + StackEnd()                                                                                                      |
+|   > StackBegin()                                                                                                    |
+|   > StackSlot(0)                                                                                                    |
+| [RETURN STACK]:                                                                                                     |
+|   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >       |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                        |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         |
+| [PREDECESSORS 23-23]: [23]                                                                                          |
+| [SUCCESORS 25-25]: [25]                                                                                             |
++---------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================++
+|| [25]: {ASTERISK} *                                                                                                  ||
+|| [13][Pointer]< "*" @ >                                                                                              ||
+|| [AST-INSTRUCTIONS]:                                                                                                 ||
+||   + StackBegin()                                                                                                    ||
+||   + Token(0)                                                                                                        ||
+|| [RETURN STACK]:                                                                                                     ||
+||   [9][27][24]: Pointer -> [58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >        ||
+||   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >       ||
+||   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                        ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         ||
+|| [PREDECESSORS 24-24]: [24]                                                                                          ||
+|| [SUCCESORS 26-26]: [26]                                                                                             ||
+++=====================================================================================================================++
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------+
+| [26]: <Ending>                                                                                                      |
+| [58][Declarator_SWITCH_1allow_global]< [ Member_SWITCH_1allow_global ] Pointer @ >                                  |
+| [AST-INSTRUCTIONS]:                                                                                                 |
+|   + CreateObject(Pointer)                                                                                           |
+|   + StackEnd()                                                                                                      |
+|   > StackSlot(1)                                                                                                    |
+| [RETURN STACK]:                                                                                                     |
+|   [6][13][10]: Declarator_SWITCH_1allow_global -> [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >       |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                        |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         |
+| [PREDECESSORS 25-25]: [25]                                                                                          |
+| [SUCCESORS 27-27]: [27]                                                                                             |
++---------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------+
+| [27]: <Ending>                                                                                                      |
+| [26][Module]< Other [ Declarator_SWITCH_1allow_global @ ] >                                                         |
+| [AST-INSTRUCTIONS]:                                                                                                 |
+|   + CreateObject(Declarator)                                                                                        |
+|   + Field(Declarator::prefix, 0)                                                                                    |
+|   + Field(Declarator::prefix, 1)                                                                                    |
+|   + StackEnd()                                                                                                      |
+|   > StackSlot(1)                                                                                                    |
+| [RETURN STACK]:                                                                                                     |
+|   [4][22][8]: Module -> [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                        |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         |
+| [PREDECESSORS 26-26]: [26]                                                                                          |
+| [SUCCESORS 28-28]: [28]                                                                                             |
++---------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------+
+| [28]: <Ending>                                                                                                      |
+| [32][Declarator_SWITCH_COMBINED]< "(" Module @ ")" >                                                                |
+| [AST-INSTRUCTIONS]:                                                                                                 |
+|   + CreateObject(Type)                                                                                              |
+|   + Field(Type::base, 0)                                                                                            |
+|   + Field(Type::declarator, 1)                                                                                      |
+|   + StackEnd()                                                                                                      |
+|   > StackSlot(1)                                                                                                    |
+| [RETURN STACK]:                                                                                                     |
+|   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         |
+| [PREDECESSORS 27-27]: [27]                                                                                          |
+| [SUCCESORS 29-29]: [29]                                                                                             |
++---------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================++
+|| [29]: {CLOSE_ROUND} )                                                                                               ||
+|| [31][Declarator_SWITCH_COMBINED]< "(" Module ")" @ >                                                                ||
+|| [AST-INSTRUCTIONS]:                                                                                                 ||
+||   + Token(2)                                                                                                        ||
+|| [RETURN STACK]:                                                                                                     ||
+||   [3][7][5]: Declarator_SWITCH_COMBINED -> [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !> ||
+||   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] >         ||
+|| [PREDECESSORS 28-28]: [28]                                                                                          ||
+|| [SUCCESORS 30-30]: [30]                                                                                             ||
+++=====================================================================================================================++
+|
++
+|
++-------------------------------------------------------------------------------------------------------------+
+| [30]: <Ending>                                                                                              |
+| [54][Declarator_SWITCH_0allow_global]<! !Declarator_SWITCH_COMBINED @ !>                                    |
+| [AST-INSTRUCTIONS]:                                                                                         |
+|   + CreateObject(Declarator)                                                                                |
+|   + Field(Declarator::parameter, 1)                                                                         |
+|   + StackEnd()                                                                                              |
+|   > StackBegin()                                                                                            |
+| [RETURN STACK]:                                                                                             |
+|   [2][6][5]: Declarator_SWITCH_0allow_global -> [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] > |
+| [PREDECESSORS 29-29]: [29]                                                                                  |
+| [SUCCESORS 31-31]: [31]                                                                                     |
++-------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------+
+| [31]: <Ending>                                              |
+| [24][Module]< Named [ Declarator_SWITCH_0allow_global @ ] > |
+| [AST-INSTRUCTIONS]:                                         |
+|   + StackEnd()                                              |
+|   > StackSlot(1)                                            |
+| [PREDECESSORS 30-30]: [30]                                  |
+| [SUCCESORS 32-32]: [32]                                     |
++-------------------------------------------------------------+
+|
++
+|
++--------------------------------+
+| [32]: <Ending>                 |
+| [22][Module] END [ENDING]      |
+| [AST-INSTRUCTIONS]:            |
+|   + CreateObject(Type)         |
+|   + Field(Type::base, 0)       |
+|   + Field(Type::declarator, 1) |
+|   + StackEnd()                 |
+| [PREDECESSORS 31-31]: [31]     |
++--------------------------------+
