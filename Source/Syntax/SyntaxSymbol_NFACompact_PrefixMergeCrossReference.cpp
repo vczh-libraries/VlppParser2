@@ -313,9 +313,12 @@ SyntaxSymbolManager::CreatePrefixMerge
 
 //#if defined VCZH_MSVC && defined _DEBUG
 //#define LOG_DECISION_MAKING
-//#define LOG console::Console::Write
-//#define LOGL console::Console::WriteLine
 //#endif
+
+#ifdef LOG_DECISION_MAKING
+#define LOG console::Console::Write
+#define LOGL console::Console::WriteLine
+#endif
 
 /***********************************************************************
 SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
@@ -355,12 +358,19 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 #define ERROR_MESSAGE_PREFIX L"vl::glr::parsergen::SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState(PrefixMergeCache*, RuleSymbol*, StateSymbol*, Array<EdgeSymbol*>&, List<RuleSymbol*>&, PrefixMergeSolutionMap&)#"
 
 #ifdef LOG_DECISION_MAKING
+				List<WString> startSetLabels;
 				LOG(L"  [GROUPED] :");
-				for (auto [edge, index] : indexed(application->edgesToMerge))
+				for (auto edge : application->edgesToMerge)
 				{
+					startSetLabels.Add(edge->input.rule->Name());
 					LOG(L" " + edge->input.rule->Name());
 				}
 				LOGL(L"");
+				// Keep the inherited labels when prefixRules is reused for the solution.
+				for (auto prefixRule : application->prefixRules)
+				{
+					startSetLabels.Add(L"[INHERITED] " + prefixRule->Name());
+				}
 #endif
 				// A previously selected prefix may overlap another edge or a prefix from
 				// another callee. Include its start set in the same selection so that
@@ -385,9 +395,9 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 				FOUND_ONE_SOLUTION:
 #ifdef LOG_DECISION_MAKING
 					LOGL(L"    [ITERATION]");
-					for (auto [edge, index] : indexed(application->edgesToMerge))
+					for (auto [label, index] : indexed(startSetLabels))
 					{
-						LOG(L"      " + edge->input.rule->Name() + L" :");
+						LOG(L"      " + label + L" :");
 						auto&& startSetEdge = startSetEdges[index];
 						for (auto rule : cache->rulesByDeps)
 						{

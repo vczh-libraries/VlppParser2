@@ -399,6 +399,8 @@ A non-start state needs a solution only for a multi-edge component. A rule start
 
 For one multi-edge component, `PrefixMergeCrossReference_SolveInState` collects the transitive rule sets of the outgoing edges and of the prefixes inherited from their callees. Each set includes its own rule. The solver scans candidate rules in dependency order.
 
+Define `LOG_DECISION_MAKING` to print the solver's decisions to the console. Each `[ITERATION]` lists the remaining sets for outgoing rules, followed by `[INHERITED]` rows for prefixes from callees. After a `[FOUND]` selection, an empty row means the solver has covered that set.
+
 Let `R` be a candidate rule closure and `E[i]` one of the remaining sets. The solver can select `R` when every set meets one of these conditions.
 
 - `E[i]` completely contains `R`; or
