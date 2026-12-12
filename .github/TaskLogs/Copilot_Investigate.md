@@ -23,3 +23,15 @@ Each cell lists peak live traces / allocated traces / allocated return stacks. C
 | `::a` repeated, then `::*` | 45 / 448 / 122 | 85 / 1604 / 370 | 165 / 6028 / 1250 |
 | `int* p;` repeated | 7 / 161 / 112 | 7 / 321 / 224 | 7 / 641 / 448 |
 | `T const ::C::*m;` repeated | 11 / 337 / 248 | 11 / 673 / 496 | 11 / 1345 / 992 |
+
+# PROPOSALS
+
+- No.1 Restrict the initial global qualifier at the base/declarator boundary
+
+## No.1 Restrict the initial global qualifier at the base/declarator boundary
+
+The grammar permits a split at each `::` after a name. Each possible new global qualifier can keep consuming the remaining components. Ranking completed results would still accept the shorter invalid chain and would pay for the rejected paths.
+
+Use two disjoint base endings and one switch on the root clause of the qualified name. Disable it only on entry to the first declarator after a name. Restore it for nested declarators, later components and later declarators. Keep the parameter alternative independent. Preserve the existing syntactic fragments for later interpretation. Keep conversion IDs terminal and placeholders separate from recursive type names. Use the small parser to verify the rewrite before changing BuiltIn-Cpp. Compare the initial grammar in the plan with simpler factorizations if the measured cost warrants it. Leave ParserGen and the runtime unchanged.
+
+### CODE CHANGE
