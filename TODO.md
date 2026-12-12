@@ -8,7 +8,7 @@
   - An AST file only sees:
     - [x] Types defined in this file.
     - [x] `@public` allow types to be used in other files in the same group.
-    - [ ] `@sealed` restricts a `@public` type to be used only as a field, it cannot be inherited in other files. It requires `@public` to exist on the same type.
+    - [x] `@sealed` restricts a `@public` type to be used only as a field, it cannot be inherited in other files. It requires `@public` to exist on the same type.
     - [ ] `@extern` is `@public` plus a type can be used in other group, meanwhile `@sealed` still apply the same restriction.
     - The only valid combination will be `@public`, `@public @sealed`, `@extern`, `@extern @sealed`.
   - AST files are generated per group, `#include` depended file groups.
@@ -43,8 +43,6 @@
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
-- Write a powershell script to generate all `.i` files from `.cpp` and `.h` in every `Source` folder, collect them in a central place to create test cases.
-  - `Release\IncludeOnly` will be useful to resolve cross-repo dependencies.
 
 ### ToString
 
