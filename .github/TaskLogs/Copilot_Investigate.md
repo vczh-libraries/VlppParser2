@@ -24,10 +24,28 @@ The compiler passed 56/56 cases and the Debug x64 build succeeded. The C++ test 
 
 # PROPOSALS
 
-- No.1 Locate the shared branch across instruction-free continuations
+- No.1 Locate the shared branch across instruction-free continuations [CONFIRMED]
 
 ## No.1 Locate the shared branch across instruction-free continuations
 
 An input transition can consume a token while a continuation performs all of its AST instructions. A candidate starting at instruction zero may therefore have a chain of empty steps between the actual branch and its first instruction. Follow that chain only while each step has exactly one predecessor, one successor and zero instructions. Stop at any branch, merge or AST work. Require the same branch for every distinct start. Keep the original instruction for objects beginning in a single trace and keep nonempty prefixes on immediate siblings. Use the common branch to schedule execution without removing traces or changing recognition.
 
 ### CODE CHANGE
+
+In `<VlppParser2 repo>/Source/TraceManager/TmRa_CheckMergeTraces.cpp`, check the first instruction offset of each candidate. When the candidate traces differ, find their shared predecessor after skipping only linear steps with no instructions for an empty prefix. Keep the shared branch in the execution boundary. Compare nonempty prefixes with the incoming instruction list, which was previously compared with itself via the baseline. No change to the generated automaton or input loop is required for this runtime correction.
+
+The two C++ cases now pass with the original source ranges. Also exercise the prefix and postfix comparisons used by the merge checker. A three-instruction path and a shorter path share their first and last instructions. They must match at length one and differ at length two. The postfix routine has the same baseline-only operand error as the prefix routine. Verify this guard before correcting the second operand.
+
+The new comparison test failed at `!manager.ComparePostfix(&longer, &shorter, 2)`. Compare the second suffix from the end of its own instruction list, using its own length. This keeps the existing fallback for incompatible `StackEnd` continuations and tests actual instructions at both boundaries.
+
+The full test run passed. A second generation of the C++ parser changed the compressed bytes in `CppParser.cpp` with the same uncompressed size. Check repeatability by regenerating and comparing the serialized tables and test outputs before finishing.
+
+### CONFIRMED
+
+The branch check now accepts both declarators in `void(int(...))` and `void(T(...))`. The execution log for the first case runs the shared prefix through 15@1, then the two branches from 18@0 and 20@0. Replay closes a single `DeclaratorCommon` ambiguity. Both candidates retain the parenthesis range and the ellipsis position. All previous C++ AST outputs match `25a3c105`. The instruction comparison regression also passes for different-length paths with matching and mismatching boundaries.
+
+All 12 Debug x64 test projects passed, with 2,897 cases including 929 C++ tests. The TypeScript build passed. The compiler and C++ tests also passed on a repeat generation.
+
+Of the 36 original traced C++ inputs, the maximum recognition trace ID stayed the same for 29. Five rose by one, the generic argument rose from 169 to 172 and `void(int(...))` rose from 39 to 46. The failing split grammar already reached 46 before the runtime fix. All 12 recognition measurements for chains and repeated declarations retained their peak, trace and stack counts. The cost comes from the separate clauses. The runtime correction resolves the resulting paths after recognition and leaves the accepted syntax unchanged.
+
+Removed the resolved entry in `<VlppParser2 repo>/TODO.md` and updated the ambiguity and C++ grammar documentation. The existing compiler crash in `ExpandClauseVisitor::FixRuleName` is independent. A separate check of generator reproducibility follows because two builds of the same grammar assigned different numbers to duplicate continuation states.
