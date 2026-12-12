@@ -260,9 +260,51 @@ TEST_FILE
 		runParser.operator()<CppTypeOrExprToResolve>(L"TypeOrExpr", L"BExprOrQName2", [&]() { return GetCppParser().Parse_TypeOrExpr(L"Name<a < b>"); });
 	});
 
+	auto checkAmbiguousArgument = [&](const wchar_t* label, const WString& input, vint ellipsis)
+	{
+		auto type = runParser.operator()<CppDeclaratorType>(L"TypeOrExpr", label, [&]() { return GetCppParser().Parse_TypeOrExpr(input); });
+		auto decl = AssertPrefix(type->declarator, {});
+		auto func = RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
+		TEST_ASSERT(func->parameters.Count() == 1);
+		auto parameter = RequireCppNode<CppVariablesDeclaration>(func->parameters[0]);
+		auto alternatives = RequireCppNode<CppDeclaratorToResolve>(FirstPart(parameter)->declarator);
+		TEST_ASSERT(alternatives->candidates.Count() == 2);
+
+		bool foundFunction = false;
+		bool foundNested = false;
+		for (auto candidate : alternatives->candidates)
+		{
+			auto arg = AssertPrefix(candidate, {});
+			TEST_ASSERT(arg->codeRange.start.index == ellipsis - 1);
+			TEST_ASSERT(arg->codeRange.end.index == ellipsis + 3);
+			if (arg->funcPart)
+			{
+				TEST_ASSERT(!arg->innerDeclarator);
+				auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(arg->funcPart);
+				TEST_ASSERT(suffix->parameters.Count() == 0);
+				TEST_ASSERT(suffix->variadic.value == L"...");
+				TEST_ASSERT(suffix->variadic.codeRange.start.index == ellipsis);
+				foundFunction = true;
+			}
+			else
+			{
+				auto inner = AssertPrefix(arg->innerDeclarator, {});
+				TEST_ASSERT(inner->variadic.value == L"...");
+				TEST_ASSERT(inner->variadic.codeRange.start.index == ellipsis);
+				foundNested = true;
+			}
+		}
+		TEST_ASSERT(foundFunction && foundNested);
+	};
+
 	TEST_CASE(L"void(int(...))")
 	{
-		runParser.operator()<CppDeclaratorType>(L"TypeOrExpr", L"AmbiguousArgument", [&]() { return GetCppParser().Parse_TypeOrExpr(L"void(int(...))"); });
+		checkAmbiguousArgument(L"AmbiguousArgument", L"void(int(...))", 9);
+	});
+
+	TEST_CASE(L"void(T(...))")
+	{
+		checkAmbiguousArgument(L"AmbiguousNamedArgument", L"void(T(...))", 7);
 	});
 
 	TEST_CASE(L"A<B>C;")
