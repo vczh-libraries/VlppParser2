@@ -12,25 +12,26 @@ Prove the rule in a small test parser first. Then add traced and non-traced test
 
 ## DETAILS
 
-Classify the complete base type before choosing the first declarator. Each complete base-type spelling matches exactly one of these rules.
+Keep the result syntactic. The labels in the opening table describe the intended readings. Build the existing `DeclaratorType` and `Declarator` nodes and leave type classification to the later processing step. In particular, `Member` records a name followed by `::`, and `Pointer` records a separate `*`. The same `Member` fragment also occurs before the name in `T C::f() {}`. Preserve `innerDeclarator` and `funcPart` independently. A spelling such as `T (::C::*)() const` uses both.
+
+The switch controls **only the first token of the first declarator after a base type**. In `::a::b::c::*`, stopping the base after `a` or `b` would start a second global name at the next `::`. Taking the whole name leaves `::*` without a class name. Spaces and comments change neither fact. The `(` in `::a(::b::c::*)` opens a new declarator context. Keep the parameter-list alternative available too. Its parameter must independently obey the same rule. [Qualified name lookup](https://eel.is/c++draft/basic.lookup.qual.general#1) · [Abstract declarators](https://eel.is/c++draft/dcl.name#1) · [Pointers to members](https://eel.is/c++draft/dcl.mptr#2)
 
 | Base-type rule | Examples | First declarator |
 | --- | --- | --- |
-| `_TypeBeforeDeclarator_EndingWithQName` | `T`, `::a::b`, `T<X>`, `typename T::U`, `const T`, `decltype(x)`, `decltype(x)::T` | Set `allow_global` off. A relative owner such as `C::*` is valid. |
-| `_TypeBeforeDeclarator_Else` | `int`, `const int`, `auto`, `decltype(auto)`, `T const`, `const T volatile` | Set `allow_global` on. Both `C::*` and `::C::*` are valid, as are ordinary declarators such as `*`. |
+| `_TypeBeforeDeclarator_EndingWithQName` | `T`, `::a::b`, `T<X>`, `typename T::U`, `const T`, `decltype(x)`, `decltype(x)::T` | Set `allow_global` off. A relative name can still start `C::*` or `C::f`. |
+| `_TypeBeforeDeclarator_Else` | `int`, `const int`, `auto`, `decltype(auto)`, `T const`, `const T volatile` | Set `allow_global` on. Allow `C::*`, `::C::*` and `*`. |
 
-After a name, `::` continues the qualification. Cutting the first input after `a` or `b` would reuse that token to start a new global name. Taking the whole name leaves `::*` without a class. In the third input, `(` ends the base type and opens a declarator where global qualification is valid again. Spaces and comments do not create that boundary. [C++ qualified name lookup](https://eel.is/c++draft/basic.lookup.qual.general#1) · [Abstract declarators](https://eel.is/c++draft/dcl.name#1) · [Pointers to members](https://eel.is/c++draft/dcl.mptr#2)
+1. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt`, partition complete base-type spellings by their last component. Leading cv-qualifiers preserve the group of the type they wrap. A trailing cv-qualifier always finishes in `_Else`. The two rules can finish at different positions in `T const`, but never on the same span. Keep `_TypeBeforeDeclarator` as their union. Pair each group directly with the appropriate switch setting wherever a declarator or `firstVarPart` follows.
+2. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, share one recursive `_QualifiedName_Raw`. Test `allow_global` only on its root `"::"` clause. Only `_AdvancedTypeMember` inherits the declarator's setting when it enters this rule. Ordinary uses enter through `_QualifiedTypeName` with the switch on. In `T C< ::U>::*`, `C` is relative while the template argument starts globally. Keep `allow_GT` independent.
+3. Keep `_MemberQualifiedNameFragment` as a final component of `_QualifiedName` for expressions and using-declarations. A conversion-function-id cannot supply a base type or an intermediate scope. Otherwise `C::operator int*` admits both a conversion target `int*` and a spurious outer `*` after `C::operator int`. Likewise, the `::T` in `C::operator N::T` belongs to the target. Use the existing `_OperatorTypeIdentifier` and apply the same two-way boundary inside `_TypeWithoutFuncVar`. This keeps the target's cv-qualifiers in one place and avoids separate conversion declarators for each ending. [Simple type specifiers](https://eel.is/c++draft/dcl.type.simple#1) · [Qualified names](https://eel.is/c++draft/expr.prim.id.qual) · [Conversion functions](https://eel.is/c++draft/class.conv.fct#5)
+4. Keep `auto` and `decltype(auto)` in `_PlaceholderType`, outside the recursive name and bare expression rules. In `auto::b::c::*p`, `auto` supplies the base and `::b::c` starts a new name. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt`, use `_TypeBeforeDeclarator` for braced construction and `_CallConstructibleType` for types that need a separate parenthesized call rule. Ordinary names already reach the postfix call rule. Keep placeholders available to `new`. The operand of `decltype(auto)` is `Auto`, while the operand of `decltype(auto(1))` comes from `_Expr`. [Placeholder type specifiers](https://eel.is/c++draft/dcl.spec.auto.general)
+5. Declare `allow_global` on by default in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt`. Restore it after another prefix component, inside a nested declarator, at a comma continuing a declarator list, and on the untyped `_DeclaratorAKCtorDtor` path. Each new parameter starts its own base/declarator pair. Cover `_Type`, conversion targets, typed declarations, function/catch/range-for parameters, conditions and typed template parameters. Leave existing lookup-dependent alternatives intact.
 
-1. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt`, route a leading `const` or `volatile` by the type it wraps. A trailing qualifier always finishes in `_Else`. Share the base type and cv productions so `T` can finish in the first rule and `T const` can finish in the second at a later token. Keep `_TypeBeforeDeclarator` as their union for type-only callers. At each typed declarator or `firstVarPart`, use the two rules directly. This removes the second completed type for the same span before the parser reads the declarator.
-2. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, give `auto` and `decltype(auto)` one placeholder rule each. Keep placeholders out of the name prefix and member owner. In `auto::b::c::*p`, `auto` supplies the base type and `::b::c` supplies the owner. Compiler-checked input uses bare `auto` as a placeholder. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt`, use `_ExprName` for expression names, add `auto(...)` to `_PostfixUnaryExpr`, and keep the existing brace form for `auto{...}`. Ordinary `decltype(expr)` then uses `_Expr` with its usual precedence. `decltype(auto)` has an `Auto` operand and `decltype(auto(1))` has a call operand.
-3. The existing name grammar also accepts conversion-function names. Its conversion target can itself consume a final cv-qualifier. For `C::operator int const` in a base type, the outer `const` finishes in `_Else`. In a member expression, the full conversion-function-id can still own `int const`. The diff factors the target and the abstract declarator by trailing cv to preserve these spellings, including `operator int* const`.
-4. In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt`, declare `allow_global` as a permission with a default of on. Test it at the root `::` of the first member owner. Ordinary names, owners after another prefix, nested declarators, and declarators after a comma use the on setting. Thus `T C< ::U>::*`, `T * ::C::*` and `T (::C::*)` keep their ordinary meanings. Apply the pairing in `_Type`, `_TypeWithoutFuncVar`, typed declarations, function/catch/range-for parameters, conditions and typed template parameters. Keep the untyped constructor/destructor path through `_DeclaratorAKCtorDtor`.
-
-Document the type/declarator boundary in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`. In `<VlppParser2 repo>/doc/cpp/Cases_Improvement.md`, keep `int ::a::b::c::*` as a positive control because `int` supplies the member type.
+Update the switch, public rule and declarator sections of `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`. In `<VlppParser2 repo>/doc/cpp/Cases_Improvement.md`, distinguish the rejected spelling from the positive control `int ::a::b::c::*`. Update the reference to `_NextLevelQualifiedName` in the conversion-function case in `<VlppParser2 repo>/doc/cpp/Cases_17.md` to reflect where the terminal fragment lives.
 
 ### Proposed syntax diff
 
-Apply the diff from `<VlppParser2 repo>/` with `git apply -p1`.
+After the small parser passes, extract the fenced diff with LF line endings. From `<VlppParser2 repo>/`, check it with `git apply --check -p1` before applying it with `git apply -p1`.
 
 ```diff
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt"
@@ -56,14 +57,17 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt" "<
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt"
-@@ -20,5 +20,5 @@
-   ;
+@@ -21,4 +21,9 @@
 
--@public _PrimitiveType
+ @public _PrimitiveType
++  ::= !_BuiltinType
++  ::= !_TypenameType
++  ;
++
 +_BuiltinType
    ::= "signed" [_PrimitiveTypeLiteral]   as PrimitiveType {kind = Signed}
    ::= "unsigned" [_PrimitiveTypeLiteral] as PrimitiveType {kind = Unsigned}
-@@ -29,18 +29,37 @@
+@@ -29,34 +34,63 @@
    ::= "long":literal1 "double":literal2  as PrimitiveType {kind = Neutral}
    ::= _PrimitiveTypeLiteral              as PrimitiveType {kind = Neutral}
 +  ;
@@ -76,14 +80,6 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" 
 -  ::= !_PrimitiveType
 -  ::= "const" _ShortTypeBeforeDeclarator:type as ConstType
 -  ::= "volatile" _ShortTypeBeforeDeclarator:type as VolatileType
-+@public _PrimitiveType
-+  ::= !_BuiltinType
-+  ::= !_TypenameType
-   ;
-
--_ShortTypeBeforeDeclarator : TypeOrExpr
--  ::= !_QualifiedName
--  ::= !_CallConstructibleTypeBeforeDeclarator
 +_LeadingCVQName
 +  ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
 +  ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
@@ -100,28 +96,19 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" 
 +  ::= !_LeadingCVElse
 +  ;
 +
-+_CallConstructibleTypeBeforeDeclarator
-+  ::= !_PrimitiveType
-+  ::= !_LeadingCVQName
-+  ::= !_LeadingCVElse
-+  ;
-+
- @public _CallConstructibleType
-   ::= !_CallConstructibleTypeBeforeDeclarator
-@@ -51,12 +70,44 @@
-   ;
-
 +@public _TypeBeforeDeclarator_EndingWithQName : TypeOrExpr
 +  ::= !_QualifiedTypeName
 +  ::= !_TypenameType
 +  ::= !_LeadingCVQName
 +  ;
 +
-+_ShortTypeBeforeDeclarator : TypeOrExpr
+ _ShortTypeBeforeDeclarator : TypeOrExpr
+-  ::= !_QualifiedName
+-  ::= !_CallConstructibleTypeBeforeDeclarator
 +  ::= !_TypeBeforeDeclarator_EndingWithQName
 +  ::= !_ShortTypeElse
-+  ;
-+
+   ;
+
 +_TypeWithTrailingCV : TypeOrExpr
 +  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "const" as ConstType
 +  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "volatile" as VolatileType
@@ -132,140 +119,100 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt" 
 +  ::= !_TypeWithTrailingCV
 +  ;
 +
- @public _TypeBeforeDeclarator
-+  ::= !_TypeBeforeDeclarator_EndingWithQName
-+  ::= !_TypeBeforeDeclarator_Else
-+  ;
-+
-+@public _ConversionTargetWithoutTrailingCV
-   ::= !_ShortTypeBeforeDeclarator
--  ::= _TypeBeforeDeclarator:type "const" as ConstType
--  ::= _TypeBeforeDeclarator:type "volatile" as VolatileType
-+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _ConversionDeclaratorWithoutTrailingCV:declarator) as DeclaratorType
-+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _ConversionDeclaratorWithoutTrailingCV:declarator) as DeclaratorType
+ @public _CallConstructibleType
+-  ::= !_CallConstructibleTypeBeforeDeclarator
+-  ::= _QualifiedName:type "const" as ConstType
+-  ::= _QualifiedName:type "volatile" as VolatileType
+-  ::= _CallConstructibleType:type "const" as ConstType
+-  ::= _CallConstructibleType:type "volatile" as VolatileType
++  ::= !_PrimitiveType
++  ::= !_PlaceholderType
++  ::= !_LeadingCVQName
++  ::= !_LeadingCVElse
++  ::= !_TypeWithTrailingCV
    ;
 
-+@public _ConversionTargetEndingInCV
-+  ::= !_TypeWithTrailingCV
-+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _ConversionDeclaratorEndingInCV:declarator) as DeclaratorType
-+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _ConversionDeclaratorEndingInCV:declarator) as DeclaratorType
-+  ;
-+
+ @public _TypeBeforeDeclarator
+-  ::= !_ShortTypeBeforeDeclarator
+-  ::= _TypeBeforeDeclarator:type "const" as ConstType
+-  ::= _TypeBeforeDeclarator:type "volatile" as VolatileType
++  ::= !_TypeBeforeDeclarator_EndingWithQName
++  ::= !_TypeBeforeDeclarator_Else
+   ;
+
  @public _TypeWithoutFuncVar
--  ::= !_TypeBeforeDeclarator
+   ::= !_TypeBeforeDeclarator
 -  ::= _TypeBeforeDeclarator:type _DeclaratorWithoutNameAndFuncVar:declarator as DeclaratorType
-+  ::= !_ConversionTargetWithoutTrailingCV
-+  ::= !_ConversionTargetEndingInCV
++  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _DeclaratorWithoutNameAndFuncVar:declarator) as DeclaratorType
++  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _DeclaratorWithoutNameAndFuncVar:declarator) as DeclaratorType
    ;
 \ No newline at end of file
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt"
-@@ -88,28 +88,76 @@
+@@ -92,24 +92,35 @@
+   ::= _OperatorTypeIdentifier:id as partial QualifiedName
    ;
-
--_MemberQualifiedNameFragment
--  ::= _DtorIdentifier:id as partial QualifiedName
--  ::= _OperatorTypeIdentifier:id as partial QualifiedName
-+@public _AutoName
++
++_AutoName
 +  ::= "auto" as QualifiedName {kind = Auto}
-   ;
-
--_SingleLevelQualifiedName
-+_DecltypeAuto
-+  ::= "decltype" "(" _AutoName:expr ")" as QualifiedName {kind = Decltype}
 +  ;
 +
 +@public _PlaceholderType
 +  ::= !_AutoName
-+  ::= !_DecltypeAuto
++  ::= "decltype" "(" _AutoName:expr ")" as QualifiedName {kind = Decltype}
 +  ;
-+
-+_NamedHead
+
+-_SingleLevelQualifiedName
++@public _QualifiedName_Raw
    ::= _QualifiedNameFragment as QualifiedName {kind = Context}
 -  ::= "::" _QualifiedNameFragment as QualifiedName {kind = Root}
 -  ::= "auto" as QualifiedName {kind = Auto}
 +  ::= ?(allow_global: "::" _QualifiedNameFragment) as QualifiedName {kind = Root}
    ::= "decltype" "(" _Expr:expr ")" as QualifiedName {kind = Decltype}
++  ::= _QualifiedName_Raw:parent _NextLevelQualifiedName as QualifiedName
    ;
 
--_NextLevelQualifiedName
-+_NextNameLevel
+ _NextLevelQualifiedName
    ::= "::" _QualifiedNameFragment as partial QualifiedName {kind = Member}
 -  ::= "::" _MemberQualifiedNameFragment as partial QualifiedName {kind = Member}
-+  ::= "::" _DtorIdentifier:id as partial QualifiedName {kind = Member}
    ;
 
-+_QualifiedNamePrefix
-+  ::= !_NamedHead
-+  ::= _QualifiedNamePrefix:parent _NextNameLevel as QualifiedName
-+  ::= _QualifiedNamePrefix:parent "::" _OperatorTypeIdentifier:id as QualifiedName {kind = Member}
-+  ;
-+
-+_NameTail
-+  ::= _QualifiedNamePrefix:parent _NextNameLevel as QualifiedName
-+  ;
-+
-+_CVConversionId
-+  ::= "operator" _ConversionTargetEndingInCV:type as OperatorTypeIdentifier
-+  ;
-+
-+_CVConversionTail
-+  ::= _QualifiedNamePrefix:parent "::" _CVConversionId:id as QualifiedName {kind = Member}
-+  ;
-+
-+_TypeConversionId
-+  ::= "operator" _ConversionTargetWithoutTrailingCV:type as OperatorTypeIdentifier
-+  ;
-+
-+_TypeNameTail
-+  ::= !_NameTail
-+  ::= _QualifiedNamePrefix:parent "::" _TypeConversionId:id as QualifiedName {kind = Member}
-+  ;
-+
-+@public _DeclaratorOwner
-+  ::= !_NamedHead
-+  ::= !_TypeNameTail
-+  ::= !_CVConversionTail
-+  ;
-+
-+@public _ExprName
-+  ::= !(allow_global; !_DeclaratorOwner)
++@public _QualifiedTypeName
++  ::= !(allow_global; !_QualifiedName_Raw)
 +  ;
 +
  @public _QualifiedName
 -  ::= !_SingleLevelQualifiedName
 -  ::= _QualifiedName:parent _NextLevelQualifiedName as QualifiedName
-+  ::= !_ExprName
-+  ::= !_PlaceholderType
++  ::= !_QualifiedTypeName
++  ::= _QualifiedTypeName:parent "::" _MemberQualifiedNameFragment as QualifiedName {kind = Member}
    ;
 
  @public _QualifiedNameAfterTypename
 -  ::= _SingleLevelQualifiedName:parent _NextLevelQualifiedName as QualifiedName
 -  ::= _QualifiedNameAfterTypename:parent _NextLevelQualifiedName as QualifiedName
-+  ::= !(allow_global; !_TypeNameTail)
-+  ;
-+
-+@public _QualifiedTypeName
-+  ::= !(allow_global; !_NamedHead)
-+  ::= !_QualifiedNameAfterTypename
++  ::= _QualifiedTypeName:parent _NextLevelQualifiedName as QualifiedName
    ;
 \ No newline at end of file
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt"
-@@ -63,9 +63,10 @@
- _QualifiedName_PrimitiveExpr
-   ::= !_PrimitiveExpr
--  ::= !_QualifiedName
-+  ::= !_ExprName
-   ;
-
+@@ -68,6 +68,5 @@
  _PostfixUnaryExpr
    ::= !_QualifiedName_PrimitiveExpr
-+  ::= _AutoName:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-   ::= _QualifiedName:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
-   ::= _CallConstructibleType:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
+-  ::= _QualifiedName:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
+-  ::= _CallConstructibleType:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
++  ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
+   ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
+   ::= _PostfixUnaryExpr:left "." _QualifiedName:right as BinaryExpr {op = Member}
+@@ -91,5 +90,5 @@
+   ::= _NewPrefix
+       ["(" {_Expr_Argument:placementArguments ; ","} ")"]
+-      _QualifiedName:type
++      (_QualifiedTypeName:type | _PlaceholderType:type)
+       {"[" _Expr:arrayArguments "]"}
+       [_VarCtorInit:init] as NewExpr
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt"
@@ -273,7 +220,7 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorC
 
  _AdvancedTypeMember
 -  ::= _QualifiedName:argument "::" as AdvancedType {kind = Member}
-+  ::= _DeclaratorOwner:argument "::" as AdvancedType {kind = Member}
++  ::= _QualifiedName_Raw:argument "::" as AdvancedType {kind = Member}
    ;
 
 @@ -79,5 +79,5 @@
@@ -286,28 +233,15 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorC
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt"
-@@ -3,8 +3,19 @@
- //////////////////////////////////////////////////////////////////
+@@ -4,5 +4,6 @@
 
-+_DeclaratorHead
-+  ::= _DeclaratorAKFirst [!(allow_global; _DeclaratorAKMember)] as partial Declarator
-+  ::= _DeclaratorAKMember as partial Declarator
-+  ;
-+
  _DeclaratorBeforeInner
 -  ::= (_DeclaratorAKFirst [_DeclaratorAKMember] | _DeclaratorAKMember) {_DeclaratorAKFollow [_DeclaratorAKMember]} as partial Declarator
-+  ::= _DeclaratorHead {_DeclaratorAKFollow [!(allow_global; _DeclaratorAKMember)]} as partial Declarator
++  ::= (_DeclaratorAKFirst [!(allow_global; _DeclaratorAKMember)] | _DeclaratorAKMember)
++      {_DeclaratorAKFollow [!(allow_global; _DeclaratorAKMember)]} as partial Declarator
    ;
 
-+_DeclaratorBeforeInnerWithoutTrailingCV
-+  ::= _DeclaratorHead as partial Declarator
-+  ::= _DeclaratorBeforeInner
-+      (_DeclaratorAKFirst [!(allow_global; _DeclaratorAKMember)] | _DeclaratorAKCV !(allow_global; _DeclaratorAKMember)) as partial Declarator
-+  ;
-+
- //////////////////////////////////////////////////////////////////
- // Declarator After
-@@ -20,13 +31,13 @@
+@@ -20,13 +21,13 @@
 
  _InnerDeclaratorWithoutName
 -  ::= {_DeclaratorAKCV} !_DeclaratorWithoutName
@@ -322,25 +256,6 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorC
  @public _InnerDeclaratorInnerRequiredName
 -  ::= {_DeclaratorAKCV} !_DeclaratorRequiredName
 +  ::= {_DeclaratorAKCV} !(allow_global; !_DeclaratorRequiredName)
-   ;
-
-@@ -61,7 +72,16 @@
- //////////////////////////////////////////////////////////////////
-
-+@public _ConversionDeclaratorWithoutTrailingCV
-+  ::= _DeclaratorBeforeInnerWithoutTrailingCV as Declarator
-+  ::= [_DeclaratorBeforeInner] _DeclaratorInnerWithoutName as Declarator
-+  ;
-+
-+@public _ConversionDeclaratorEndingInCV
-+  ::= _DeclaratorBeforeInner _DeclaratorAKCV as Declarator
-+  ;
-+
- @public _DeclaratorWithoutNameAndFuncVar
--  ::= _DeclaratorBeforeInner [_DeclaratorInnerWithoutName] as Declarator
--  ::= _DeclaratorInnerWithoutName as Declarator
-+  ::= !(allow_global; !_ConversionDeclaratorWithoutTrailingCV)
-+  ::= !(allow_global; !_ConversionDeclaratorEndingInCV)
    ;
 
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt"
@@ -413,7 +328,7 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declaration
 diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt" "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt"
 --- "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt"
 +++ "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt"
-@@ -24,5 +24,6 @@
+@@ -24,6 +24,7 @@
  _TypedGenericParameter
    ::= !_TypeBeforeDeclarator
 -  ::= _TypeBeforeDeclarator:type _TypedGenericParameterVariablePart:firstVarPart as VariablesDeclaration
@@ -421,45 +336,63 @@ diff --git "<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
 +  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
    ;
 
+ _GenericParameter
 ```
 
 ## VERIFICATION
 
 ### Isolated parser
 
-Add a fixture under `<VlppParser2 repo>/Test/Source/MemberPointerScope` with identifiers, `int`, `const`, `::`, `*`, parentheses and discarded whitespace. Mirror the two disjoint type rules and the `allow_global` permission. Give it a `Module` entry that parses a complete type-id and records the base, pointer kind and owner. Supply the expected switch rewrite in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Syntax/SyntaxRewritten.txt`. Register the fixture in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Compiler/TestParserGen.cpp` and enable it in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Generated/TestParser_Generated.cpp`, including its generated sources in that project.
+Prove the switch under `<VlppParser2 repo>/Test/Source/MemberPointerScope` before changing BuiltIn-Cpp. Use identifiers, `int`, `const`, `::`, `*`, parentheses and discarded whitespace. Mirror the two disjoint base rules. Have `@parser Module` consume a complete type-id and record the base, ordered prefix components, nesting and parameter syntax. Keep the two parenthesized productions available together. One wraps a declarator with `allow_global` restored. The other contains a complete parameter type-id that applies the switch afresh after its own base.
 
-Give each accepted example from the opening table, plus `int*`, `int ::a::b::c::*`, `T U::*` and `T const ::C::*`, a text file in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Input` and a matching hand-written JSON baseline in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Output`. The file-driven runner expects every input to produce an AST. Add explicit rejection tests in the generated test runner for `::a::b::c::*` and `::a::b::*`. Also reject `const T ::C::*`. The shorter qualified chain has only one possible early split, so rejection catches a fix that merely ranks successful parses.
+| Input | Required syntax |
+| --- | --- |
+| `::a::b::c*` | Base `::a::b::c`, then `Pointer`. |
+| `::a::b::c::*` | Reject every split of the chain. |
+| `::a(::b::c*)` | Base `::a`, then a parameter list containing base `::b::c` and `Pointer`. |
+| `::a(::b::c::*)` | Base `::a`, then a nested declarator containing `Member(::b::c)` and `Pointer`. The parameter route fails because `::b::c::*` cannot stand alone. |
+| `::a(int ::b::c::*)` | Base `::a`, then a parameter list containing base `int`, `Member(::b::c)` and `Pointer`. |
+
+Here `Member(name)` abbreviates the recorded qualification fragment. Require one syntax tree for each accepted row. Include `int*`, `int ::a::b::c::*`, `T U::*` and `T const ::C::*` as controls.
+
+- Register the fixture in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Compiler/TestParserGen.cpp`. Supply the expected rewrite in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Syntax/SyntaxRewritten.txt`. Verify that the off variant still accepts relative names and subsequent `::` components.
+- Enable it in `<VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Generated/TestParser_Generated.cpp`. Add the generated files to that project's `.vcxproj` and `.vcxproj.filters` after generation. Give each accepted input a text file in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Input` and a matching hand-written JSON baseline in `<VlppParser2 repo>/Test/Source/MemberPointerScope/Output`.
+- The file-driven runner expects an AST. Test rejection separately with `ParseModule` on `::a::b::c::*`, `::b::c::*` and `const T ::C::*`. The short chain has just one possible early split, so a parser that only ranks successful parses will still fail this test.
+
+For every non-throwing rejection test, reset the error record for each call and require both a null AST and exactly one `InvalidToken` or `InputIncomplete` error. A lexer error or `UnexpectedAstType` fails the test. Remove scoped handlers after use. See `vl::glr::ParserBase` in `<VlppParser2 repo>/Source/SyntaxBase.h`.
 
 ### Disjointness of the BuiltIn-Cpp type rules
 
-In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, derive a test-only helper from `cpp_parser::Parser`. Use its protected `ParseWithString<CppTypeOrExpr, State>(input, this, -1)` with the generated `ParserStates::_TypeBeforeDeclarator_EndingWithQName` and `ParserStates::_TypeBeforeDeclarator_Else`. Parse **each complete input through both states** with a non-throwing error handler. Require an AST from exactly the expected state and a recognition failure from the other. These internal start states exercise the production grammar directly.
+In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, reuse one test-only subclass instance of `cpp_parser::Parser` for the following checks. Use its protected `ParseWithString<CppTypeOrExpr, State>(input, this, -1)` with the generated `ParserStates::_TypeBeforeDeclarator_EndingWithQName` and `ParserStates::_TypeBeforeDeclarator_Else` from `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Generated/CppParser.h`. Parse **each complete input through both states**. Require an AST and no errors from the expected state and a recognition failure from the other.
 
 | Only `_EndingWithQName` accepts | Only `_Else` accepts |
 | --- | --- |
 | `T`, `::a::b::c`, `T<X>`, `typename T::U`, `const volatile T` | `int`, `const int`, `auto`, `const auto`, `decltype(auto)`, `decltype(/*gap*/auto)` |
 | `decltype(x)`, `decltype((x))`, `decltype(auto(1))`, `decltype(x)::T` | `T const`, `const T volatile`, `T<X> const volatile`, `decltype(x) const` |
-| `C::operator int`, `C::operator int*` | `C::operator int const`, `C::operator int* const` |
+| `decltype(x + y)`, `decltype(f(auto(1)))`, `decltype(a > b)` | `typename T::U const`, `volatile T const`, `decltype(auto(1)) volatile` |
 
-Check that `decltype(auto)` still has a `Decltype` node with an `Auto` operand. Cover `decltype(x + y)`, `decltype(f(auto(1)))` and `decltype(a > b)` as name-ending types. Check that `Parse_Expr` on `C::operator int const` retains the cv-qualified conversion target.
+Check the operand of `decltype(auto)` for `Auto` and that of `decltype(auto(1))` for a call. Inspect `<VlppParser2 repo>/Test/ParserLog/ParserGen/SyntaxRewrittenActual[BuiltIn-Cpp].txt`. The two base rules and parser entries must stay independent of `allow_global`. No rule should need both `allow_GT` and `allow_global`.
 
 ### Traced BuiltIn-Cpp tests
 
-In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`, give each of the three opening examples a separate trace name and call `Parse_Type`.
+In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`, give each row of the isolated parser table a separate trace name and call `Parse_Type`. Use `runParser` for the accepted rows. Check the AST and instruction logs in `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
 
-- For `::a::b::c*`, assert a `DeclaratorType` with the qualified-name chain rooted at `a`, followed by `b` and `c`. The declarator has exactly one `Pointer` in `advancedTypes`.
-- For `::a(::b::c::*)`, assert base `::a` and an `innerDeclarator` whose `advancedTypes` are `Member` with argument `::b::c`, then `Pointer`. The outer `funcPart` is empty. Both accepted ASTs must be free of `ToResolve` nodes.
-- For `::a::b::c::*`, set the trace name before calling the parser directly under `TEST_ERROR`. Check that `OnError` reports a recognition failure and writes the failure trace. Use the existing `runParser` helper for the two accepted cases and inspect their AST and instruction logs in `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
-- Trace `Parse_File` on the initialized member pointer `p` and the variable `x` from the declaration fixture below. Require one typed declaration for each. For `p`, assert an `Auto` base and two `advancedTypes` in order, `Member` with owner `::b::c`, then `Pointer`. For `x`, assert a `Decltype` base with an `Auto` operand.
-- Trace `int*`, `int ::C::*`, `T C::*` and `T const ::C::*` separately. At the boundary before each declarator, inspect the completed type rule and its token range. `T` in `T const` may finish at a shorter range. The two rules must never finish on the same range at that boundary.
-- Compare the current grammar and the revision on identical `Parse_Type` inputs with 8, 16 and 32 qualified components, ending in `*` and in `::*`. Include repeated `int* p;` and `T const ::C::*m;` declarations in a `Parse_File` input. In a test-only measurement, sample `TraceManager::concurrentCount` after each `Input` and count recognition-phase trace and return-stack pool allocations. Record the peak live count and both allocation totals alongside the inputs. The end-of-input trace shows surviving paths and cannot by itself measure discarded work.
+- Walk the `parent` links of each name and verify the identifiers in order. The head is `Root` for `::a` and `::b`, and `Context` for relative names such as `T` and `C`. Check the exact order and count of `advancedTypes`, including the `argument` of every `Member`. Require no `ToResolve` at any level of these accepted examples.
+- For `::a(::b::c::*)`, check the two components on `innerDeclarator` and a null outer `funcPart`. For `::a(::b::c*)` and `::a(int ::b::c::*)`, check a null `innerDeclarator` and one entry in `funcPart.parameters`. Inspect the parameter's own `type` and `firstVarPart.declarator`.
+- Also trace `T (::C::*)() const`. Check the nested `Member` and `Pointer` alongside an outer `funcPart` with zero parameters and a `const` keyword. This covers a spelling with both fields populated.
+- For `::a::b::c::*`, set both trace labels before calling the parser directly under `TEST_ERROR`. Record the recognition error in the existing throwing `OnError` handler. Require a failure trace and no `OnReadyToExecute` callback for this call.
+- Trace `Parse_File` separately on the declarations of `p` and `x` from the fixture below. Require a single `VariablesDeclaration` with a populated `type` for each. For `p`, assert an `Auto` base and two `advancedTypes` in order, `Member` with argument `::b::c`, then `Pointer`. For `x`, assert a `Decltype` base with an `Auto` operand.
+- Trace `int*`, `int ::C::*`, `T C::*` and `T const ::C::*` separately. Inspect the selected base and its token range. `T` in `T const` may finish at a shorter range. The two rules must never finish on the same range at that boundary.
 
 ### Non-traced BuiltIn-Cpp tests
 
-- Add the two accepted table rows, `::a /*gap*/ ::b::c *`, `::a::b(::c::*)`, `int ::a::b::c::*`, `T U::*`, `T const ::C::*`, `T * ::C::*`, `T C< ::U>::*` and `decltype(x) (::C::*)` to `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_Declarators_Anonymous.txt`. Its existing test exercises `Parse_TypeOrExpr`.
-- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, check that both `Parse_Type` and `Parse_TypeOrExpr` reject `::a::b::c::*`, `::a /*gap*/ ::b::c::*`, `::a::b::*` and `const T ::C::*`. Also exercise the type-only entry with `T<X> ::C::*`, `typename T::U ::C::*`, `decltype(x) ::C::*` and `decltype(x)::T ::C::*`. Collect the recognition error with a scoped non-throwing handler and assert a null AST for each rejection. Check `Parse_TypeOrExpr("auto")` for a single `Auto` type. With `Parse_Expr`, check `auto(1)` and `auto{1}` for a single `CallExpr` with an `Auto` operand, one argument and the corresponding parenthesized or braced form. Check `auto(1) + auto{2}` for addition with those two call operands.
-- Add `::a::b::c* ptr;`, `::a (::b::c::*m);`, `::a first, ::b::c::*q;`, `typedef T First, ::C::*Second;`, `template<T C::*P> struct S;` and `void f(::a (::b::c::*arg));` to a new fixture at `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedMemberPointers.txt`. The declaration suite discovers it automatically. In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`, check the base and owner for the named member pointer and the declarator after the comma. Add direct `Parse_File` rejection cases for `::a::b::c::*p;`, `void f(::a::b::c::*p);` and `template<T ::C::*P> struct S;`.
-- Include the following compiler-valid declarations in the same fixture. Assert the base and member owner of `p`, the placeholder in `x`, and a single typed function definition for `::b::c::f` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`.
+- Add the accepted rows of the isolated parser table, `T (::C::*)() const`, `::a /*gap*/ ::b::c *`, `::a::b(::c::*)`, `int ::a::b::c::*`, `T U::*`, `T const ::C::*`, `T * ::C::*`, `T C< ::U>::*` and `decltype(x) (::C::*)` to `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_Declarators_Anonymous.txt`. Its existing test exercises `Parse_TypeOrExpr`.
+- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp`, require both `Parse_Type` and `Parse_TypeOrExpr` to reject `::a::b::c::*`, `::a /*gap*/ ::b::c::*`, `::a::b::*` and `const T ::C::*`. Require `Parse_Type` to reject `T<X> ::C::*`, `typename T::U ::C::*`, `decltype(x) ::C::*` and `decltype(x)::T ::C::*`. Check that `T C< ::U>::*` has a relative `C` with a globally rooted argument `U`.
+- Require both base states and `Parse_Type` to reject `C::operator int`, `C::operator int const`, `C::operator int*`, `C::operator int* const` and `C::operator N::T`. Through `Parse_Expr` and `Parse_TypeOrExpr`, require a single `QualifiedName` ending in an `OperatorTypeIdentifier`. Inspect its target. In particular, the `*` and following `const` belong to the target declarator, and `N::T` stays intact. Keep `Name::operator bool` and `Name::~Name` in the existing name suite.
+- Check `Parse_TypeOrExpr("auto")` for a single `Auto` node. With `Parse_Expr`, check `auto(1)` and `auto{1}` for a single `CallExpr` with an `Auto` operand, one argument and the corresponding parenthesized or braced form. Check `auto(1) + auto{2}` for addition with those two operands and `new auto(1)` for a `NewExpr` with the placeholder in its type list.
+- Add `::a::b::c* ptr;`, `::a (::b::c::*m);`, `::a first, ::b::c::*q;`, `typedef T First, ::C::*Second;`, `template<T C::*P> struct S;`, `void f(::a (::b::c::*arg));` and `T C::f() {}` to `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedMemberPointers.txt`. The declaration suite discovers it automatically. In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`, check the base and ordered components for `m`, `q` and `Second`. For `T C::f() {}`, require just `Member(C)` before `f`, with no `Pointer`.
+- Require `Parse_File` to reject `::a::b::c::*p;`, `void f(::a::b::c::*p);`, `void f(int, T ::C::*p);` and `template<T ::C::*P> struct S;`. A comma before a new parameter differs from the comma before `q`. Also exercise the conversion target through the untyped declaration path. Accept `C::operator int ::D::*() const;` and reject `C::operator T ::D::*() const;`.
+- Include this block in the same fixture. Assert the base and qualification of `p`, the placeholder in `x`, and a single declaration for `::b::c::f` with a `Decltype` base, `Member(::b::c)`, identifier `f`, `funcPart` and a body in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp`.
 
   ```cpp
   namespace b { struct c { int m; decltype(auto) f(); }; }
@@ -470,6 +403,14 @@ In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`, give each 
 
 - In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp`, exercise `Parse_Stat` with `try {} catch (int ::C::*p) {}`, `if (int ::C::*p = v) {}` and `for (int ::C::*p : items) {}`. Substitute `const T` for `int` in each and require a recognition failure. These cases cover the three statement-specific type/declarator joins.
 
-When verifying the implementation, follow the generation and test order in `<VlppParser2 repo>/Project.md`. Review the existing `File_AmbiguousDecl2` through `File_AmbiguousDecl4` traces for the removal of the split typed candidates and preservation of the untyped function parses.
+In the existing `File_AmbiguousDecl2` through `File_AmbiguousDecl4` cases, assert that each declarator retains its full qualification and the enclosing `VariablesDeclaration.type` is null. Check the traces for the disappearance of candidates that split off a base type. Keep both the qualified-name and relational-expression alternatives for `A<B>::C` in `Parse_TypeOrExpr`. A global preference for extending a name would lose a legitimate expression path.
+
+### Recognition cost and full verification
+
+Capture the current grammar's counts before regenerating BuiltIn-Cpp. Repeat on identical `Parse_Type` inputs with 8, 16 and 32 qualified components ending in `*` and in `::*`, and on `Parse_File` inputs repeating `int* p;` and `T const ::C::*m;`. Record the recognition result, peak live trace count and total trace and return-stack allocations per input. Inspect growth across lengths, including discarded work. Final traces alone show only surviving paths.
+
+For a test-only measurement, use a fresh `vl::glr::automaton::TraceManager` from `<VlppParser2 repo>/Source/TraceManager/TraceManager.h`. Follow the token and lookahead loop in `ParserBase::ParseInternal`, sampling `concurrentCount` after each `Input`. Stop on failure or call `EndOfInput` once all tokens succeed. On this disposable manager only, the first extra `AllocateTrace()` and `AllocateReturnStack()` return objects whose zero-based `allocatedIndex` values give the preceding allocation totals. Read them once after recognition, then discard the manager. This requires no changes to the runtime.
+
+Follow the generation, rebuild and test order in `<VlppParser2 repo>/Project.md`, including the final TypeScript check. Review the generated parser and log changes against these syntax expectations.
 
 ## REVIEW COMMENTS
