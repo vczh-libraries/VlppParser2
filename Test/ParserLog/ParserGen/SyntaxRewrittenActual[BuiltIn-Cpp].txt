@@ -820,20 +820,34 @@ _DeclaratorInnerRequiredName
   ::= _DeclaratorBeforeInner_SWITCH_1allow_global [_DeclaratorInnerWithoutName] | _DeclaratorInnerWithoutName as Declarator
   ;
 
+_DeclaratorWithoutName_SWITCH_COMBINED : DeclaratorCommon
+  ::= _DeclaratorInnerWithoutName [_DeclaratorAfterInner] as Declarator
+  ::= _DeclaratorAfterInner as Declarator
+  ;
+
 @public _DeclaratorWithoutName_SWITCH_0allow_global : DeclaratorCommon
-  ::= (_DeclaratorBeforeInner_SWITCH_0allow_global [_DeclaratorInnerWithoutName] | _DeclaratorInnerWithoutName) [_DeclaratorAfterInner] | _DeclaratorAfterInner as Declarator
+  ::= _DeclaratorBeforeInner_SWITCH_0allow_global [_DeclaratorInnerWithoutName] [_DeclaratorAfterInner] as Declarator
+  ::= !_DeclaratorWithoutName_SWITCH_COMBINED
   ;
 
 @public _DeclaratorWithoutName_SWITCH_1allow_global : DeclaratorCommon
-  ::= (_DeclaratorBeforeInner_SWITCH_1allow_global [_DeclaratorInnerWithoutName] | _DeclaratorInnerWithoutName) [_DeclaratorAfterInner] | _DeclaratorAfterInner as Declarator
+  ::= _DeclaratorBeforeInner_SWITCH_1allow_global [_DeclaratorInnerWithoutName] [_DeclaratorAfterInner] as Declarator
+  ::= !_DeclaratorWithoutName_SWITCH_COMBINED
+  ;
+
+_DeclaratorOptionalName_SWITCH_COMBINED : DeclaratorCommon
+  ::= _DeclaratorInnerOptionalName [_DeclaratorAfterInner] as Declarator
+  ::= _DeclaratorAfterInner as Declarator
   ;
 
 @public _DeclaratorOptionalName_SWITCH_0allow_global : DeclaratorCommon
-  ::= (_DeclaratorBeforeInner_SWITCH_0allow_global [_DeclaratorInnerOptionalName] | _DeclaratorInnerOptionalName) [_DeclaratorAfterInner] | _DeclaratorAfterInner as Declarator
+  ::= _DeclaratorBeforeInner_SWITCH_0allow_global [_DeclaratorInnerOptionalName] [_DeclaratorAfterInner] as Declarator
+  ::= !_DeclaratorOptionalName_SWITCH_COMBINED
   ;
 
 @public _DeclaratorOptionalName_SWITCH_1allow_global : DeclaratorCommon
-  ::= (_DeclaratorBeforeInner_SWITCH_1allow_global [_DeclaratorInnerOptionalName] | _DeclaratorInnerOptionalName) [_DeclaratorAfterInner] | _DeclaratorAfterInner as Declarator
+  ::= _DeclaratorBeforeInner_SWITCH_1allow_global [_DeclaratorInnerOptionalName] [_DeclaratorAfterInner] as Declarator
+  ::= !_DeclaratorOptionalName_SWITCH_COMBINED
   ;
 
 @public _DeclaratorRequiredName_SWITCH_0allow_global : DeclaratorCommon
