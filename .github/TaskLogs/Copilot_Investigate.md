@@ -25,7 +25,7 @@ The compiler passed 56/56 cases and the Debug x64 build succeeded. The C++ test 
 # PROPOSALS
 
 - No.1 Locate the shared branch across instruction-free continuations [CONFIRMED]
-- No.2 Keep identical continuation labels in a reproducible order
+- No.2 Keep identical continuation labels in a reproducible order [CONFIRMED]
 
 ## No.1 Locate the shared branch across instruction-free continuations
 
@@ -58,3 +58,17 @@ This is a follow-up to the split grammar, independent of the runtime correction.
 ### CODE CHANGE
 
 Build the same two paths in opposite insertion orders in a regression test. Check whether two equal-labelled continuations behind different parents keep their relative state numbers. Discover outgoing targets in label order in `SyntaxSymbolManager::GetStatesInStableOrder` so the parent's insertion order cannot break the tie. Keep labels, transitions, AST instructions, compact-order reuse and recognition unchanged. Repeat generation and compare the tables and traces.
+
+The small graph failed `getContinuationIndex(false) == getContinuationIndex(true)` before the ordering change. Sort outgoing edges by target label for the discovery walk only. The per-rule sort and the graph itself stay unchanged.
+
+Sorting the epsilon graph also renumbered unrelated diagnostic logs for ParserGen, XML and Workflow. Restrict the walk to branching states in the compact NFA. Promote the regression to two token paths with identical final labels, run compaction and look up the continuation of the same parent. Check the compact version against the original walk first.
+
+The compact test also failed against the original walk. Order the outgoing edges by target label only for compact states with multiple outgoing edges. The compact test checks that both paths survive and that the continuation reached from A keeps its index. Regenerate all parsers and repeat the C++ comparison.
+
+### CONFIRMED
+
+The compact test passes in both edge insertion orders. The final Debug x64 sequence passed all 2,898 cases across 12 projects and the TypeScript build succeeded. The extra generation passed all 56 compiler cases and 929 C++ cases. Hashes matched for all 19 generated C++ files and all 129 C++ log files between the last two runs. The generated parser blob was `665712e6` on both runs.
+
+Compared with `00f149ff`, only destinations of 57 edges changed in the decoded executable. For every renumbered target, the owning rule, ending flag, outgoing transitions, instructions and return actions match after looking up the corresponding return descriptors. This includes copies for the required-name rule whose syntax did not change. The original epsilon NFA logs match again. Only state and return numbers changed in the six C++ traces for the ambiguous declaration and statement. The 37 recognition traces retained their maximum IDs and visible trace counts, and all 12 recognition measurements match the runtime fix alone.
+
+Keep both changes. The runtime check fixes ambiguity replay for the separate clauses. The compact discovery order prevents variations in generated data when these clauses introduce duplicate continuations. The generator change has no effect on how many traces the parser allocates in the measured cases.
