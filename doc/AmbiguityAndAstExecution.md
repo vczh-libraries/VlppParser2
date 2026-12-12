@@ -296,7 +296,7 @@ Candidates that begin in one trace must start at the same instruction. For disti
 - For a nonempty prefix, the traces must be direct successors of that branch. `ComparePrefix` compares the instructions before each start.
 - At instruction zero, a path can pass through intermediate traces with no AST instructions. Walk back only through traces with one predecessor, one successor and zero instructions. Stop at a branch, a merge or any AST work.
 
-For example, in `void(int(...))` one path starts a function suffix on `(`. The other consumes the same token and starts a nested declarator in a continuation. The shared branch marks the beginning of the ambiguity. Both paths retain their original token positions during replay.
+With separate clauses for the optional-name declarator, parsing `void(int(...))` starts a function suffix on `(` in one path. The other consumes the same token and starts a nested declarator in a continuation. The shared branch marks the beginning of the ambiguity. The factored C++ grammar starts both alternatives on `(`.
 
 `TraceAmbiguity::lastTrace` and `postfix` describe where candidate execution ends. `postfix` is the number of instructions after the last ambiguity instruction.
 

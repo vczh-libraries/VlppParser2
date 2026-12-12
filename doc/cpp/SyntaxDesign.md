@@ -377,7 +377,7 @@ As a complete type-id, `::a::b::c::*` fails because no split can start a second 
 | Range-for declaration `auto& item` | `_ForEachParameter` → required-name path | name required; `:` owned by statement |
 | Constructor, destructor, conversion, or guide | `_DeclaratorUntypedFuncWithoutKeyword` | no base type; function part required |
 
-Both `_DeclaratorOptionalName` and `_DeclaratorWithoutName` have separate clauses for a leading component, an inner declarator and a suffix alone. In `void(int(...))`, the parameter's `(...)` can be a function suffix or a nested declarator containing an ellipsis. The [ambiguity boundary](../AmbiguityAndAstExecution.md#establishing-begin-and-end-boundaries) keeps both alternatives on the parameter declarator.
+Both `_DeclaratorOptionalName` and `_DeclaratorWithoutName` share the optional suffix after a leading component or an inner declarator. A suffix can also stand alone. In `void(int(...))`, the parameter's `(...)` can be a function suffix or a nested declarator containing an ellipsis. The [ambiguity boundary](../AmbiguityAndAstExecution.md#establishing-begin-and-end-boundaries) keeps both alternatives on the parameter declarator.
 
 When a new C++ feature changes declarators, test every applicable row. If two rows need different acceptance, introduce one clearly named configuration switch at that dimension while keeping the component grammar shared.
 
