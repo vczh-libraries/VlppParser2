@@ -8,6 +8,7 @@ Each generated work item for a recognized unsupported syntax should follow:
 - If a `doc/cpp/Cases*.md` file is referenced, make sure the work item fix not only the issue described in `job.experiment-cpp.prompt.md` but also in that `doc/cpp/Cases*.md`.
 - The quality standard of the syntax is described below.
 
+After finishing authoring `TODO_TASK_CPP.md`, commit and push.
 
 Copy the following content to the end of the file.
 ```markdown
