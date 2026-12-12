@@ -106,16 +106,18 @@ The preferred optional form `+["else" _Stat:falseStat]` associates an `else` wit
 
 Priority is appropriate when the token sequence itself decides the preferred structure. It must not be used to select a type, template, declaration, or expression interpretation that depends on lookup.
 
-## Context specialization with `allow_GT`
+## Context specialization with `allow_GT` and `allow_global`
 
-[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares the `allow_GT` switch. The expression precedence rule for the standalone relational `>` operator is conditional on that switch.
+[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares two independent switches. `allow_GT` controls the standalone relational `>` operator.
 
 - `_Expr_Raw` and `_Expr_NoComma_Raw` expose the shared expression implementation without assigning `allow_GT`; they inherit the caller's switch value.
 - `_Expr`, `_Expr_NoComma`, and `_TypeOrExpr` invoke their raw rules with `allow_GT` enabled.
 - `_TypeOrExpr_NoComma_NoGT` invokes the same implementation with `allow_GT` disabled.
 - [`Generic.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) uses the no-comma/no-`>` view for parameter defaults and template arguments, allowing the next `>` token to close the template list. Parameter declarations otherwise reuse the ordinary type and declarator rules.
 
-This is a compile-time grammar specialization. Switch rewriting creates the required rule variants before automaton construction; there is no mutable parser mode at runtime. Parentheses can still contain an ordinary expression because nested rules explicitly re-enter the normal `_Expr` API.
+`allow_global` controls the initial `::` of `_QualifiedName_Raw`. Ordinary names enter through `_QualifiedTypeName` with this switch enabled. Only `_AdvancedTypeMember` passes in the current declarator setting. The relative first component and later `::` steps remain available in both variants. In `T C< ::U>::*`, the first component `C` is relative and the argument `::U` starts a new name.
+
+Switch rewriting specializes rules before automaton construction. The public parser entries and the two base-type rules stay independent of `allow_global`. No rule needs variants for both switches. Parentheses in expressions explicitly re-enter the normal `_Expr` API.
 
 This pattern is the preferred solution when one context excludes a small, precise portion of a shared category. Add a switch at the narrowest production that differs, expose raw endpoints, and keep all other grammar layers shared.
 
@@ -132,7 +134,16 @@ complete type-id = type-before-declarator + abstract declarator
 declaration      = declaration keywords + type-before-declarator + named declarator + initializer/body
 ```
 
-`_Type` in `API.txt` combines `_TypeBeforeDeclarator` with `_DeclaratorWithoutName`. Variable and function declarations combine the same `_TypeBeforeDeclarator` with a context-appropriate named declarator. This is why the type grammar and declaration grammar are highly connected without duplicating one another.
+`_TypeBeforeDeclarator` is the union of two base rules. When a declarator follows, `_Type`, conversion targets, typed declarations and parameters pair each rule directly with its first declarator.
+
+| Last component of the base | Examples | First declarator |
+| --- | --- | --- |
+| `_TypeBeforeDeclarator_EndingWithQName` | `T`, `const T`, `typename T::U`, `T<X>`, `decltype(x)` | Disable `allow_global`. A relative `C::` can still follow. |
+| `_TypeBeforeDeclarator_Else` | `int`, `const int`, `auto`, `decltype(auto)`, `T const` | Enable `allow_global`. Either `C::` or `::C::` can follow. |
+
+Leading cv-qualifiers preserve the ending. A trailing cv-qualifier selects the second row. In `T const`, the first rule can stop at `T` and the second can consume both tokens. They never accept the same complete span.
+
+An earlier prefix component, parentheses around a nested declarator or a comma before another declarator restores global qualification. A comma before a new parameter starts a fresh base/declarator pair. Untyped function declarations also allow an initial global qualifier.
 
 That organization follows the orthogonality of the C++ grammar: a decl-specifier sequence establishes the base, while a declarator describes how a name or abstract type is modified. The same declarator machinery must serve both type-ids and declarations.
 
@@ -335,7 +346,7 @@ Box(int) -> Box<int>;
 
 These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWithoutKeyword` combines an optional qualified prefix, `_DeclaratorUntypedFuncId`, and `_DeclaratorFunctionPart`.
 
-- An ordinary name covers constructors and also the deduction-guide shape.
+- A single `ID` covers constructors and the deduction-guide shape. Matching this token directly keeps prefix merging from expanding the shared type and expression paths at the first identifier of a qualified name.
 - `_DtorIdentifier` covers destructors.
 - `_OperatorTypeIdentifier` covers conversion functions and reuses `_TypeWithoutFuncVar` for the conversion type.
 
@@ -350,7 +361,9 @@ int (Widget::*method)(double) const;
 
 In the current grammar, `_DeclaratorAKMember` contributes the `Widget::` qualification and a following pointer component contributes `*`. The data-member declaration can use those components directly. The member-function pointer puts `Widget::*method` in `innerDeclarator` and attaches `_DeclaratorFunctionPart` outside it, where `const` is a function qualifier.
 
-The qualification and `*` are semantically one member-pointer operator, but the current grammar stores them as a member-qualification component followed by a separate pointer component. The resulting long-prefix ambiguity is recorded as a current gap in [De-ambiguation Improvements](Cases_Improvement.md).
+The same `Member(Widget)` component appears alone before `f` in `T Widget::f() {}`. The parser records these components in order and leaves classification to later processing. Both `innerDeclarator` and `funcPart` can be populated, as in `T (::Widget::*)() const`.
+
+As a complete type-id, `::a::b::c::*` fails because no split can start a second global name. In `::a::b::c*`, the full name supplies the base. In `::a(::b::c::*)`, the parentheses restore global qualification for the nested declarator. The parameter alternative still works in `::a(::b::c*)` and `::a(int ::b::c::*)`, where the enclosed tokens form a complete parameter.
 
 #### Choosing a declarator configuration
 
@@ -441,7 +454,10 @@ The private `_File` rule is a generated parser entry that assembles one or more 
 | `_DtorIdentifier` | Destructor identifier beginning with `~`. |
 | `_OperatorIdentifier` | Overloadable operator, allocation/deallocation, and literal-operator identifiers. |
 | `_OperatorTypeIdentifier` | Conversion-function identifier of the form `operator type`. |
-| `_QualifiedName` | Contextual/root names and recursive `::` chains, including template arguments, `auto`, `decltype`, and member tails. |
+| `_PlaceholderType` | `auto` or `decltype(auto)`. The latter has an `Auto` operand. In `decltype(auto(1))` the operand is a call expression. |
+| `_QualifiedName_Raw` | Recursive chain of names, template arguments and a possible initial `decltype(expr)`. Only the root clause tests `allow_global`. |
+| `_QualifiedTypeName` | Ordinary entry to the recursive chain with global qualification enabled. |
+| `_QualifiedName` | Extends a type-capable chain with an optional terminal destructor or conversion-function ID for expressions and using-declarations. |
 | `_QualifiedNameAfterTypename` | Dependent qualified name after `typename`, requiring at least one qualification step. |
 
 ### `Expressions.txt`
@@ -467,8 +483,10 @@ Each precedence level reuses the tighter level and uses direct left recursion fo
 | Public rule | Responsibility |
 | --- | --- |
 | `_PrimitiveType` | Fundamental type spellings and `typename`-forced qualified types. |
-| `_CallConstructibleType` | Base-type subset usable directly as the operand of functional construction/cast syntax. |
-| `_TypeBeforeDeclarator` | Base type and its outer CV qualifiers before a declarator is attached. |
+| `_CallConstructibleType` | Types needing a separate parenthesized construction rule. Ordinary names already use postfix calls. |
+| `_TypeBeforeDeclarator_EndingWithQName` | Base ending in a name, including leading cv-qualifiers. |
+| `_TypeBeforeDeclarator_Else` | Builtins, placeholders and bases ending in a cv-qualifier. |
+| `_TypeBeforeDeclarator` | Union of both endings, also used for braced construction. |
 | `_TypeWithoutFuncVar` | Restricted type used in conversion-function identifiers, with no direct outer function/array suffix. |
 
 ### `Statements.txt`

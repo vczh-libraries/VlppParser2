@@ -1,0 +1,35 @@
+switch allow_global;
+
+Name
+  ::= ID:id as Name
+  ::= ?(allow_global: "::":root ID:id) as Name
+  ::= Name:parent "::" ID:id as Name
+  ;
+
+Named
+  ::= ["const":leading] !(allow_global; Name:name) as Base
+  ;
+
+Other
+  ::= ["const":leading] "int":builtin ["const":trailing] as Base
+  ::= !Named "const":trailing
+  ;
+
+Member
+  ::= Name:argument "::" as Member
+  ;
+
+Pointer
+  ::= "*" as Pointer
+  ;
+
+Declarator
+  ::= [Member:prefix] Pointer:prefix as Declarator
+  ::= "(" !(allow_global; Declarator:inner) ")" as Declarator
+  ::= "(" Module:parameter ")" as Declarator
+  ;
+
+@parser Module
+  ::= Named:base [!(!allow_global; Declarator:declarator)] as Type
+  ::= Other:base [!(allow_global; Declarator:declarator)] as Type
+  ;

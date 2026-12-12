@@ -105,16 +105,16 @@ The first line is the exact `A ::B` regression shape. Treating whitespace as a n
 
 ### Case No.2 — Complete Member-Pointer Qualifiers
 
-**Expected:** One interpretation. The whole nested-name-specifier belongs to the member-pointer operator.
+The following declarations each have one syntax tree.
 
 ```C++
 int ::qname_fixture::A::b::c::* canonical_member_pointer;
-int ::a::b::c::* todo_member_pointer;
+int ::a::b::c::* global_member_pointer;
 ```
 
-The qualifier of the first declaration is `::qname_fixture::A::b::c::`; it must not become several nested declarators. The second declaration is the exact regression shape from [`TODO.md`](../../TODO.md). BuiltIn-Cpp intentionally does not decide whether those names denote namespaces and classes.
+The second declaration is a positive control. After `int`, `_AdvancedTypeMember` consumes the complete name `::a::b::c` and its final `::`. The next component records `*`. Later processing determines what the names denote.
 
-**Implementation suggestion — Additive:** Add a regression assertion first: the existing `_AdvancedTypeMember` already consumes one complete `_QualifiedName` plus the final `::`, and the following shared `_AdvancedTypeNoCVNoMember` component consumes `*`. Keep those orthogonal components so every declarator configuration continues to share the same qualified-name and pointer rules. If the GLR result contains equivalent prefix splits, deduplicate only structurally identical modifiers covering the same source range; do not create a member-pointer-only copy of qualified-name or pointer syntax.
+As a complete type-id, `::a::b::c::*` must fail. Stopping after `a` or `b` would start the first declarator with a global qualifier immediately after a name. Consuming the entire base leaves `::*` without a name. Whitespace and comments have no effect. The [declarator rules](SyntaxDesign.md#why-base-types-and-declarators-are-separate) still accept `::a::b::c*` and `::a(::b::c::*)` with distinct nesting.
 
 ### Case No.3 — Elaborated and Dependent Disambiguators
 

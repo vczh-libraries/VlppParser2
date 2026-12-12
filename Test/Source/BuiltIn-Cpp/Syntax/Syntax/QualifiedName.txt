@@ -92,24 +92,35 @@ _MemberQualifiedNameFragment
   ::= _OperatorTypeIdentifier:id as partial QualifiedName
   ;
 
-_SingleLevelQualifiedName
-  ::= _QualifiedNameFragment as QualifiedName {kind = Context}
-  ::= "::" _QualifiedNameFragment as QualifiedName {kind = Root}
+_AutoName
   ::= "auto" as QualifiedName {kind = Auto}
+  ;
+
+@public _PlaceholderType
+  ::= !_AutoName
+  ::= "decltype" "(" _AutoName:expr ")" as QualifiedName {kind = Decltype}
+  ;
+
+@public _QualifiedName_Raw
+  ::= _QualifiedNameFragment as QualifiedName {kind = Context}
+  ::= ?(allow_global: "::" _QualifiedNameFragment) as QualifiedName {kind = Root}
   ::= "decltype" "(" _Expr:expr ")" as QualifiedName {kind = Decltype}
+  ::= _QualifiedName_Raw:parent _NextLevelQualifiedName as QualifiedName
   ;
 
 _NextLevelQualifiedName
   ::= "::" _QualifiedNameFragment as partial QualifiedName {kind = Member}
-  ::= "::" _MemberQualifiedNameFragment as partial QualifiedName {kind = Member}
+  ;
+
+@public _QualifiedTypeName
+  ::= !(allow_global; !_QualifiedName_Raw)
   ;
 
 @public _QualifiedName
-  ::= !_SingleLevelQualifiedName
-  ::= _QualifiedName:parent _NextLevelQualifiedName as QualifiedName
+  ::= !_QualifiedTypeName
+  ::= _QualifiedTypeName:parent "::" _MemberQualifiedNameFragment as QualifiedName {kind = Member}
   ;
 
 @public _QualifiedNameAfterTypename
-  ::= _SingleLevelQualifiedName:parent _NextLevelQualifiedName as QualifiedName
-  ::= _QualifiedNameAfterTypename:parent _NextLevelQualifiedName as QualifiedName
+  ::= _QualifiedTypeName:parent _NextLevelQualifiedName as QualifiedName
   ;

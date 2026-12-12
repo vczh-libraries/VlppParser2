@@ -330,7 +330,7 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 				/*
 				* To find out the minimum start set of rules to inject
 				* 
-				* Stores startSetRules[edge->input.rule] to startSetEdges
+				* Collect the start sets of the outgoing rules and inherited prefixes.
 				* Try each rule in cache->rulesByDeps
 				* If startSetRules[rule] satisfies both conditions on each edge to merge
 				*   startSetEdges[edge] & startSetRules[rule] == startSetRules[rule]
@@ -362,55 +362,24 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 				}
 				LOGL(L"");
 #endif
-				// prepare startSetEdges to be startSetRules of each edge's input rule
-				Array<BitSet> startSetEdges(application->edgesToMerge.Count());
+				// A previously selected prefix may overlap another edge or a prefix from
+				// another callee. Include its start set in the same selection so that
+				// a shared descendant can replace both prefixes in the caller.
+				Array<BitSet> startSetEdges(application->edgesToMerge.Count() + application->prefixRules.Count());
+				auto addStartSet = [&](vint index, RuleSymbol* inputRule)
+				{
+					startSetEdges[index] = cache->startSetRules[inputRule->pmRuleIndex];
+					startSetEdges[index].Set(inputRule->pmRuleIndex);
+				};
 				for (auto [edge, index] : indexed(application->edgesToMerge))
 				{
-					startSetEdges[index] = cache->startSetRules[edge->input.rule->pmRuleIndex];
-					startSetEdges[index].Set(edge->input.rule->pmRuleIndex);
+					addStartSet(index, edge->input.rule);
 				}
-
-				// at this moment, application->prefixRules are part of the solution that has already been picked u
-				if (application->prefixRules.Count() > 0)
+				for (auto [prefixRule, index] : indexed(application->prefixRules))
 				{
-					for (auto prefixRule : application->prefixRules)
-					{
-						// take away all rules that depends or reversed depends on the prefix rule
-						auto startSetRule = cache->startSetRules[prefixRule->pmRuleIndex];
-						startSetRule.Set(prefixRule->pmRuleIndex);
-						auto reverseStartSetRule = cache->reverseStartSetRules[prefixRule->pmRuleIndex];
-						auto startSetToExtract = startSetRule | reverseStartSetRule;
-
-						for (vint edgeIndex = 0; edgeIndex < application->edgesToMerge.Count(); edgeIndex++)
-						{
-							startSetEdges[edgeIndex] -= startSetToExtract;
-						}
-					}
-#ifdef LOG_DECISION_MAKING
-					LOGL(L"    [APPLIED REUSED]");
-					for (auto [edge, index] : indexed(application->edgesToMerge))
-					{
-						LOG(L"      " + edge->input.rule->Name() + L" :");
-						auto&& startSetEdge = startSetEdges[index];
-						for (auto rule : cache->rulesByDeps)
-						{
-							if (startSetEdge[rule->pmRuleIndex]) LOG(L" " + rule->Name());
-						}
-						LOGL(L"");
-					}
-#endif
-					// if startSetEdges become all empty, no more prefix rule will be found
-					bool allZero = true;
-					for (vint edgeIndex = 0; edgeIndex < application->edgesToMerge.Count(); edgeIndex++)
-					{
-						if (startSetEdges[edgeIndex] != BitSet::Zero)
-						{
-							allZero = false;
-							break;
-						}
-					}
-					if (allZero) return;
+					addStartSet(application->edgesToMerge.Count() + index, prefixRule);
 				}
+				application->prefixRules.Clear();
 
 				{
 				FOUND_ONE_SOLUTION:
@@ -441,7 +410,7 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 
 						// compare the start set of this rule to remaining start set subset of each edge
 						// count each situation
-						for (vint edgeIndex = 0; edgeIndex < application->edgesToMerge.Count(); edgeIndex++)
+						for (vint edgeIndex = 0; edgeIndex < startSetEdges.Count(); edgeIndex++)
 						{
 							auto& startSetEdge = startSetEdges[edgeIndex];
 							auto matchResult = startSetEdge & startSetRule;
@@ -473,7 +442,7 @@ SyntaxSymbolManager::PrefixMergeCrossReference_SolveInState
 							auto reverseStartSetRule = cache->reverseStartSetRules[prefixRule->pmRuleIndex];
 							auto startSetToExtract = startSetRule | reverseStartSetRule;
 
-							for (vint edgeIndex = 0; edgeIndex < application->edgesToMerge.Count(); edgeIndex++)
+							for (vint edgeIndex = 0; edgeIndex < startSetEdges.Count(); edgeIndex++)
 							{
 								startSetEdges[edgeIndex] -= startSetToExtract;
 							}
@@ -557,7 +526,7 @@ SyntaxSymbolManager::PrefixMergeCrossReference_Solve
 				* forStartState == true will be applied all rules in start set dependency order first
 				* therefore whenever we see a rule input edge, its (rule, startState) should already have a solution
 				* 
-				* When making a solution, if any Rule input edge already have a solution, reuse it
+				* Carry each callee's prefix choices into the caller's selection.
 				* Find edges whose start set have intersection, process each group
 				* Merge all solutions into one
 				* 

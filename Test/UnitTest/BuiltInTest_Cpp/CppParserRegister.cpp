@@ -4,9 +4,9 @@ using TExecutor = void(*)(void);
 extern void SetRunBeforeTests(TExecutor value);
 extern void SetRunAfterTests(TExecutor value);
 
-cpp_parser::Parser* cppParser = nullptr;
+CppTestParser* cppParser = nullptr;
 
-cpp_parser::Parser& GetCppParser()
+CppTestParser& GetCppParser()
 {
 	return *cppParser;
 }
@@ -17,7 +17,7 @@ struct CppParserRegister
 	{
 		SetRunBeforeTests([]()
 		{
-			cppParser = new cpp_parser::Parser;
+			cppParser = new CppTestParser;
 		});
 		
 		SetRunAfterTests([]()

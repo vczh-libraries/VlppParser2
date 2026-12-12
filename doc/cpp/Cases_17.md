@@ -354,7 +354,7 @@ pointer->~Type()
 object.~decltype(value)()
 ```
 
-**Implementation suggestion — Structural:** Generalize `QualifiedName.txt` around a shared member-name/unqualified-id rule used after `::`, `.`, and `->`. Extend the identifier AST in `Syntax/Ast/QualifiedName.txt` for `~decltype(...)`, then make `Expressions.txt` consume that common member-name family rather than allowing destructor and conversion IDs only in `_NextLevelQualifiedName`.
+**Implementation suggestion — Structural** Extend the identifier AST in `Syntax/Ast/QualifiedName.txt` for `~decltype(...)`. The terminal `_MemberQualifiedNameFragment` in `_QualifiedName` currently handles destructor and conversion IDs after `::`. Share this member-name syntax with the `.` and `->` productions in `Expressions.txt` while keeping these IDs out of intermediate scopes.
 
 ## Complete New-Expression Type Syntax
 

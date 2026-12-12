@@ -57,6 +57,7 @@ TEST_FILE
 	parsersToLoad.Add(ParserDef{ L"PrefixMerge7_PmSwitch",		L"TypeOrExpr",	L"Module" });
 	parsersToLoad.Add(ParserDef{ L"PrefixMerge8_PmVariadic",	L"TypeOrExpr",	L"Module" });
 	parsersToLoad.Add(ParserDef{ L"PrefixMerge9_PmLoop",		L"File",		L"Module" });
+	parsersToLoad.Add(ParserDef{ L"MemberPointerScope",			L"TypeAst",		L"Module" });
 
 	for (auto&& [_parserName, _astName, _ruleName] : parsersToLoad)
 	{

@@ -1,4 +1,4 @@
-switch allow_GT;
+switch allow_GT, allow_global;
 
 //////////////////////////////////////////////////////////////////
 // Type
@@ -6,8 +6,11 @@ switch allow_GT;
 
 @public @parser _Type
   ::= !_TypeBeforeDeclarator
-  ::= _TypeBeforeDeclarator:type _DeclaratorWithoutName:declarator as DeclaratorType
-  ::= _DeclaratorKeyword:keywords {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type [_DeclaratorWithoutName:declarator] as DeclaratorType
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _DeclaratorWithoutName:declarator) as DeclaratorType
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _DeclaratorWithoutName:declarator) as DeclaratorType
+  ::= _DeclaratorKeyword:keywords {_DeclaratorKeyword:keywords}
+      (_TypeBeforeDeclarator_EndingWithQName:type [!(!allow_global; _DeclaratorWithoutName:declarator)]
+      | _TypeBeforeDeclarator_Else:type [!(allow_global; _DeclaratorWithoutName:declarator)]) as DeclaratorType
   ;
 
 //////////////////////////////////////////////////////////////////

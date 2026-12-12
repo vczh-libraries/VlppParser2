@@ -22,7 +22,7 @@ _AdvancedTypeNoMember
   ;
 
 _AdvancedTypeMember
-  ::= _QualifiedName:argument "::" as AdvancedType {kind = Member}
+  ::= _QualifiedName_Raw:argument "::" as AdvancedType {kind = Member}
   ;
 
 @public _DeclarationKeywordWithoutFriend
@@ -78,7 +78,7 @@ _AdvancedTypeMember
   ;
 
 @public _DeclaratorAKCtorDtor
-  ::= _AdvancedTypeMember:advancedTypes as partial Declarator
+  ::= !(allow_global; _DeclaratorAKMember) as partial Declarator
   ;
 
 //////////////////////////////////////////////////////////////////
@@ -125,8 +125,9 @@ _FunctionKeyword
   ::= !_NameIdentifier
   ;
 
+// Sharing _NameIdentifier here splits the type and expression paths at the first ID.
 @public _DeclaratorUntypedFuncId
-  ::= !_NameIdentifier
+  ::= ID:name as NameIdentifier {kind = Normal}
   ::= !_DtorIdentifier
   ::= !_OperatorTypeIdentifier
   ;

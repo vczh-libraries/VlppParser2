@@ -54,6 +54,8 @@
 #include "../../Source/PrefixMerge8_PmVariadic/Generated/PrefixMerge8_PmVariadicModuleParser.h"
 #include "../../Source/PrefixMerge9_PmLoop/Generated/PrefixMerge9_PmLoopFile_Json.h"
 #include "../../Source/PrefixMerge9_PmLoop/Generated/PrefixMerge9_PmLoopModuleParser.h"
+#include "../../Source/MemberPointerScope/Generated/MemberPointerScopeTypeAst_Json.h"
+#include "../../Source/MemberPointerScope/Generated/MemberPointerScopeModuleParser.h"
 #include "../../Source/LogTrace.h"
 
 extern WString GetTestParserInputPath(const WString& parserName);
@@ -416,6 +418,26 @@ TEST_FILE
 	ENABLE_PARSER(PrefixMerge7_PmSwitch,	prefixmerge7_pmswitch,		TypeOrExpr,		L"TestCase_Cpp/Basic", L"TestCase_Cpp/Ambiguous2", L"TestCase_Cpp/CtorExpr", L"TestCase_Cpp/ThrowComma", L"TestCase_Cpp/Generic");
 	ENABLE_PARSER(PrefixMerge8_PmVariadic,	prefixmerge8_pmvariadic,	TypeOrExpr,		L"TestCase_Cpp/Basic", L"TestCase_Cpp/Ambiguous2", L"TestCase_Cpp/CtorExpr", L"TestCase_Cpp/Variadic");
 	ENABLE_PARSER(PrefixMerge9_PmLoop,		prefixmerge9_pmloop,		File);
+	ENABLE_PARSER(MemberPointerScope,		memberpointerscope,			TypeAst);
+
+	TEST_CASE(L"Reject a second global qualifier immediately after a named base")
+	{
+		memberpointerscope::ModuleParser parser;
+		for (auto input : { L"::a::b::c::*", L"::b::c::*", L"const T ::C::*" })
+		{
+			List<ErrorType> errors;
+			auto handler = parser.OnError.Add([&](ErrorArgs& args)
+			{
+				args.throwError = false;
+				errors.Add(args.error);
+			});
+			auto ast = parser.ParseModule(input);
+			parser.OnError.Remove(handler);
+			TEST_ASSERT(!ast);
+			TEST_ASSERT(errors.Count() == 1);
+			TEST_ASSERT(errors[0] == ErrorType::InvalidToken || errors[0] == ErrorType::InputIncomplete);
+		}
+	});
 
 #undef ENABLE_FEATURE
 #undef ENABLE_PARSER

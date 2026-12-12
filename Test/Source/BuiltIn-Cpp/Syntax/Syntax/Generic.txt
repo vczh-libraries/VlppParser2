@@ -23,7 +23,8 @@ _TypedGenericParameterVariablePart
 
 _TypedGenericParameter
   ::= !_TypeBeforeDeclarator
-  ::= _TypeBeforeDeclarator:type _TypedGenericParameterVariablePart:firstVarPart as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
   ;
 
 _GenericParameter

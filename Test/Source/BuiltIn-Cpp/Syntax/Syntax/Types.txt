@@ -20,6 +20,11 @@ _PrimitiveTypeLiteral
   ;
 
 @public _PrimitiveType
+  ::= !_BuiltinType
+  ::= !_TypenameType
+  ;
+
+_BuiltinType
   ::= "signed" [_PrimitiveTypeLiteral]   as PrimitiveType {kind = Signed}
   ::= "unsigned" [_PrimitiveTypeLiteral] as PrimitiveType {kind = Unsigned}
   ::= "void":literal1                    as PrimitiveType {kind = Neutral}
@@ -28,35 +33,64 @@ _PrimitiveTypeLiteral
   ::= "double":literal1                  as PrimitiveType {kind = Neutral}
   ::= "long":literal1 "double":literal2  as PrimitiveType {kind = Neutral}
   ::= _PrimitiveTypeLiteral              as PrimitiveType {kind = Neutral}
+  ;
+
+_TypenameType
   ::= "typename" !_QualifiedNameAfterTypename
   ;
 
-_CallConstructibleTypeBeforeDeclarator
-  ::= !_PrimitiveType
-  ::= "const" _ShortTypeBeforeDeclarator:type as ConstType
-  ::= "volatile" _ShortTypeBeforeDeclarator:type as VolatileType
+_LeadingCVQName
+  ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
+  ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
+  ;
+
+_LeadingCVElse
+  ::= "const" _ShortTypeElse:type as ConstType
+  ::= "volatile" _ShortTypeElse:type as VolatileType
+  ;
+
+_ShortTypeElse : TypeOrExpr
+  ::= !_BuiltinType
+  ::= !_PlaceholderType
+  ::= !_LeadingCVElse
+  ;
+
+@public _TypeBeforeDeclarator_EndingWithQName : TypeOrExpr
+  ::= !_QualifiedTypeName
+  ::= !_TypenameType
+  ::= !_LeadingCVQName
   ;
 
 _ShortTypeBeforeDeclarator : TypeOrExpr
-  ::= !_QualifiedName
-  ::= !_CallConstructibleTypeBeforeDeclarator
+  ::= !_TypeBeforeDeclarator_EndingWithQName
+  ::= !_ShortTypeElse
+  ;
+
+_TypeWithTrailingCV : TypeOrExpr
+  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "const" as ConstType
+  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "volatile" as VolatileType
+  ;
+
+@public _TypeBeforeDeclarator_Else : TypeOrExpr
+  ::= !_ShortTypeElse
+  ::= !_TypeWithTrailingCV
   ;
 
 @public _CallConstructibleType
-  ::= !_CallConstructibleTypeBeforeDeclarator
-  ::= _QualifiedName:type "const" as ConstType
-  ::= _QualifiedName:type "volatile" as VolatileType
-  ::= _CallConstructibleType:type "const" as ConstType
-  ::= _CallConstructibleType:type "volatile" as VolatileType
+  ::= !_PrimitiveType
+  ::= !_PlaceholderType
+  ::= !_LeadingCVQName
+  ::= !_LeadingCVElse
+  ::= !_TypeWithTrailingCV
   ;
 
 @public _TypeBeforeDeclarator
-  ::= !_ShortTypeBeforeDeclarator
-  ::= _TypeBeforeDeclarator:type "const" as ConstType
-  ::= _TypeBeforeDeclarator:type "volatile" as VolatileType
+  ::= !_TypeBeforeDeclarator_EndingWithQName
+  ::= !_TypeBeforeDeclarator_Else
   ;
 
 @public _TypeWithoutFuncVar
   ::= !_TypeBeforeDeclarator
-  ::= _TypeBeforeDeclarator:type _DeclaratorWithoutNameAndFuncVar:declarator as DeclaratorType
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _DeclaratorWithoutNameAndFuncVar:declarator) as DeclaratorType
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _DeclaratorWithoutNameAndFuncVar:declarator) as DeclaratorType
   ;

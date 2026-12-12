@@ -67,8 +67,7 @@ _QualifiedName_PrimitiveExpr
 
 _PostfixUnaryExpr
   ::= !_QualifiedName_PrimitiveExpr
-  ::= _QualifiedName:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
-  ::= _CallConstructibleType:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
+  ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
   ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
   ::= _PostfixUnaryExpr:left "." _QualifiedName:right as BinaryExpr {op = Member}
   ::= _PostfixUnaryExpr:left "->" _QualifiedName:right as BinaryExpr {op = Pointer}
@@ -90,7 +89,7 @@ _NewPrefix
 _NewExpr
   ::= _NewPrefix
       ["(" {_Expr_Argument:placementArguments ; ","} ")"]
-      _QualifiedName:type
+      (_QualifiedTypeName:type | _PlaceholderType:type)
       {"[" _Expr:arrayArguments "]"}
       [_VarCtorInit:init] as NewExpr
   ;

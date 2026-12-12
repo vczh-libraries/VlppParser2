@@ -1,0 +1,55 @@
+Name_SWITCH_COMBINED : Name
+  ::= ID:id as Name
+  ;
+
+Name_SWITCH_0allow_global : Name
+  ::= Name_SWITCH_0allow_global:parent "::" ID:id as Name
+  ::= !Name_SWITCH_COMBINED
+  ;
+
+Name_SWITCH_1allow_global : Name
+  ::= "::":root ID:id as Name
+  ::= Name_SWITCH_1allow_global:parent "::" ID:id as Name
+  ::= !Name_SWITCH_COMBINED
+  ;
+
+Named
+  ::= ["const":leading] Name_SWITCH_1allow_global:name as Base
+  ;
+
+Other
+  ::= ["const":leading] "int":builtin ["const":trailing] as Base
+  ::= !Named "const":trailing
+  ;
+
+Member_SWITCH_0allow_global : Member
+  ::= Name_SWITCH_0allow_global:argument "::" as Member
+  ;
+
+Member_SWITCH_1allow_global : Member
+  ::= Name_SWITCH_1allow_global:argument "::" as Member
+  ;
+
+Pointer
+  ::= "*" as Pointer
+  ;
+
+Declarator_SWITCH_COMBINED : Declarator
+  ::= "(" Declarator_SWITCH_1allow_global:inner ")" as Declarator
+  ::= "(" Module:parameter ")" as Declarator
+  ;
+
+Declarator_SWITCH_0allow_global : Declarator
+  ::= [Member_SWITCH_0allow_global:prefix] Pointer:prefix as Declarator
+  ::= !Declarator_SWITCH_COMBINED
+  ;
+
+Declarator_SWITCH_1allow_global : Declarator
+  ::= [Member_SWITCH_1allow_global:prefix] Pointer:prefix as Declarator
+  ::= !Declarator_SWITCH_COMBINED
+  ;
+
+@parser Module
+  ::= Named:base [Declarator_SWITCH_0allow_global:declarator] as Type
+  ::= Other:base [Declarator_SWITCH_1allow_global:declarator] as Type
+  ;

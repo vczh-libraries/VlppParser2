@@ -397,21 +397,23 @@ A non-start state needs a solution only for a multi-edge component. A rule start
 
 ### Selecting prefix rules
 
-For one multi-edge component, `PrefixMergeCrossReference_SolveInState` begins with each edge's remaining transitive rule set. It scans candidate rules in dependency order.
+For one multi-edge component, `PrefixMergeCrossReference_SolveInState` collects the transitive rule sets of the outgoing edges and of the prefixes inherited from their callees. Each set includes its own rule. The solver scans candidate rules in dependency order.
 
-Let `R` be a candidate rule closure and `E[i]` an edge's remaining closure. `R` is selectable only when every edge satisfies one of:
+Let `R` be a candidate rule closure and `E[i]` one of the remaining sets. The solver can select `R` when every set meets one of these conditions.
 
 - `E[i]` completely contains `R`; or
 - `E[i]` is disjoint from `R`.
 
-At least one edge must contain it. A partial intersection would cut through a dependency subgraph and cannot be represented by one injected prefix rule.
+At least one set must contain it. A partial intersection would cut through a dependency subgraph and cannot be represented by one injected prefix rule.
 
 When a candidate is selected, the solver removes:
 
 - the candidate and its descendants;
 - every reverse-dependent ancestor containing that candidate.
 
-Removing both directions prevents a later selection from overlapping the already factored region. The process repeats until the remaining sets are empty. Previously inherited prefix solutions are removed from the working sets before new candidates are chosen.
+Removing both directions prevents a later selection from overlapping the already factored region. The process repeats until the remaining sets are empty.
+
+In the `MemberPointerScope` fixture, `Module` can share `Named` across its two base alternatives. After `(`, a nested declarator can also start with a name, bypassing `Named`. Committing to the inherited `Named` prefix here would consume the name rule needed by that other path. Including the inherited set in selection lets the caller share the name itself. This also handles two callees that supply a rule and one of its descendants as separate prefixes.
 
 The result is represented by:
 
