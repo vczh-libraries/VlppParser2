@@ -27,19 +27,20 @@
 
 ### BuiltIn-Cpp
 
-- `::a::b::c::*` ambiguity
-  - Splitting prefix with switch in `TODO_TASK.md`.
-  - Is it doable to make add eager parsing to qualified name?
-    - `_QualifiedName`.
-    - `_QualifiedNameAfterTypename`.
-    - Potential solution is to add a `@eager { ... }` syntax.
-      - The `@eager` tag is added to all edges after the syntax.
-      - The syntax in `{}` should not accept zero-length input.
-      - When the execution finishes for one step, there will be multiple candidates. If there is any candidate walks an eager transition, doesn't matter which one in the whole incremented transition path for this step, all candidate which never walks an eager transition will be canceled.
-        - This could be an extra step in `TraceManager::(End)?Input`, before `EndSwap();`.
-      - To solve the issue, turn `_NextLevelQualifiedName` into `@eager { _NextLevelQualifiedName }` in these two rules.
-        - So when `_NextLevelQualifiedName` is recognized, the `::a (::b::c::*)` interpretation is discarded.
-  - Before fixing `BuiltInTest_Cpp` a test parser should be added to make sure the idea is working, focus on the `::` issue only.
+- Investigate `CheckMergeTraces` when a switch rewrite introduces a shared declarator rule.
+  - Reproduced with the corrected prefix solver and the syntax diff in `<VlppParser2 repo>/TODO_TASK_Ambiguity.md` applied to the BuiltIn-Cpp syntax at `a68e00bc`. In that version, `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt` uses separate clauses for the optional name.
+
+    ```text
+    @public _DeclaratorOptionalName
+      ::= _DeclaratorBeforeInner [_DeclaratorInnerOptionalName] [_DeclaratorAfterInner] as Declarator
+      ::= _DeclaratorInnerOptionalName [_DeclaratorAfterInner] as Declarator
+      ::= _DeclaratorAfterInner as Declarator
+      ;
+    ```
+
+  - Regenerate BuiltIn-Cpp, rebuild and run the traced `Parse_TypeOrExpr` case `void(int(...))`. Both interpretations should survive in `TypeOrExpr_AmbiguousArgument`.
+  - With the separate clauses, the generated `_DeclaratorOptionalName_SWITCH_COMBINED` path goes through an extra prefix-merged token continuation. The two earliest instruction references have different predecessors. `ResolveAmbiguity/CheckMergeTraces` reports that it cannot find ambiguous objects in a merge trace.
+  - The factored grammar avoids the failure. Check whether the extra transition belongs in the generated automaton and how the runtime locates the start of each object.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
