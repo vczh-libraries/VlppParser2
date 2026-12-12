@@ -101,7 +101,7 @@ The "Current Progress" section is for recording recognized unsupported syntax in
 
 The original file stops at line 29, column 1. The Release x64 parser accepted a full working copy after reducing the 24 lexical, preprocessing and grammar cases and the six ambiguity cases below. Line numbers refer to the original file.
 
-### Preprocessing Requires a Separate Component [WON'T FIX]
+### Preprocessing Requires a Separate Component
 
 Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#preprocessing-requires-a-separate-component-wont-fix).
 
