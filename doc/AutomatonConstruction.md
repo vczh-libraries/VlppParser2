@@ -514,6 +514,8 @@ Determinism matters for generated files, serialized data, diagnostics, and repro
 4. excludes every state owned by a partial rule (including its compact placeholder start and end states);
 5. sorts each rule's states by their diagnostic label.
 
+During compact NFA discovery, visit outgoing edges in target label order. For example, two different parents can lead to copies of the same continuation with identical `[pm-dup]` labels. Visiting the parents in a reproducible order keeps the copies' state numbers stable when edge insertion order varies. This traversal leaves the graph and the earlier epsilon NFA log unchanged.
+
 `StateSymbol::GetOutEdgesInStableOrder` orders edges by input kind and value, target state, competitions, instructions, and return path. Cross-reference adds edges between existing states. It keeps the compact state order for the new edges and for automaton packing, so shortcuts cannot renumber states that share a diagnostic label.
 
 Synthetic labels include their constituent original labels, so state-set and prefix transformations remain inspectable in generated `StateLabel` metadata.

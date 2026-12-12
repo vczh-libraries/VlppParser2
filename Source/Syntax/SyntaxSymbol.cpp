@@ -179,7 +179,16 @@ SyntaxSymbolManager
 								{
 									auto state = visited[i];
 									groupedStates.Add(state->Rule(), state);
-									for (auto edge : state->OutEdges())
+									// Equal labels such as [pm-dup] inherit the discovery order of their parents.
+									auto outgoing = From(state->OutEdges());
+									if (phase == SyntaxPhase::CompactNFA && state->OutEdges().Count() > 1)
+									{
+										outgoing = outgoing.OrderByKey([](EdgeSymbol* edge)
+										{
+											return edge->To()->label;
+										});
+									}
+									for (auto edge : outgoing)
 									{
 										auto target = edge->To();
 										if (!visited.Contains(target))

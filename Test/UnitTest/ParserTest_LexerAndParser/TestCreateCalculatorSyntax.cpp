@@ -30,6 +30,42 @@ TEST_FILE
 		return d ? L"\"" + WString::Unmanaged(d) + L"\"" : WString::Unmanaged(n);
 	};
 
+	TEST_CASE(L"State numbering for duplicate labels is independent of parent edge order")
+	{
+		auto getContinuationIndex = [](bool reverse)
+		{
+			ParserSymbolManager global;
+			SyntaxSymbolManager syntaxManager(global);
+			auto rule = syntaxManager.CreateRule(L"R", 0, true, true);
+			auto start = syntaxManager.CreateState(rule);
+			rule->startStates.Add(start);
+
+			auto addPath = [&](const WString& label, vint32_t token)
+			{
+				auto parent = syntaxManager.CreateState(rule);
+				parent->label = label;
+				auto continuation = syntaxManager.CreateState(rule);
+				continuation->label = L"Continuation[pm-dup]";
+				continuation->endingState = true;
+				syntaxManager.CreateEdge(start, parent)->input = { EdgeInputType::Token, token };
+				syntaxManager.CreateEdge(parent, continuation)->input = { EdgeInputType::Token, 2 };
+			};
+			if (reverse) addPath(L"B", 1);
+			addPath(L"A", 0);
+			if (!reverse) addPath(L"B", 1);
+
+			syntaxManager.BuildCompactNFA();
+			TEST_ASSERT(global.Errors().Count() == 0);
+			List<StateSymbol*> order;
+			syntaxManager.GetStatesInStableOrder(order);
+			TEST_ASSERT(order.Count() == 6);
+			auto parent = From(order).Where([](StateSymbol* state) { return state->label == L"A"; }).First();
+			TEST_ASSERT(parent->OutEdges().Count() == 1);
+			return order.IndexOf(parent->OutEdges()[0]->To());
+		};
+		TEST_ASSERT(getContinuationIndex(false) == getContinuationIndex(true));
+	});
+
 	TEST_CASE(L"CreateCalculatorSyntax")
 	{
 		ParserSymbolManager global;
