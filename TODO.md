@@ -25,12 +25,6 @@
   - Consider what does `@ambiguous union` mean.
 - When `XToResolve` is in another `XToResolve`, flatten them.
 
-### BuiltIn-Cpp
-
-- Compiler crashes:
-  - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
-  - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`
-
 ### ToString
 
 - AST `ToString`:

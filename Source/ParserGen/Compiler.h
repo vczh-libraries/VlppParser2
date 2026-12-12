@@ -93,12 +93,14 @@ namespace vl
 				using SwitchMap = collections::Dictionary<WString, collections::Pair<bool, GlrSwitchItem*>>;
 				using RuleSwitchMap = collections::Group<RuleSymbol*, WString>;
 				using ClauseSwitchMap = collections::Group<GlrClause*, WString>;
+				using RuleSymbolSet = collections::SortedList<RuleSymbol*>;
 
 				struct VisitorSwitchContext
 				{
 					SwitchMap							switches;
 					ClauseSwitchMap						clauseAffectedSwitches;								// GlrClause -> all switches that affect how it parses
 					RuleSwitchMap						ruleAffectedSwitches;								// RuleSymbol -> all switches that affect how it parses
+					RuleSymbolSet						referencedAffectedRules;							// Affected rules referenced even in disabled branches
 				};
 			}
 

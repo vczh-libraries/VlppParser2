@@ -136,7 +136,7 @@ ExpandSwitchSyntaxVisitor
 					VisitorContext&						vContext;
 					VisitorSwitchContext&				sContext;
 					RewritingContext&					rContext;
-					SortedList<RuleSymbol*>				scannedUnaffectedRules;
+					SortedList<RuleSymbol*>				scannedRootRules;
 					
 					Identification						identification;
 
@@ -154,7 +154,7 @@ ExpandSwitchSyntaxVisitor
 						index = sContext.ruleAffectedSwitches.Keys().IndexOf(ruleSymbol);
 						if (index == -1)
 						{
-							InspectIntoUnaffectedRule(rule);
+							InspectIntoRootRule(rule, nullptr);
 						}
 						else
 						{
@@ -277,17 +277,16 @@ ExpandSwitchSyntaxVisitor
 						identification = oldId;
 					}
 
-					void InspectIntoUnaffectedRule(GlrRule* rule)
+					void InspectIntoRootRule(GlrRule* rule, Ptr<Dictionary<WString, bool>> switchValues)
 					{
-						// an unaffected rule does not respond to switch values
-						// skip if it has been inspected
 						auto workingRule = vContext.syntaxManager.Rules()[rule->name.value];
-						if (scannedUnaffectedRules.Contains(workingRule)) return;
-						scannedUnaffectedRules.Add(workingRule);
+						if (scannedRootRules.Contains(workingRule)) return;
+						scannedRootRules.Add(workingRule);
 
 						auto oldId = identification;
 						identification = {};
 						identification.workingRule = workingRule;
+						identification.workingSwitchValues = switchValues;
 						InspectInto(rule);
 						identification = oldId;
 					}
@@ -828,6 +827,20 @@ RewriteSyntax
 					CHECK_FAIL(L"vl::glr::parsergen::RewriteSyntax_Switch(...)#Internal error: This function should not be called when there is no switch used in any rule.");
 				}
 
+				// A rule with no callers inherits its switch values from the declarations.
+				auto getRootSwitchValues = [&](RuleSymbol* ruleSymbol) -> Ptr<Dictionary<WString, bool>>
+				{
+					vint index = sContext.ruleAffectedSwitches.Keys().IndexOf(ruleSymbol);
+					if (index == -1) return nullptr;
+
+					auto values = Ptr(new Dictionary<WString, bool>);
+					for (auto&& name : sContext.ruleAffectedSwitches.GetByIndex(index))
+					{
+						values->Add(name, sContext.switches[name].key);
+					}
+					return values;
+				};
+
 				RewritingContext rewritingContext;
 				{
 					// find out all expansion of rules affected by switch values
@@ -835,9 +848,9 @@ RewriteSyntax
 					for (auto rule : syntaxFile->rules)
 					{
 						auto ruleSymbol = syntaxManager.Rules()[rule->name.value];
-						if (!sContext.ruleAffectedSwitches.Keys().Contains(ruleSymbol))
+						if (!sContext.referencedAffectedRules.Contains(ruleSymbol))
 						{
-							visitor.InspectIntoUnaffectedRule(rule.Obj());
+							visitor.InspectIntoRootRule(rule.Obj(), getRootSwitchValues(ruleSymbol));
 						}
 					}
 				}
@@ -846,12 +859,9 @@ RewriteSyntax
 				for (auto rule : syntaxFile->rules)
 				{
 					auto ruleSymbol = syntaxManager.Rules()[rule->name.value];
-					vint index = rewritingContext.generatedRules.Keys().IndexOf(ruleSymbol);
-					if (index == -1)
+					if (!sContext.referencedAffectedRules.Contains(ruleSymbol))
 					{
-						// if a rule is unaffected
-						// just remove GlrPushConditionSyntax in clauses
-						// rules it references could be renamed
+						// Keep the original name for roots and specialize their references.
 						auto newRule = Ptr(new GlrRule);
 						newRule->codeRange = rule->codeRange;
 						newRule->attPublic = rule->attPublic;
@@ -859,7 +869,7 @@ RewriteSyntax
 						newRule->name = rule->name;
 						newRule->type = rule->type;
 
-						ExpandClauseVisitor visitor(context, sContext, nullptr);
+						ExpandClauseVisitor visitor(context, sContext, getRootSwitchValues(ruleSymbol));
 						for (auto clause : rule->clauses)
 						{
 							if (auto newClause = visitor.ExpandClause(clause.Obj()))
@@ -884,10 +894,12 @@ RewriteSyntax
 					}
 					else
 					{
-						// if a rule is affected
-						// all instances of possible switch values will be converted to a new rule
-						// such rule has switch values encoded in its name
-						for(auto generatedRule : rewritingContext.generatedRules.GetByIndex(index))
+						// All references to this rule may be inside disabled branches.
+						vint index = rewritingContext.generatedRules.Keys().IndexOf(ruleSymbol);
+						if (index == -1) continue;
+
+						// Emit one rule for each reachable combination of switch values.
+						for (auto generatedRule : rewritingContext.generatedRules.GetByIndex(index))
 						{
 							SortedList<WString> referencedCombinedRules;
 							auto newRule = CreateRule(ruleSymbol, rule, L"_SWITCH", *generatedRule->switchValues.Obj());
@@ -1047,9 +1059,8 @@ RewriteSyntax
 				CreateRuleSymbols(syntaxManager, rewritingContext.expandedCombinedRules);
 				CreateRuleSymbols(syntaxManager, rewritingContext.expandedFirstLevelRules);
 
-				// remove symbols for rule affected by switch values
-				// because they are expanded to other rules
-				for (auto ruleSymbol : rewritingContext.generatedRules.Keys())
+				// Remove the original symbols even when no variants were reachable.
+				for (auto ruleSymbol : sContext.referencedAffectedRules)
 				{
 					syntaxManager.RemoveRule(ruleSymbol->Name());
 				}

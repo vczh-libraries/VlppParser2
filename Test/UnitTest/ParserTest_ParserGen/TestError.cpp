@@ -111,6 +111,12 @@ namespace TestError_Syntax_TestObjects
 			TEST_ASSERT(false);
 		}
 
+		TEST_ASSERT(syntaxManager.Rules().Count() == actualRewrittenFile->rules.Count());
+		for (auto rule : actualRewrittenFile->rules)
+		{
+			TEST_ASSERT(syntaxManager.Rules().Keys().Contains(rule->name.value));
+		}
+
 		auto actualRewrittenCode = GenerateToStream([&](TextWriter& writer) { SyntaxAstToCode(actualRewrittenFile, writer); });
 		auto expectedRewrittenCode = GenerateToStream([&](TextWriter& writer) { SyntaxAstToCode(expectedRewrittenFile, writer); });
 		TEST_ASSERT(expectedRewrittenCode == actualRewrittenCode);

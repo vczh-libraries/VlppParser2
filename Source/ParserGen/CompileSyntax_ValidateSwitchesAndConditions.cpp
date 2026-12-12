@@ -135,6 +135,11 @@ CollectRuleAffectedSwitchesSecondPassVisitor
 						vint indexSwitch = sContext.ruleAffectedSwitches.Keys().IndexOf(refRuleSymbol);
 						if (indexSwitch != -1)
 						{
+							if (!sContext.referencedAffectedRules.Contains(refRuleSymbol))
+							{
+								sContext.referencedAffectedRules.Add(refRuleSymbol);
+							}
+
 							// TODO: (enumerable) operate on GetByIndex returned list object directly
 							for (auto&& name : sContext.ruleAffectedSwitches.GetByIndex(indexSwitch))
 							{

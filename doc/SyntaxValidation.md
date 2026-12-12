@@ -130,7 +130,7 @@ The result has two granularities:
 
 `VerifySwitchesAndConditionsVisitor` checks each pushed switch against the syntax below it. A value is useful if the body tests it directly or reaches a rule whose affected set contains it. Pushing a value that can never be observed is reported as `PushedSwitchIsNotTested`, which catches misspelled intent even though name resolution alone would accept the switch.
 
-At least one rule must be unaffected by switches. These unaffected rules are the concrete roots from which reachable specializations are discovered. A grammar in which every rule still requires an external switch environment has no unspecialized entry point and is rejected with `SwitchUnaffectedRuleNotExist`.
+At least one rule must be unaffected by switches. If every rule depends on an external switch value, validation reports `SwitchUnaffectedRuleNotExist` before rewriting begins.
 
 ## Rewriting switches into ordinary rules
 
@@ -140,7 +140,9 @@ The key design decision is specialization rather than runtime flags. A rule affe
 
 ### Discover reachable variants
 
-`rewritesyntax_switch::ExpandSwitchSyntaxVisitor` starts from switch-unaffected rules and follows references.
+`rewritesyntax_switch::ExpandSwitchSyntaxVisitor` starts from unaffected rules and rules with no callers. Both keep their original names. If a rule with no callers depends on switches, discovery and clause copying both use the declared defaults. For example, if `Entry` calls `Choice` and `s` defaults to true, discovery must generate `Choice_SWITCH_1s` for `Entry` even when another caller explicitly sets `s` to false.
+
+`VisitorSwitchContext::referencedAffectedRules` records affected rules with at least one reference in the source grammar. Discovery follows only enabled branches. If every reference to a rule is disabled, the rewriter emits no variant for it.
 
 For an affected target rule it:
 
@@ -186,7 +188,7 @@ The rewriter instead creates `_SWITCH_COMBINED...` rules keyed by the clause's s
 
 Valid and invalid `(combined rule name, source clause)` results are cached so the same partial evaluation is not repeated for each full variant.
 
-After generated symbols are added, original affected `RuleSymbol` objects are removed. The caller then creates a new semantic context and validates the generated grammar exactly like source grammar.
+After adding the generated symbols, the rewriter removes the original symbols for all rules in `referencedAffectedRules`, including those with no reachable variants. The caller then creates a new semantic context and validates the generated grammar exactly like source grammar.
 
 ## Partial rules
 

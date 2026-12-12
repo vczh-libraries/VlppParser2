@@ -77,6 +77,62 @@ Exp2 ::= !Exp1_SWITCH_1s;
 		TestRewrite(typeParser, ruleParser, astCode, lexerCode, syntaxCode, rewrittenCode);
 	});
 
+	TEST_CASE(L"Unreferenced rule inherits a switch from its callee")
+	{
+		const wchar_t* syntaxCode =
+LR"SYNTAX(
+switch s;
+Choice ::= ?(s: "a":id | !s: "b":id) as IdNode;
+Unused ::= !Choice;
+Root ::= !(!s; !Choice);
+)SYNTAX";
+
+		const wchar_t* rewrittenCode =
+LR"SYNTAX(
+Choice_SWITCH_0s : IdNode ::= "b":id as IdNode;
+Choice_SWITCH_1s : IdNode ::= "a":id as IdNode;
+Unused ::= !Choice_SWITCH_1s;
+Root ::= !Choice_SWITCH_0s;
+)SYNTAX";
+
+		TestRewrite(typeParser, ruleParser, astCode, lexerCode, syntaxCode, rewrittenCode);
+	});
+
+	TEST_CASE(L"Unreferenced rule tests a switch with a false default")
+	{
+		const wchar_t* syntaxCode =
+LR"SYNTAX(
+switch !s;
+Standalone ::= ?(s: "a":id | !s: "b":id) as IdNode;
+Root ::= "c":id as IdNode;
+)SYNTAX";
+
+		const wchar_t* rewrittenCode =
+LR"SYNTAX(
+Standalone ::= "b":id as IdNode;
+Root ::= "c":id as IdNode;
+)SYNTAX";
+
+		TestRewrite(typeParser, ruleParser, astCode, lexerCode, syntaxCode, rewrittenCode);
+	});
+
+	TEST_CASE(L"Switch-dependent rule referenced only in a disabled branch")
+	{
+		const wchar_t* syntaxCode =
+LR"SYNTAX(
+switch s;
+Hidden ::= ?(s: "a":id) as IdNode;
+Root ::= !(!s; ?(s: Hidden:nodes | !s: "b")) as SeqNode;
+)SYNTAX";
+
+		const wchar_t* rewrittenCode =
+LR"SYNTAX(
+Root ::= "b" as SeqNode;
+)SYNTAX";
+
+		TestRewrite(typeParser, ruleParser, astCode, lexerCode, syntaxCode, rewrittenCode);
+	});
+
 	TEST_CATEGORY(L"Test in Push")
 	{
 		TEST_CASE(L"single switch false")
