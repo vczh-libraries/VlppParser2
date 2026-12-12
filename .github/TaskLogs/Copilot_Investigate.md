@@ -25,6 +25,7 @@ The compiler passed 56/56 cases and the Debug x64 build succeeded. The C++ test 
 # PROPOSALS
 
 - No.1 Locate the shared branch across instruction-free continuations [CONFIRMED]
+- No.2 Keep identical continuation labels in a reproducible order
 
 ## No.1 Locate the shared branch across instruction-free continuations
 
@@ -49,3 +50,11 @@ All 12 Debug x64 test projects passed, with 2,897 cases including 929 C++ tests.
 Of the 36 original traced C++ inputs, the maximum recognition trace ID stayed the same for 29. Five rose by one, the generic argument rose from 169 to 172 and `void(int(...))` rose from 39 to 46. The failing split grammar already reached 46 before the runtime fix. All 12 recognition measurements for chains and repeated declarations retained their peak, trace and stack counts. The cost comes from the separate clauses. The runtime correction resolves the resulting paths after recognition and leaves the accepted syntax unchanged.
 
 Removed the resolved entry in `<VlppParser2 repo>/TODO.md` and updated the ambiguity and C++ grammar documentation. The existing compiler crash in `ExpandClauseVisitor::FixRuleName` is independent. A separate check of generator reproducibility follows because two builds of the same grammar assigned different numbers to duplicate continuation states.
+
+## No.2 Keep identical continuation labels in a reproducible order
+
+This is a follow-up to the split grammar, independent of the runtime correction. Three generations produced parser blobs `00f149ff`, `43decc14`, then `00f149ff`. Decoding the two tables found 26 differing bytes, all in `EdgeDesc::toState`. They permute the seven identically labelled `[pm-dup]` states under each `allow_global` variant of `_DeclaratorOptionalName`. The different entry paths have distinct labels. The compact graph currently discovers them through outgoing edges in insertion order, which can depend on rule pointer grouping. The subsequent sort by state label inherits this variation for ties.
+
+### CODE CHANGE
+
+Build the same two paths in opposite insertion orders in a regression test. Check whether two equal-labelled continuations behind different parents keep their relative state numbers. Discover outgoing targets in label order in `SyntaxSymbolManager::GetStatesInStableOrder` so the parent's insertion order cannot break the tie. Keep labels, transitions, AST instructions, compact-order reuse and recognition unchanged. Repeat generation and compare the tables and traces.
