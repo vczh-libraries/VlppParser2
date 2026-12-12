@@ -24,7 +24,7 @@ There are, however, important boundaries:
 | Can a parser grammar perform macro expansion, inclusion, conditional compilation, module preprocessing, and `#embed`? | **No**; use a preprocessor before phase-7 parsing. |
 | Can it parse a valid empty translation unit through an ordinary generated entry rule? | **No**, because clauses that can consume zero tokens are rejected. A wrapper or sentinel is required. |
 | Can it choose the unique interpretation required by lookup, type information, template instantiation, constraints, or reflection evaluation? | **No, intentionally**; BuiltIn-Cpp preserves those candidates instead of adding a symbol resolver. |
-| Can the current implementation be claimed proven for every possible full-C++ ambiguity graph and workload? | **Not yet**; there are explicit trace-topology limits, a known ambiguity-boundary comparison defect, and potentially severe candidate growth. |
+| Can the current implementation be claimed proven for every possible full-C++ ambiguity graph and workload? | Trace-topology limits and potentially severe candidate growth still need testing with a complete grammar. |
 
 The intended result is therefore not an underpowered C++ parser. It is a **pre-semantic C++ AST**: a typed tree containing local `ToResolve` nodes wherever tokens alone do not justify selecting one interpretation.
 
@@ -540,10 +540,9 @@ These are framework details a full C++26 implementation must design around or im
 | A token carries one linear source range. | Macro expansion and token pasting can have multiple origins. | Maintain a separate provenance/origin table keyed by prepared tokens. |
 | [`TraceManager::AddTraceToCollection`](../../Source/TraceManager/TraceManager.cpp) rejects a general many-to-many predecessor/successor topology. | There is no unconditional implementation-level proof that every highly ambiguous C++ trace graph will survive. | Stress generated C++ grammars; generalize the relation representation if a reproducer reaches this topology. |
 | Branches meeting at one ambiguity merge must have compatible symbolic object/create-stack depths and object dependencies, followed by compatible ambiguity boundaries. | A common `@ambiguous` AST base is necessary but not sufficient; incompatible AST instruction shapes fail during trace preparation. | Design alternatives to construct equivalent local object regions and stress nested/overlapping cases. |
-| `ComparePrefix`/`ComparePostfix` currently compare both operands through the baseline instruction list, as recorded in [Source Map](../SourceMap.md#current-implementation-notes). | Some equal-length but instruction-different ambiguity boundaries may be treated as equal. | Fix before claiming production-grade ambiguity correctness. |
 | Every semantically distinct candidate surviving explicit grammar priorities is intentionally retained. | Highly dependent code can cause severe trace and AST candidate growth. | Benchmark, share prefixes aggressively, and prune only through explicit later resolution. |
 
-The trace-topology restriction and boundary-comparison defect are implementation risks, not identified C++26 productions that are theoretically unrepresentable. They do prevent a blanket claim that the current executable has already been validated against every ambiguity pattern a complete C++ grammar can generate.
+The trace-topology restriction still needs testing with a complete grammar. No specific C++26 production is known to require that topology.
 
 ## Recommended grammar and AST organization
 

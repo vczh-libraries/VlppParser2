@@ -27,20 +27,6 @@
 
 ### BuiltIn-Cpp
 
-- Investigate `CheckMergeTraces` when a switch rewrite introduces a shared declarator rule.
-  - Reproduced with the corrected prefix solver and the syntax diff in `<VlppParser2 repo>/TODO_TASK_Ambiguity.md` applied to the BuiltIn-Cpp syntax at `a68e00bc`. In that version, `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt` uses separate clauses for the optional name.
-
-    ```text
-    @public _DeclaratorOptionalName
-      ::= _DeclaratorBeforeInner [_DeclaratorInnerOptionalName] [_DeclaratorAfterInner] as Declarator
-      ::= _DeclaratorInnerOptionalName [_DeclaratorAfterInner] as Declarator
-      ::= _DeclaratorAfterInner as Declarator
-      ;
-    ```
-
-  - Regenerate BuiltIn-Cpp, rebuild and run the traced `Parse_TypeOrExpr` case `void(int(...))`. Both interpretations should survive in `TypeOrExpr_AmbiguousArgument`.
-  - With the separate clauses, the generated `_DeclaratorOptionalName_SWITCH_COMBINED` path goes through an extra prefix-merged token continuation. The two earliest instruction references have different predecessors. `ResolveAmbiguity/CheckMergeTraces` reports that it cannot find ambiguous objects in a merge trace.
-  - The factored grammar avoids the failure. Check whether the extra transition belongs in the generated automaton and how the runtime locates the start of each object.
 - Compiler crashes:
   - `_DeclOrExpr ::= !_BExpr ::= {_DeclaratorKeyword:keywords} _TypeBeforeDeclarator:type _DeclaratorRequiredName:declarator as DeclaratorType ;`
   - `workingSwitchValues` is nullptr in `ExpandClauseVisitor::FixRuleName`

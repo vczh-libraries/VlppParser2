@@ -291,17 +291,16 @@ If no compatible closing suffix yields candidates, alternatives at the top of th
 
 `TraceAmbiguity::firstTrace` and `prefix` describe where candidate execution begins. `prefix` is the number of instructions before the first ambiguity instruction.
 
-Candidate begins must be either:
+Candidates that begin in one trace must start at the same instruction. For distinct traces, the instruction offsets must agree and the paths must lead back to the same branch.
 
-- the same instruction in the same trace; or
-- equivalent instruction prefixes in sibling traces sharing one predecessor.
+- For a nonempty prefix, the traces must be direct successors of that branch. `ComparePrefix` compares the instructions before each start.
+- At instruction zero, a path can pass through intermediate traces with no AST instructions. Walk back only through traces with one predecessor, one successor and zero instructions. Stop at a branch, a merge or any AST work.
+
+For example, in `void(int(...))` one path starts a function suffix on `(`. The other consumes the same token and starts a nested declarator in a continuation. The shared branch marks the beginning of the ambiguity. Both paths retain their original token positions during replay.
 
 `TraceAmbiguity::lastTrace` and `postfix` describe where candidate execution ends. `postfix` is the number of instructions after the last ambiguity instruction.
 
-Candidate ends must be either:
-
-- the same instruction in the same trace; or
-- equivalent instruction suffixes in traces sharing one successor.
+Candidates can end at the same instruction in one trace or have equivalent suffixes in traces that share a successor. When checking for synchronized closing objects, `ComparePostfix` counts back from the end of each trace's own instruction list and compares the `StackEnd` and all following instructions.
 
 An object's `bottomInsRefs` can include an inner field object's end as well as the desired outer candidate's end. The algorithm groups ends twice:
 
@@ -310,7 +309,7 @@ An object's `bottomInsRefs` can include an inner field object's end as well as t
 
 It selects the unique largest compatible group. This filters ranges where a candidate from one branch is itself a field of the candidate from another branch.
 
-When equivalent begins live in successors of a branch, `firstTrace/prefix` is adjusted to represent the shared predecessor plus an extra prefix. When equivalent ends live in predecessors of a merge, `lastTrace/postfix` is adjusted to represent the shared merge plus an extra postfix. The execution-order builder understands both forms.
+For distinct starts, `firstTrace` becomes the shared branch and `prefix` includes that branch's instructions plus any common prefix in its direct successors. When equivalent ends live in predecessors of a merge, `lastTrace/postfix` is adjusted to represent the shared merge plus an extra postfix. The execution-order builder understands both forms.
 
 Finally the compressed `forwardTrace` ancestry must prove that the begin and end belong to the same enclosing branch region.
 
@@ -629,16 +628,6 @@ The trace DAG and symbolic stack graph solve different sharing problems:
 The result is a staged algorithm in which each representation answers one precise question. Recognition never needs generated types, boundary analysis never needs concrete objects, and the concrete VM never needs to understand GLR graph topology.
 
 ## Current implementation cautions
-
-This section records verified current-source behavior separately from the intended invariants above.
-
-### Prefix and postfix comparison
-
-In [`TmRa_CheckMergeTraces.cpp`](../Source/TraceManager/TmRa_CheckMergeTraces.cpp), `TraceManager::ComparePrefix` and `TraceManager::ComparePostfix` currently read both compared instructions from `baselineTraceExec->insLists`. The incoming trace is checked for sufficient length, but its instruction contents are not actually read. Consequently the current implementation enforces only the length portion of the intended equal-prefix/equal-postfix invariant.
-
-Documentation and future changes should preserve the intended rule stated above: sibling ambiguity boundaries require equal instruction sequences, not merely equal counts.
-
-### Related runtime cautions
 
 [Runtime parsing](RuntimeParsing.md#current-implementation-cautions) records the verified incomplete-input range issue in `ErrorArgs::ToParsingError` and comments that still mention removed `switchValues` and `insBeforeInput` concepts. Those comments should not be used to infer current ambiguity or replay state.
 

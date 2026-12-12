@@ -179,6 +179,32 @@ TEST_FILE
 	lexerData.SeekFromBegin(0);
 	RegexLexer lexer(lexerData);
 
+	TEST_CASE(L"Ambiguity boundaries compare the instructions on both paths")
+	{
+		struct TestTraceManager : TraceManager
+		{
+			using TraceManager::TraceManager;
+			using TraceManager::ComparePrefix;
+			using TraceManager::ComparePostfix;
+		};
+
+		Executable input;
+		input.astInstructions.Resize(3);
+		input.astInstructions[0] = { AstInsType::StackBegin };
+		input.astInstructions[1] = { AstInsType::Token, 0 };
+		input.astInstructions[2] = { AstInsType::StackEnd };
+		TestTraceManager manager(input, nullptr, 16);
+
+		// The shorter path skips the token. Both paths end with the same return instruction.
+		TraceExec longer, shorter;
+		longer.insLists = { { 0, 2 }, { 2, 1 }, 2, 3 };
+		shorter.insLists = { { 0, 1 }, { 2, 1 }, 1, 2 };
+		TEST_ASSERT(manager.ComparePrefix(&longer, &shorter, 1));
+		TEST_ASSERT(manager.ComparePostfix(&longer, &shorter, 1));
+		TEST_ASSERT(!manager.ComparePrefix(&longer, &shorter, 2));
+		TEST_ASSERT(!manager.ComparePostfix(&longer, &shorter, 2));
+	});
+
 	TEST_CASE(L"Extended token metadata")
 	{
 		using T = CalculatorTokens;

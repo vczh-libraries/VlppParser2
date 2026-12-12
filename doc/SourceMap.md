@@ -223,11 +223,9 @@ These observations describe the checked-in source. They are separated from the i
 2. Switch test rewriting currently retains every satisfied branch and combines them as alternatives. This differs from the older syntax reference's first-satisfied-branch wording. See [`CompileSyntax_RewriteSyntax_Switch.cpp`](../Source/ParserGen/CompileSyntax_RewriteSyntax_Switch.cpp).
 3. `AstDefFileGroup::dependencies` can be validated by `AddDependency`, but production source does not use the list for resolution or emission. `AstSymbolManager::fileMap` is declared but not populated. Treat both as dormant infrastructure.
 4. `CppParserGenOutput::tokenIds` is populated during lexer header emission but is not consumed elsewhere in current source. Class and field ID maps are active cross-stage contracts.
-5. `TraceManager::ComparePrefix` and `ComparePostfix` in [`TmRa_CheckMergeTraces.cpp`](../Source/TraceManager/TmRa_CheckMergeTraces.cpp) currently read both operands from the baseline instruction list. Their present effect is a length check, not the intended cross-branch instruction comparison.
+5. [Ambiguity boundaries](AmbiguityAndAstExecution.md#establishing-begin-and-end-boundaries) can start on different traces after the same branch. Only starts at instruction zero can skip linear traces with no AST instructions.
 6. The `InputIncomplete` branches in [`SyntaxBase.cpp`](../Source/SyntaxBase.cpp) currently appear reversed: the empty-token branch indexes the last token, while the nonempty branch returns a fixed zero range.
 7. Some comments predate the current design: trace equality mentions runtime switch values even though switches are compiled away, and `Executable::astInstructions` mentions pre-input instructions even though current slices are post-input only.
-
-Items 5 and 6 are behavior cautions, not alternative design rules. The main documents explain the invariants the surrounding algorithms are structured to enforce.
 
 ## Dependency-oriented reading guide
 

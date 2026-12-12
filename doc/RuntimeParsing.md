@@ -502,8 +502,6 @@ Two comments reflect earlier runtime designs:
 - `TraceManager::AreTwoEndingInputTraceEqual` mentions comparing `switchValues`. Runtime traces no longer contain switch state; syntax switches are specialized away during grammar compilation.
 - The comment on `Executable::astInstructions` mentions `insBeforeInput`. The current packed format and trace replay use only edge and return `insAfterInput` slices.
 
-The ambiguity-boundary comparison caution is documented with the affected algorithm in [Ambiguity and AST execution](AmbiguityAndAstExecution.md#current-implementation-cautions).
-
 ## Continue reading
 
 - [Ambiguity and AST execution](AmbiguityAndAstExecution.md) starts from the successful trace DAG and explains semantic scheduling and concrete AST construction.

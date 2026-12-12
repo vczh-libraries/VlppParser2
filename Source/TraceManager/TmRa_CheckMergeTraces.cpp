@@ -59,7 +59,7 @@ CheckAmbiguityResolution
 				for (vint32_t i = 0; i < prefix; i++)
 				{
 					auto&& insBaseline = ReadInstruction(i, baselineTraceExec->insLists);
-					auto&& insComming = ReadInstruction(i, baselineTraceExec->insLists);
+					auto&& insComming = ReadInstruction(i, commingTraceExec->insLists);
 					if (insBaseline != insComming) return false;
 				}
 
@@ -72,7 +72,7 @@ CheckAmbiguityResolution
 				for (vint32_t i = 0; i < postfix; i++)
 				{
 					auto&& insBaseline = ReadInstruction(baselineTraceExec->insLists.countAll - i - 1, baselineTraceExec->insLists);
-					auto&& insComming = ReadInstruction(baselineTraceExec->insLists.countAll - i - 1, baselineTraceExec->insLists);
+					auto&& insComming = ReadInstruction(commingTraceExec->insLists.countAll - i - 1, commingTraceExec->insLists);
 					if (insBaseline != insComming) return false;
 				}
 
@@ -87,7 +87,7 @@ CheckAmbiguityResolution
 				// StackBegin that create objects must be
 				//   the same instruction in the same trace
 				//   in different trace
-				//     these traces share the same predecessor
+				//     these traces start at the same branch, possibly after empty continuations
 				//     prefix in these traces are the same
 				//
 				// StackEnd that end objects must be
@@ -98,17 +98,30 @@ CheckAmbiguityResolution
 
 				// initialize TraceAmbiguity
 				Trace* first = nullptr;
+				Trace* firstBranch = nullptr;
 				Trace* last = nullptr;
 				TraceExec* firstTraceExec = nullptr;
-				TraceExec* lastTraceExec = nullptr;
-
-				vint firstTraceCount = 0;
-				vint firstSameTraceCount = 0;
-				vint firstSamePredecessorCount = 0;
 
 				bool foundEndSame = false;
 				bool foundEndPostfix = false;
 				bool succeeded = false;
+
+				// A prefix-merged token can defer all AST work to a continuation.
+				// Only an empty prefix can start beyond the branch's direct successors.
+				auto findBranch = [&](Trace* trace) -> Trace*
+				{
+					if (trace->predecessorCount != 1) return nullptr;
+					auto predecessor = GetTrace(trace->predecessors.first);
+					if (ta->prefix == 0)
+					{
+						while (predecessor->predecessorCount == 1 && predecessor->successorCount == 1)
+						{
+							if (GetTraceExec(predecessor->traceExecRef)->insLists.countAll != 0) break;
+							predecessor = GetTrace(predecessor->predecessors.first);
+						}
+					}
+					return predecessor;
+				};
 
 				// iterate all top objects
 				if (failureReasons)
@@ -139,51 +152,32 @@ CheckAmbiguityResolution
 								failureReasons->Add(L"  This is the first object in the list.");
 							}
 						}
-						else
+						else if (ta->prefix != ieObject->summarizing.earliestInsRef.ins)
 						{
-							firstTraceCount++;
-
-							if (first == createTrace)
+							if (failureReasons)
 							{
-								// check if two instruction is the same
-								if (ta->prefix != ieObject->summarizing.earliestInsRef.ins)
-								{
-									if (failureReasons)
-									{
-										failureReasons->Add(L"  It has a different prefix, stopped.");
-									}
-									return false;
-								}
-								firstSameTraceCount++;
+								failureReasons->Add(L"  The objects start at different instruction offsets, stopped.");
 							}
-
-							if (first->predecessors.first == createTrace->predecessors.first)
-							{
-								// check if two instruction shares the same prefix
-								if (first->predecessors.first != createTrace->predecessors.first)
-								{
-								}
-								auto createTraceExec = GetTraceExec(createTrace->traceExecRef);
-								if (!ComparePrefix(firstTraceExec, createTraceExec, ta->prefix))
-								{
-									if (failureReasons)
-									{
-										failureReasons->Add(L"  They has a different postfix, stopped");
-									}
-									return false;
-								}
-								firstSamePredecessorCount++;
-							}
-
-							if (first != createTrace && first->predecessors.first != createTrace->predecessors.first)
+							return false;
+						}
+						else if (first != createTrace)
+						{
+							if (!firstBranch) firstBranch = findBranch(first);
+							if (!firstBranch || firstBranch != findBranch(createTrace))
 							{
 								if (failureReasons)
 								{
-									failureReasons->Add(L"  The predecessor of the trace where the earliestInsRef of the first object is " +
-										itow(first->predecessors.first.handle) +
-										L", meanwhile the one for the current object is " +
-										itow(createTrace->predecessors.first.handle) +
-										L", they are different, stopped.");
+									failureReasons->Add(L"  The starts in traces " + itow(first->allocatedIndex) +
+										L" and " + itow(createTrace->allocatedIndex) + L" do not share a branch, stopped.");
+								}
+								return false;
+							}
+							auto createTraceExec = GetTraceExec(createTrace->traceExecRef);
+							if (!ComparePrefix(firstTraceExec, createTraceExec, ta->prefix))
+							{
+								if (failureReasons)
+								{
+									failureReasons->Add(L"  The traces have different instruction prefixes, stopped.");
 								}
 								return false;
 							}
@@ -374,14 +368,6 @@ CheckAmbiguityResolution
 
 				// ensure the statistics result is compatible
 				if (last && !foundEndSame && !foundEndPostfix) foundEndSame = true;
-				if (firstTraceCount != firstSameTraceCount && firstTraceCount != firstSamePredecessorCount)
-				{
-					if (failureReasons)
-					{
-						failureReasons->Add(L"Some StackBegin instructions share the same trace while some share the same predecessor, stopped.");
-					}
-					return false;
-				}
 				if (foundEndSame == foundEndPostfix)
 				{
 					if (failureReasons)
@@ -392,12 +378,10 @@ CheckAmbiguityResolution
 				}
 
 				// fix prefix if necessary
-				if (firstTraceCount != firstSameTraceCount)
+				if (firstBranch)
 				{
-					auto first = GetTrace(GetTrace(ta->firstTrace)->predecessors.first);
-					auto traceExec = GetTraceExec(first->traceExecRef);
-					ta->firstTrace = first;
-					ta->prefix += traceExec->insLists.countAll;
+					ta->firstTrace = firstBranch;
+					ta->prefix += GetTraceExec(firstBranch->traceExecRef)->insLists.countAll;
 				}
 
 				// fix postfix if necessary
