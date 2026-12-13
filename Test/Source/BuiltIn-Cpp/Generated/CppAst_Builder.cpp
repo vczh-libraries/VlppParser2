@@ -1140,12 +1140,22 @@ MakeGenericArgument
 	}
 
 /***********************************************************************
-MakeGenericArguments
+MakeGenericArgumentsCommon
 ***********************************************************************/
 
-	MakeGenericArguments& MakeGenericArguments::arguments(const vl::Ptr<CppTypeOrExprOrOthers>& value)
+	MakeGenericArgumentsCommon& MakeGenericArgumentsCommon::arguments(const vl::Ptr<CppTypeOrExprOrOthers>& value)
 	{
 		node->arguments.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
+MakeGenericArgumentsToResolve
+***********************************************************************/
+
+	MakeGenericArgumentsToResolve& MakeGenericArgumentsToResolve::candidates(const vl::Ptr<CppGenericArguments>& value)
+	{
+		node->candidates.Add(value);
 		return *this;
 	}
 

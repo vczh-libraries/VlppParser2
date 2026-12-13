@@ -128,8 +128,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppFunctionKeyword);
 		case CppClasses::GenericArgument:
 			return vl::Ptr(new cpp_parser::CppGenericArgument);
-		case CppClasses::GenericArguments:
-			return vl::Ptr(new cpp_parser::CppGenericArguments);
+		case CppClasses::GenericArgumentsCommon:
+			return vl::Ptr(new cpp_parser::CppGenericArgumentsCommon);
+		case CppClasses::GenericArgumentsToResolve:
+			return vl::Ptr(new cpp_parser::CppGenericArgumentsToResolve);
 		case CppClasses::GenericHeader:
 			return vl::Ptr(new cpp_parser::CppGenericHeader);
 		case CppClasses::GotoStat:
@@ -480,8 +482,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppFunctionKeyword::arguments, object, field, value, cppFieldName);
 		case CppFields::GenericArgument_argument:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppGenericArgument::argument, object, field, value, cppFieldName);
-		case CppFields::GenericArguments_arguments:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppGenericArguments::arguments, object, field, value, cppFieldName);
+		case CppFields::GenericArgumentsCommon_arguments:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppGenericArgumentsCommon::arguments, object, field, value, cppFieldName);
+		case CppFields::GenericArgumentsToResolve_candidates:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppGenericArgumentsToResolve::candidates, object, field, value, cppFieldName);
 		case CppFields::GenericHeader_constraint:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppGenericHeader::constraint, object, field, value, cppFieldName);
 		case CppFields::GenericHeader_parameters:
@@ -898,6 +902,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"FunctionKeyword",
 			L"GenericArgument",
 			L"GenericArguments",
+			L"GenericArgumentsCommon",
+			L"GenericArgumentsToResolve",
 			L"GenericHeader",
 			L"GotoStat",
 			L"Identifier",
@@ -970,7 +976,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 134 ? results[index] : nullptr;
+		return 0 <= index && index < 136 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppTypeName(CppClasses type)
@@ -1040,6 +1046,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppFunctionKeyword",
 			L"cpp_parser::CppGenericArgument",
 			L"cpp_parser::CppGenericArguments",
+			L"cpp_parser::CppGenericArgumentsCommon",
+			L"cpp_parser::CppGenericArgumentsToResolve",
 			L"cpp_parser::CppGenericHeader",
 			L"cpp_parser::CppGotoStat",
 			L"cpp_parser::CppIdentifier",
@@ -1112,7 +1120,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 134 ? results[index] : nullptr;
+		return 0 <= index && index < 136 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppFieldName(CppFields field)
@@ -1259,7 +1267,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"FunctionKeyword::keyword",
 			L"GenericArgument::argument",
 			L"GenericArgument::variadic",
-			L"GenericArguments::arguments",
+			L"GenericArgumentsCommon::arguments",
+			L"GenericArgumentsToResolve::candidates",
 			L"GenericHeader::constraint",
 			L"GenericHeader::parameters",
 			L"GotoStat::label",
@@ -1391,7 +1400,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 271 ? results[index] : nullptr;
+		return 0 <= index && index < 272 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppFieldName(CppFields field)
@@ -1538,7 +1547,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppFunctionKeyword::keyword",
 			L"cpp_parser::CppGenericArgument::argument",
 			L"cpp_parser::CppGenericArgument::variadic",
-			L"cpp_parser::CppGenericArguments::arguments",
+			L"cpp_parser::CppGenericArgumentsCommon::arguments",
+			L"cpp_parser::CppGenericArgumentsToResolve::candidates",
 			L"cpp_parser::CppGenericHeader::constraint",
 			L"cpp_parser::CppGenericHeader::parameters",
 			L"cpp_parser::CppGotoStat::label",
@@ -1670,7 +1680,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 271 ? results[index] : nullptr;
+		return 0 <= index && index < 272 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> CppAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)
@@ -1766,6 +1776,12 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppFriendTypeDeclaration, cpp_parser::CppDeclarationToResolve>(type, candidates, cppTypeName);
 		case CppClasses::GenericArgument:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppGenericArgument, cpp_parser::CppTypeOrExprOrOthersToResolve>(type, candidates, cppTypeName);
+		case CppClasses::GenericArguments:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppGenericArguments, cpp_parser::CppGenericArgumentsToResolve>(type, candidates, cppTypeName);
+		case CppClasses::GenericArgumentsCommon:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppGenericArgumentsCommon, cpp_parser::CppGenericArgumentsToResolve>(type, candidates, cppTypeName);
+		case CppClasses::GenericArgumentsToResolve:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppGenericArgumentsToResolve, cpp_parser::CppGenericArgumentsToResolve>(type, candidates, cppTypeName);
 		case CppClasses::GotoStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppGotoStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::IfElseStat:

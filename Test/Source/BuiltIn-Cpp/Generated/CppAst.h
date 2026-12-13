@@ -75,6 +75,8 @@ namespace cpp_parser
 	class CppFunctionKeyword;
 	class CppGenericArgument;
 	class CppGenericArguments;
+	class CppGenericArgumentsCommon;
+	class CppGenericArgumentsToResolve;
 	class CppGenericHeader;
 	class CppGotoStat;
 	class CppIdentifier;
@@ -648,10 +650,34 @@ namespace cpp_parser
 		void Accept(CppTypeOrExprOrOthers::IVisitor* visitor) override;
 	};
 
-	class CppGenericArguments : public vl::glr::ParsingAstBase, vl::reflection::Description<CppGenericArguments>
+	class CppGenericArguments abstract : public vl::glr::ParsingAstBase, vl::reflection::Description<CppGenericArguments>
+	{
+	public:
+		class IVisitor : public virtual vl::reflection::IDescriptable, vl::reflection::Description<IVisitor>
+		{
+		public:
+			virtual void Visit(CppGenericArgumentsToResolve* node) = 0;
+			virtual void Visit(CppGenericArgumentsCommon* node) = 0;
+		};
+
+		virtual void Accept(CppGenericArguments::IVisitor* visitor) = 0;
+
+	};
+
+	class CppGenericArgumentsToResolve : public CppGenericArguments, vl::reflection::Description<CppGenericArgumentsToResolve>
+	{
+	public:
+		vl::collections::List<vl::Ptr<CppGenericArguments>> candidates;
+
+		void Accept(CppGenericArguments::IVisitor* visitor) override;
+	};
+
+	class CppGenericArgumentsCommon : public CppGenericArguments, vl::reflection::Description<CppGenericArgumentsCommon>
 	{
 	public:
 		vl::collections::List<vl::Ptr<CppTypeOrExprOrOthers>> arguments;
+
+		void Accept(CppGenericArguments::IVisitor* visitor) override;
 	};
 
 	class CppQualifiedName : public CppTypeOrExpr, vl::reflection::Description<CppQualifiedName>
@@ -1729,6 +1755,9 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppOperatorTypeIdentifier)
 	DECL_TYPE_INFO(cpp_parser::CppGenericArgument)
 	DECL_TYPE_INFO(cpp_parser::CppGenericArguments)
+	DECL_TYPE_INFO(cpp_parser::CppGenericArguments::IVisitor)
+	DECL_TYPE_INFO(cpp_parser::CppGenericArgumentsToResolve)
+	DECL_TYPE_INFO(cpp_parser::CppGenericArgumentsCommon)
 	DECL_TYPE_INFO(cpp_parser::CppQualifiedNameKinds)
 	DECL_TYPE_INFO(cpp_parser::CppQualifiedName)
 	DECL_TYPE_INFO(cpp_parser::CppPrimitiveExprLiteralKinds)
@@ -2297,6 +2326,19 @@ namespace vl::reflection::description
 		}
 
 	END_INTERFACE_PROXY(cpp_parser::CppIdentifier::IVisitor)
+
+	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(cpp_parser::CppGenericArguments::IVisitor)
+		void Visit(cpp_parser::CppGenericArgumentsToResolve* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+		void Visit(cpp_parser::CppGenericArgumentsCommon* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+	END_INTERFACE_PROXY(cpp_parser::CppGenericArguments::IVisitor)
 
 	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(cpp_parser::CppRequirement::IVisitor)
 		void Visit(cpp_parser::CppSimpleRequirement* node) override

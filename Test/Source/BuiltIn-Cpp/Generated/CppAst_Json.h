@@ -25,6 +25,7 @@ namespace cpp_parser
 			, protected virtual CppTypeOnly::IVisitor
 			, protected virtual CppStatement::IVisitor
 			, protected virtual CppIdentifier::IVisitor
+			, protected virtual CppGenericArguments::IVisitor
 			, protected virtual CppRequirement::IVisitor
 			, protected virtual CppBraceExpr::IVisitor
 			, protected virtual CppDeclaratorFunctionPart::IVisitor
@@ -99,6 +100,8 @@ namespace cpp_parser
 			virtual void PrintFields(CppFunctionKeyword* node);
 			virtual void PrintFields(CppGenericArgument* node);
 			virtual void PrintFields(CppGenericArguments* node);
+			virtual void PrintFields(CppGenericArgumentsCommon* node);
+			virtual void PrintFields(CppGenericArgumentsToResolve* node);
 			virtual void PrintFields(CppGenericHeader* node);
 			virtual void PrintFields(CppGotoStat* node);
 			virtual void PrintFields(CppIdentifier* node);
@@ -261,6 +264,9 @@ namespace cpp_parser
 			void Visit(CppDecltypeDtorIdentifier* node) override;
 			void Visit(CppOperatorTypeIdentifier* node) override;
 
+			void Visit(CppGenericArgumentsToResolve* node) override;
+			void Visit(CppGenericArgumentsCommon* node) override;
+
 			void Visit(CppSimpleRequirement* node) override;
 			void Visit(CppTypeRequirement* node) override;
 			void Visit(CppCompoundRequirement* node) override;
@@ -295,6 +301,7 @@ namespace cpp_parser
 			void Print(CppTypeOrExprOrOthers* node);
 			void Print(CppStatement* node);
 			void Print(CppIdentifier* node);
+			void Print(CppGenericArguments* node);
 			void Print(CppRequirement* node);
 			void Print(CppDeclaratorFunctionPart* node);
 			void Print(CppDeclarator* node);
@@ -306,7 +313,6 @@ namespace cpp_parser
 			void Print(CppAttributeSpecifier* node);
 			void Print(CppGenericHeader* node);
 			void Print(CppFile* node);
-			void Print(CppGenericArguments* node);
 			void Print(CppStringLiteralFragment* node);
 			void Print(CppLambdaCapture* node);
 			void Print(CppFoldOperator* node);
@@ -339,6 +345,7 @@ namespace cpp_parser
 			, protected virtual CppTypeOnly::IVisitor
 			, protected virtual CppStatement::IVisitor
 			, protected virtual CppIdentifier::IVisitor
+			, protected virtual CppGenericArguments::IVisitor
 			, protected virtual CppRequirement::IVisitor
 			, protected virtual CppBraceExpr::IVisitor
 			, protected virtual CppDeclaratorFunctionPart::IVisitor
@@ -430,6 +437,8 @@ namespace cpp_parser
 			virtual void FillFields(CppFunctionKeyword* node);
 			virtual void FillFields(CppGenericArgument* node);
 			virtual void FillFields(CppGenericArguments* node);
+			virtual void FillFields(CppGenericArgumentsCommon* node);
+			virtual void FillFields(CppGenericArgumentsToResolve* node);
 			virtual void FillFields(CppGenericHeader* node);
 			virtual void FillFields(CppGotoStat* node);
 			virtual void FillFields(CppIdentifier* node);
@@ -591,6 +600,9 @@ namespace cpp_parser
 			void Visit(CppOperatorIdentifier* node) override;
 			void Visit(CppDecltypeDtorIdentifier* node) override;
 			void Visit(CppOperatorTypeIdentifier* node) override;
+
+			void Visit(CppGenericArgumentsToResolve* node) override;
+			void Visit(CppGenericArgumentsCommon* node) override;
 
 			void Visit(CppSimpleRequirement* node) override;
 			void Visit(CppTypeRequirement* node) override;

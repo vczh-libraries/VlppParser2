@@ -22,6 +22,7 @@ namespace cpp_parser::traverse_visitor
 		, protected virtual CppTypeOnly::IVisitor
 		, protected virtual CppStatement::IVisitor
 		, protected virtual CppIdentifier::IVisitor
+		, protected virtual CppGenericArguments::IVisitor
 		, protected virtual CppRequirement::IVisitor
 		, protected virtual CppBraceExpr::IVisitor
 		, protected virtual CppDeclaratorFunctionPart::IVisitor
@@ -98,6 +99,8 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppFunctionKeyword* node);
 		virtual void Traverse(CppGenericArgument* node);
 		virtual void Traverse(CppGenericArguments* node);
+		virtual void Traverse(CppGenericArgumentsCommon* node);
+		virtual void Traverse(CppGenericArgumentsToResolve* node);
 		virtual void Traverse(CppGenericHeader* node);
 		virtual void Traverse(CppGotoStat* node);
 		virtual void Traverse(CppIdentifier* node);
@@ -235,6 +238,8 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppFunctionKeyword* node);
 		virtual void Finishing(CppGenericArgument* node);
 		virtual void Finishing(CppGenericArguments* node);
+		virtual void Finishing(CppGenericArgumentsCommon* node);
+		virtual void Finishing(CppGenericArgumentsToResolve* node);
 		virtual void Finishing(CppGenericHeader* node);
 		virtual void Finishing(CppGotoStat* node);
 		virtual void Finishing(CppIdentifier* node);
@@ -397,6 +402,9 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppDecltypeDtorIdentifier* node) override;
 		void Visit(CppOperatorTypeIdentifier* node) override;
 
+		void Visit(CppGenericArgumentsToResolve* node) override;
+		void Visit(CppGenericArgumentsCommon* node) override;
+
 		void Visit(CppSimpleRequirement* node) override;
 		void Visit(CppTypeRequirement* node) override;
 		void Visit(CppCompoundRequirement* node) override;
@@ -429,6 +437,7 @@ namespace cpp_parser::traverse_visitor
 		void InspectInto(CppTypeOrExprOrOthers* node);
 		void InspectInto(CppStatement* node);
 		void InspectInto(CppIdentifier* node);
+		void InspectInto(CppGenericArguments* node);
 		void InspectInto(CppRequirement* node);
 		void InspectInto(CppDeclaratorFunctionPart* node);
 		void InspectInto(CppDeclarator* node);
@@ -440,7 +449,6 @@ namespace cpp_parser::traverse_visitor
 		void InspectInto(CppAttributeSpecifier* node);
 		void InspectInto(CppGenericHeader* node);
 		void InspectInto(CppFile* node);
-		void InspectInto(CppGenericArguments* node);
 		void InspectInto(CppStringLiteralFragment* node);
 		void InspectInto(CppLambdaCapture* node);
 		void InspectInto(CppFoldOperator* node);

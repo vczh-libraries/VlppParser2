@@ -429,10 +429,16 @@ namespace cpp_parser::builder
 		MakeGenericArgument& variadic(const vl::WString& value);
 	};
 
-	class MakeGenericArguments : public vl::glr::ParsingAstBuilder<CppGenericArguments>
+	class MakeGenericArgumentsCommon : public vl::glr::ParsingAstBuilder<CppGenericArgumentsCommon>
 	{
 	public:
-		MakeGenericArguments& arguments(const vl::Ptr<CppTypeOrExprOrOthers>& value);
+		MakeGenericArgumentsCommon& arguments(const vl::Ptr<CppTypeOrExprOrOthers>& value);
+	};
+
+	class MakeGenericArgumentsToResolve : public vl::glr::ParsingAstBuilder<CppGenericArgumentsToResolve>
+	{
+	public:
+		MakeGenericArgumentsToResolve& candidates(const vl::Ptr<CppGenericArguments>& value);
 	};
 
 	class MakeGenericHeader : public vl::glr::ParsingAstBuilder<CppGenericHeader>

@@ -87,6 +87,16 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
+	void CppGenericArgumentsToResolve::Accept(CppGenericArguments::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
+	void CppGenericArgumentsCommon::Accept(CppGenericArguments::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
 	void CppQualifiedName::Accept(CppTypeOrExpr::IVisitor* visitor)
 	{
 		visitor->Visit(this);
@@ -560,6 +570,9 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppOperatorTypeIdentifier, cpp_parser::CppOperatorTypeIdentifier)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericArgument, cpp_parser::CppGenericArgument)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericArguments, cpp_parser::CppGenericArguments)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericArguments::IVisitor, cpp_parser::CppGenericArguments::IVisitor)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericArgumentsToResolve, cpp_parser::CppGenericArgumentsToResolve)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericArgumentsCommon, cpp_parser::CppGenericArgumentsCommon)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppQualifiedNameKinds, cpp_parser::CppQualifiedNameKinds)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppQualifiedName, cpp_parser::CppQualifiedName)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppPrimitiveExprLiteralKinds, cpp_parser::CppPrimitiveExprLiteralKinds)
@@ -938,10 +951,23 @@ namespace vl::reflection::description
 	BEGIN_CLASS_MEMBER(cpp_parser::CppGenericArguments)
 		CLASS_MEMBER_BASE(vl::glr::ParsingAstBase)
 
-		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppGenericArguments>(), NO_PARAMETER)
+	END_CLASS_MEMBER(cpp_parser::CppGenericArguments)
+
+	BEGIN_CLASS_MEMBER(cpp_parser::CppGenericArgumentsToResolve)
+		CLASS_MEMBER_BASE(cpp_parser::CppGenericArguments)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppGenericArgumentsToResolve>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(candidates)
+	END_CLASS_MEMBER(cpp_parser::CppGenericArgumentsToResolve)
+
+	BEGIN_CLASS_MEMBER(cpp_parser::CppGenericArgumentsCommon)
+		CLASS_MEMBER_BASE(cpp_parser::CppGenericArguments)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppGenericArgumentsCommon>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(arguments)
-	END_CLASS_MEMBER(cpp_parser::CppGenericArguments)
+	END_CLASS_MEMBER(cpp_parser::CppGenericArgumentsCommon)
 
 	BEGIN_ENUM_ITEM(cpp_parser::CppQualifiedNameKinds)
 		ENUM_ITEM_NAMESPACE(cpp_parser::CppQualifiedNameKinds)
@@ -2149,6 +2175,11 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppIdentifier::IVisitor::*)(cpp_parser::CppOperatorTypeIdentifier* node))
 	END_INTERFACE_MEMBER(cpp_parser::CppIdentifier)
 
+	BEGIN_INTERFACE_MEMBER(cpp_parser::CppGenericArguments::IVisitor)
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppGenericArguments::IVisitor::*)(cpp_parser::CppGenericArgumentsToResolve* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppGenericArguments::IVisitor::*)(cpp_parser::CppGenericArgumentsCommon* node))
+	END_INTERFACE_MEMBER(cpp_parser::CppGenericArguments)
+
 	BEGIN_INTERFACE_MEMBER(cpp_parser::CppRequirement::IVisitor)
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppRequirement::IVisitor::*)(cpp_parser::CppSimpleRequirement* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppRequirement::IVisitor::*)(cpp_parser::CppTypeRequirement* node))
@@ -2235,6 +2266,9 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppOperatorTypeIdentifier)
 			ADD_TYPE_INFO(cpp_parser::CppGenericArgument)
 			ADD_TYPE_INFO(cpp_parser::CppGenericArguments)
+			ADD_TYPE_INFO(cpp_parser::CppGenericArguments::IVisitor)
+			ADD_TYPE_INFO(cpp_parser::CppGenericArgumentsToResolve)
+			ADD_TYPE_INFO(cpp_parser::CppGenericArgumentsCommon)
 			ADD_TYPE_INFO(cpp_parser::CppQualifiedNameKinds)
 			ADD_TYPE_INFO(cpp_parser::CppQualifiedName)
 			ADD_TYPE_INFO(cpp_parser::CppPrimitiveExprLiteralKinds)

@@ -392,6 +392,20 @@ IdentifierVisitor
 	}
 
 /***********************************************************************
+GenericArgumentsVisitor
+***********************************************************************/
+
+	// Visitor Members -----------------------------------
+
+	void GenericArgumentsVisitor::Visit(CppGenericArgumentsToResolve* node)
+	{
+	}
+
+	void GenericArgumentsVisitor::Visit(CppGenericArgumentsCommon* node)
+	{
+	}
+
+/***********************************************************************
 RequirementVisitor
 ***********************************************************************/
 

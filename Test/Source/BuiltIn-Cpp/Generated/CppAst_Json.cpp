@@ -1303,9 +1303,25 @@ namespace cpp_parser
 		}
 		void AstVisitor::PrintFields(CppGenericArguments* node)
 		{
+		}
+		void AstVisitor::PrintFields(CppGenericArgumentsCommon* node)
+		{
 			BeginField(vl::WString::Unmanaged(L"arguments"));
 			BeginArray();
 			for (auto&& listItem : node->arguments)
+			{
+				BeginArrayItem();
+				Print(listItem.Obj());
+				EndArrayItem();
+			}
+			EndArray();
+			EndField();
+		}
+		void AstVisitor::PrintFields(CppGenericArgumentsToResolve* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"candidates"));
+			BeginArray();
+			for (auto&& listItem : node->candidates)
 			{
 				BeginArrayItem();
 				Print(listItem.Obj());
@@ -3837,6 +3853,34 @@ namespace cpp_parser
 			EndObject();
 		}
 
+		void AstVisitor::Visit(CppGenericArgumentsToResolve* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"GenericArgumentsToResolve"), node);
+			PrintFields(static_cast<CppGenericArguments*>(node));
+			PrintFields(static_cast<CppGenericArgumentsToResolve*>(node));
+			EndObject();
+		}
+
+		void AstVisitor::Visit(CppGenericArgumentsCommon* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"GenericArgumentsCommon"), node);
+			PrintFields(static_cast<CppGenericArguments*>(node));
+			PrintFields(static_cast<CppGenericArgumentsCommon*>(node));
+			EndObject();
+		}
+
 		void AstVisitor::Visit(CppSimpleRequirement* node)
 		{
 			if (!node)
@@ -4151,6 +4195,16 @@ namespace cpp_parser
 			node->Accept(static_cast<CppIdentifier::IVisitor*>(this));
 		}
 
+		void AstVisitor::Print(CppGenericArguments* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			node->Accept(static_cast<CppGenericArguments::IVisitor*>(this));
+		}
+
 		void AstVisitor::Print(CppRequirement* node)
 		{
 			if (!node)
@@ -4273,19 +4327,6 @@ namespace cpp_parser
 			BeginObject();
 			WriteType(vl::WString::Unmanaged(L"File"), node);
 			PrintFields(static_cast<CppFile*>(node));
-			EndObject();
-		}
-
-		void AstVisitor::Print(CppGenericArguments* node)
-		{
-			if (!node)
-			{
-				WriteNull();
-				return;
-			}
-			BeginObject();
-			WriteType(vl::WString::Unmanaged(L"GenericArguments"), node);
-			PrintFields(static_cast<CppGenericArguments*>(node));
 			EndObject();
 		}
 
@@ -4650,7 +4691,11 @@ namespace cpp_parser
 					fieldFound = fieldFound || name == L"argument";
 					fieldFound = fieldFound || name == L"variadic";
 				}
-				else if (typeName == L"GenericArguments")
+				else if (typeName == L"GenericArgumentsToResolve")
+				{
+					fieldFound = fieldFound || name == L"candidates";
+				}
+				else if (typeName == L"GenericArgumentsCommon")
 				{
 					fieldFound = fieldFound || name == L"arguments";
 				}
@@ -7570,6 +7615,11 @@ namespace cpp_parser
 
 		void AstVisitor::FillFields(CppGenericArguments* node)
 		{
+		}
+
+		void AstVisitor::FillFields(CppGenericArgumentsCommon* node)
+		{
+			FillFields(static_cast<CppGenericArguments*>(node));
 			if (auto value = FindField(vl::WString::Unmanaged(L"arguments")))
 			{
 				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
@@ -7587,6 +7637,30 @@ namespace cpp_parser
 						node->arguments.Add(ast);
 					}
 					else throw vl::Exception(L"AST JSON field \"arguments\" contains a non-object, non-null item.");
+				}
+			}
+		}
+
+		void AstVisitor::FillFields(CppGenericArgumentsToResolve* node)
+		{
+			FillFields(static_cast<CppGenericArguments*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"candidates")))
+			{
+				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
+				if (!jsonArray) throw vl::Exception(L"AST JSON field \"candidates\" must be an array.");
+				for (auto item : jsonArray->items)
+				{
+					if (IsNull(item.Obj()))
+					{
+						node->candidates.Add(vl::Ptr<CppGenericArguments>());
+					}
+					else if (auto jsonObject = item.Cast<vl::glr::json::JsonObject>())
+					{
+						auto ast = ReadJson(jsonObject.Obj()).Cast<CppGenericArguments>();
+						if (!ast) throw vl::Exception(L"AST JSON field \"candidates\" contains an incompatible AST type.");
+						node->candidates.Add(ast);
+					}
+					else throw vl::Exception(L"AST JSON field \"candidates\" contains a non-object, non-null item.");
 				}
 			}
 		}
@@ -10141,6 +10215,16 @@ namespace cpp_parser
 			FillFields(node);
 		}
 
+		void AstVisitor::Visit(CppGenericArgumentsToResolve* node)
+		{
+			FillFields(node);
+		}
+
+		void AstVisitor::Visit(CppGenericArgumentsCommon* node)
+		{
+			FillFields(node);
+		}
+
 		void AstVisitor::Visit(CppSimpleRequirement* node)
 		{
 			FillFields(node);
@@ -10364,11 +10448,19 @@ namespace cpp_parser
 				ValidateFields(json, typeName);
 				return node;
 			}
-			if (typeName == L"GenericArguments")
+			if (typeName == L"GenericArgumentsToResolve")
 			{
-				auto node = vl::Ptr(new CppGenericArguments);
+				auto node = vl::Ptr(new CppGenericArgumentsToResolve);
 				JsonObjectScope scope(jsonObjects, json);
-				FillFields(node.Obj());
+				static_cast<CppGenericArguments*>(node.Obj())->Accept(static_cast<CppGenericArguments::IVisitor*>(this));
+				ValidateFields(json, typeName);
+				return node;
+			}
+			if (typeName == L"GenericArgumentsCommon")
+			{
+				auto node = vl::Ptr(new CppGenericArgumentsCommon);
+				JsonObjectScope scope(jsonObjects, json);
+				static_cast<CppGenericArguments*>(node.Obj())->Accept(static_cast<CppGenericArguments::IVisitor*>(this));
 				ValidateFields(json, typeName);
 				return node;
 			}

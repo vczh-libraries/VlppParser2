@@ -565,9 +565,23 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppGenericArguments* from, CppGenericArguments* to)
 	{
+	}
+
+	void AstVisitor::CopyFields(CppGenericArgumentsCommon* from, CppGenericArgumentsCommon* to)
+	{
+		CopyFields(static_cast<CppGenericArguments*>(from), static_cast<CppGenericArguments*>(to));
 		for (auto&& listItem : from->arguments)
 		{
 			to->arguments.Add(CopyNode(listItem.Obj()));
+		}
+	}
+
+	void AstVisitor::CopyFields(CppGenericArgumentsToResolve* from, CppGenericArgumentsToResolve* to)
+	{
+		CopyFields(static_cast<CppGenericArguments*>(from), static_cast<CppGenericArguments*>(to));
+		for (auto&& listItem : from->candidates)
+		{
+			to->candidates.Add(CopyNode(listItem.Obj()));
 		}
 	}
 
@@ -1134,13 +1148,6 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppFile* node)
 	{
 		auto newNode = vl::Ptr(new CppFile);
-		CopyFields(node, newNode.Obj());
-		this->result = newNode;
-	}
-
-	void AstVisitor::Visit(CppGenericArguments* node)
-	{
-		auto newNode = vl::Ptr(new CppGenericArguments);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1826,6 +1833,20 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppGenericArgumentsToResolve* node)
+	{
+		auto newNode = vl::Ptr(new CppGenericArgumentsToResolve);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppGenericArgumentsCommon* node)
+	{
+		auto newNode = vl::Ptr(new CppGenericArgumentsCommon);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppSimpleRequirement* node)
 	{
 		auto newNode = vl::Ptr(new CppSimpleRequirement);
@@ -1988,6 +2009,14 @@ namespace cpp_parser::copy_visitor
 		return this->result.Cast<CppIdentifier>();
 	}
 
+	vl::Ptr<CppGenericArguments> AstVisitor::CopyNode(CppGenericArguments* node)
+	{
+		if (!node) return nullptr;
+		node->Accept(static_cast<CppGenericArguments::IVisitor*>(this));
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppGenericArguments>();
+	}
+
 	vl::Ptr<CppRequirement> AstVisitor::CopyNode(CppRequirement* node)
 	{
 		if (!node) return nullptr;
@@ -2074,14 +2103,6 @@ namespace cpp_parser::copy_visitor
 		Visit(node);
 		this->result->codeRange = node->codeRange;
 		return this->result.Cast<CppFile>();
-	}
-
-	vl::Ptr<CppGenericArguments> AstVisitor::CopyNode(CppGenericArguments* node)
-	{
-		if (!node) return nullptr;
-		Visit(node);
-		this->result->codeRange = node->codeRange;
-		return this->result.Cast<CppGenericArguments>();
 	}
 
 	vl::Ptr<CppStringLiteralFragment> AstVisitor::CopyNode(CppStringLiteralFragment* node)
@@ -2488,6 +2509,18 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppGenericArgument>();
+	}
+
+	vl::Ptr<CppGenericArgumentsCommon> AstVisitor::CopyNode(CppGenericArgumentsCommon* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppGenericArguments*>(node)).Cast<CppGenericArgumentsCommon>();
+	}
+
+	vl::Ptr<CppGenericArgumentsToResolve> AstVisitor::CopyNode(CppGenericArgumentsToResolve* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppGenericArguments*>(node)).Cast<CppGenericArgumentsToResolve>();
 	}
 
 	vl::Ptr<CppGotoStat> AstVisitor::CopyNode(CppGotoStat* node)

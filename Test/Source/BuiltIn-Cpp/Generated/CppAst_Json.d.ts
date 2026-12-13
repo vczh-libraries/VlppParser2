@@ -46,6 +46,8 @@ export type Statement = StatementToResolve | AttributedStat | EmptyStat | BlockS
 
 export type Identifier = NameIdentifier | OperatorIdentifier | DecltypeDtorIdentifier | OperatorTypeIdentifier;
 
+export type GenericArguments = GenericArgumentsToResolve | GenericArgumentsCommon;
+
 export type Requirement = SimpleRequirement | TypeRequirement | CompoundRequirement | NestedRequirement;
 
 export type BraceExpr = BraceExprToResolve | BraceExprCommon;
@@ -157,8 +159,13 @@ export interface GenericArgument {
     variadic: string;
 }
 
-export interface GenericArguments {
-    $ast: "GenericArguments";
+export interface GenericArgumentsToResolve {
+    $ast: "GenericArgumentsToResolve";
+    candidates: (GenericArguments | null)[];
+}
+
+export interface GenericArgumentsCommon {
+    $ast: "GenericArgumentsCommon";
     arguments: (TypeOrExprOrOthers | null)[];
 }
 

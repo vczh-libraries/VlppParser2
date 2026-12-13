@@ -22,6 +22,7 @@ namespace cpp_parser::copy_visitor
 		, protected virtual CppTypeOnly::IVisitor
 		, protected virtual CppStatement::IVisitor
 		, protected virtual CppIdentifier::IVisitor
+		, protected virtual CppGenericArguments::IVisitor
 		, protected virtual CppRequirement::IVisitor
 		, protected virtual CppBraceExpr::IVisitor
 		, protected virtual CppDeclaratorFunctionPart::IVisitor
@@ -96,6 +97,8 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppFunctionKeyword* from, CppFunctionKeyword* to);
 		void CopyFields(CppGenericArgument* from, CppGenericArgument* to);
 		void CopyFields(CppGenericArguments* from, CppGenericArguments* to);
+		void CopyFields(CppGenericArgumentsCommon* from, CppGenericArgumentsCommon* to);
+		void CopyFields(CppGenericArgumentsToResolve* from, CppGenericArgumentsToResolve* to);
 		void CopyFields(CppGenericHeader* from, CppGenericHeader* to);
 		void CopyFields(CppGotoStat* from, CppGotoStat* to);
 		void CopyFields(CppIdentifier* from, CppIdentifier* to);
@@ -173,7 +176,6 @@ namespace cpp_parser::copy_visitor
 		virtual void Visit(CppAttributeSpecifier* node);
 		virtual void Visit(CppGenericHeader* node);
 		virtual void Visit(CppFile* node);
-		virtual void Visit(CppGenericArguments* node);
 		virtual void Visit(CppStringLiteralFragment* node);
 		virtual void Visit(CppLambdaCapture* node);
 		virtual void Visit(CppFoldOperator* node);
@@ -282,6 +284,9 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppDecltypeDtorIdentifier* node) override;
 		void Visit(CppOperatorTypeIdentifier* node) override;
 
+		void Visit(CppGenericArgumentsToResolve* node) override;
+		void Visit(CppGenericArgumentsCommon* node) override;
+
 		void Visit(CppSimpleRequirement* node) override;
 		void Visit(CppTypeRequirement* node) override;
 		void Visit(CppCompoundRequirement* node) override;
@@ -314,6 +319,7 @@ namespace cpp_parser::copy_visitor
 		virtual vl::Ptr<CppTypeOrExprOrOthers> CopyNode(CppTypeOrExprOrOthers* node);
 		virtual vl::Ptr<CppStatement> CopyNode(CppStatement* node);
 		virtual vl::Ptr<CppIdentifier> CopyNode(CppIdentifier* node);
+		virtual vl::Ptr<CppGenericArguments> CopyNode(CppGenericArguments* node);
 		virtual vl::Ptr<CppRequirement> CopyNode(CppRequirement* node);
 		virtual vl::Ptr<CppDeclaratorFunctionPart> CopyNode(CppDeclaratorFunctionPart* node);
 		virtual vl::Ptr<CppDeclarator> CopyNode(CppDeclarator* node);
@@ -325,7 +331,6 @@ namespace cpp_parser::copy_visitor
 		virtual vl::Ptr<CppAttributeSpecifier> CopyNode(CppAttributeSpecifier* node);
 		virtual vl::Ptr<CppGenericHeader> CopyNode(CppGenericHeader* node);
 		virtual vl::Ptr<CppFile> CopyNode(CppFile* node);
-		virtual vl::Ptr<CppGenericArguments> CopyNode(CppGenericArguments* node);
 		virtual vl::Ptr<CppStringLiteralFragment> CopyNode(CppStringLiteralFragment* node);
 		virtual vl::Ptr<CppLambdaCapture> CopyNode(CppLambdaCapture* node);
 		virtual vl::Ptr<CppFoldOperator> CopyNode(CppFoldOperator* node);
@@ -389,6 +394,8 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppForStatLoopCondition> CopyNode(CppForStatLoopCondition* node);
 		vl::Ptr<CppFriendTypeDeclaration> CopyNode(CppFriendTypeDeclaration* node);
 		vl::Ptr<CppGenericArgument> CopyNode(CppGenericArgument* node);
+		vl::Ptr<CppGenericArgumentsCommon> CopyNode(CppGenericArgumentsCommon* node);
+		vl::Ptr<CppGenericArgumentsToResolve> CopyNode(CppGenericArgumentsToResolve* node);
 		vl::Ptr<CppGotoStat> CopyNode(CppGotoStat* node);
 		vl::Ptr<CppIfElseStat> CopyNode(CppIfElseStat* node);
 		vl::Ptr<CppIfExpr> CopyNode(CppIfExpr* node);

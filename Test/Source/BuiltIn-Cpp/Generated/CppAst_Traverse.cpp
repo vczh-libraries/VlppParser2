@@ -74,6 +74,8 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppFunctionKeyword* node) {}
 	void AstVisitor::Traverse(CppGenericArgument* node) {}
 	void AstVisitor::Traverse(CppGenericArguments* node) {}
+	void AstVisitor::Traverse(CppGenericArgumentsCommon* node) {}
+	void AstVisitor::Traverse(CppGenericArgumentsToResolve* node) {}
 	void AstVisitor::Traverse(CppGenericHeader* node) {}
 	void AstVisitor::Traverse(CppGotoStat* node) {}
 	void AstVisitor::Traverse(CppIdentifier* node) {}
@@ -210,6 +212,8 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppFunctionKeyword* node) {}
 	void AstVisitor::Finishing(CppGenericArgument* node) {}
 	void AstVisitor::Finishing(CppGenericArguments* node) {}
+	void AstVisitor::Finishing(CppGenericArgumentsCommon* node) {}
+	void AstVisitor::Finishing(CppGenericArgumentsToResolve* node) {}
 	void AstVisitor::Finishing(CppGenericHeader* node) {}
 	void AstVisitor::Finishing(CppGotoStat* node) {}
 	void AstVisitor::Finishing(CppIdentifier* node) {}
@@ -1706,6 +1710,36 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppGenericArgumentsToResolve* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppGenericArguments*>(node));
+		Traverse(static_cast<CppGenericArgumentsToResolve*>(node));
+		for (auto&& listItem : node->candidates)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppGenericArgumentsToResolve*>(node));
+		Finishing(static_cast<CppGenericArguments*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppGenericArgumentsCommon* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppGenericArguments*>(node));
+		Traverse(static_cast<CppGenericArgumentsCommon*>(node));
+		for (auto&& listItem : node->arguments)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppGenericArgumentsCommon*>(node));
+		Finishing(static_cast<CppGenericArguments*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppSimpleRequirement* node)
 	{
 		if (!node) return;
@@ -2040,6 +2074,12 @@ namespace cpp_parser::traverse_visitor
 		node->Accept(static_cast<CppIdentifier::IVisitor*>(this));
 	}
 
+	void AstVisitor::InspectInto(CppGenericArguments* node)
+	{
+		if (!node) return;
+		node->Accept(static_cast<CppGenericArguments::IVisitor*>(this));
+	}
+
 	void AstVisitor::InspectInto(CppRequirement* node)
 	{
 		if (!node) return;
@@ -2144,19 +2184,6 @@ namespace cpp_parser::traverse_visitor
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppFile*>(node));
-		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
-	}
-
-	void AstVisitor::InspectInto(CppGenericArguments* node)
-	{
-		if (!node) return;
-		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
-		Traverse(static_cast<CppGenericArguments*>(node));
-		for (auto&& listItem : node->arguments)
-		{
-			InspectInto(listItem.Obj());
-		}
-		Finishing(static_cast<CppGenericArguments*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 

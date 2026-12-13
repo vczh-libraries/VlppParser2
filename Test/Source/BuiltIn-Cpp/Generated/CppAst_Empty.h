@@ -180,6 +180,18 @@ namespace cpp_parser::empty_visitor
 	};
 
 	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
+	class GenericArgumentsVisitor : public vl::Object, public CppGenericArguments::IVisitor
+	{
+	protected:
+		// Dispatch (virtual) --------------------------------
+
+	public:
+		// Visitor Members -----------------------------------
+		void Visit(CppGenericArgumentsToResolve* node) override;
+		void Visit(CppGenericArgumentsCommon* node) override;
+	};
+
+	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
 	class RequirementVisitor : public vl::Object, public CppRequirement::IVisitor
 	{
 	protected:
