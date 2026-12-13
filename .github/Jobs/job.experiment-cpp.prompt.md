@@ -16,7 +16,18 @@ You should deny running this job on any OS other than Windows.
 It should not use the current working directory value, it should use `$PSScriptRoot`.
 It calls each function for each repo, e.g., `Preprocess-Vlpp` to preprocess all *.cpp files in `REPO-ROOT/../Vlpp/Release/IncludeOnly` to `REPO-ROOT/.github/Jobs/Experiment/Cpp/Vlpp/*.i`.
 It only works on Windows, call MSBuild in the same way like `copilotBuild.ps1`.
-Run this script. If anything is changed, commit and push.
+Delete any previously generated `*.i` files and run this script. if the file list has changed:
+- Update `## Files for Experimentation` section
+- Update `Test.ps1`, keep the file list the same order with `## Files for Experimentation` section.
+- commit and push.
+
+## Test.ps1
+
+Unless explicitly requested, DO NOT run this script.
+It builds `Experiment_Cpp.vcxproj` with `copilotBuild.ps1` and then run it against all files.
+When a file parses, print "FILENAME: SUCCEEDED"
+When a file fails to parse, print "FILENAME: FAILED" and exit 1.
+If all files succeed, exit 0.
 
 ## Experiment_Cpp.vcxproj
 
@@ -25,8 +36,6 @@ It accepts an absolute file path, which should point to any generated `*.i` file
 Parse the whole file, return the first error, or exit with 0 for succeeding.
 
 ## Files for Experimentation
-
-If `Preprocess.ps1` created any new files, update them in this list.
 
 - [ ] **Vlpp** Project
   - [x] Vlpp.i
