@@ -97,42 +97,45 @@ Only the file list and content below are subjest to change by this task.
 The "Current Progress" section is for recording recognized unsupported syntax in the input file, it is not part of the instruction.
 -->
 
-## Current Progress: Vlpp.i
+## Current Progress: Vlpp.Windows.i
 
-Release x64 parsed the original 44,113 lines and returned exit code 0. All 18 previously edited lines are intact.
+Release x64 first stopped at line 57769, column 1. Each of the five failures below reproduced independently. Tokenization fails before the parser can report earlier grammar errors. After temporary edits to 19 lines, `Experiment_Cpp` parsed all 351,880 lines and exited with code 0. The original file was restored and remains unchecked.
 
-### MSVC Class-Head Declaration Specifiers [FIXED]
+### Form Feed as Whitespace
 
-Described in [Class heads and linkage](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
+Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#form-feed-as-whitespace).
 
-- Line 22911 declares `extern "C++" class __declspec(dllimport) _Lockit`. The class head owns the import specifier.
+Eleven lines contain only a form feed (U+000C). The lexer rejects it at column 1.
 
-### Attributes After a Linkage String [FIXED]
+- Line 57769 follows the `ATTRIBUTES_AND_SID` typedef.
+- Lines 58361 and 263650 contain the same byte `0C`.
 
-Described in [Class heads and linkage](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
+### Translation-Phase Line Splicing Requires a Scanner
 
-Four declarations place an attribute immediately after `extern "C++"`. The child declaration owns the attribute.
+Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#translation-phase-line-splicing-requires-a-scanner).
 
-- Line 24220 uses `[[nodiscard]]` on `uncaught_exceptions`.
-- Line 24892 uses `[[noreturn]]` on `__ExceptionPtrRethrow`.
+- Line 135464 ends the condition in `HRESULT_FROM_SETUPAPI` with a backslash at column 147 before the next line's `?`.
+- Line 135465 ends the true operand with another backslash before the next line's `:`.
 
-### MSVC Pragmas Within Statements [FIXED]
+### MSVC Pragmas in Class Heads
 
-Described in [Pragmas within statements](../../doc/cpp/SyntaxDesign.md#pragmas-within-statements).
+Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-pragmas-in-class-heads).
 
-Twelve calls to `_ReadWriteBarrier()` have warning pragmas on both sides.
+Three struct heads wrap `__declspec(no_init_all)` in warning push, disable and pop pragmas. Removing just the pragmas preserves both `__declspec` specifiers.
 
-- Line 28672 has `__pragma(warning(push)) __pragma(warning(disable : 4996))` before the call and `__pragma(warning(pop))` before the semicolon.
-- Line 29185 places the same sequence inside `if (_Order != memory_order_relaxed)`.
+- Line 51509 declares `_CONTEXT`. Parsing stops at the first `__pragma` in column 38, just after `__declspec(align(16))`.
+- Line 54016 declares `_ARM64_NT_CONTEXT` with the same sequence.
+- Line 54100 declares `_ARM64EC_NT_CONTEXT` with the same sequence.
 
-### A Semicolon After a Constructor Body [FIXED]
+### Unnamed Bit-Fields
 
-Described in [Untyped function-shaped declarators](../../doc/cpp/SyntaxDesign.md#untyped-function-shaped-declarators).
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#unnamed-bit-fields).
 
-- Line 32601 defines `Ptr(std::nullptr_t) {};`. The constructor and object readings consume the same separator run and occupy one declaration slot. The body ends at `}`.
+- Line 69887 declares `int :7;` after `AmaskValue` in `_ImageArchitectureHeader`. Parsing stops at the colon.
+- Line 69889 declares `int :16;` after `AmaskShift`.
 
-### A Semicolon After an Empty Typed Function Body [FIXED]
+### MSVC Declaration Specifiers After Typedef
 
-Described in [Typed function bodies](../../doc/cpp/SyntaxDesign.md#typed-function-bodies).
+Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-declaration-specifiers-after-typedef).
 
-The separate regression control `struct X { void f() {}; };` now replays as one member. Its declarator part retains both the brace initializer and the function body with matching outer ranges. The body ends at `}`. This case occurs outside the accepted `Vlpp.i` input.
+- Line 246180 starts `typedef __declspec(dllimport) BOOL (__stdcall *PFN_CERT_IS_WEAK_HASH)(`. With the other four features removed, the file parses if `__declspec(dllimport)` moves before `typedef`.

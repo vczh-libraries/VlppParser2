@@ -2,6 +2,8 @@
 
 ## Feature and Case Index
 
+- Form Feed as Whitespace
+  - Case No.1
 - Missing Standard Keywords
   - Case No.1
   - Case No.2
@@ -79,6 +81,22 @@ Implementation notes use two categories:
 - **Structural** means a shared lexer, scanner, or syntax contract must be generalized. The recommendation updates the canonical path for every consumer instead of patching individual cases.
 
 Both categories may use bounded practical over-acceptance: accept a small, documented invalid superset when that choice substantially improves orthogonality and cannot misinterpret compiler-verified valid input.
+
+## Form Feed as Whitespace
+
+The `SPACE` rule in [Lexer.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt) uses `/s+`. It leaves a physical form feed (U+000C) between declarations unrecognized, so tokenization fails before the file grammar runs.
+
+### Case No.1
+
+In this hexadecimal input, a single byte `0C` occupies the line between `int a;` and `int b;`.
+
+```text
+69 6E 74 20 61 3B 0A
+0C 0A
+69 6E 74 20 62 3B 0A
+```
+
+An **additive** change to the C++ lexer's `SPACE` rule can discard the form feed while preserving the physical row of the next declaration.
 
 ## Missing Standard Keywords
 
