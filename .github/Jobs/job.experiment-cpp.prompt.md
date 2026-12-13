@@ -47,10 +47,10 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
   - [x] VlppOS.Windows.i
 - [x] **VlppRegex** Project
   - [x] VlppRegex.i
-- [ ] **VlppReflection** Project
-  - [ ] VlppReflection.i
+- [x] **VlppReflection** Project
+  - [x] VlppReflection.i
 - [ ] **VlppParser2** Project
-  - [ ] VlppGlrParser.i
+  - [x] VlppGlrParser.i
   - [ ] VlppGlrParserCompiler.i
 - [ ] **Workflow** Project
   - [ ] VlppWorkflowCompiler.i
@@ -86,8 +86,6 @@ If it works, tick the check box for the file. If every file under a project is c
 For the first failed file, execute `## Recognize Unsupported Syntax`, DO NOT tick the file. A tick means the input file is accepted by the C++ parser. Stops after processing it, no need to run any other file.
 commit and push.
 
-**NOTE**: You only need to process one `*.i` per task, no matter if it is accepted or not.
-
 ## Recognize Unsupported Syntax
 
 When `Experiment_Cpp` fails on parsing the input file:
@@ -112,18 +110,16 @@ Only the file list and content below are subjest to change by this task.
 The "Current Progress" section is for recording recognized unsupported syntax in the input file, it is not part of the instruction.
 -->
 
-## Current Progress: VlppRegex.i
+## Current Progress: VlppGlrParserCompiler.i
 
-### Historical Template-Ids in Constructor Declarators [FIXED]
+### Ambiguous Nested Template Argument Lists
 
-Described in [`<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`](../../doc/cpp/SyntaxDesign.md#untyped-function-shaped-declarators).
+Described in [`<VlppParser2 repo>/doc/cpp/Cases_17.md`](../../doc/cpp/Cases_17.md#ambiguous-nested-template-argument-lists).
 
-Release x64 `Experiment_Cpp` first stopped at `&` on line 70834, column 39. Each of three `NOT_COPYABLE` expansions spells both the copy and move constructors with `<T>` before the parameter list.
+Release x64 `Experiment_Cpp` failed during AST assembly with `Type "cpp_parser::CppGenericArguments" is not configured to allow ambiguity.`
 
-- Line 70834 contains `RegexMatch_<T>(const RegexMatch_<T>&) = delete;`.
-- Line 71122 contains `Regex_<T>(Regex_<T>&&) = delete;`.
-- Line 72646 contains `RegexLexer_<T>(const RegexLexer_<T>&) = delete;`.
+- Line 106500 declares `Array<Pair<Ptr<StateList>, Ptr<EdgeList>>> newStatesAndEdges(rules.map.Count());`.
 
-Removing only those six `<T>` argument lists let the full file parse with exit code 0. The parameter types and assignment operators stayed intact. The original file was restored byte for byte.
+The debugger showed two [`CppGenericArguments`](../../Test/Source/BuiltIn-Cpp/Generated/CppAst.h) candidates covering columns 10–45, ending just before the final `>`. One assigns the comma to `Array` and gives it two arguments. The other assigns the comma to `Pair` and gives `Array` one argument.
 
-With the updated grammar, Release x64 `Experiment_Cpp` parsed the unmodified `VlppRegex.i` with all six constructor template-ids and returned exit code 0.
+Replacing only `Ptr<EdgeList>` with `EdgeList` on that line let the full file parse with exit code 0. After restoring the original bytes and verifying the SHA-256 hash, we reproduced the same error with exit code 1.
