@@ -40,6 +40,33 @@ bool CppTestParser::MeasureRecognition(ParserStates state, const WString& input,
 
 TEST_FILE
 {
+	TEST_CASE(L"Recognition cost of declaration semicolons")
+	{
+		auto& parser = GetCppParser();
+		for (vint count : { 1, 8, 16, 32 })
+		{
+			WString semis, markers, declarations;
+			for (vint i = 0; i < count; i++)
+			{
+				semis += L";";
+				markers += L"[[indexer::marker]];";
+				declarations += L"[[maybe_unused]] int v" + itow(i) + L";";
+			}
+			auto probe = [&](const WString& name, const WString& input)
+			{
+				TEST_ASSERT(parser.MeasureRecognition(ParserStates::_File, input, name + L" x " + itow(count)));
+			};
+			probe(L"Typed", L"struct X { void f() {}" + semis + L" };");
+			probe(L"Constructor", L"struct X { X(T) {}" + semis + L" };");
+			probe(L"Access", L"struct X { public: " + semis + L" int n; };");
+			probe(L"Linkage", L"extern \"C\" int n" + semis);
+			probe(L"Template", L"template<class T> void f(T)" + semis);
+			probe(L"Nested", L"extern \"C++\" template<class T> void f(T)" + semis);
+			probe(L"Markers", markers + L"int n;" + markers);
+			probe(L"Attributed", declarations);
+		}
+	});
+
 	TEST_CASE(L"Type traits, dependent names and terminal identifiers")
 	{
 		auto& parser = GetCppParser();
