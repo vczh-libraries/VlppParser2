@@ -616,16 +616,24 @@ _TypenameType
   ::= "typename" !_QualifiedNameAfterTypename
   ;
 
+_DeclspecQName
+  ::= _MSVC_Declspec:keywords {_MSVC_Declspec:keywords} _TypeBeforeDeclarator_EndingWithQName:type as DeclaratorType
+  ;
+
+_DeclspecElse
+  ::= _MSVC_Declspec:keywords {_MSVC_Declspec:keywords} _ShortTypeElse:type as DeclaratorType
+  ;
+
 _LeadingCVQName
-  ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
-  ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
-  ::= "__unaligned" _TypeBeforeDeclarator_EndingWithQName:type as UnalignedType
+  ::= "const" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as ConstType
+  ::= "volatile" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as VolatileType
+  ::= "__unaligned" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as UnalignedType
   ;
 
 _LeadingCVElse
-  ::= "const" _ShortTypeElse:type as ConstType
-  ::= "volatile" _ShortTypeElse:type as VolatileType
-  ::= "__unaligned" _ShortTypeElse:type as UnalignedType
+  ::= "const" (_ShortTypeElse:type | _DeclspecElse:type) as ConstType
+  ::= "volatile" (_ShortTypeElse:type | _DeclspecElse:type) as VolatileType
+  ::= "__unaligned" (_ShortTypeElse:type | _DeclspecElse:type) as UnalignedType
   ;
 
 _ConstrainedPlaceholder
