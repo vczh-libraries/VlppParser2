@@ -1,0 +1,24 @@
+template<typename T>
+struct Box
+{
+    Box<T>(const Box<T>&);
+    Box<T>(Box<T>&&) = delete;
+};
+
+template<typename T>
+class RegexMatch_
+{
+public:
+    RegexMatch_<T>(const RegexMatch_<T>&) = delete;
+    RegexMatch_<T>(RegexMatch_<T>&&) = delete;
+    RegexMatch_<T>& operator=(const RegexMatch_<T>&) = delete;
+    RegexMatch_<T>& operator=(RegexMatch_<T>&&) = delete;
+};
+
+template<class T>
+struct Wrapper
+{
+    template<class U> Wrapper<T>(U value) {}
+    operator Box<T>() const;
+    ~Wrapper() = default;
+};

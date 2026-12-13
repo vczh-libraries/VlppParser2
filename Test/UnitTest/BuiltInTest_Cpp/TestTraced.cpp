@@ -649,6 +649,11 @@ TEST_FILE
 		auto section = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
 		TEST_ASSERT(section->decls.Count() == 1);
 		checkChoice(owner, section->decls[0], L"T");
+		WString historical = L"template<class T> struct Box { Box<T>(T) {}; };";
+		auto templ = RequireCppNode<CppTemplateDeclaration>(traceFile(L"CtorIdChoice", historical)->decls[0]);
+		auto part = RequireCppNode<CppClassDeclaration>(templ->decl)->body->memberParts[0];
+		TEST_ASSERT(part->decls.Count() == 1);
+		checkChoice(historical, part->decls[0], L"T");
 		WString ptr = L"template<class T> class Ptr { public: Ptr(std::nullptr_t) {}; int next; };";
 		auto wrapper = RequireCppNode<CppTemplateDeclaration>(traceFile(L"CtorNullSemi", ptr)->decls[0]);
 		section = RequireCppNode<CppClassDeclaration>(wrapper->decl)->body->memberParts[0];
@@ -671,6 +676,69 @@ TEST_FILE
 		auto direct = RequireCppNode<CppVariablesDeclaration>(objects->decls[3]);
 		AssertSource(box, direct->type, L"Box");
 		RequireCppNode<CppVarBraceInit>(FirstPart(direct)->init);
+	});
+
+	TEST_CASE(L"Template arguments on in-class constructor declarators")
+	{
+		auto check = [&](const wchar_t* label, const WString& input, bool historical)
+		{
+			auto file = traceFile(label, input);
+			auto wrapper = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+			auto section = RequireCppNode<CppClassDeclaration>(wrapper->decl)->body->memberParts[0];
+			TEST_ASSERT(section->decls.Count() == 2);
+			for (vint i = 0; i < 2; i++)
+			{
+				auto vars = RequireCppNode<CppVariablesDeclaration>(section->decls[i]);
+				TEST_ASSERT(!vars->type);
+				auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
+				TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == L"Box");
+				if (historical)
+				{
+					AssertSource(input, decl->arguments, L"<T>");
+					TEST_ASSERT(decl->arguments->arguments.Count() == 1);
+					AssertName(decl->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
+				}
+				else
+				{
+					TEST_ASSERT(!decl->arguments);
+				}
+				auto fn = RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
+				TEST_ASSERT(fn->parameters.Count() == 1);
+				AssertSource(input, fn->parameters[0], i == 0 ? L"const Box<T>&" : L"Box<T>&&");
+				if (i == 0)
+				{
+					TEST_ASSERT(fn->keywords.Count() == 0);
+				}
+				else
+				{
+					TEST_ASSERT(fn->keywords.Count() == 1);
+					AssertSource(input, fn->keywords[0], L"= delete");
+				}
+			}
+		};
+		check(L"CtorIdControl", L"template<class T> struct Box { Box(const Box<T>&); Box(Box<T>&&) = delete; };", false);
+		check(L"CtorIdTemplate", L"template<class T> struct Box { Box<T>(const Box<T>&); Box<T>(Box<T>&&) = delete; };", true);
+	});
+
+	TEST_CASE(L"Keep template arguments on conversion targets, calls and object types")
+	{
+		WString input = L"struct X { operator Box<int>() const; void run() { f<int>(); } }; "
+			L"Box<int> (item);";
+		auto file = traceFile(L"CtorIdBoundary", input);
+		TEST_ASSERT(file->decls.Count() == 2);
+		auto section = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
+		TEST_ASSERT(section->decls.Count() == 2);
+		auto conversion = FirstPart(RequireCppNode<CppVariablesDeclaration>(section->decls[0]));
+		auto decl = AssertPrefix(conversion->declarator, {});
+		TEST_ASSERT(!decl->arguments);
+		AssertSource(input, RequireCppNode<CppOperatorTypeIdentifier>(decl->id)->type, L"Box<int>");
+		auto run = FirstPart(RequireCppNode<CppVariablesDeclaration>(section->decls[1]));
+		auto block = RequireCppNode<CppVarStatInit>(run->init)->stat;
+		TEST_ASSERT(block->statements.Count() == 1);
+		RequireCppNode<CppCallExpr>(RequireCppNode<CppExprStat>(block->statements[0])->expr);
+		auto object = RequireCppNode<CppVariablesDeclaration>(file->decls[1]);
+		AssertSource(input, object->type, L"Box<int>");
+		AssertSource(input, AssertPrefix(FirstPart(object)->declarator, {})->innerDeclarator, L"item");
 	});
 
 	TEST_CASE(L"Keep one declaration for a parameter with a dependent type")
