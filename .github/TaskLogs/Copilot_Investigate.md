@@ -457,7 +457,7 @@ A temporary recognition probe in <VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cp
 
 # PROPOSALS
 
-- No.1 Keep specifiers, pragmas and the following empty declaration on their local AST owners
+- No.1 Keep specifiers, pragmas and the following empty declaration on their local AST owners [CONFIRMED]
 
 ## No.1 Keep specifiers, pragmas and the following empty declaration on their local AST owners
 
@@ -466,3 +466,48 @@ Share the balanced specifier rule across prefix and class-head positions. Give t
 The untyped body and the empty declaration currently form two sibling entries while a typed object consumes the same span in one. Prefer taking just the next bare semicolon into a separate empty node on the untyped part. The common span should permit two candidates within one declaration. Check the typed branch survives and the second semicolon remains independent. Compare the proposed syntax with the baseline before deciding whether these rules need further factoring.
 
 ### CODE CHANGE
+
+Apply the proposed grammar and AST changes under <VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax. Share `_MSVC_Declspec` and `_ClassHead`, remove the language string from the ordinary keyword, and record the language and opening brace on linkage. Reuse the balanced token tree for `StatementPragma` and a nonempty mixed prefix. Share `_EmptyDecl` with the preferred optional field on the untyped definition alone. Add the paired traces and focused fixture and range assertions to the existing C++ test files. Use the generator for every generated file.
+
+The constructor fixture passed. An additional typed control `struct X { void f() {}; };` reproduced a separate pre-existing failure in the original Release binary. CDB showed two member lists with five and six entries in the combined test. The typed declaration ends at index 85 with a brace initializer in one list and at 84 with a statement body in the other. The untyped conversion ends at 72 in both lists. Record that extra unsupported syntax separately as requested. Use `void f() { return; };` for the typed control, so the typed body is unambiguous and the following empty declaration has to remain a sibling.
+
+The shared grammar generated all 15 changed C++ artifacts through `BuiltInTest_Compiler`. The lexer and balanced token definitions stayed unchanged. The generated AST, assembler, visitors, JSON and TypeScript agree on one new node and eight added fields. The new declaration and statement inputs were also exercised through the directory and line scanners. The new tests check class-head versus prefix fields, ordered linkage attributes and calling conventions, single versus braced linkage, pragma ordering and balanced groups, branch containment, and independent constructor choices.
+
+### CONFIRMED
+
+The original 45 recognition probes kept identical acceptance results, peak concurrency, trace allocations and return-stack allocations. They include the rejected qualified pointers. All 70 old first-phase traces retained identical token and trace ID sequences. The 69 existing instruction files and 69 JSON outputs agree with the baseline after accounting for newly empty or null fields and the associated field-slot numbering. In particular, the class name slot moved from 7 to 8 and the body slot from 10 to 11.
+
+The table gives peak concurrent paths, allocated traces and allocated return stacks for each file. The last column counts first-phase trace nodes visible after recognition. The difference includes work that never reaches replay.
+
+| File | Peak | Traces | Stacks | Surviving nodes |
+| --- | ---: | ---: | ---: | ---: |
+| ClassHeadPlain | 11 | 26 | 15 | 14 |
+| ClassHeadImport | 6 | 37 | 23 | 22 |
+| LinkagePlain | 11 | 49 | 27 | 34 |
+| LinkageAttribute | 11 | 57 | 30 | 42 |
+| LinkageBlock | 11 | 59 | 30 | 44 |
+| LinkageClass | 7 | 45 | 29 | 27 |
+| BarrierPlain | 48 | 121 | 94 | 70 |
+| BarrierBefore | 28 | 107 | 77 | 84 |
+| BarrierAfter | 48 | 151 | 110 | 100 |
+| BarrierRepeated | 28 | 156 | 103 | 133 |
+| BarrierBoth | 28 | 137 | 93 | 114 |
+| CtorNamedSemi | 24 | 101 | 74 | 46 |
+| CtorUnnamedSemi | 23 | 108 | 71 | 69 |
+| CtorNullSemi | 24 | 178 | 106 | 113 |
+| CtorTwoSemis | 23 | 224 | 156 | 149 |
+| DeductionAndParens | 23 | 194 | 131 | 134 |
+| CtorControl | 24 | 88 | 70 | 44 |
+| CtorUnnamed | 23 | 87 | 67 | 39 |
+
+- The class name and opening brace move from 9/15 to 20/26 with one specifier. Replay builds one keyword and one class. The plain class retains its original 11/26/15.
+- Plain linkage previously cost 11/49/25. The wrapper adds two return stacks. Adding the attribute moves the function name from 13 to 21 and the two semicolon IDs from 36/46 to 44/54. Each linkage has one wrapper and one child. The local choice between a function suffix and an initializer stays inside the declarator. The block control previously cost 11/61/30.
+- The plain barrier still costs 48/121/94. Its gap from 53 to 75 at the closing parenthesis remains with just a trailing pragma. A leading pragma prevents the competing outer brace initializer from continuing past the opening brace. The prefix is built once. A trailing group costs 30 traces and 16 stacks with or without a prefix, and replay assigns one copy to each of the two statement readings. Repeating the leading group adds 19 traces and 10 stacks without raising the peak. The second call in the store fixture is a separate statement.
+- The named constructor keeps IDs 31/49 at the parameter opening and type, and closes its body at 69. The semicolon at 78 creates one empty declaration. The unnamed control closes its body at 68. With a semicolon the typed brace initializer closes at 65 and the untyped body at 68. IDs 77/84 consume the same semicolon. The untyped path assigns the empty node before the single declaration resolution. Compared with the original semicolon probes, the preference costs nine traces and two return stacks on each short input. The control peaks stay at 24 and 23.
+- The qualified constructor and the deduction example cost fewer allocations than before. The pair drops from 46/337/250 to 23/224/156. The two semicolon pairs are 94/101 and 173/180, with a constant offset of 79 between the members. The third trace has two successive resolution regions. The instruction stream resolves a declaration at each semicolon and builds one member section. Its four entries retain the original neighbors and two independent binary choices.
+
+All twelve projects passed in the documented Windows Debug x64 order, with a solution build after each generator. The first eleven passed 1,972 tests. The final C++ run passed 1,086 tests, for 3,058 total with no reported leaks. The TypeScript preparation and package build passed. An additional in-memory strict TypeScript check of the 47 file-entry JSON traces against the generated C++ schema gave zero diagnostics.
+
+The first Release link reported LNK4209 on TestLexer.obj. A clean rebuild of the C++ test project and a full solution build both finished with zero warnings and errors. All 1,086 Release x64 tests passed, with the same 61 recognition measurements and 86 first-phase trace sequences as Debug. Each of the four new fixtures also returned exit code 0 in the Release experiment. The separate empty typed function control still fails in both versions. It is recorded in <VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md for future work.
+
+Preprocessing reproduced all 25 translation units byte-for-byte. The Release x64 experiment parsed the original 44,113-line Vlpp.i and returned exit code 0. The input SHA-256 matched the baseline before and after the run. All 18 affected lines remained intact. The four entries are marked fixed. No parser generator crash or performance deferral was needed.
