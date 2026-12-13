@@ -41,6 +41,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeAttributedStat& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeAttributedStat& pragmas(const vl::Ptr<CppStatementPragma>& value);
 		MakeAttributedStat& stat(const vl::Ptr<CppStatement>& value);
 	};
 
@@ -117,6 +118,7 @@ namespace cpp_parser::builder
 		MakeClassDeclaration& arguments(const vl::Ptr<CppGenericArguments>& value);
 		MakeClassDeclaration& body(const vl::Ptr<CppClassBody>& value);
 		MakeClassDeclaration& headAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeClassDeclaration& headKeywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 		MakeClassDeclaration& kind(CppClassKind value);
 		MakeClassDeclaration& name(const vl::WString& value);
 		MakeClassDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
@@ -182,6 +184,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeDeclStat& decl(const vl::Ptr<CppDeclaration>& value);
+		MakeDeclStat& trailingPragmas(const vl::Ptr<CppStatementPragma>& value);
 	};
 
 	class MakeDeclarationCommon : public vl::glr::ParsingAstBuilder<CppDeclarationCommon>
@@ -262,6 +265,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeDeclaratorVariablePartCommon& declarator(const vl::Ptr<CppDeclarator>& value);
+		MakeDeclaratorVariablePartCommon& followingEmpty(const vl::Ptr<CppEmptyDeclaration>& value);
 		MakeDeclaratorVariablePartCommon& init(const vl::Ptr<CppVarInit>& value);
 		MakeDeclaratorVariablePartCommon& nextVarPart(const vl::Ptr<CppDeclaratorVariablePart>& value);
 	};
@@ -339,12 +343,15 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeExprStat& expr(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeExprStat& trailingPragmas(const vl::Ptr<CppStatementPragma>& value);
 	};
 
 	class MakeExternDeclaration : public vl::glr::ParsingAstBuilder<CppExternDeclaration>
 	{
 	public:
 		MakeExternDeclaration& decls(const vl::Ptr<CppDeclaration>& value);
+		MakeExternDeclaration& language(const vl::WString& value);
+		MakeExternDeclaration& openBrace(const vl::WString& value);
 		MakeExternDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeExternDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
@@ -632,6 +639,12 @@ namespace cpp_parser::builder
 	public:
 		MakeSizeofExpr& argument(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeSizeofExpr& variadic(const vl::WString& value);
+	};
+
+	class MakeStatementPragma : public vl::glr::ParsingAstBuilder<CppStatementPragma>
+	{
+	public:
+		MakeStatementPragma& payload(const vl::Ptr<CppBalancedToken>& value);
 	};
 
 	class MakeStatementToResolve : public vl::glr::ParsingAstBuilder<CppStatementToResolve>

@@ -97,6 +97,12 @@ MakeAttributedStat
 		return *this;
 	}
 
+	MakeAttributedStat& MakeAttributedStat::pragmas(const vl::Ptr<CppStatementPragma>& value)
+	{
+		node->pragmas.Add(value);
+		return *this;
+	}
+
 	MakeAttributedStat& MakeAttributedStat::stat(const vl::Ptr<CppStatement>& value)
 	{
 		node->stat = value;
@@ -293,6 +299,12 @@ MakeClassDeclaration
 		return *this;
 	}
 
+	MakeClassDeclaration& MakeClassDeclaration::headKeywords(const vl::Ptr<CppDeclaratorKeyword>& value)
+	{
+		node->headKeywords.Add(value);
+		return *this;
+	}
+
 	MakeClassDeclaration& MakeClassDeclaration::kind(CppClassKind value)
 	{
 		node->kind = value;
@@ -472,6 +484,12 @@ MakeDeclStat
 	MakeDeclStat& MakeDeclStat::decl(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->decl = value;
+		return *this;
+	}
+
+	MakeDeclStat& MakeDeclStat::trailingPragmas(const vl::Ptr<CppStatementPragma>& value)
+	{
+		node->trailingPragmas.Add(value);
 		return *this;
 	}
 
@@ -695,6 +713,12 @@ MakeDeclaratorVariablePartCommon
 		return *this;
 	}
 
+	MakeDeclaratorVariablePartCommon& MakeDeclaratorVariablePartCommon::followingEmpty(const vl::Ptr<CppEmptyDeclaration>& value)
+	{
+		node->followingEmpty = value;
+		return *this;
+	}
+
 	MakeDeclaratorVariablePartCommon& MakeDeclaratorVariablePartCommon::init(const vl::Ptr<CppVarInit>& value)
 	{
 		node->init = value;
@@ -897,6 +921,12 @@ MakeExprStat
 		return *this;
 	}
 
+	MakeExprStat& MakeExprStat::trailingPragmas(const vl::Ptr<CppStatementPragma>& value)
+	{
+		node->trailingPragmas.Add(value);
+		return *this;
+	}
+
 /***********************************************************************
 MakeExternDeclaration
 ***********************************************************************/
@@ -904,6 +934,18 @@ MakeExternDeclaration
 	MakeExternDeclaration& MakeExternDeclaration::decls(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->decls.Add(value);
+		return *this;
+	}
+
+	MakeExternDeclaration& MakeExternDeclaration::language(const vl::WString& value)
+	{
+		node->language.value = value;
+		return *this;
+	}
+
+	MakeExternDeclaration& MakeExternDeclaration::openBrace(const vl::WString& value)
+	{
+		node->openBrace.value = value;
 		return *this;
 	}
 
@@ -1638,6 +1680,16 @@ MakeSizeofExpr
 	MakeSizeofExpr& MakeSizeofExpr::variadic(const vl::WString& value)
 	{
 		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeStatementPragma
+***********************************************************************/
+
+	MakeStatementPragma& MakeStatementPragma::payload(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->payload = value;
 		return *this;
 	}
 

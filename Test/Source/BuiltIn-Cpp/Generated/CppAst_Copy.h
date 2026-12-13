@@ -125,6 +125,7 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppSimpleRequirement* from, CppSimpleRequirement* to);
 		void CopyFields(CppSizeofExpr* from, CppSizeofExpr* to);
 		void CopyFields(CppStatement* from, CppStatement* to);
+		void CopyFields(CppStatementPragma* from, CppStatementPragma* to);
 		void CopyFields(CppStatementToResolve* from, CppStatementToResolve* to);
 		void CopyFields(CppStaticAssertDeclaration* from, CppStaticAssertDeclaration* to);
 		void CopyFields(CppStringLiteral* from, CppStringLiteral* to);
@@ -185,6 +186,7 @@ namespace cpp_parser::copy_visitor
 		virtual void Visit(CppEnumBody* node);
 		virtual void Visit(CppNamespaceName* node);
 		virtual void Visit(CppUsingDeclarator* node);
+		virtual void Visit(CppStatementPragma* node);
 		virtual void Visit(CppTryStatCatchPart* node);
 
 		void Visit(CppTypeOrExprOrOthersToResolve* node) override;
@@ -333,6 +335,7 @@ namespace cpp_parser::copy_visitor
 		virtual vl::Ptr<CppEnumBody> CopyNode(CppEnumBody* node);
 		virtual vl::Ptr<CppNamespaceName> CopyNode(CppNamespaceName* node);
 		virtual vl::Ptr<CppUsingDeclarator> CopyNode(CppUsingDeclarator* node);
+		virtual vl::Ptr<CppStatementPragma> CopyNode(CppStatementPragma* node);
 		virtual vl::Ptr<CppTryStatCatchPart> CopyNode(CppTryStatCatchPart* node);
 
 		vl::Ptr<CppAttributedStat> CopyNode(CppAttributedStat* node);

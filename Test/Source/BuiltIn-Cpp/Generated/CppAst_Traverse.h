@@ -127,6 +127,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppSimpleRequirement* node);
 		virtual void Traverse(CppSizeofExpr* node);
 		virtual void Traverse(CppStatement* node);
+		virtual void Traverse(CppStatementPragma* node);
 		virtual void Traverse(CppStatementToResolve* node);
 		virtual void Traverse(CppStaticAssertDeclaration* node);
 		virtual void Traverse(CppStringLiteral* node);
@@ -261,6 +262,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppSimpleRequirement* node);
 		virtual void Finishing(CppSizeofExpr* node);
 		virtual void Finishing(CppStatement* node);
+		virtual void Finishing(CppStatementPragma* node);
 		virtual void Finishing(CppStatementToResolve* node);
 		virtual void Finishing(CppStaticAssertDeclaration* node);
 		virtual void Finishing(CppStringLiteral* node);
@@ -446,6 +448,7 @@ namespace cpp_parser::traverse_visitor
 		void InspectInto(CppEnumBody* node);
 		void InspectInto(CppNamespaceName* node);
 		void InspectInto(CppUsingDeclarator* node);
+		void InspectInto(CppStatementPragma* node);
 		void InspectInto(CppTryStatCatchPart* node);
 	};
 }

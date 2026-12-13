@@ -109,6 +109,16 @@ namespace cpp_parser
 			}
 			EndArray();
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"pragmas"));
+			BeginArray();
+			for (auto&& listItem : node->pragmas)
+			{
+				BeginArrayItem();
+				Print(listItem.Obj());
+				EndArrayItem();
+			}
+			EndArray();
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"stat"));
 			Print(node->stat.Obj());
 			EndField();
@@ -424,6 +434,16 @@ namespace cpp_parser
 			}
 			EndArray();
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"headKeywords"));
+			BeginArray();
+			for (auto&& listItem : node->headKeywords)
+			{
+				BeginArrayItem();
+				Print(listItem.Obj());
+				EndArrayItem();
+			}
+			EndArray();
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"kind"));
 			switch (node->kind)
 			{
@@ -572,6 +592,16 @@ namespace cpp_parser
 		{
 			BeginField(vl::WString::Unmanaged(L"decl"));
 			Print(node->decl.Obj());
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"trailingPragmas"));
+			BeginArray();
+			for (auto&& listItem : node->trailingPragmas)
+			{
+				BeginArrayItem();
+				Print(listItem.Obj());
+				EndArrayItem();
+			}
+			EndArray();
 			EndField();
 		}
 		void AstVisitor::PrintFields(CppDeclaration* node)
@@ -803,6 +833,9 @@ namespace cpp_parser
 			BeginField(vl::WString::Unmanaged(L"declarator"));
 			Print(node->declarator.Obj());
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"followingEmpty"));
+			Print(node->followingEmpty.Obj());
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"init"));
 			Print(node->init.Obj());
 			EndField();
@@ -969,6 +1002,16 @@ namespace cpp_parser
 			BeginField(vl::WString::Unmanaged(L"expr"));
 			Print(node->expr.Obj());
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"trailingPragmas"));
+			BeginArray();
+			for (auto&& listItem : node->trailingPragmas)
+			{
+				BeginArrayItem();
+				Print(listItem.Obj());
+				EndArrayItem();
+			}
+			EndArray();
+			EndField();
 		}
 		void AstVisitor::PrintFields(CppExternDeclaration* node)
 		{
@@ -981,6 +1024,12 @@ namespace cpp_parser
 				EndArrayItem();
 			}
 			EndArray();
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"language"));
+			WriteToken(node->language);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"openBrace"));
+			WriteToken(node->openBrace);
 			EndField();
 		}
 		void AstVisitor::PrintFields(CppFile* node)
@@ -2179,6 +2228,12 @@ namespace cpp_parser
 		}
 		void AstVisitor::PrintFields(CppStatement* node)
 		{
+		}
+		void AstVisitor::PrintFields(CppStatementPragma* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"payload"));
+			Print(node->payload.Obj());
+			EndField();
 		}
 		void AstVisitor::PrintFields(CppStatementToResolve* node)
 		{
@@ -4360,6 +4415,19 @@ namespace cpp_parser
 			EndObject();
 		}
 
+		void AstVisitor::Print(CppStatementPragma* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"StatementPragma"), node);
+			PrintFields(static_cast<CppStatementPragma*>(node));
+			EndObject();
+		}
+
 		void AstVisitor::Print(CppTryStatCatchPart* node)
 		{
 			if (!node)
@@ -4809,6 +4877,7 @@ namespace cpp_parser
 					fieldFound = fieldFound || name == L"declarator";
 					fieldFound = fieldFound || name == L"init";
 					fieldFound = fieldFound || name == L"nextVarPart";
+					fieldFound = fieldFound || name == L"followingEmpty";
 				}
 				else if (typeName == L"VariablesDeclaration")
 				{
@@ -4840,6 +4909,7 @@ namespace cpp_parser
 					fieldFound = fieldFound || name == L"attributes";
 					fieldFound = fieldFound || name == L"keywords";
 					fieldFound = fieldFound || name == L"headAttributes";
+					fieldFound = fieldFound || name == L"headKeywords";
 					fieldFound = fieldFound || name == L"kind";
 					fieldFound = fieldFound || name == L"name";
 					fieldFound = fieldFound || name == L"arguments";
@@ -4916,6 +4986,8 @@ namespace cpp_parser
 				{
 					fieldFound = fieldFound || name == L"attributes";
 					fieldFound = fieldFound || name == L"keywords";
+					fieldFound = fieldFound || name == L"language";
+					fieldFound = fieldFound || name == L"openBrace";
 					fieldFound = fieldFound || name == L"decls";
 				}
 				else if (typeName == L"NamespaceName")
@@ -4966,6 +5038,7 @@ namespace cpp_parser
 				}
 				else if (typeName == L"AttributedStat")
 				{
+					fieldFound = fieldFound || name == L"pragmas";
 					fieldFound = fieldFound || name == L"attributes";
 					fieldFound = fieldFound || name == L"stat";
 				}
@@ -4976,13 +5049,19 @@ namespace cpp_parser
 				{
 					fieldFound = fieldFound || name == L"statements";
 				}
+				else if (typeName == L"StatementPragma")
+				{
+					fieldFound = fieldFound || name == L"payload";
+				}
 				else if (typeName == L"ExprStat")
 				{
 					fieldFound = fieldFound || name == L"expr";
+					fieldFound = fieldFound || name == L"trailingPragmas";
 				}
 				else if (typeName == L"DeclStat")
 				{
 					fieldFound = fieldFound || name == L"decl";
+					fieldFound = fieldFound || name == L"trailingPragmas";
 				}
 				else if (typeName == L"BreakStat")
 				{
@@ -5240,6 +5319,25 @@ namespace cpp_parser
 		void AstVisitor::FillFields(CppAttributedStat* node)
 		{
 			FillFields(static_cast<CppStatement*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"pragmas")))
+			{
+				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
+				if (!jsonArray) throw vl::Exception(L"AST JSON field \"pragmas\" must be an array.");
+				for (auto item : jsonArray->items)
+				{
+					if (IsNull(item.Obj()))
+					{
+						node->pragmas.Add(vl::Ptr<CppStatementPragma>());
+					}
+					else if (auto jsonObject = item.Cast<vl::glr::json::JsonObject>())
+					{
+						auto ast = ReadJson(jsonObject.Obj()).Cast<CppStatementPragma>();
+						if (!ast) throw vl::Exception(L"AST JSON field \"pragmas\" contains an incompatible AST type.");
+						node->pragmas.Add(ast);
+					}
+					else throw vl::Exception(L"AST JSON field \"pragmas\" contains a non-object, non-null item.");
+				}
+			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"attributes")))
 			{
 				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
@@ -5680,6 +5778,25 @@ namespace cpp_parser
 					else throw vl::Exception(L"AST JSON field \"headAttributes\" contains a non-object, non-null item.");
 				}
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"headKeywords")))
+			{
+				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
+				if (!jsonArray) throw vl::Exception(L"AST JSON field \"headKeywords\" must be an array.");
+				for (auto item : jsonArray->items)
+				{
+					if (IsNull(item.Obj()))
+					{
+						node->headKeywords.Add(vl::Ptr<CppDeclaratorKeyword>());
+					}
+					else if (auto jsonObject = item.Cast<vl::glr::json::JsonObject>())
+					{
+						auto ast = ReadJson(jsonObject.Obj()).Cast<CppDeclaratorKeyword>();
+						if (!ast) throw vl::Exception(L"AST JSON field \"headKeywords\" contains an incompatible AST type.");
+						node->headKeywords.Add(ast);
+					}
+					else throw vl::Exception(L"AST JSON field \"headKeywords\" contains a non-object, non-null item.");
+				}
+			}
 			node->kind = CppClassKind::Class;
 			if (auto value = FindField(vl::WString::Unmanaged(L"kind")))
 			{
@@ -6010,6 +6127,25 @@ namespace cpp_parser
 					node->decl = ast;
 				}
 				else throw vl::Exception(L"AST JSON field \"decl\" must be an object or null.");
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"trailingPragmas")))
+			{
+				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
+				if (!jsonArray) throw vl::Exception(L"AST JSON field \"trailingPragmas\" must be an array.");
+				for (auto item : jsonArray->items)
+				{
+					if (IsNull(item.Obj()))
+					{
+						node->trailingPragmas.Add(vl::Ptr<CppStatementPragma>());
+					}
+					else if (auto jsonObject = item.Cast<vl::glr::json::JsonObject>())
+					{
+						auto ast = ReadJson(jsonObject.Obj()).Cast<CppStatementPragma>();
+						if (!ast) throw vl::Exception(L"AST JSON field \"trailingPragmas\" contains an incompatible AST type.");
+						node->trailingPragmas.Add(ast);
+					}
+					else throw vl::Exception(L"AST JSON field \"trailingPragmas\" contains a non-object, non-null item.");
+				}
 			}
 		}
 
@@ -6570,6 +6706,20 @@ namespace cpp_parser
 				}
 				else throw vl::Exception(L"AST JSON field \"nextVarPart\" must be an object or null.");
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"followingEmpty")))
+			{
+				if (IsNull(value))
+				{
+					node->followingEmpty = nullptr;
+				}
+				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
+				{
+					auto ast = ReadJson(jsonObject).Cast<CppEmptyDeclaration>();
+					if (!ast) throw vl::Exception(L"AST JSON field \"followingEmpty\" contains an incompatible AST type.");
+					node->followingEmpty = ast;
+				}
+				else throw vl::Exception(L"AST JSON field \"followingEmpty\" must be an object or null.");
+			}
 		}
 
 		void AstVisitor::FillFields(CppDeclaratorVariablePartToResolve* node)
@@ -6908,11 +7058,42 @@ namespace cpp_parser
 				}
 				else throw vl::Exception(L"AST JSON field \"expr\" must be an object or null.");
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"trailingPragmas")))
+			{
+				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
+				if (!jsonArray) throw vl::Exception(L"AST JSON field \"trailingPragmas\" must be an array.");
+				for (auto item : jsonArray->items)
+				{
+					if (IsNull(item.Obj()))
+					{
+						node->trailingPragmas.Add(vl::Ptr<CppStatementPragma>());
+					}
+					else if (auto jsonObject = item.Cast<vl::glr::json::JsonObject>())
+					{
+						auto ast = ReadJson(jsonObject.Obj()).Cast<CppStatementPragma>();
+						if (!ast) throw vl::Exception(L"AST JSON field \"trailingPragmas\" contains an incompatible AST type.");
+						node->trailingPragmas.Add(ast);
+					}
+					else throw vl::Exception(L"AST JSON field \"trailingPragmas\" contains a non-object, non-null item.");
+				}
+			}
 		}
 
 		void AstVisitor::FillFields(CppExternDeclaration* node)
 		{
 			FillFields(static_cast<CppDeclarationCommon*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"language")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"language\" must be a string.");
+				node->language.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"openBrace")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"openBrace\" must be a string.");
+				node->openBrace.value = jsonString->content.value;
+			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"decls")))
 			{
 				auto jsonArray = dynamic_cast<vl::glr::json::JsonArray*>(value);
@@ -8425,6 +8606,24 @@ namespace cpp_parser
 
 		void AstVisitor::FillFields(CppStatement* node)
 		{
+		}
+
+		void AstVisitor::FillFields(CppStatementPragma* node)
+		{
+			if (auto value = FindField(vl::WString::Unmanaged(L"payload")))
+			{
+				if (IsNull(value))
+				{
+					node->payload = nullptr;
+				}
+				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
+				{
+					auto ast = ReadJson(jsonObject).Cast<CppBalancedToken>();
+					if (!ast) throw vl::Exception(L"AST JSON field \"payload\" contains an incompatible AST type.");
+					node->payload = ast;
+				}
+				else throw vl::Exception(L"AST JSON field \"payload\" must be an object or null.");
+			}
 		}
 
 		void AstVisitor::FillFields(CppStatementToResolve* node)
@@ -10604,6 +10803,14 @@ namespace cpp_parser
 				auto node = vl::Ptr(new CppBlockStat);
 				JsonObjectScope scope(jsonObjects, json);
 				static_cast<CppStatement*>(node.Obj())->Accept(static_cast<CppStatement::IVisitor*>(this));
+				ValidateFields(json, typeName);
+				return node;
+			}
+			if (typeName == L"StatementPragma")
+			{
+				auto node = vl::Ptr(new CppStatementPragma);
+				JsonObjectScope scope(jsonObjects, json);
+				FillFields(node.Obj());
 				ValidateFields(json, typeName);
 				return node;
 			}

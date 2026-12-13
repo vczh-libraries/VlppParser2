@@ -656,6 +656,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppAttributedStat, cpp_parser::CppAttributedStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppEmptyStat, cpp_parser::CppEmptyStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBlockStat, cpp_parser::CppBlockStat)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppStatementPragma, cpp_parser::CppStatementPragma)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppExprStat, cpp_parser::CppExprStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppDeclStat, cpp_parser::CppDeclStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBreakStat, cpp_parser::CppBreakStat)
@@ -1553,6 +1554,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(declarator)
 		CLASS_MEMBER_FIELD(init)
 		CLASS_MEMBER_FIELD(nextVarPart)
+		CLASS_MEMBER_FIELD(followingEmpty)
 	END_CLASS_MEMBER(cpp_parser::CppDeclaratorVariablePartCommon)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppVariablesDeclaration)
@@ -1615,6 +1617,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppClassDeclaration>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(headAttributes)
+		CLASS_MEMBER_FIELD(headKeywords)
 		CLASS_MEMBER_FIELD(kind)
 		CLASS_MEMBER_FIELD(name)
 		CLASS_MEMBER_FIELD(arguments)
@@ -1723,6 +1726,8 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppExternDeclaration>(), NO_PARAMETER)
 
+		CLASS_MEMBER_FIELD(language)
+		CLASS_MEMBER_FIELD(openBrace)
 		CLASS_MEMBER_FIELD(decls)
 	END_CLASS_MEMBER(cpp_parser::CppExternDeclaration)
 
@@ -1795,6 +1800,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppAttributedStat>(), NO_PARAMETER)
 
+		CLASS_MEMBER_FIELD(pragmas)
 		CLASS_MEMBER_FIELD(attributes)
 		CLASS_MEMBER_FIELD(stat)
 	END_CLASS_MEMBER(cpp_parser::CppAttributedStat)
@@ -1814,12 +1820,21 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(statements)
 	END_CLASS_MEMBER(cpp_parser::CppBlockStat)
 
+	BEGIN_CLASS_MEMBER(cpp_parser::CppStatementPragma)
+		CLASS_MEMBER_BASE(vl::glr::ParsingAstBase)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppStatementPragma>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(payload)
+	END_CLASS_MEMBER(cpp_parser::CppStatementPragma)
+
 	BEGIN_CLASS_MEMBER(cpp_parser::CppExprStat)
 		CLASS_MEMBER_BASE(cpp_parser::CppStatement)
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppExprStat>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(expr)
+		CLASS_MEMBER_FIELD(trailingPragmas)
 	END_CLASS_MEMBER(cpp_parser::CppExprStat)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppDeclStat)
@@ -1828,6 +1843,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppDeclStat>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(decl)
+		CLASS_MEMBER_FIELD(trailingPragmas)
 	END_CLASS_MEMBER(cpp_parser::CppDeclStat)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppBreakStat)
@@ -2287,6 +2303,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppAttributedStat)
 			ADD_TYPE_INFO(cpp_parser::CppEmptyStat)
 			ADD_TYPE_INFO(cpp_parser::CppBlockStat)
+			ADD_TYPE_INFO(cpp_parser::CppStatementPragma)
 			ADD_TYPE_INFO(cpp_parser::CppExprStat)
 			ADD_TYPE_INFO(cpp_parser::CppDeclStat)
 			ADD_TYPE_INFO(cpp_parser::CppBreakStat)

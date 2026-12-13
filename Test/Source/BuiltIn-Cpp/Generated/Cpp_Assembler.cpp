@@ -186,6 +186,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppSimpleRequirement);
 		case CppClasses::SizeofExpr:
 			return vl::Ptr(new cpp_parser::CppSizeofExpr);
+		case CppClasses::StatementPragma:
+			return vl::Ptr(new cpp_parser::CppStatementPragma);
 		case CppClasses::StatementToResolve:
 			return vl::Ptr(new cpp_parser::CppStatementToResolve);
 		case CppClasses::StaticAssertDeclaration:
@@ -278,6 +280,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppAttributeSpecifier::usingNamespace, object, field, value, cppFieldName);
 		case CppFields::AttributedStat_attributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppAttributedStat::attributes, object, field, value, cppFieldName);
+		case CppFields::AttributedStat_pragmas:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppAttributedStat::pragmas, object, field, value, cppFieldName);
 		case CppFields::AttributedStat_stat:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppAttributedStat::stat, object, field, value, cppFieldName);
 		case CppFields::AttributedType_attribute:
@@ -318,6 +322,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::body, object, field, value, cppFieldName);
 		case CppFields::ClassDeclaration_headAttributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::headAttributes, object, field, value, cppFieldName);
+		case CppFields::ClassDeclaration_headKeywords:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::headKeywords, object, field, value, cppFieldName);
 		case CppFields::ClassInheritance_attributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassInheritance::attributes, object, field, value, cppFieldName);
 		case CppFields::ClassInheritance_type:
@@ -344,6 +350,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstrainedPlaceholder::placeholder, object, field, value, cppFieldName);
 		case CppFields::DeclStat_decl:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclStat::decl, object, field, value, cppFieldName);
+		case CppFields::DeclStat_trailingPragmas:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclStat::trailingPragmas, object, field, value, cppFieldName);
 		case CppFields::DeclarationCommon_attributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclarationCommon::attributes, object, field, value, cppFieldName);
 		case CppFields::DeclarationCommon_keywords:
@@ -398,6 +406,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorType::type, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_declarator:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::declarator, object, field, value, cppFieldName);
+		case CppFields::DeclaratorVariablePartCommon_followingEmpty:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::followingEmpty, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_init:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::init, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_nextVarPart:
@@ -432,6 +442,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppExplicitInstantiationDeclaration::decl, object, field, value, cppFieldName);
 		case CppFields::ExprStat_expr:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppExprStat::expr, object, field, value, cppFieldName);
+		case CppFields::ExprStat_trailingPragmas:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppExprStat::trailingPragmas, object, field, value, cppFieldName);
 		case CppFields::ExternDeclaration_decls:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppExternDeclaration::decls, object, field, value, cppFieldName);
 		case CppFields::File_decls:
@@ -550,6 +562,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppSimpleRequirement::expr, object, field, value, cppFieldName);
 		case CppFields::SizeofExpr_argument:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppSizeofExpr::argument, object, field, value, cppFieldName);
+		case CppFields::StatementPragma_payload:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStatementPragma::payload, object, field, value, cppFieldName);
 		case CppFields::StatementToResolve_candidates:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStatementToResolve::candidates, object, field, value, cppFieldName);
 		case CppFields::StaticAssertDeclaration_expr:
@@ -680,6 +694,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppEnumItem::name, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::ExplicitInstantiationDeclaration_externKeyword:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppExplicitInstantiationDeclaration::externKeyword, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::ExternDeclaration_language:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppExternDeclaration::language, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::ExternDeclaration_openBrace:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppExternDeclaration::openBrace, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::FoldExpr_variadic:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppFoldExpr::variadic, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::FunctionKeyword_keyword:
@@ -892,6 +910,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"SimpleRequirement",
 			L"SizeofExpr",
 			L"Statement",
+			L"StatementPragma",
 			L"StatementToResolve",
 			L"StaticAssertDeclaration",
 			L"StringLiteral",
@@ -931,7 +950,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 131 ? results[index] : nullptr;
+		return 0 <= index && index < 132 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppTypeName(CppClasses type)
@@ -1031,6 +1050,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppSimpleRequirement",
 			L"cpp_parser::CppSizeofExpr",
 			L"cpp_parser::CppStatement",
+			L"cpp_parser::CppStatementPragma",
 			L"cpp_parser::CppStatementToResolve",
 			L"cpp_parser::CppStaticAssertDeclaration",
 			L"cpp_parser::CppStringLiteral",
@@ -1070,7 +1090,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 131 ? results[index] : nullptr;
+		return 0 <= index && index < 132 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppFieldName(CppFields field)
@@ -1088,6 +1108,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"AttributeSpecifier::usingNamespace",
 			L"AttributeSpecifier::variadic",
 			L"AttributedStat::attributes",
+			L"AttributedStat::pragmas",
 			L"AttributedStat::stat",
 			L"AttributedType::attribute",
 			L"AttributedType::type",
@@ -1114,6 +1135,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ClassDeclaration::arguments",
 			L"ClassDeclaration::body",
 			L"ClassDeclaration::headAttributes",
+			L"ClassDeclaration::headKeywords",
 			L"ClassDeclaration::kind",
 			L"ClassDeclaration::name",
 			L"ClassInheritance::accessor",
@@ -1135,6 +1157,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ConstrainedPlaceholder::constraint",
 			L"ConstrainedPlaceholder::placeholder",
 			L"DeclStat::decl",
+			L"DeclStat::trailingPragmas",
 			L"DeclarationCommon::attributes",
 			L"DeclarationCommon::keywords",
 			L"DeclarationToResolve::candidates",
@@ -1165,6 +1188,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"DeclaratorType::keywords",
 			L"DeclaratorType::type",
 			L"DeclaratorVariablePartCommon::declarator",
+			L"DeclaratorVariablePartCommon::followingEmpty",
 			L"DeclaratorVariablePartCommon::init",
 			L"DeclaratorVariablePartCommon::nextVarPart",
 			L"DeclaratorVariablePartToResolve::candidates",
@@ -1188,7 +1212,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ExplicitInstantiationDeclaration::decl",
 			L"ExplicitInstantiationDeclaration::externKeyword",
 			L"ExprStat::expr",
+			L"ExprStat::trailingPragmas",
 			L"ExternDeclaration::decls",
+			L"ExternDeclaration::language",
+			L"ExternDeclaration::openBrace",
 			L"File::decls",
 			L"FoldExpr::left",
 			L"FoldExpr::leftOp",
@@ -1278,6 +1305,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"SimpleRequirement::expr",
 			L"SizeofExpr::argument",
 			L"SizeofExpr::variadic",
+			L"StatementPragma::payload",
 			L"StatementToResolve::candidates",
 			L"StaticAssertDeclaration::expr",
 			L"StaticAssertDeclaration::message",
@@ -1333,7 +1361,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 255 ? results[index] : nullptr;
+		return 0 <= index && index < 263 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppFieldName(CppFields field)
@@ -1351,6 +1379,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppAttributeSpecifier::usingNamespace",
 			L"cpp_parser::CppAttributeSpecifier::variadic",
 			L"cpp_parser::CppAttributedStat::attributes",
+			L"cpp_parser::CppAttributedStat::pragmas",
 			L"cpp_parser::CppAttributedStat::stat",
 			L"cpp_parser::CppAttributedType::attribute",
 			L"cpp_parser::CppAttributedType::type",
@@ -1377,6 +1406,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppClassDeclaration::arguments",
 			L"cpp_parser::CppClassDeclaration::body",
 			L"cpp_parser::CppClassDeclaration::headAttributes",
+			L"cpp_parser::CppClassDeclaration::headKeywords",
 			L"cpp_parser::CppClassDeclaration::kind",
 			L"cpp_parser::CppClassDeclaration::name",
 			L"cpp_parser::CppClassInheritance::accessor",
@@ -1398,6 +1428,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppConstrainedPlaceholder::constraint",
 			L"cpp_parser::CppConstrainedPlaceholder::placeholder",
 			L"cpp_parser::CppDeclStat::decl",
+			L"cpp_parser::CppDeclStat::trailingPragmas",
 			L"cpp_parser::CppDeclarationCommon::attributes",
 			L"cpp_parser::CppDeclarationCommon::keywords",
 			L"cpp_parser::CppDeclarationToResolve::candidates",
@@ -1428,6 +1459,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppDeclaratorType::keywords",
 			L"cpp_parser::CppDeclaratorType::type",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::declarator",
+			L"cpp_parser::CppDeclaratorVariablePartCommon::followingEmpty",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::init",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::nextVarPart",
 			L"cpp_parser::CppDeclaratorVariablePartToResolve::candidates",
@@ -1451,7 +1483,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppExplicitInstantiationDeclaration::decl",
 			L"cpp_parser::CppExplicitInstantiationDeclaration::externKeyword",
 			L"cpp_parser::CppExprStat::expr",
+			L"cpp_parser::CppExprStat::trailingPragmas",
 			L"cpp_parser::CppExternDeclaration::decls",
+			L"cpp_parser::CppExternDeclaration::language",
+			L"cpp_parser::CppExternDeclaration::openBrace",
 			L"cpp_parser::CppFile::decls",
 			L"cpp_parser::CppFoldExpr::left",
 			L"cpp_parser::CppFoldExpr::leftOp",
@@ -1541,6 +1576,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppSimpleRequirement::expr",
 			L"cpp_parser::CppSizeofExpr::argument",
 			L"cpp_parser::CppSizeofExpr::variadic",
+			L"cpp_parser::CppStatementPragma::payload",
 			L"cpp_parser::CppStatementToResolve::candidates",
 			L"cpp_parser::CppStaticAssertDeclaration::expr",
 			L"cpp_parser::CppStaticAssertDeclaration::message",
@@ -1596,7 +1632,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 255 ? results[index] : nullptr;
+		return 0 <= index && index < 263 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> CppAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)

@@ -105,6 +105,7 @@ namespace cpp_parser
 	class CppSimpleRequirement;
 	class CppSizeofExpr;
 	class CppStatement;
+	class CppStatementPragma;
 	class CppStatementToResolve;
 	class CppStaticAssertDeclaration;
 	class CppStringLiteral;
@@ -1230,6 +1231,7 @@ namespace cpp_parser
 		vl::Ptr<CppDeclarator> declarator;
 		vl::Ptr<CppVarInit> init;
 		vl::Ptr<CppDeclaratorVariablePart> nextVarPart;
+		vl::Ptr<CppEmptyDeclaration> followingEmpty;
 
 		void Accept(CppDeclaratorVariablePart::IVisitor* visitor) override;
 	};
@@ -1271,6 +1273,7 @@ namespace cpp_parser
 	{
 	public:
 		vl::collections::List<vl::Ptr<CppAttributeSpecifier>> headAttributes;
+		vl::collections::List<vl::Ptr<CppDeclaratorKeyword>> headKeywords;
 		CppClassKind kind = CppClassKind::UNDEFINED_ENUM_ITEM_VALUE;
 		vl::glr::ParsingToken name;
 		vl::Ptr<CppGenericArguments> arguments;
@@ -1369,6 +1372,8 @@ namespace cpp_parser
 	class CppExternDeclaration : public CppDeclarationCommon, vl::reflection::Description<CppExternDeclaration>
 	{
 	public:
+		vl::glr::ParsingToken language;
+		vl::glr::ParsingToken openBrace;
 		vl::collections::List<vl::Ptr<CppDeclaration>> decls;
 
 		void Accept(CppDeclarationCommon::IVisitor* visitor) override;
@@ -1437,6 +1442,7 @@ namespace cpp_parser
 	class CppAttributedStat : public CppStatement, vl::reflection::Description<CppAttributedStat>
 	{
 	public:
+		vl::collections::List<vl::Ptr<CppStatementPragma>> pragmas;
 		vl::collections::List<vl::Ptr<CppAttributeSpecifier>> attributes;
 		vl::Ptr<CppStatement> stat;
 
@@ -1458,10 +1464,17 @@ namespace cpp_parser
 		void Accept(CppStatement::IVisitor* visitor) override;
 	};
 
+	class CppStatementPragma : public vl::glr::ParsingAstBase, vl::reflection::Description<CppStatementPragma>
+	{
+	public:
+		vl::Ptr<CppBalancedToken> payload;
+	};
+
 	class CppExprStat : public CppStatement, vl::reflection::Description<CppExprStat>
 	{
 	public:
 		vl::Ptr<CppTypeOrExpr> expr;
+		vl::collections::List<vl::Ptr<CppStatementPragma>> trailingPragmas;
 
 		void Accept(CppStatement::IVisitor* visitor) override;
 	};
@@ -1470,6 +1483,7 @@ namespace cpp_parser
 	{
 	public:
 		vl::Ptr<CppDeclaration> decl;
+		vl::collections::List<vl::Ptr<CppStatementPragma>> trailingPragmas;
 
 		void Accept(CppStatement::IVisitor* visitor) override;
 	};
@@ -1788,6 +1802,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppAttributedStat)
 	DECL_TYPE_INFO(cpp_parser::CppEmptyStat)
 	DECL_TYPE_INFO(cpp_parser::CppBlockStat)
+	DECL_TYPE_INFO(cpp_parser::CppStatementPragma)
 	DECL_TYPE_INFO(cpp_parser::CppExprStat)
 	DECL_TYPE_INFO(cpp_parser::CppDeclStat)
 	DECL_TYPE_INFO(cpp_parser::CppBreakStat)

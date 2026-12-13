@@ -128,6 +128,7 @@ namespace cpp_parser
 			virtual void PrintFields(CppSimpleRequirement* node);
 			virtual void PrintFields(CppSizeofExpr* node);
 			virtual void PrintFields(CppStatement* node);
+			virtual void PrintFields(CppStatementPragma* node);
 			virtual void PrintFields(CppStatementToResolve* node);
 			virtual void PrintFields(CppStaticAssertDeclaration* node);
 			virtual void PrintFields(CppStringLiteral* node);
@@ -315,6 +316,7 @@ namespace cpp_parser
 			void Print(CppEnumBody* node);
 			void Print(CppNamespaceName* node);
 			void Print(CppUsingDeclarator* node);
+			void Print(CppStatementPragma* node);
 			void Print(CppTryStatCatchPart* node);
 		};
 	}
@@ -451,6 +453,7 @@ namespace cpp_parser
 			virtual void FillFields(CppSimpleRequirement* node);
 			virtual void FillFields(CppSizeofExpr* node);
 			virtual void FillFields(CppStatement* node);
+			virtual void FillFields(CppStatementPragma* node);
 			virtual void FillFields(CppStatementToResolve* node);
 			virtual void FillFields(CppStaticAssertDeclaration* node);
 			virtual void FillFields(CppStringLiteral* node);

@@ -44,6 +44,10 @@ namespace cpp_parser::copy_visitor
 		{
 			to->attributes.Add(CopyNode(listItem.Obj()));
 		}
+		for (auto&& listItem : from->pragmas)
+		{
+			to->pragmas.Add(CopyNode(listItem.Obj()));
+		}
 		to->stat = CopyNode(from->stat.Obj());
 	}
 
@@ -144,6 +148,10 @@ namespace cpp_parser::copy_visitor
 		{
 			to->headAttributes.Add(CopyNode(listItem.Obj()));
 		}
+		for (auto&& listItem : from->headKeywords)
+		{
+			to->headKeywords.Add(CopyNode(listItem.Obj()));
+		}
 		to->kind = from->kind;
 		to->name = from->name;
 	}
@@ -214,6 +222,10 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
 		to->decl = CopyNode(from->decl.Obj());
+		for (auto&& listItem : from->trailingPragmas)
+		{
+			to->trailingPragmas.Add(CopyNode(listItem.Obj()));
+		}
 	}
 
 	void AstVisitor::CopyFields(CppDeclaration* from, CppDeclaration* to)
@@ -351,6 +363,7 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppDeclaratorVariablePart*>(from), static_cast<CppDeclaratorVariablePart*>(to));
 		to->declarator = CopyNode(from->declarator.Obj());
+		to->followingEmpty = CopyNode(from->followingEmpty.Obj());
 		to->init = CopyNode(from->init.Obj());
 		to->nextVarPart = CopyNode(from->nextVarPart.Obj());
 	}
@@ -449,6 +462,10 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
 		to->expr = CopyNode(from->expr.Obj());
+		for (auto&& listItem : from->trailingPragmas)
+		{
+			to->trailingPragmas.Add(CopyNode(listItem.Obj()));
+		}
 	}
 
 	void AstVisitor::CopyFields(CppExternDeclaration* from, CppExternDeclaration* to)
@@ -458,6 +475,8 @@ namespace cpp_parser::copy_visitor
 		{
 			to->decls.Add(CopyNode(listItem.Obj()));
 		}
+		to->language = from->language;
+		to->openBrace = from->openBrace;
 	}
 
 	void AstVisitor::CopyFields(CppFile* from, CppFile* to)
@@ -782,6 +801,11 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppStatement* from, CppStatement* to)
 	{
+	}
+
+	void AstVisitor::CopyFields(CppStatementPragma* from, CppStatementPragma* to)
+	{
+		to->payload = CopyNode(from->payload.Obj());
 	}
 
 	void AstVisitor::CopyFields(CppStatementToResolve* from, CppStatementToResolve* to)
@@ -1198,6 +1222,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppUsingDeclarator* node)
 	{
 		auto newNode = vl::Ptr(new CppUsingDeclarator);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppStatementPragma* node)
+	{
+		auto newNode = vl::Ptr(new CppStatementPragma);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -2135,6 +2166,14 @@ namespace cpp_parser::copy_visitor
 		Visit(node);
 		this->result->codeRange = node->codeRange;
 		return this->result.Cast<CppUsingDeclarator>();
+	}
+
+	vl::Ptr<CppStatementPragma> AstVisitor::CopyNode(CppStatementPragma* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppStatementPragma>();
 	}
 
 	vl::Ptr<CppTryStatCatchPart> AstVisitor::CopyNode(CppTryStatCatchPart* node)

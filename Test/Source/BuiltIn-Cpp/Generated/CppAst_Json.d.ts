@@ -505,6 +505,7 @@ export interface DeclaratorVariablePartCommon {
     declarator: Declarator | null;
     init: VarInit | null;
     nextVarPart: DeclaratorVariablePart | null;
+    followingEmpty: EmptyDeclaration | null;
 }
 
 export interface VariablesDeclaration extends DeclarationCommon_Common {
@@ -537,6 +538,7 @@ export interface ClassBody {
 export interface ClassDeclaration extends DeclarationCommon_Common {
     $ast: "ClassDeclaration";
     headAttributes: (AttributeSpecifier | null)[];
+    headKeywords: (DeclaratorKeyword | null)[];
     kind: ClassKind;
     name: string;
     arguments: GenericArguments | null;
@@ -606,6 +608,8 @@ export interface PragmaDeclaration extends DeclarationCommon_Common {
 
 export interface ExternDeclaration extends DeclarationCommon_Common {
     $ast: "ExternDeclaration";
+    language: string;
+    openBrace: string;
     decls: (Declaration | null)[];
 }
 
@@ -654,6 +658,7 @@ export interface FriendTypeDeclaration extends DeclarationCommon_Common {
 
 export interface AttributedStat {
     $ast: "AttributedStat";
+    pragmas: (StatementPragma | null)[];
     attributes: (AttributeSpecifier | null)[];
     stat: Statement | null;
 }
@@ -667,14 +672,21 @@ export interface BlockStat {
     statements: (Statement | null)[];
 }
 
+export interface StatementPragma {
+    $ast: "StatementPragma";
+    payload: BalancedToken | null;
+}
+
 export interface ExprStat {
     $ast: "ExprStat";
     expr: TypeOrExpr | null;
+    trailingPragmas: (StatementPragma | null)[];
 }
 
 export interface DeclStat {
     $ast: "DeclStat";
     decl: Declaration | null;
+    trailingPragmas: (StatementPragma | null)[];
 }
 
 export interface BreakStat {
