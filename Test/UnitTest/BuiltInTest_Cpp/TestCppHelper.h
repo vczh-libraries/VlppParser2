@@ -52,6 +52,11 @@ Ptr<T> RequireCppNode(const Ptr<U>& ast)
 	return result;
 }
 
+inline const List<Ptr<CppTypeOrExprOrOthers>>& RequireArgumentList(const Ptr<CppGenericArguments>& node)
+{
+	return RequireCppNode<CppGenericArgumentsCommon>(node)->arguments;
+}
+
 template<typename T>
 void AssertSource(const WString& input, const Ptr<T>& ast, const WString& expected)
 {

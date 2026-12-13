@@ -38,9 +38,6 @@
 - Function-Try-Blocks
   - Case No.1
   - Case No.2
-- Ambiguous Nested Template Argument Lists
-  - Case No.1
-  - Case No.2
 - Typename Template-Template Parameter Keys
   - Case No.1
 - Deduction-Guide AST Classification
@@ -377,6 +374,7 @@ struct Owner
 namespace Friends
 {
     class Type;
+    struct Record;
 
     template<typename>
     class Template;
@@ -386,8 +384,12 @@ struct Owner
 {
     friend class Friends::Type;
     friend class Friends::Template<int>;
+    friend class ::Friends::Type;
+    friend struct ::Friends::Record;
 };
 ```
+
+The first two declarations parse. The last two put `::` immediately after the class key. [`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) uses `_QualifiedName`, whose [`_ElaboratedClassName` branch](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) expects a name token directly after `class` or `struct`. It can consume `::` between names but cannot start the name at global scope after the key.
 
 **Implementation suggestion — Structural:** Make `friend` a declaration-wide property of the shared decl-specifier/declaration model instead of both a loose `_DeclaratorKeyword` and a separate narrow type rule. A canonical friend-declaration router should wrap either the common friend-type specifier path or the ordinary function/template declaration core, while preserving flexible specifier order. Reuse `_Type`/elaborated-type and existing declarator rules underneath; accepting `friend` in a few otherwise invalid specifier positions is a bounded superset that is preferable to duplicating every declaration family around the keyword.
 
@@ -426,33 +428,6 @@ struct Object
 ```
 
 **Implementation suggestion — Structural:** Extract the catch-handler AST and syntax from statement-only `_TryStat` into a shared handler-sequence contract, then add ordinary-body and function-try-body variants to the function-definition representation in `Syntax/Ast/DeclsFuncVar.txt`. `DeclarationVariable.txt` should reuse the same constructor-initializer and block rules for both variants rather than copying statement `try` syntax.
-
-## Ambiguous Nested Template Argument Lists
-
-When `<` can start a template argument list or mean less than, the same comma can separate arguments of different templates. [`_GenericArguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) recognizes both lists. AST assembly fails because [`GenericArguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt) cannot represent alternatives for the whole list.
-
-### Case No.1
-
-```C++
-void f() { A<B<C, D<E>>> x; }
-```
-
-At namespace scope, `A<B<C, D<E>>> x;` parses as a declaration. Inside a function, the statement also admits an expression comparing `A<B<C, D<E>>` with `x` using the last `>`. The argument list in that expression triggers the failure.
-
-### Case No.2
-
-```C++
-auto f() { return A<B<C, D<E>>; }
-```
-
-The return expression isolates the two readings. Each parses when parentheses force the comparison.
-
-- In `A<(B < C), D<E>>`, the comma separates two arguments of `A`.
-- In `A<B<C, (D < E)>>`, the comma separates two arguments of `B`. The entire template-id `B<C, (D < E)>` is the sole argument of `A`.
-
-**Implementation suggestion — Structural**
-
-Preserve both complete lists at the shared `GenericArguments` node. An ambiguity inside a single argument cannot represent a change in argument count. Leave the choice of which names denote templates to [name lookup](Cases_Improvement.md#lookup-dependent-ambiguities-that-must-remain).
 
 ## Typename Template-Template Parameter Keys
 

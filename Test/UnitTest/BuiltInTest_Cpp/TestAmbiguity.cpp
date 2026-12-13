@@ -160,7 +160,7 @@ TEST_FILE
 				{
 					auto expr = RequireCppNode<CppNewExpr>(list->arguments[0]);
 					auto name = RequireCppNode<CppQualifiedName>(expr->type[0]);
-					TEST_ASSERT(name->arguments->arguments.Count() == 2);
+					TEST_ASSERT(RequireArgumentList(name->arguments).Count() == 2);
 				}
 			}
 			TEST_ASSERT(counts == 3);
@@ -182,9 +182,9 @@ TEST_FILE
 		auto alias = parser.Parse_File(L"using X = typename A<B<T>>::template C<D<E<T>>, T>::type;");
 		auto name = AssertName(RequireCppNode<CppUsingTypeDeclaration>(alias->decls[0])->type, CppQualifiedNameKinds::Context, { L"A", L"C", L"type" });
 		TEST_ASSERT(name->parent->templateKeyword.value == L"template");
-		TEST_ASSERT(name->parent->arguments->arguments.Count() == 2);
+		TEST_ASSERT(RequireArgumentList(name->parent->arguments).Count() == 2);
 		auto shift = RequireCppNode<CppQualifiedName>(parser.Parse_Type(L"X<(n >> 1)>"));
-		auto group = RequireCppNode<CppParenthesisExpr>(shift->arguments->arguments[0]);
+		auto group = RequireCppNode<CppParenthesisExpr>(RequireArgumentList(shift->arguments)[0]);
 		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(group->expr)->op == CppOperators::RightShift);
 		for (WString input : { L"f<T>(a) <=> f<T>(b)", L"::std::forward<_Ty1>(_Left) <=> ::std::forward<_Ty2>(_Right)" })
 		{
@@ -221,7 +221,7 @@ TEST_FILE
 			{
 				auto vars = RequireCppNode<CppVariablesDeclaration>(decl);
 				auto name = AssertName(vars->type, CppQualifiedNameKinds::Context, { L"Func" });
-				auto arg = RequireCppNode<CppTypeOrExprToResolve>(name->arguments->arguments[0]);
+				auto arg = RequireCppNode<CppTypeOrExprToResolve>(RequireArgumentList(name->arguments)[0]);
 				AssertAmbiguousBranches<CppDeclaratorType, CppCallExpr>::AssertCandidates(arg->candidates);
 				auto type = From(arg->candidates).FindType<CppDeclaratorType>().First();
 				auto func = RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(type->declarator, {})->funcPart);
@@ -230,7 +230,7 @@ TEST_FILE
 				if (input[5] == L'P')
 				{
 					auto result = AssertName(type->type, CppQualifiedNameKinds::Context, { L"Ptr" });
-					AssertName(result->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"U" });
+					AssertName(RequireArgumentList(result->arguments)[0], CppQualifiedNameKinds::Context, { L"U" });
 					AssertSource(input, type, L"Ptr<U>(T)");
 				}
 				if (auto init = FirstPart(vars)->init)

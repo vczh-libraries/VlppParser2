@@ -386,11 +386,12 @@ TEST_FILE
 			auto name = AssertName(type->name, CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
 			auto checkArgs = [](Ptr<CppQualifiedName> target, std::initializer_list<const wchar_t*> ids)
 			{
-				TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == (vint)ids.size());
+				auto&& args = RequireArgumentList(target->arguments);
+				TEST_ASSERT(args.Count() == (vint)ids.size());
 				vint index = 0;
 				for (auto id : ids)
 				{
-					AssertName(target->arguments->arguments[index++], CppQualifiedNameKinds::Context, { id });
+					AssertName(args[index++], CppQualifiedNameKinds::Context, { id });
 				}
 			};
 			checkArgs(name, { L"U", L"T" });
@@ -695,8 +696,9 @@ TEST_FILE
 				if (historical)
 				{
 					AssertSource(input, decl->arguments, L"<T>");
-					TEST_ASSERT(decl->arguments->arguments.Count() == 1);
-					AssertName(decl->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
+					auto&& args = RequireArgumentList(decl->arguments);
+					TEST_ASSERT(args.Count() == 1);
+					AssertName(args[0], CppQualifiedNameKinds::Context, { L"T" });
 				}
 				else
 				{
@@ -804,7 +806,7 @@ TEST_FILE
 		TEST_ASSERT(cls->body && cls->finalKeyword.value == L"final");
 		auto partial = traceFile(L"PartialClassFinal", L"template<class T> struct Box<T*> final {};");
 		auto box = RequireCppNode<CppClassDeclaration>(RequireCppNode<CppTemplateDeclaration>(partial->decls[0])->decl);
-		TEST_ASSERT(box->name->arguments->arguments.Count() == 1 && box->finalKeyword.value == L"final");
+		TEST_ASSERT(RequireArgumentList(box->name->arguments).Count() == 1 && box->finalKeyword.value == L"final");
 		auto heads = traceFile(L"ClassBoundary", L"struct S final {}; class Console abstract {}; struct final {}; S final{}; struct S *final{};");
 		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(heads->decls[0])->finalKeyword.value == L"final");
 		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(heads->decls[1])->abstractKeyword.value == L"abstract");
@@ -948,10 +950,10 @@ TEST_FILE
 			auto decl = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->decl;
 			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(decl));
 			auto target = RequireCppNode<CppDeclaratorCommon>(part->declarator);
-			TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == 1);
+			TEST_ASSERT(RequireArgumentList(target->arguments).Count() == 1);
 			auto init = RequireCppNode<CppVarValueInit>(part->init);
 			auto rhs = AssertName(init->expr, CppQualifiedNameKinds::Context, { L"f" });
-			TEST_ASSERT(rhs->arguments && rhs->arguments->arguments.Count() == 1);
+			TEST_ASSERT(RequireArgumentList(rhs->arguments).Count() == 1);
 		}
 	});
 
@@ -968,11 +970,13 @@ TEST_FILE
 		auto check = [](Ptr<CppTypeOrExpr> operand)
 		{
 			auto name = AssertName(operand, CppQualifiedNameKinds::Context, { L"A" });
-			TEST_ASSERT(name->arguments->arguments.Count() == 1);
-			auto inner = AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
-			TEST_ASSERT(inner->arguments->arguments.Count() == 2);
-			AssertName(inner->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"X" });
-			AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"Y" });
+			auto&& outerArgs = RequireArgumentList(name->arguments);
+			TEST_ASSERT(outerArgs.Count() == 1);
+			auto inner = AssertName(outerArgs[0], CppQualifiedNameKinds::Context, { L"B" });
+			auto&& innerArgs = RequireArgumentList(inner->arguments);
+			TEST_ASSERT(innerArgs.Count() == 2);
+			AssertName(innerArgs[0], CppQualifiedNameKinds::Context, { L"X" });
+			AssertName(innerArgs[1], CppQualifiedNameKinds::Context, { L"Y" });
 		};
 		check(RequireCppNode<CppCallExpr>(args->arguments[0])->operand);
 		for (auto node : { traceExpr(L"ConsumeTwo", L"consume(A<B<X>>{})"),
@@ -1084,10 +1088,12 @@ TEST_FILE
 		auto id = RequireCppNode<CppNameIdentifier>(AssertPrefix(FirstPart(vars)->declarator, {})->id);
 		TEST_ASSERT(id->name.value == L"h");
 		auto outer = AssertName(vars->type, CppQualifiedNameKinds::Context, { L"A" });
-		TEST_ASSERT(outer->arguments->arguments.Count() == 1);
-		auto inner = AssertName(outer->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
-		TEST_ASSERT(inner->arguments->arguments.Count() == 2);
-		AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"U" });
+		auto&& outerArgs = RequireArgumentList(outer->arguments);
+		TEST_ASSERT(outerArgs.Count() == 1);
+		auto inner = AssertName(outerArgs[0], CppQualifiedNameKinds::Context, { L"B" });
+		auto&& innerArgs = RequireArgumentList(inner->arguments);
+		TEST_ASSERT(innerArgs.Count() == 2);
+		AssertName(innerArgs[1], CppQualifiedNameKinds::Context, { L"U" });
 
 		bool found = false;
 		for (auto expr : From(local->candidates).FindType<CppExprStat>())
@@ -1109,7 +1115,7 @@ TEST_FILE
 					AssertName(first->left, CppQualifiedNameKinds::Context, { L"A" });
 					AssertName(first->right, CppQualifiedNameKinds::Context, { L"B" });
 					auto name = AssertName(less->right, CppQualifiedNameKinds::Context, { L"C" });
-					AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
+					AssertName(RequireArgumentList(name->arguments)[0], CppQualifiedNameKinds::Context, { L"T" });
 					found = true;
 				}
 			}
@@ -1124,6 +1130,92 @@ TEST_FILE
 		TEST_ASSERT(args->arguments.Count() == 2);
 		AssertSource(code, RequireCppNode<CppCallExpr>(args->arguments[0]), L"C<T>{}");
 		AssertSource(code, args->arguments[1], L"value");
+	});
+
+	TEST_CASE(L"Keep the comma with each candidate template argument list")
+	{
+		auto outer = [&](const wchar_t* label, const WString& input)
+		{
+			auto expr = traceExpr(label, input);
+			if (auto choice = expr.Cast<CppTypeOrExprToResolve>())
+			{
+				expr = From(choice->candidates).FindType<CppQualifiedName>().First();
+			}
+			return AssertName(expr, CppQualifiedNameKinds::Context, { L"A" })->arguments;
+		};
+		auto two = outer(L"NestedArgsOuter", L"A<(B < C), D<E>>");
+		auto one = outer(L"NestedArgsInner", L"A<B<C, (D < E)>>");
+		TEST_ASSERT(RequireArgumentList(two).Count() == 2);
+		TEST_ASSERT(RequireArgumentList(one).Count() == 1);
+
+		WString input = L"A<B<C, D<E>>";
+		auto choice = RequireCppNode<CppGenericArgumentsToResolve>(outer(L"NestedArgsChoice", input));
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertSource(input, choice, L"<B<C, D<E>>");
+		bool commaInA = false, commaInB = false;
+		for (auto candidate : choice->candidates)
+		{
+			AssertSource(input, candidate, L"<B<C, D<E>>");
+			auto&& args = RequireArgumentList(candidate);
+			if (args.Count() == 2)
+			{
+				auto less = RequireCppNode<CppBinaryExpr>(args[0]);
+				TEST_ASSERT(less->op == CppOperators::LT);
+				AssertSource(input, less, L"B<C");
+				auto d = AssertName(args[1], CppQualifiedNameKinds::Context, { L"D" });
+				auto&& inner = RequireArgumentList(d->arguments);
+				TEST_ASSERT(inner.Count() == 1);
+				AssertName(inner[0], CppQualifiedNameKinds::Context, { L"E" });
+				commaInA = true;
+			}
+			else
+			{
+				TEST_ASSERT(args.Count() == 1);
+				auto b = AssertName(args[0], CppQualifiedNameKinds::Context, { L"B" });
+				auto&& inner = RequireArgumentList(b->arguments);
+				TEST_ASSERT(inner.Count() == 2);
+				AssertName(inner[0], CppQualifiedNameKinds::Context, { L"C" });
+				auto less = RequireCppNode<CppBinaryExpr>(inner[1]);
+				TEST_ASSERT(less->op == CppOperators::LT);
+				AssertSource(input, less, L"D<E");
+				commaInB = true;
+			}
+		}
+		TEST_ASSERT(commaInA && commaInB);
+	});
+
+	TEST_CASE(L"Keep the declaration alongside a competing template argument list")
+	{
+		auto global = traceFile(L"NestedArgsGlobal", L"A<B<C, D<E>>> x;");
+		auto local = traceFile(L"NestedArgsLocal", L"void f() { A<B<C, D<E>>> x; }");
+		auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(local->decls[0]));
+		auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
+		TEST_ASSERT(body->statements.Count() == 1);
+		auto stat = RequireCppNode<CppStatementToResolve>(body->statements[0]);
+		bool found = false;
+		for (auto expr : From(stat->candidates).FindType<CppExprStat>())
+		{
+			auto comparison = expr->expr.Cast<CppBinaryExpr>();
+			if (!comparison || comparison->op != CppOperators::GT) continue;
+			auto a = AssertName(comparison->left, CppQualifiedNameKinds::Context, { L"A" });
+			TEST_ASSERT(RequireCppNode<CppGenericArgumentsToResolve>(a->arguments)->candidates.Count() == 2);
+			AssertName(comparison->right, CppQualifiedNameKinds::Context, { L"x" });
+			found = true;
+		}
+		TEST_ASSERT(found);
+
+		auto decl = From(stat->candidates).FindType<CppDeclStat>().First();
+		for (auto node : { global->decls[0], decl->decl })
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(node);
+			auto id = RequireCppNode<CppNameIdentifier>(AssertPrefix(FirstPart(vars)->declarator, {})->id);
+			TEST_ASSERT(id->name.value == L"x");
+			auto a = AssertName(vars->type, CppQualifiedNameKinds::Context, { L"A" });
+			auto&& args = RequireArgumentList(a->arguments);
+			TEST_ASSERT(args.Count() == 1);
+			auto b = AssertName(args[0], CppQualifiedNameKinds::Context, { L"B" });
+			TEST_ASSERT(RequireArgumentList(b->arguments).Count() == 2);
+		}
 	});
 
 	TEST_CASE(L"Comparisons and closing angles")

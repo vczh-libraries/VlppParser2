@@ -29,7 +29,9 @@ TEST_FILE
 			AssertSource(lines, init->expr, L"f<T>");
 			if (i == 3)
 			{
-				auto array = RequireCppNode<CppTypeOrExprToResolve>(target->arguments->arguments[0]);
+				auto&& args = RequireArgumentList(target->arguments);
+				TEST_ASSERT(args.Count() == 1);
+				auto array = RequireCppNode<CppTypeOrExprToResolve>(args[0]);
 				AssertAmbiguousBranches<CppDeclaratorType, CppIndexExpr>::AssertCandidates(array->candidates);
 				AssertSource(lines, array, L"T[N]");
 			}
@@ -260,7 +262,7 @@ TEST_FILE
 		AssertSource(lines, init(6)->initItems[0]->name, L"ListBase<T>");
 		RequireCppNode<CppVarBraceInit>(init(6)->initItems[1]->init);
 		auto pack = init(7)->initItems[0];
-		TEST_ASSERT(pack->name->arguments->arguments.Count() == 2 && pack->variadic.value == L"...");
+		TEST_ASSERT(RequireArgumentList(pack->name->arguments).Count() == 2 && pack->variadic.value == L"...");
 		AssertSource(lines, init(8)->initItems[1]->name, L"TConsumerRedirection<typename TReader::ConsumerType>");
 	});
 

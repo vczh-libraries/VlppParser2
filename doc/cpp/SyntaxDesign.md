@@ -191,6 +191,15 @@ Bare names enter a type-or-expression union once through the expression ladder. 
 
 Fold operands remain in source order. The absent operand indicates the unary direction. Allocation records placement arguments separately from the optional type opener and initializer. An unparenthesized allocation permits pointers and array bounds, so `new T && (p)` retains its logical operator. A parenthesized type uses the full type grammar. Member initializers keep their complete name and trailing expansion. If template and relational interpretations disagree on argument count, `VarParanthesisInitToResolve` holds complete lists.
 
+[`_GenericArguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) can assign the same comma to different templates. In `return A<B<C, D<E>>;`, the qualified-name reading of `A` has two possible argument lists over exactly `<B<C, D<E>>`.
+
+- `A<(B < C), D<E>>` gives `A` two arguments. The first is a comparison.
+- `A<B<C, (D < E)>>` gives `A` one argument. The comparison is the second argument of `B`.
+
+[`QualifiedName.arguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt) and [`Declarator.arguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) both use `GenericArguments`. A `GenericArgumentsCommon` holds one list. When the boundaries differ, `GenericArgumentsToResolve.candidates` holds both complete lists until [name lookup](Cases_Improvement.md#lookup-dependent-ambiguities-that-must-remain) can choose between them. When only the meaning of one argument differs, as in `f<T[N]>`, the list stays concrete and `TypeOrExprToResolve` occupies that slot.
+
+At namespace scope, `A<B<C, D<E>>> x;` declares `x`. Inside a block, `StatementToResolve` keeps the declaration alongside several expression statements. In one of them the last `>` compares `A<B<C, D<E>>` with `x`. The choice of argument lists belongs to the left operand and leaves the declaration intact.
+
 A local `A<B<C<T>, U>> h;` admits a declaration and several expression readings. The statement owns that choice. A comparison reading can put the comma between `(A < B) < C<T>` and `U >> h`. The declaration keeps one argument of `A` and two of `B`. See [nested ambiguities](../AmbiguityAndAstExecution.md#nested-ambiguities) for the distinct paths to each merge.
 
 ### Braced initializers
@@ -627,7 +636,7 @@ The private `_Stat` rule is a generated parser entry. Statement internals remain
 | Public rule | Responsibility |
 | --- | --- |
 | `_GenericHeader` | Template parameters including constrained and pack forms, followed by an optional requires-clause. |
-| `_GenericArguments` | Template argument list containing ambiguity-preserving type-or-expression arguments and pack expansions. |
+| `_GenericArguments` | Template argument list with type-or-expression arguments and pack expansions. [Lookup-dependent choices](#lookup-dependent-choices) can affect an individual argument or the whole list. |
 
 Both depend on the no-comma/no-`>` view instead of copying expression or type syntax.
 

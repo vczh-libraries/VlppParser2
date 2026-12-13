@@ -118,13 +118,14 @@ TEST_FILE
 		for (auto text : { L"Apply<T::template Rebind, int>", L"Apply<T::template Rebind<U>, int>" })
 		{
 			auto type = RequireCppNode<CppQualifiedName>(parser.Parse_Type(text));
-			auto argument = AssertName(type->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
+			auto argument = AssertName(RequireArgumentList(type->arguments)[0], CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
 			TEST_ASSERT(argument->templateKeyword.value == L"template");
 			TEST_ASSERT((argument->arguments != nullptr) == (WString(text).IndexOf(L'U') != -1));
 		}
 		auto type = RequireCppNode<CppQualifiedName>(parser.Parse_Type(L"Apply<_Add_qualifiers<_Ty1>::template _Apply, _Add_qualifiers<_Ty2>::template _Apply>"));
-		TEST_ASSERT(type->arguments->arguments.Count() == 2);
-		for (auto arg : type->arguments->arguments)
+		auto&& args = RequireArgumentList(type->arguments);
+		TEST_ASSERT(args.Count() == 2);
+		for (auto arg : args)
 		{
 			auto name = AssertName(arg, CppQualifiedNameKinds::Context, { L"_Add_qualifiers", L"_Apply" });
 			TEST_ASSERT(!name->arguments && name->templateKeyword.value == L"template");
@@ -288,8 +289,9 @@ TEST_FILE
 		AssertName(type->type, CppQualifiedNameKinds::Context, { L"T" });
 		auto decl = AssertMemberPointer(type->declarator, CppQualifiedNameKinds::Context, { L"C" });
 		auto name = RequireCppNode<CppQualifiedName>(decl->advancedTypes[0]->argument);
-		TEST_ASSERT(name->arguments && name->arguments->arguments.Count() == 1);
-		AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Root, { L"U" });
+		auto&& args = RequireArgumentList(name->arguments);
+		TEST_ASSERT(args.Count() == 1);
+		AssertName(args[0], CppQualifiedNameKinds::Root, { L"U" });
 	});
 
 	TEST_CASE(L"Keep conversion target syntax inside the terminal identifier")
