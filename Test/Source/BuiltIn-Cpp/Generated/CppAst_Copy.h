@@ -23,6 +23,7 @@ namespace cpp_parser::copy_visitor
 		, protected virtual CppStatement::IVisitor
 		, protected virtual CppIdentifier::IVisitor
 		, protected virtual CppRequirement::IVisitor
+		, protected virtual CppBraceExpr::IVisitor
 		, protected virtual CppDeclaratorFunctionPart::IVisitor
 		, protected virtual CppDeclarator::IVisitor
 		, protected virtual CppVarInit::IVisitor
@@ -40,6 +41,8 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppBinaryExpr* from, CppBinaryExpr* to);
 		void CopyFields(CppBlockStat* from, CppBlockStat* to);
 		void CopyFields(CppBraceExpr* from, CppBraceExpr* to);
+		void CopyFields(CppBraceExprCommon* from, CppBraceExprCommon* to);
+		void CopyFields(CppBraceExprToResolve* from, CppBraceExprToResolve* to);
 		void CopyFields(CppBreakStat* from, CppBreakStat* to);
 		void CopyFields(CppCallExpr* from, CppCallExpr* to);
 		void CopyFields(CppCaseStat* from, CppCaseStat* to);
@@ -51,7 +54,6 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppCompoundRequirement* from, CppCompoundRequirement* to);
 		void CopyFields(CppConceptDeclaration* from, CppConceptDeclaration* to);
 		void CopyFields(CppConstType* from, CppConstType* to);
-		void CopyFields(CppConstrainedGenericParameter* from, CppConstrainedGenericParameter* to);
 		void CopyFields(CppConstrainedPlaceholder* from, CppConstrainedPlaceholder* to);
 		void CopyFields(CppContinueStat* from, CppContinueStat* to);
 		void CopyFields(CppDeclStat* from, CppDeclStat* to);
@@ -73,6 +75,7 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppDecltypeDtorIdentifier* from, CppDecltypeDtorIdentifier* to);
 		void CopyFields(CppDefaultStat* from, CppDefaultStat* to);
 		void CopyFields(CppDeleteExpr* from, CppDeleteExpr* to);
+		void CopyFields(CppDesignatedInitializer* from, CppDesignatedInitializer* to);
 		void CopyFields(CppDoWhileStat* from, CppDoWhileStat* to);
 		void CopyFields(CppEmptyStat* from, CppEmptyStat* to);
 		void CopyFields(CppEnumBody* from, CppEnumBody* to);
@@ -129,6 +132,7 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppStaticAssertDeclaration* from, CppStaticAssertDeclaration* to);
 		void CopyFields(CppStringLiteral* from, CppStringLiteral* to);
 		void CopyFields(CppStringLiteralFragment* from, CppStringLiteralFragment* to);
+		void CopyFields(CppStructuredBindingDeclaration* from, CppStructuredBindingDeclaration* to);
 		void CopyFields(CppSwitchStat* from, CppSwitchStat* to);
 		void CopyFields(CppSysFuncExpr* from, CppSysFuncExpr* to);
 		void CopyFields(CppTemplateDeclaration* from, CppTemplateDeclaration* to);
@@ -192,12 +196,12 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppDeclaration* node) override;
 		void Visit(CppTypeOrExpr* node) override;
 		void Visit(CppOrdinaryGenericParameter* node) override;
-		void Visit(CppConstrainedGenericParameter* node) override;
 		void Visit(CppGenericArgument* node) override;
 
 		void Visit(CppDeclarationToResolve* node) override;
 		void Visit(CppDeclarationCommon* node) override;
 
+		void Visit(CppStructuredBindingDeclaration* node) override;
 		void Visit(CppVariablesDeclaration* node) override;
 		void Visit(CppClassDeclaration* node) override;
 		void Visit(CppEnumDeclaration* node) override;
@@ -227,6 +231,7 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppRequiresExpr* node) override;
 		void Visit(CppFoldExpr* node) override;
 		void Visit(CppParenthesisExpr* node) override;
+		void Visit(CppDesignatedInitializer* node) override;
 		void Visit(CppBraceExpr* node) override;
 		void Visit(CppCastExpr* node) override;
 		void Visit(CppTypeTraitExpr* node) override;
@@ -281,6 +286,9 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppTypeRequirement* node) override;
 		void Visit(CppCompoundRequirement* node) override;
 		void Visit(CppNestedRequirement* node) override;
+
+		void Visit(CppBraceExprToResolve* node) override;
+		void Visit(CppBraceExprCommon* node) override;
 
 		void Visit(CppDeclaratorFunctionPartToResolve* node) override;
 		void Visit(CppDeclaratorFunctionPartCommon* node) override;
@@ -341,6 +349,8 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppBinaryExpr> CopyNode(CppBinaryExpr* node);
 		vl::Ptr<CppBlockStat> CopyNode(CppBlockStat* node);
 		vl::Ptr<CppBraceExpr> CopyNode(CppBraceExpr* node);
+		vl::Ptr<CppBraceExprCommon> CopyNode(CppBraceExprCommon* node);
+		vl::Ptr<CppBraceExprToResolve> CopyNode(CppBraceExprToResolve* node);
 		vl::Ptr<CppBreakStat> CopyNode(CppBreakStat* node);
 		vl::Ptr<CppCallExpr> CopyNode(CppCallExpr* node);
 		vl::Ptr<CppCaseStat> CopyNode(CppCaseStat* node);
@@ -349,7 +359,6 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppCompoundRequirement> CopyNode(CppCompoundRequirement* node);
 		vl::Ptr<CppConceptDeclaration> CopyNode(CppConceptDeclaration* node);
 		vl::Ptr<CppConstType> CopyNode(CppConstType* node);
-		vl::Ptr<CppConstrainedGenericParameter> CopyNode(CppConstrainedGenericParameter* node);
 		vl::Ptr<CppConstrainedPlaceholder> CopyNode(CppConstrainedPlaceholder* node);
 		vl::Ptr<CppContinueStat> CopyNode(CppContinueStat* node);
 		vl::Ptr<CppDeclStat> CopyNode(CppDeclStat* node);
@@ -366,6 +375,7 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppDecltypeDtorIdentifier> CopyNode(CppDecltypeDtorIdentifier* node);
 		vl::Ptr<CppDefaultStat> CopyNode(CppDefaultStat* node);
 		vl::Ptr<CppDeleteExpr> CopyNode(CppDeleteExpr* node);
+		vl::Ptr<CppDesignatedInitializer> CopyNode(CppDesignatedInitializer* node);
 		vl::Ptr<CppDoWhileStat> CopyNode(CppDoWhileStat* node);
 		vl::Ptr<CppEmptyStat> CopyNode(CppEmptyStat* node);
 		vl::Ptr<CppEnumDeclaration> CopyNode(CppEnumDeclaration* node);
@@ -407,6 +417,7 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppStatementToResolve> CopyNode(CppStatementToResolve* node);
 		vl::Ptr<CppStaticAssertDeclaration> CopyNode(CppStaticAssertDeclaration* node);
 		vl::Ptr<CppStringLiteral> CopyNode(CppStringLiteral* node);
+		vl::Ptr<CppStructuredBindingDeclaration> CopyNode(CppStructuredBindingDeclaration* node);
 		vl::Ptr<CppSwitchStat> CopyNode(CppSwitchStat* node);
 		vl::Ptr<CppSysFuncExpr> CopyNode(CppSysFuncExpr* node);
 		vl::Ptr<CppTemplateDeclaration> CopyNode(CppTemplateDeclaration* node);

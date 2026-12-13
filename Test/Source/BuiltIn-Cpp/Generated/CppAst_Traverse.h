@@ -23,6 +23,7 @@ namespace cpp_parser::traverse_visitor
 		, protected virtual CppStatement::IVisitor
 		, protected virtual CppIdentifier::IVisitor
 		, protected virtual CppRequirement::IVisitor
+		, protected virtual CppBraceExpr::IVisitor
 		, protected virtual CppDeclaratorFunctionPart::IVisitor
 		, protected virtual CppDeclarator::IVisitor
 		, protected virtual CppVarInit::IVisitor
@@ -42,6 +43,8 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppBinaryExpr* node);
 		virtual void Traverse(CppBlockStat* node);
 		virtual void Traverse(CppBraceExpr* node);
+		virtual void Traverse(CppBraceExprCommon* node);
+		virtual void Traverse(CppBraceExprToResolve* node);
 		virtual void Traverse(CppBreakStat* node);
 		virtual void Traverse(CppCallExpr* node);
 		virtual void Traverse(CppCaseStat* node);
@@ -53,7 +56,6 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppCompoundRequirement* node);
 		virtual void Traverse(CppConceptDeclaration* node);
 		virtual void Traverse(CppConstType* node);
-		virtual void Traverse(CppConstrainedGenericParameter* node);
 		virtual void Traverse(CppConstrainedPlaceholder* node);
 		virtual void Traverse(CppContinueStat* node);
 		virtual void Traverse(CppDeclStat* node);
@@ -75,6 +77,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppDecltypeDtorIdentifier* node);
 		virtual void Traverse(CppDefaultStat* node);
 		virtual void Traverse(CppDeleteExpr* node);
+		virtual void Traverse(CppDesignatedInitializer* node);
 		virtual void Traverse(CppDoWhileStat* node);
 		virtual void Traverse(CppEmptyStat* node);
 		virtual void Traverse(CppEnumBody* node);
@@ -131,6 +134,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppStaticAssertDeclaration* node);
 		virtual void Traverse(CppStringLiteral* node);
 		virtual void Traverse(CppStringLiteralFragment* node);
+		virtual void Traverse(CppStructuredBindingDeclaration* node);
 		virtual void Traverse(CppSwitchStat* node);
 		virtual void Traverse(CppSysFuncExpr* node);
 		virtual void Traverse(CppTemplateDeclaration* node);
@@ -176,6 +180,8 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppBinaryExpr* node);
 		virtual void Finishing(CppBlockStat* node);
 		virtual void Finishing(CppBraceExpr* node);
+		virtual void Finishing(CppBraceExprCommon* node);
+		virtual void Finishing(CppBraceExprToResolve* node);
 		virtual void Finishing(CppBreakStat* node);
 		virtual void Finishing(CppCallExpr* node);
 		virtual void Finishing(CppCaseStat* node);
@@ -187,7 +193,6 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppCompoundRequirement* node);
 		virtual void Finishing(CppConceptDeclaration* node);
 		virtual void Finishing(CppConstType* node);
-		virtual void Finishing(CppConstrainedGenericParameter* node);
 		virtual void Finishing(CppConstrainedPlaceholder* node);
 		virtual void Finishing(CppContinueStat* node);
 		virtual void Finishing(CppDeclStat* node);
@@ -209,6 +214,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppDecltypeDtorIdentifier* node);
 		virtual void Finishing(CppDefaultStat* node);
 		virtual void Finishing(CppDeleteExpr* node);
+		virtual void Finishing(CppDesignatedInitializer* node);
 		virtual void Finishing(CppDoWhileStat* node);
 		virtual void Finishing(CppEmptyStat* node);
 		virtual void Finishing(CppEnumBody* node);
@@ -265,6 +271,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppStaticAssertDeclaration* node);
 		virtual void Finishing(CppStringLiteral* node);
 		virtual void Finishing(CppStringLiteralFragment* node);
+		virtual void Finishing(CppStructuredBindingDeclaration* node);
 		virtual void Finishing(CppSwitchStat* node);
 		virtual void Finishing(CppSysFuncExpr* node);
 		virtual void Finishing(CppTemplateDeclaration* node);
@@ -304,12 +311,12 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppDeclaration* node) override;
 		void Visit(CppTypeOrExpr* node) override;
 		void Visit(CppOrdinaryGenericParameter* node) override;
-		void Visit(CppConstrainedGenericParameter* node) override;
 		void Visit(CppGenericArgument* node) override;
 
 		void Visit(CppDeclarationToResolve* node) override;
 		void Visit(CppDeclarationCommon* node) override;
 
+		void Visit(CppStructuredBindingDeclaration* node) override;
 		void Visit(CppVariablesDeclaration* node) override;
 		void Visit(CppClassDeclaration* node) override;
 		void Visit(CppEnumDeclaration* node) override;
@@ -339,6 +346,7 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppRequiresExpr* node) override;
 		void Visit(CppFoldExpr* node) override;
 		void Visit(CppParenthesisExpr* node) override;
+		void Visit(CppDesignatedInitializer* node) override;
 		void Visit(CppBraceExpr* node) override;
 		void Visit(CppCastExpr* node) override;
 		void Visit(CppTypeTraitExpr* node) override;
@@ -393,6 +401,9 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppTypeRequirement* node) override;
 		void Visit(CppCompoundRequirement* node) override;
 		void Visit(CppNestedRequirement* node) override;
+
+		void Visit(CppBraceExprToResolve* node) override;
+		void Visit(CppBraceExprCommon* node) override;
 
 		void Visit(CppDeclaratorFunctionPartToResolve* node) override;
 		void Visit(CppDeclaratorFunctionPartCommon* node) override;

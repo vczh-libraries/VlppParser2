@@ -34,8 +34,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppBinaryExpr);
 		case CppClasses::BlockStat:
 			return vl::Ptr(new cpp_parser::CppBlockStat);
-		case CppClasses::BraceExpr:
-			return vl::Ptr(new cpp_parser::CppBraceExpr);
+		case CppClasses::BraceExprCommon:
+			return vl::Ptr(new cpp_parser::CppBraceExprCommon);
+		case CppClasses::BraceExprToResolve:
+			return vl::Ptr(new cpp_parser::CppBraceExprToResolve);
 		case CppClasses::BreakStat:
 			return vl::Ptr(new cpp_parser::CppBreakStat);
 		case CppClasses::CallExpr:
@@ -58,8 +60,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppConceptDeclaration);
 		case CppClasses::ConstType:
 			return vl::Ptr(new cpp_parser::CppConstType);
-		case CppClasses::ConstrainedGenericParameter:
-			return vl::Ptr(new cpp_parser::CppConstrainedGenericParameter);
 		case CppClasses::ConstrainedPlaceholder:
 			return vl::Ptr(new cpp_parser::CppConstrainedPlaceholder);
 		case CppClasses::ContinueStat:
@@ -92,6 +92,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppDefaultStat);
 		case CppClasses::DeleteExpr:
 			return vl::Ptr(new cpp_parser::CppDeleteExpr);
+		case CppClasses::DesignatedInitializer:
+			return vl::Ptr(new cpp_parser::CppDesignatedInitializer);
 		case CppClasses::DoWhileStat:
 			return vl::Ptr(new cpp_parser::CppDoWhileStat);
 		case CppClasses::EmptyStat:
@@ -194,6 +196,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppStringLiteral);
 		case CppClasses::StringLiteralFragment:
 			return vl::Ptr(new cpp_parser::CppStringLiteralFragment);
+		case CppClasses::StructuredBindingDeclaration:
+			return vl::Ptr(new cpp_parser::CppStructuredBindingDeclaration);
 		case CppClasses::SwitchStat:
 			return vl::Ptr(new cpp_parser::CppSwitchStat);
 		case CppClasses::SysFuncExpr:
@@ -294,10 +298,16 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBinaryExpr::right, object, field, value, cppFieldName);
 		case CppFields::BlockStat_statements:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBlockStat::statements, object, field, value, cppFieldName);
-		case CppFields::BraceExpr_arguments:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBraceExpr::arguments, object, field, value, cppFieldName);
+		case CppFields::BlockStat_trailingPragmas:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBlockStat::trailingPragmas, object, field, value, cppFieldName);
+		case CppFields::BraceExprCommon_arguments:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBraceExprCommon::arguments, object, field, value, cppFieldName);
+		case CppFields::BraceExprToResolve_candidates:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppBraceExprToResolve::candidates, object, field, value, cppFieldName);
 		case CppFields::CallExpr_arguments:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppCallExpr::arguments, object, field, value, cppFieldName);
+		case CppFields::CallExpr_braces:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppCallExpr::braces, object, field, value, cppFieldName);
 		case CppFields::CallExpr_operand:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppCallExpr::operand, object, field, value, cppFieldName);
 		case CppFields::CaseStat_expr:
@@ -314,14 +324,14 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassBody::inheritances, object, field, value, cppFieldName);
 		case CppFields::ClassBody_memberParts:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassBody::memberParts, object, field, value, cppFieldName);
-		case CppFields::ClassDeclaration_arguments:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::arguments, object, field, value, cppFieldName);
 		case CppFields::ClassDeclaration_body:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::body, object, field, value, cppFieldName);
 		case CppFields::ClassDeclaration_headAttributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::headAttributes, object, field, value, cppFieldName);
 		case CppFields::ClassDeclaration_headKeywords:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::headKeywords, object, field, value, cppFieldName);
+		case CppFields::ClassDeclaration_name:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassDeclaration::name, object, field, value, cppFieldName);
 		case CppFields::ClassInheritance_attributes:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppClassInheritance::attributes, object, field, value, cppFieldName);
 		case CppFields::ClassInheritance_type:
@@ -336,12 +346,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConceptDeclaration::constraint, object, field, value, cppFieldName);
 		case CppFields::ConstType_type:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstType::type, object, field, value, cppFieldName);
-		case CppFields::ConstrainedGenericParameter_constraint:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstrainedGenericParameter::constraint, object, field, value, cppFieldName);
-		case CppFields::ConstrainedGenericParameter_id:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstrainedGenericParameter::id, object, field, value, cppFieldName);
-		case CppFields::ConstrainedGenericParameter_init:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstrainedGenericParameter::init, object, field, value, cppFieldName);
 		case CppFields::ConstrainedPlaceholder_constraint:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppConstrainedPlaceholder::constraint, object, field, value, cppFieldName);
 		case CppFields::ConstrainedPlaceholder_placeholder:
@@ -416,6 +420,10 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDefaultStat::stat, object, field, value, cppFieldName);
 		case CppFields::DeleteExpr_argument:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeleteExpr::argument, object, field, value, cppFieldName);
+		case CppFields::DesignatedInitializer_name:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDesignatedInitializer::name, object, field, value, cppFieldName);
+		case CppFields::DesignatedInitializer_value:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDesignatedInitializer::value, object, field, value, cppFieldName);
 		case CppFields::DoWhileStat_condition:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDoWhileStat::condition, object, field, value, cppFieldName);
 		case CppFields::DoWhileStat_stat:
@@ -524,6 +532,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppNewExpr::placementArguments, object, field, value, cppFieldName);
 		case CppFields::NewExpr_type:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppNewExpr::type, object, field, value, cppFieldName);
+		case CppFields::NumericExprLiteral_suffix:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppNumericExprLiteral::suffix, object, field, value, cppFieldName);
 		case CppFields::OperatorTypeIdentifier_type:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppOperatorTypeIdentifier::type, object, field, value, cppFieldName);
 		case CppFields::OrdinaryGenericParameter_genericHeader:
@@ -568,6 +578,14 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStaticAssertDeclaration::message, object, field, value, cppFieldName);
 		case CppFields::StringLiteral_fragments:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStringLiteral::fragments, object, field, value, cppFieldName);
+		case CppFields::StringLiteralFragment_suffix:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStringLiteralFragment::suffix, object, field, value, cppFieldName);
+		case CppFields::StructuredBindingDeclaration_bindings:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStructuredBindingDeclaration::bindings, object, field, value, cppFieldName);
+		case CppFields::StructuredBindingDeclaration_init:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStructuredBindingDeclaration::init, object, field, value, cppFieldName);
+		case CppFields::StructuredBindingDeclaration_type:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppStructuredBindingDeclaration::type, object, field, value, cppFieldName);
 		case CppFields::SwitchStat_condition:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppSwitchStat::condition, object, field, value, cppFieldName);
 		case CppFields::SwitchStat_stat:
@@ -610,8 +628,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppUsingTypeDeclaration::type, object, field, value, cppFieldName);
 		case CppFields::UsingValueDeclaration_items:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppUsingValueDeclaration::items, object, field, value, cppFieldName);
-		case CppFields::VarBraceInit_arguments:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppVarBraceInit::arguments, object, field, value, cppFieldName);
+		case CppFields::VarBraceInit_braces:
+			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppVarBraceInit::braces, object, field, value, cppFieldName);
 		case CppFields::VarParanthesisInitCommon_arguments:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppVarParanthesisInitCommon::arguments, object, field, value, cppFieldName);
 		case CppFields::VarParanthesisInitToResolve_candidates:
@@ -668,22 +686,24 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppCastExpr::keyword, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::ClassDeclaration_abstractKeyword:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppClassDeclaration::abstractKeyword, object, field, token, tokenIndex, cppFieldName);
-		case CppFields::ClassDeclaration_name:
-			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppClassDeclaration::name, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::ClassDeclaration_finalKeyword:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppClassDeclaration::finalKeyword, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::ClassInheritance_variadic:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppClassInheritance::variadic, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::ClassInheritance_virtualKeyword:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppClassInheritance::virtualKeyword, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::CompoundRequirement_noexceptKeyword:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppCompoundRequirement::noexceptKeyword, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::ConceptDeclaration_name:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppConceptDeclaration::name, object, field, token, tokenIndex, cppFieldName);
-		case CppFields::ConstrainedGenericParameter_variadic:
-			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppConstrainedGenericParameter::variadic, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::DeclaratorCommon_variadic:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppDeclaratorCommon::variadic, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::DeclaratorFunctionPartCommon_variadic:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppDeclaratorFunctionPartCommon::variadic, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::DeclaratorKeyword_keyword:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppDeclaratorKeyword::keyword, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::DesignatedInitializer_assign:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppDesignatedInitializer::assign, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::EnumDeclaration_name:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppEnumDeclaration::name, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::EnumItem_name:
@@ -734,6 +754,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppSizeofExpr::variadic, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::StringLiteralFragment_literal:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppStringLiteralFragment::literal, object, field, token, tokenIndex, cppFieldName);
+		case CppFields::StructuredBindingDeclaration_reference:
+			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppStructuredBindingDeclaration::reference, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::SysFuncExpr_keyword:
 			return vl::glr::AssemblerSetTokenField(&cpp_parser::CppSysFuncExpr::keyword, object, field, token, tokenIndex, cppFieldName);
 		case CppFields::SysFuncExpr_variadic:
@@ -821,6 +843,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"BinaryExpr",
 			L"BlockStat",
 			L"BraceExpr",
+			L"BraceExprCommon",
+			L"BraceExprToResolve",
 			L"BreakStat",
 			L"CallExpr",
 			L"CaseStat",
@@ -832,7 +856,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"CompoundRequirement",
 			L"ConceptDeclaration",
 			L"ConstType",
-			L"ConstrainedGenericParameter",
 			L"ConstrainedPlaceholder",
 			L"ContinueStat",
 			L"DeclStat",
@@ -854,6 +877,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"DecltypeDtorIdentifier",
 			L"DefaultStat",
 			L"DeleteExpr",
+			L"DesignatedInitializer",
 			L"DoWhileStat",
 			L"EmptyStat",
 			L"EnumBody",
@@ -910,6 +934,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"StaticAssertDeclaration",
 			L"StringLiteral",
 			L"StringLiteralFragment",
+			L"StructuredBindingDeclaration",
 			L"SwitchStat",
 			L"SysFuncExpr",
 			L"TemplateDeclaration",
@@ -945,7 +970,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 131 ? results[index] : nullptr;
+		return 0 <= index && index < 134 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppTypeName(CppClasses type)
@@ -960,6 +985,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppBinaryExpr",
 			L"cpp_parser::CppBlockStat",
 			L"cpp_parser::CppBraceExpr",
+			L"cpp_parser::CppBraceExprCommon",
+			L"cpp_parser::CppBraceExprToResolve",
 			L"cpp_parser::CppBreakStat",
 			L"cpp_parser::CppCallExpr",
 			L"cpp_parser::CppCaseStat",
@@ -971,7 +998,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppCompoundRequirement",
 			L"cpp_parser::CppConceptDeclaration",
 			L"cpp_parser::CppConstType",
-			L"cpp_parser::CppConstrainedGenericParameter",
 			L"cpp_parser::CppConstrainedPlaceholder",
 			L"cpp_parser::CppContinueStat",
 			L"cpp_parser::CppDeclStat",
@@ -993,6 +1019,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppDecltypeDtorIdentifier",
 			L"cpp_parser::CppDefaultStat",
 			L"cpp_parser::CppDeleteExpr",
+			L"cpp_parser::CppDesignatedInitializer",
 			L"cpp_parser::CppDoWhileStat",
 			L"cpp_parser::CppEmptyStat",
 			L"cpp_parser::CppEnumBody",
@@ -1049,6 +1076,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppStaticAssertDeclaration",
 			L"cpp_parser::CppStringLiteral",
 			L"cpp_parser::CppStringLiteralFragment",
+			L"cpp_parser::CppStructuredBindingDeclaration",
 			L"cpp_parser::CppSwitchStat",
 			L"cpp_parser::CppSysFuncExpr",
 			L"cpp_parser::CppTemplateDeclaration",
@@ -1084,7 +1112,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 131 ? results[index] : nullptr;
+		return 0 <= index && index < 134 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppFieldName(CppFields field)
@@ -1113,8 +1141,11 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"BinaryExpr::op",
 			L"BinaryExpr::right",
 			L"BlockStat::statements",
-			L"BraceExpr::arguments",
+			L"BlockStat::trailingPragmas",
+			L"BraceExprCommon::arguments",
+			L"BraceExprToResolve::candidates",
 			L"CallExpr::arguments",
+			L"CallExpr::braces",
 			L"CallExpr::kind",
 			L"CallExpr::operand",
 			L"CaseStat::expr",
@@ -1126,8 +1157,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ClassBody::inheritances",
 			L"ClassBody::memberParts",
 			L"ClassDeclaration::abstractKeyword",
-			L"ClassDeclaration::arguments",
 			L"ClassDeclaration::body",
+			L"ClassDeclaration::finalKeyword",
 			L"ClassDeclaration::headAttributes",
 			L"ClassDeclaration::headKeywords",
 			L"ClassDeclaration::kind",
@@ -1136,6 +1167,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ClassInheritance::attributes",
 			L"ClassInheritance::type",
 			L"ClassInheritance::variadic",
+			L"ClassInheritance::virtualKeyword",
 			L"ClassMemberPart::accessor",
 			L"ClassMemberPart::decls",
 			L"CompoundRequirement::constraint",
@@ -1144,10 +1176,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"ConceptDeclaration::constraint",
 			L"ConceptDeclaration::name",
 			L"ConstType::type",
-			L"ConstrainedGenericParameter::constraint",
-			L"ConstrainedGenericParameter::id",
-			L"ConstrainedGenericParameter::init",
-			L"ConstrainedGenericParameter::variadic",
 			L"ConstrainedPlaceholder::constraint",
 			L"ConstrainedPlaceholder::placeholder",
 			L"DeclStat::decl",
@@ -1190,6 +1218,9 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"DeleteExpr::argument",
 			L"DeleteExpr::array",
 			L"DeleteExpr::scope",
+			L"DesignatedInitializer::assign",
+			L"DesignatedInitializer::name",
+			L"DesignatedInitializer::value",
 			L"DoWhileStat::condition",
 			L"DoWhileStat::stat",
 			L"EnumBody::firstVarPart",
@@ -1268,6 +1299,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"NewExpr::typeOpen",
 			L"NumericExprLiteral::kind",
 			L"NumericExprLiteral::literal",
+			L"NumericExprLiteral::suffix",
 			L"OperatorIdentifier::op",
 			L"OperatorTypeIdentifier::type",
 			L"OrdinaryGenericParameter::genericHeader",
@@ -1305,6 +1337,11 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"StringLiteral::fragments",
 			L"StringLiteralFragment::kind",
 			L"StringLiteralFragment::literal",
+			L"StringLiteralFragment::suffix",
+			L"StructuredBindingDeclaration::bindings",
+			L"StructuredBindingDeclaration::init",
+			L"StructuredBindingDeclaration::reference",
+			L"StructuredBindingDeclaration::type",
 			L"SwitchStat::condition",
 			L"SwitchStat::stat",
 			L"SysFuncExpr::argument",
@@ -1332,7 +1369,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"UsingTypeDeclaration::nameAttributes",
 			L"UsingTypeDeclaration::type",
 			L"UsingValueDeclaration::items",
-			L"VarBraceInit::arguments",
+			L"VarBraceInit::braces",
 			L"VarParanthesisInitCommon::arguments",
 			L"VarParanthesisInitToResolve::candidates",
 			L"VarStatInit::initItems",
@@ -1354,7 +1391,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 262 ? results[index] : nullptr;
+		return 0 <= index && index < 271 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppFieldName(CppFields field)
@@ -1383,8 +1420,11 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppBinaryExpr::op",
 			L"cpp_parser::CppBinaryExpr::right",
 			L"cpp_parser::CppBlockStat::statements",
-			L"cpp_parser::CppBraceExpr::arguments",
+			L"cpp_parser::CppBlockStat::trailingPragmas",
+			L"cpp_parser::CppBraceExprCommon::arguments",
+			L"cpp_parser::CppBraceExprToResolve::candidates",
 			L"cpp_parser::CppCallExpr::arguments",
+			L"cpp_parser::CppCallExpr::braces",
 			L"cpp_parser::CppCallExpr::kind",
 			L"cpp_parser::CppCallExpr::operand",
 			L"cpp_parser::CppCaseStat::expr",
@@ -1396,8 +1436,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppClassBody::inheritances",
 			L"cpp_parser::CppClassBody::memberParts",
 			L"cpp_parser::CppClassDeclaration::abstractKeyword",
-			L"cpp_parser::CppClassDeclaration::arguments",
 			L"cpp_parser::CppClassDeclaration::body",
+			L"cpp_parser::CppClassDeclaration::finalKeyword",
 			L"cpp_parser::CppClassDeclaration::headAttributes",
 			L"cpp_parser::CppClassDeclaration::headKeywords",
 			L"cpp_parser::CppClassDeclaration::kind",
@@ -1406,6 +1446,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppClassInheritance::attributes",
 			L"cpp_parser::CppClassInheritance::type",
 			L"cpp_parser::CppClassInheritance::variadic",
+			L"cpp_parser::CppClassInheritance::virtualKeyword",
 			L"cpp_parser::CppClassMemberPart::accessor",
 			L"cpp_parser::CppClassMemberPart::decls",
 			L"cpp_parser::CppCompoundRequirement::constraint",
@@ -1414,10 +1455,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppConceptDeclaration::constraint",
 			L"cpp_parser::CppConceptDeclaration::name",
 			L"cpp_parser::CppConstType::type",
-			L"cpp_parser::CppConstrainedGenericParameter::constraint",
-			L"cpp_parser::CppConstrainedGenericParameter::id",
-			L"cpp_parser::CppConstrainedGenericParameter::init",
-			L"cpp_parser::CppConstrainedGenericParameter::variadic",
 			L"cpp_parser::CppConstrainedPlaceholder::constraint",
 			L"cpp_parser::CppConstrainedPlaceholder::placeholder",
 			L"cpp_parser::CppDeclStat::decl",
@@ -1460,6 +1497,9 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppDeleteExpr::argument",
 			L"cpp_parser::CppDeleteExpr::array",
 			L"cpp_parser::CppDeleteExpr::scope",
+			L"cpp_parser::CppDesignatedInitializer::assign",
+			L"cpp_parser::CppDesignatedInitializer::name",
+			L"cpp_parser::CppDesignatedInitializer::value",
 			L"cpp_parser::CppDoWhileStat::condition",
 			L"cpp_parser::CppDoWhileStat::stat",
 			L"cpp_parser::CppEnumBody::firstVarPart",
@@ -1538,6 +1578,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppNewExpr::typeOpen",
 			L"cpp_parser::CppNumericExprLiteral::kind",
 			L"cpp_parser::CppNumericExprLiteral::literal",
+			L"cpp_parser::CppNumericExprLiteral::suffix",
 			L"cpp_parser::CppOperatorIdentifier::op",
 			L"cpp_parser::CppOperatorTypeIdentifier::type",
 			L"cpp_parser::CppOrdinaryGenericParameter::genericHeader",
@@ -1575,6 +1616,11 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppStringLiteral::fragments",
 			L"cpp_parser::CppStringLiteralFragment::kind",
 			L"cpp_parser::CppStringLiteralFragment::literal",
+			L"cpp_parser::CppStringLiteralFragment::suffix",
+			L"cpp_parser::CppStructuredBindingDeclaration::bindings",
+			L"cpp_parser::CppStructuredBindingDeclaration::init",
+			L"cpp_parser::CppStructuredBindingDeclaration::reference",
+			L"cpp_parser::CppStructuredBindingDeclaration::type",
 			L"cpp_parser::CppSwitchStat::condition",
 			L"cpp_parser::CppSwitchStat::stat",
 			L"cpp_parser::CppSysFuncExpr::argument",
@@ -1602,7 +1648,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppUsingTypeDeclaration::nameAttributes",
 			L"cpp_parser::CppUsingTypeDeclaration::type",
 			L"cpp_parser::CppUsingValueDeclaration::items",
-			L"cpp_parser::CppVarBraceInit::arguments",
+			L"cpp_parser::CppVarBraceInit::braces",
 			L"cpp_parser::CppVarParanthesisInitCommon::arguments",
 			L"cpp_parser::CppVarParanthesisInitToResolve::candidates",
 			L"cpp_parser::CppVarStatInit::initItems",
@@ -1624,7 +1670,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 262 ? results[index] : nullptr;
+		return 0 <= index && index < 271 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> CppAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)
@@ -1641,7 +1687,11 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 		case CppClasses::BlockStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBlockStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::BraceExpr:
-			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBraceExpr, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBraceExpr, cpp_parser::CppBraceExprToResolve>(type, candidates, cppTypeName);
+		case CppClasses::BraceExprCommon:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBraceExprCommon, cpp_parser::CppBraceExprToResolve>(type, candidates, cppTypeName);
+		case CppClasses::BraceExprToResolve:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBraceExprToResolve, cpp_parser::CppBraceExprToResolve>(type, candidates, cppTypeName);
 		case CppClasses::BreakStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppBreakStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::CallExpr:
@@ -1656,8 +1706,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppConceptDeclaration, cpp_parser::CppDeclarationToResolve>(type, candidates, cppTypeName);
 		case CppClasses::ConstType:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppConstType, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
-		case CppClasses::ConstrainedGenericParameter:
-			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppConstrainedGenericParameter, cpp_parser::CppTypeOrExprOrOthersToResolve>(type, candidates, cppTypeName);
 		case CppClasses::ConstrainedPlaceholder:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppConstrainedPlaceholder, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
 		case CppClasses::ContinueStat:
@@ -1694,6 +1742,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDefaultStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::DeleteExpr:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDeleteExpr, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
+		case CppClasses::DesignatedInitializer:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDesignatedInitializer, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
 		case CppClasses::DoWhileStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDoWhileStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::EmptyStat:
@@ -1764,6 +1814,8 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppStaticAssertDeclaration, cpp_parser::CppDeclarationToResolve>(type, candidates, cppTypeName);
 		case CppClasses::StringLiteral:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppStringLiteral, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
+		case CppClasses::StructuredBindingDeclaration:
+			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppStructuredBindingDeclaration, cpp_parser::CppDeclarationToResolve>(type, candidates, cppTypeName);
 		case CppClasses::SwitchStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppSwitchStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::SysFuncExpr:

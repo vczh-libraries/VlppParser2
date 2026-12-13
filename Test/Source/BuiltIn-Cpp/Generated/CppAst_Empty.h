@@ -25,7 +25,6 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppDeclaration* node) override;
 		void Visit(CppTypeOrExpr* node) override;
 		void Visit(CppOrdinaryGenericParameter* node) override;
-		void Visit(CppConstrainedGenericParameter* node) override;
 		void Visit(CppGenericArgument* node) override;
 	};
 
@@ -50,6 +49,7 @@ namespace cpp_parser::empty_visitor
 
 	public:
 		// Visitor Members -----------------------------------
+		void Visit(CppStructuredBindingDeclaration* node) override;
 		void Visit(CppVariablesDeclaration* node) override;
 		void Visit(CppClassDeclaration* node) override;
 		void Visit(CppEnumDeclaration* node) override;
@@ -89,6 +89,7 @@ namespace cpp_parser::empty_visitor
 	{
 	protected:
 		// Dispatch (virtual) --------------------------------
+		virtual void Dispatch(CppBraceExpr* node) = 0;
 
 	public:
 		// Visitor Members -----------------------------------
@@ -99,6 +100,7 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppRequiresExpr* node) override;
 		void Visit(CppFoldExpr* node) override;
 		void Visit(CppParenthesisExpr* node) override;
+		void Visit(CppDesignatedInitializer* node) override;
 		void Visit(CppBraceExpr* node) override;
 		void Visit(CppCastExpr* node) override;
 		void Visit(CppTypeTraitExpr* node) override;
@@ -189,6 +191,18 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppTypeRequirement* node) override;
 		void Visit(CppCompoundRequirement* node) override;
 		void Visit(CppNestedRequirement* node) override;
+	};
+
+	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
+	class BraceExprVisitor : public vl::Object, public CppBraceExpr::IVisitor
+	{
+	protected:
+		// Dispatch (virtual) --------------------------------
+
+	public:
+		// Visitor Members -----------------------------------
+		void Visit(CppBraceExprToResolve* node) override;
+		void Visit(CppBraceExprCommon* node) override;
 	};
 
 	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>

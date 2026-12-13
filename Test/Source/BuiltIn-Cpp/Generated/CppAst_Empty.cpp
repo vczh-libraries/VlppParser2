@@ -33,10 +33,6 @@ TypeOrExprOrOthersVisitor
 	{
 	}
 
-	void TypeOrExprOrOthersVisitor::Visit(CppConstrainedGenericParameter* node)
-	{
-	}
-
 	void TypeOrExprOrOthersVisitor::Visit(CppGenericArgument* node)
 	{
 	}
@@ -61,6 +57,10 @@ DeclarationCommonVisitor
 ***********************************************************************/
 
 	// Visitor Members -----------------------------------
+
+	void DeclarationCommonVisitor::Visit(CppStructuredBindingDeclaration* node)
+	{
+	}
 
 	void DeclarationCommonVisitor::Visit(CppVariablesDeclaration* node)
 	{
@@ -184,8 +184,13 @@ ExprOnlyVisitor
 	{
 	}
 
+	void ExprOnlyVisitor::Visit(CppDesignatedInitializer* node)
+	{
+	}
+
 	void ExprOnlyVisitor::Visit(CppBraceExpr* node)
 	{
+		Dispatch(node);
 	}
 
 	void ExprOnlyVisitor::Visit(CppCastExpr* node)
@@ -405,6 +410,20 @@ RequirementVisitor
 	}
 
 	void RequirementVisitor::Visit(CppNestedRequirement* node)
+	{
+	}
+
+/***********************************************************************
+BraceExprVisitor
+***********************************************************************/
+
+	// Visitor Members -----------------------------------
+
+	void BraceExprVisitor::Visit(CppBraceExprToResolve* node)
+	{
+	}
+
+	void BraceExprVisitor::Visit(CppBraceExprCommon* node)
 	{
 	}
 

@@ -20,6 +20,8 @@ namespace cpp_parser
 	class CppBinaryExpr;
 	class CppBlockStat;
 	class CppBraceExpr;
+	class CppBraceExprCommon;
+	class CppBraceExprToResolve;
 	class CppBreakStat;
 	class CppCallExpr;
 	class CppCaseStat;
@@ -31,7 +33,6 @@ namespace cpp_parser
 	class CppCompoundRequirement;
 	class CppConceptDeclaration;
 	class CppConstType;
-	class CppConstrainedGenericParameter;
 	class CppConstrainedPlaceholder;
 	class CppContinueStat;
 	class CppDeclStat;
@@ -53,6 +54,7 @@ namespace cpp_parser
 	class CppDecltypeDtorIdentifier;
 	class CppDefaultStat;
 	class CppDeleteExpr;
+	class CppDesignatedInitializer;
 	class CppDoWhileStat;
 	class CppEmptyStat;
 	class CppEnumBody;
@@ -109,6 +111,7 @@ namespace cpp_parser
 	class CppStaticAssertDeclaration;
 	class CppStringLiteral;
 	class CppStringLiteralFragment;
+	class CppStructuredBindingDeclaration;
 	class CppSwitchStat;
 	class CppSysFuncExpr;
 	class CppTemplateDeclaration;
@@ -366,7 +369,6 @@ namespace cpp_parser
 			virtual void Visit(CppDeclaration* node) = 0;
 			virtual void Visit(CppTypeOrExpr* node) = 0;
 			virtual void Visit(CppOrdinaryGenericParameter* node) = 0;
-			virtual void Visit(CppConstrainedGenericParameter* node) = 0;
 			virtual void Visit(CppGenericArgument* node) = 0;
 		};
 
@@ -412,6 +414,7 @@ namespace cpp_parser
 		class IVisitor : public virtual vl::reflection::IDescriptable, vl::reflection::Description<IVisitor>
 		{
 		public:
+			virtual void Visit(CppStructuredBindingDeclaration* node) = 0;
 			virtual void Visit(CppVariablesDeclaration* node) = 0;
 			virtual void Visit(CppClassDeclaration* node) = 0;
 			virtual void Visit(CppEnumDeclaration* node) = 0;
@@ -477,6 +480,7 @@ namespace cpp_parser
 			virtual void Visit(CppRequiresExpr* node) = 0;
 			virtual void Visit(CppFoldExpr* node) = 0;
 			virtual void Visit(CppParenthesisExpr* node) = 0;
+			virtual void Visit(CppDesignatedInitializer* node) = 0;
 			virtual void Visit(CppBraceExpr* node) = 0;
 			virtual void Visit(CppCastExpr* node) = 0;
 			virtual void Visit(CppTypeTraitExpr* node) = 0;
@@ -566,17 +570,6 @@ namespace cpp_parser
 	public:
 		vl::Ptr<CppGenericHeader> genericHeader;
 		vl::glr::ParsingToken typenameToken;
-		vl::glr::ParsingToken variadic;
-		vl::Ptr<CppIdentifier> id;
-		vl::Ptr<CppTypeOrExpr> init;
-
-		void Accept(CppTypeOrExprOrOthers::IVisitor* visitor) override;
-	};
-
-	class CppConstrainedGenericParameter : public CppTypeOrExprOrOthers, vl::reflection::Description<CppConstrainedGenericParameter>
-	{
-	public:
-		vl::Ptr<CppQualifiedName> constraint;
 		vl::glr::ParsingToken variadic;
 		vl::Ptr<CppIdentifier> id;
 		vl::Ptr<CppTypeOrExpr> init;
@@ -687,6 +680,7 @@ namespace cpp_parser
 	public:
 		CppNumericExprLiteralKinds kind = CppNumericExprLiteralKinds::UNDEFINED_ENUM_ITEM_VALUE;
 		vl::glr::ParsingToken literal;
+		vl::Ptr<CppIdentifier> suffix;
 
 		void Accept(CppExprOnly::IVisitor* visitor) override;
 	};
@@ -696,6 +690,7 @@ namespace cpp_parser
 	public:
 		CppStringLiteralKinds kind = CppStringLiteralKinds::UNDEFINED_ENUM_ITEM_VALUE;
 		vl::glr::ParsingToken literal;
+		vl::Ptr<CppIdentifier> suffix;
 	};
 
 	class CppStringLiteral : public CppExprOnly, vl::reflection::Description<CppStringLiteral>
@@ -812,12 +807,46 @@ namespace cpp_parser
 		void Accept(CppExprOnly::IVisitor* visitor) override;
 	};
 
-	class CppBraceExpr : public CppExprOnly, vl::reflection::Description<CppBraceExpr>
+	class CppDesignatedInitializer : public CppExprOnly, vl::reflection::Description<CppDesignatedInitializer>
+	{
+	public:
+		vl::Ptr<CppIdentifier> name;
+		vl::glr::ParsingToken assign;
+		vl::Ptr<CppTypeOrExpr> value;
+
+		void Accept(CppExprOnly::IVisitor* visitor) override;
+	};
+
+	class CppBraceExpr abstract : public CppExprOnly, vl::reflection::Description<CppBraceExpr>
+	{
+	public:
+		class IVisitor : public virtual vl::reflection::IDescriptable, vl::reflection::Description<IVisitor>
+		{
+		public:
+			virtual void Visit(CppBraceExprToResolve* node) = 0;
+			virtual void Visit(CppBraceExprCommon* node) = 0;
+		};
+
+		virtual void Accept(CppBraceExpr::IVisitor* visitor) = 0;
+
+
+		void Accept(CppExprOnly::IVisitor* visitor) override;
+	};
+
+	class CppBraceExprToResolve : public CppBraceExpr, vl::reflection::Description<CppBraceExprToResolve>
+	{
+	public:
+		vl::collections::List<vl::Ptr<CppBraceExpr>> candidates;
+
+		void Accept(CppBraceExpr::IVisitor* visitor) override;
+	};
+
+	class CppBraceExprCommon : public CppBraceExpr, vl::reflection::Description<CppBraceExprCommon>
 	{
 	public:
 		vl::collections::List<vl::Ptr<CppTypeOrExpr>> arguments;
 
-		void Accept(CppExprOnly::IVisitor* visitor) override;
+		void Accept(CppBraceExpr::IVisitor* visitor) override;
 	};
 
 	class CppCastExpr : public CppExprOnly, vl::reflection::Description<CppCastExpr>
@@ -911,6 +940,7 @@ namespace cpp_parser
 	{
 	public:
 		CppCallKinds kind = CppCallKinds::UNDEFINED_ENUM_ITEM_VALUE;
+		vl::Ptr<CppBraceExpr> braces;
 		vl::Ptr<CppTypeOrExpr> operand;
 		vl::collections::List<vl::Ptr<CppTypeOrExpr>> arguments;
 
@@ -1179,7 +1209,7 @@ namespace cpp_parser
 	class CppVarBraceInit : public CppVarInit, vl::reflection::Description<CppVarBraceInit>
 	{
 	public:
-		vl::collections::List<vl::Ptr<CppTypeOrExpr>> arguments;
+		vl::Ptr<CppBraceExpr> braces;
 
 		void Accept(CppVarInit::IVisitor* visitor) override;
 	};
@@ -1233,6 +1263,17 @@ namespace cpp_parser
 		void Accept(CppDeclaratorVariablePart::IVisitor* visitor) override;
 	};
 
+	class CppStructuredBindingDeclaration : public CppDeclarationCommon, vl::reflection::Description<CppStructuredBindingDeclaration>
+	{
+	public:
+		vl::Ptr<CppTypeOrExpr> type;
+		vl::glr::ParsingToken reference;
+		vl::collections::List<vl::Ptr<CppIdentifier>> bindings;
+		vl::Ptr<CppVarInit> init;
+
+		void Accept(CppDeclarationCommon::IVisitor* visitor) override;
+	};
+
 	class CppVariablesDeclaration : public CppDeclarationCommon, vl::reflection::Description<CppVariablesDeclaration>
 	{
 	public:
@@ -1247,6 +1288,7 @@ namespace cpp_parser
 	public:
 		vl::collections::List<vl::Ptr<CppAttributeSpecifier>> attributes;
 		CppClassAccessor accessor = CppClassAccessor::UNDEFINED_ENUM_ITEM_VALUE;
+		vl::glr::ParsingToken virtualKeyword;
 		vl::glr::ParsingToken variadic;
 		vl::Ptr<CppTypeOrExpr> type;
 	};
@@ -1272,8 +1314,8 @@ namespace cpp_parser
 		vl::collections::List<vl::Ptr<CppAttributeSpecifier>> headAttributes;
 		vl::collections::List<vl::Ptr<CppDeclaratorKeyword>> headKeywords;
 		CppClassKind kind = CppClassKind::UNDEFINED_ENUM_ITEM_VALUE;
-		vl::glr::ParsingToken name;
-		vl::Ptr<CppGenericArguments> arguments;
+		vl::Ptr<CppQualifiedName> name;
+		vl::glr::ParsingToken finalKeyword;
 		vl::glr::ParsingToken abstractKeyword;
 		vl::Ptr<CppClassBody> body;
 
@@ -1450,6 +1492,7 @@ namespace cpp_parser
 	{
 	public:
 		vl::collections::List<vl::Ptr<CppStatement>> statements;
+		vl::collections::List<vl::Ptr<CppStatementPragma>> trailingPragmas;
 
 		void Accept(CppStatement::IVisitor* visitor) override;
 	};
@@ -1563,7 +1606,7 @@ namespace cpp_parser
 	{
 	public:
 		vl::glr::ParsingToken constexprKeyword;
-		vl::Ptr<CppVariablesDeclaration> varsDecl;
+		vl::Ptr<CppDeclaration> varsDecl;
 		vl::Ptr<CppTypeOrExprOrOthers> condition;
 		vl::Ptr<CppStatement> trueStat;
 		vl::Ptr<CppStatement> falseStat;
@@ -1598,7 +1641,7 @@ namespace cpp_parser
 	class CppForStatIterateCondition : public CppForStatConditionPart, vl::reflection::Description<CppForStatIterateCondition>
 	{
 	public:
-		vl::Ptr<CppVariablesDeclaration> decl;
+		vl::Ptr<CppDeclaration> decl;
 		vl::Ptr<CppTypeOrExpr> collection;
 
 		void Accept(CppForStatConditionPart::IVisitor* visitor) override;
@@ -1674,7 +1717,6 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppStatement::IVisitor)
 	DECL_TYPE_INFO(cpp_parser::CppStatementToResolve)
 	DECL_TYPE_INFO(cpp_parser::CppOrdinaryGenericParameter)
-	DECL_TYPE_INFO(cpp_parser::CppConstrainedGenericParameter)
 	DECL_TYPE_INFO(cpp_parser::CppGenericHeader)
 	DECL_TYPE_INFO(cpp_parser::CppFile)
 	DECL_TYPE_INFO(cpp_parser::CppNameKinds)
@@ -1710,7 +1752,11 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppFoldOperator)
 	DECL_TYPE_INFO(cpp_parser::CppFoldExpr)
 	DECL_TYPE_INFO(cpp_parser::CppParenthesisExpr)
+	DECL_TYPE_INFO(cpp_parser::CppDesignatedInitializer)
 	DECL_TYPE_INFO(cpp_parser::CppBraceExpr)
+	DECL_TYPE_INFO(cpp_parser::CppBraceExpr::IVisitor)
+	DECL_TYPE_INFO(cpp_parser::CppBraceExprToResolve)
+	DECL_TYPE_INFO(cpp_parser::CppBraceExprCommon)
 	DECL_TYPE_INFO(cpp_parser::CppCastExpr)
 	DECL_TYPE_INFO(cpp_parser::CppTypeTraitExpr)
 	DECL_TYPE_INFO(cpp_parser::CppSysFuncExpr)
@@ -1763,6 +1809,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppDeclaratorVariablePart::IVisitor)
 	DECL_TYPE_INFO(cpp_parser::CppDeclaratorVariablePartToResolve)
 	DECL_TYPE_INFO(cpp_parser::CppDeclaratorVariablePartCommon)
+	DECL_TYPE_INFO(cpp_parser::CppStructuredBindingDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppVariablesDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppClassKind)
 	DECL_TYPE_INFO(cpp_parser::CppClassAccessor)
@@ -1838,11 +1885,6 @@ namespace vl::reflection::description
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}
 
-		void Visit(cpp_parser::CppConstrainedGenericParameter* node) override
-		{
-			INVOKE_INTERFACE_PROXY(Visit, node);
-		}
-
 		void Visit(cpp_parser::CppGenericArgument* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
@@ -1864,6 +1906,11 @@ namespace vl::reflection::description
 	END_INTERFACE_PROXY(cpp_parser::CppDeclaration::IVisitor)
 
 	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(cpp_parser::CppDeclarationCommon::IVisitor)
+		void Visit(cpp_parser::CppStructuredBindingDeclaration* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
 		void Visit(cpp_parser::CppVariablesDeclaration* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
@@ -2001,6 +2048,11 @@ namespace vl::reflection::description
 		}
 
 		void Visit(cpp_parser::CppParenthesisExpr* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+		void Visit(cpp_parser::CppDesignatedInitializer* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}
@@ -2268,6 +2320,19 @@ namespace vl::reflection::description
 		}
 
 	END_INTERFACE_PROXY(cpp_parser::CppRequirement::IVisitor)
+
+	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(cpp_parser::CppBraceExpr::IVisitor)
+		void Visit(cpp_parser::CppBraceExprToResolve* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+		void Visit(cpp_parser::CppBraceExprCommon* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+	END_INTERFACE_PROXY(cpp_parser::CppBraceExpr::IVisitor)
 
 	BEGIN_INTERFACE_PROXY_NOPARENT_SHAREDPTR(cpp_parser::CppDeclaratorFunctionPart::IVisitor)
 		void Visit(cpp_parser::CppDeclaratorFunctionPartToResolve* node) override

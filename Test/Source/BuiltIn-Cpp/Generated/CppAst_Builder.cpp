@@ -179,13 +179,29 @@ MakeBlockStat
 		return *this;
 	}
 
+	MakeBlockStat& MakeBlockStat::trailingPragmas(const vl::Ptr<CppStatementPragma>& value)
+	{
+		node->trailingPragmas.Add(value);
+		return *this;
+	}
+
 /***********************************************************************
-MakeBraceExpr
+MakeBraceExprCommon
 ***********************************************************************/
 
-	MakeBraceExpr& MakeBraceExpr::arguments(const vl::Ptr<CppTypeOrExpr>& value)
+	MakeBraceExprCommon& MakeBraceExprCommon::arguments(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->arguments.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
+MakeBraceExprToResolve
+***********************************************************************/
+
+	MakeBraceExprToResolve& MakeBraceExprToResolve::candidates(const vl::Ptr<CppBraceExpr>& value)
+	{
+		node->candidates.Add(value);
 		return *this;
 	}
 
@@ -196,6 +212,12 @@ MakeCallExpr
 	MakeCallExpr& MakeCallExpr::arguments(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->arguments.Add(value);
+		return *this;
+	}
+
+	MakeCallExpr& MakeCallExpr::braces(const vl::Ptr<CppBraceExpr>& value)
+	{
+		node->braces = value;
 		return *this;
 	}
 
@@ -281,15 +303,15 @@ MakeClassDeclaration
 		return *this;
 	}
 
-	MakeClassDeclaration& MakeClassDeclaration::arguments(const vl::Ptr<CppGenericArguments>& value)
-	{
-		node->arguments = value;
-		return *this;
-	}
-
 	MakeClassDeclaration& MakeClassDeclaration::body(const vl::Ptr<CppClassBody>& value)
 	{
 		node->body = value;
+		return *this;
+	}
+
+	MakeClassDeclaration& MakeClassDeclaration::finalKeyword(const vl::WString& value)
+	{
+		node->finalKeyword.value = value;
 		return *this;
 	}
 
@@ -311,9 +333,9 @@ MakeClassDeclaration
 		return *this;
 	}
 
-	MakeClassDeclaration& MakeClassDeclaration::name(const vl::WString& value)
+	MakeClassDeclaration& MakeClassDeclaration::name(const vl::Ptr<CppQualifiedName>& value)
 	{
-		node->name.value = value;
+		node->name = value;
 		return *this;
 	}
 
@@ -354,6 +376,12 @@ MakeClassInheritance
 	MakeClassInheritance& MakeClassInheritance::variadic(const vl::WString& value)
 	{
 		node->variadic.value = value;
+		return *this;
+	}
+
+	MakeClassInheritance& MakeClassInheritance::virtualKeyword(const vl::WString& value)
+	{
+		node->virtualKeyword.value = value;
 		return *this;
 	}
 
@@ -430,34 +458,6 @@ MakeConstType
 	MakeConstType& MakeConstType::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type = value;
-		return *this;
-	}
-
-/***********************************************************************
-MakeConstrainedGenericParameter
-***********************************************************************/
-
-	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::constraint(const vl::Ptr<CppQualifiedName>& value)
-	{
-		node->constraint = value;
-		return *this;
-	}
-
-	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::id(const vl::Ptr<CppIdentifier>& value)
-	{
-		node->id = value;
-		return *this;
-	}
-
-	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::init(const vl::Ptr<CppTypeOrExpr>& value)
-	{
-		node->init = value;
-		return *this;
-	}
-
-	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::variadic(const vl::WString& value)
-	{
-		node->variadic.value = value;
 		return *this;
 	}
 
@@ -778,6 +778,28 @@ MakeDeleteExpr
 	}
 
 /***********************************************************************
+MakeDesignatedInitializer
+***********************************************************************/
+
+	MakeDesignatedInitializer& MakeDesignatedInitializer::assign(const vl::WString& value)
+	{
+		node->assign.value = value;
+		return *this;
+	}
+
+	MakeDesignatedInitializer& MakeDesignatedInitializer::name(const vl::Ptr<CppIdentifier>& value)
+	{
+		node->name = value;
+		return *this;
+	}
+
+	MakeDesignatedInitializer& MakeDesignatedInitializer::value(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->value = value;
+		return *this;
+	}
+
+/***********************************************************************
 MakeDoWhileStat
 ***********************************************************************/
 
@@ -1035,7 +1057,7 @@ MakeForStatIterateCondition
 		return *this;
 	}
 
-	MakeForStatIterateCondition& MakeForStatIterateCondition::decl(const vl::Ptr<CppVariablesDeclaration>& value)
+	MakeForStatIterateCondition& MakeForStatIterateCondition::decl(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->decl = value;
 		return *this;
@@ -1181,7 +1203,7 @@ MakeIfElseStat
 		return *this;
 	}
 
-	MakeIfElseStat& MakeIfElseStat::varsDecl(const vl::Ptr<CppVariablesDeclaration>& value)
+	MakeIfElseStat& MakeIfElseStat::varsDecl(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->varsDecl = value;
 		return *this;
@@ -1426,6 +1448,12 @@ MakeNumericExprLiteral
 	MakeNumericExprLiteral& MakeNumericExprLiteral::literal(const vl::WString& value)
 	{
 		node->literal.value = value;
+		return *this;
+	}
+
+	MakeNumericExprLiteral& MakeNumericExprLiteral::suffix(const vl::Ptr<CppIdentifier>& value)
+	{
+		node->suffix = value;
 		return *this;
 	}
 
@@ -1751,6 +1779,52 @@ MakeStringLiteralFragment
 		return *this;
 	}
 
+	MakeStringLiteralFragment& MakeStringLiteralFragment::suffix(const vl::Ptr<CppIdentifier>& value)
+	{
+		node->suffix = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeStructuredBindingDeclaration
+***********************************************************************/
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::bindings(const vl::Ptr<CppIdentifier>& value)
+	{
+		node->bindings.Add(value);
+		return *this;
+	}
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::init(const vl::Ptr<CppVarInit>& value)
+	{
+		node->init = value;
+		return *this;
+	}
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::reference(const vl::WString& value)
+	{
+		node->reference.value = value;
+		return *this;
+	}
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::type(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->type = value;
+		return *this;
+	}
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakeStructuredBindingDeclaration& MakeStructuredBindingDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
+	{
+		node->keywords.Add(value);
+		return *this;
+	}
+
 /***********************************************************************
 MakeSwitchStat
 ***********************************************************************/
@@ -2041,9 +2115,9 @@ MakeUsingValueDeclaration
 MakeVarBraceInit
 ***********************************************************************/
 
-	MakeVarBraceInit& MakeVarBraceInit::arguments(const vl::Ptr<CppTypeOrExpr>& value)
+	MakeVarBraceInit& MakeVarBraceInit::braces(const vl::Ptr<CppBraceExpr>& value)
 	{
-		node->arguments.Add(value);
+		node->braces = value;
 		return *this;
 	}
 

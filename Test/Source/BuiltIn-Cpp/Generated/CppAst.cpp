@@ -62,11 +62,6 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
-	void CppConstrainedGenericParameter::Accept(CppTypeOrExprOrOthers::IVisitor* visitor)
-	{
-		visitor->Visit(this);
-	}
-
 	void CppNameIdentifier::Accept(CppIdentifier::IVisitor* visitor)
 	{
 		visitor->Visit(this);
@@ -152,7 +147,22 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
+	void CppDesignatedInitializer::Accept(CppExprOnly::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
 	void CppBraceExpr::Accept(CppExprOnly::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
+	void CppBraceExprToResolve::Accept(CppBraceExpr::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
+	void CppBraceExprCommon::Accept(CppBraceExpr::IVisitor* visitor)
 	{
 		visitor->Visit(this);
 	}
@@ -318,6 +328,11 @@ Visitor Pattern Implementation
 	}
 
 	void CppDeclaratorVariablePartCommon::Accept(CppDeclaratorVariablePart::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
+	void CppStructuredBindingDeclaration::Accept(CppDeclarationCommon::IVisitor* visitor)
 	{
 		visitor->Visit(this);
 	}
@@ -533,7 +548,6 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppStatement::IVisitor, cpp_parser::CppStatement::IVisitor)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppStatementToResolve, cpp_parser::CppStatementToResolve)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppOrdinaryGenericParameter, cpp_parser::CppOrdinaryGenericParameter)
-	IMPL_TYPE_INFO_RENAME(cpp_parser::CppConstrainedGenericParameter, cpp_parser::CppConstrainedGenericParameter)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGenericHeader, cpp_parser::CppGenericHeader)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppFile, cpp_parser::CppFile)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppNameKinds, cpp_parser::CppNameKinds)
@@ -569,7 +583,11 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppFoldOperator, cpp_parser::CppFoldOperator)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppFoldExpr, cpp_parser::CppFoldExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppParenthesisExpr, cpp_parser::CppParenthesisExpr)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppDesignatedInitializer, cpp_parser::CppDesignatedInitializer)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBraceExpr, cpp_parser::CppBraceExpr)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBraceExpr::IVisitor, cpp_parser::CppBraceExpr::IVisitor)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBraceExprToResolve, cpp_parser::CppBraceExprToResolve)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBraceExprCommon, cpp_parser::CppBraceExprCommon)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppCastExpr, cpp_parser::CppCastExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppTypeTraitExpr, cpp_parser::CppTypeTraitExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppSysFuncExpr, cpp_parser::CppSysFuncExpr)
@@ -622,6 +640,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppDeclaratorVariablePart::IVisitor, cpp_parser::CppDeclaratorVariablePart::IVisitor)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppDeclaratorVariablePartToResolve, cpp_parser::CppDeclaratorVariablePartToResolve)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppDeclaratorVariablePartCommon, cpp_parser::CppDeclaratorVariablePartCommon)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppStructuredBindingDeclaration, cpp_parser::CppStructuredBindingDeclaration)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppVariablesDeclaration, cpp_parser::CppVariablesDeclaration)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppClassKind, cpp_parser::CppClassKind)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppClassAccessor, cpp_parser::CppClassAccessor)
@@ -788,17 +807,6 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(id)
 		CLASS_MEMBER_FIELD(init)
 	END_CLASS_MEMBER(cpp_parser::CppOrdinaryGenericParameter)
-
-	BEGIN_CLASS_MEMBER(cpp_parser::CppConstrainedGenericParameter)
-		CLASS_MEMBER_BASE(cpp_parser::CppTypeOrExprOrOthers)
-
-		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppConstrainedGenericParameter>(), NO_PARAMETER)
-
-		CLASS_MEMBER_FIELD(constraint)
-		CLASS_MEMBER_FIELD(variadic)
-		CLASS_MEMBER_FIELD(id)
-		CLASS_MEMBER_FIELD(init)
-	END_CLASS_MEMBER(cpp_parser::CppConstrainedGenericParameter)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppGenericHeader)
 		CLASS_MEMBER_BASE(vl::glr::ParsingAstBase)
@@ -991,6 +999,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_FIELD(kind)
 		CLASS_MEMBER_FIELD(literal)
+		CLASS_MEMBER_FIELD(suffix)
 	END_CLASS_MEMBER(cpp_parser::CppNumericExprLiteral)
 
 	BEGIN_ENUM_ITEM(cpp_parser::CppStringLiteralKinds)
@@ -1006,6 +1015,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_FIELD(kind)
 		CLASS_MEMBER_FIELD(literal)
+		CLASS_MEMBER_FIELD(suffix)
 	END_CLASS_MEMBER(cpp_parser::CppStringLiteralFragment)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppStringLiteral)
@@ -1130,13 +1140,36 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(expr)
 	END_CLASS_MEMBER(cpp_parser::CppParenthesisExpr)
 
+	BEGIN_CLASS_MEMBER(cpp_parser::CppDesignatedInitializer)
+		CLASS_MEMBER_BASE(cpp_parser::CppExprOnly)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppDesignatedInitializer>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(name)
+		CLASS_MEMBER_FIELD(assign)
+		CLASS_MEMBER_FIELD(value)
+	END_CLASS_MEMBER(cpp_parser::CppDesignatedInitializer)
+
 	BEGIN_CLASS_MEMBER(cpp_parser::CppBraceExpr)
 		CLASS_MEMBER_BASE(cpp_parser::CppExprOnly)
 
-		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppBraceExpr>(), NO_PARAMETER)
+	END_CLASS_MEMBER(cpp_parser::CppBraceExpr)
+
+	BEGIN_CLASS_MEMBER(cpp_parser::CppBraceExprToResolve)
+		CLASS_MEMBER_BASE(cpp_parser::CppBraceExpr)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppBraceExprToResolve>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(candidates)
+	END_CLASS_MEMBER(cpp_parser::CppBraceExprToResolve)
+
+	BEGIN_CLASS_MEMBER(cpp_parser::CppBraceExprCommon)
+		CLASS_MEMBER_BASE(cpp_parser::CppBraceExpr)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppBraceExprCommon>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(arguments)
-	END_CLASS_MEMBER(cpp_parser::CppBraceExpr)
+	END_CLASS_MEMBER(cpp_parser::CppBraceExprCommon)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppCastExpr)
 		CLASS_MEMBER_BASE(cpp_parser::CppExprOnly)
@@ -1249,6 +1282,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppCallExpr>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(kind)
+		CLASS_MEMBER_FIELD(braces)
 		CLASS_MEMBER_FIELD(operand)
 		CLASS_MEMBER_FIELD(arguments)
 	END_CLASS_MEMBER(cpp_parser::CppCallExpr)
@@ -1505,7 +1539,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppVarBraceInit>(), NO_PARAMETER)
 
-		CLASS_MEMBER_FIELD(arguments)
+		CLASS_MEMBER_FIELD(braces)
 	END_CLASS_MEMBER(cpp_parser::CppVarBraceInit)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppVarStatInitItem)
@@ -1550,6 +1584,17 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(nextVarPart)
 	END_CLASS_MEMBER(cpp_parser::CppDeclaratorVariablePartCommon)
 
+	BEGIN_CLASS_MEMBER(cpp_parser::CppStructuredBindingDeclaration)
+		CLASS_MEMBER_BASE(cpp_parser::CppDeclarationCommon)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppStructuredBindingDeclaration>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(type)
+		CLASS_MEMBER_FIELD(reference)
+		CLASS_MEMBER_FIELD(bindings)
+		CLASS_MEMBER_FIELD(init)
+	END_CLASS_MEMBER(cpp_parser::CppStructuredBindingDeclaration)
+
 	BEGIN_CLASS_MEMBER(cpp_parser::CppVariablesDeclaration)
 		CLASS_MEMBER_BASE(cpp_parser::CppDeclarationCommon)
 
@@ -1581,6 +1626,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_FIELD(attributes)
 		CLASS_MEMBER_FIELD(accessor)
+		CLASS_MEMBER_FIELD(virtualKeyword)
 		CLASS_MEMBER_FIELD(variadic)
 		CLASS_MEMBER_FIELD(type)
 	END_CLASS_MEMBER(cpp_parser::CppClassInheritance)
@@ -1613,7 +1659,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(headKeywords)
 		CLASS_MEMBER_FIELD(kind)
 		CLASS_MEMBER_FIELD(name)
-		CLASS_MEMBER_FIELD(arguments)
+		CLASS_MEMBER_FIELD(finalKeyword)
 		CLASS_MEMBER_FIELD(abstractKeyword)
 		CLASS_MEMBER_FIELD(body)
 	END_CLASS_MEMBER(cpp_parser::CppClassDeclaration)
@@ -1804,6 +1850,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppBlockStat>(), NO_PARAMETER)
 
 		CLASS_MEMBER_FIELD(statements)
+		CLASS_MEMBER_FIELD(trailingPragmas)
 	END_CLASS_MEMBER(cpp_parser::CppBlockStat)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppStatementPragma)
@@ -2001,7 +2048,6 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppTypeOrExprOrOthers::IVisitor::*)(cpp_parser::CppDeclaration* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppTypeOrExprOrOthers::IVisitor::*)(cpp_parser::CppTypeOrExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppTypeOrExprOrOthers::IVisitor::*)(cpp_parser::CppOrdinaryGenericParameter* node))
-		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppTypeOrExprOrOthers::IVisitor::*)(cpp_parser::CppConstrainedGenericParameter* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppTypeOrExprOrOthers::IVisitor::*)(cpp_parser::CppGenericArgument* node))
 	END_INTERFACE_MEMBER(cpp_parser::CppTypeOrExprOrOthers)
 
@@ -2011,6 +2057,7 @@ namespace vl::reflection::description
 	END_INTERFACE_MEMBER(cpp_parser::CppDeclaration)
 
 	BEGIN_INTERFACE_MEMBER(cpp_parser::CppDeclarationCommon::IVisitor)
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclarationCommon::IVisitor::*)(cpp_parser::CppStructuredBindingDeclaration* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclarationCommon::IVisitor::*)(cpp_parser::CppVariablesDeclaration* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclarationCommon::IVisitor::*)(cpp_parser::CppClassDeclaration* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclarationCommon::IVisitor::*)(cpp_parser::CppEnumDeclaration* node))
@@ -2044,6 +2091,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppRequiresExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppFoldExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppParenthesisExpr* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppDesignatedInitializer* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppBraceExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppCastExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppTypeTraitExpr* node))
@@ -2108,6 +2156,11 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppRequirement::IVisitor::*)(cpp_parser::CppNestedRequirement* node))
 	END_INTERFACE_MEMBER(cpp_parser::CppRequirement)
 
+	BEGIN_INTERFACE_MEMBER(cpp_parser::CppBraceExpr::IVisitor)
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppBraceExpr::IVisitor::*)(cpp_parser::CppBraceExprToResolve* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppBraceExpr::IVisitor::*)(cpp_parser::CppBraceExprCommon* node))
+	END_INTERFACE_MEMBER(cpp_parser::CppBraceExpr)
+
 	BEGIN_INTERFACE_MEMBER(cpp_parser::CppDeclaratorFunctionPart::IVisitor)
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclaratorFunctionPart::IVisitor::*)(cpp_parser::CppDeclaratorFunctionPartToResolve* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppDeclaratorFunctionPart::IVisitor::*)(cpp_parser::CppDeclaratorFunctionPartCommon* node))
@@ -2170,7 +2223,6 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppStatement::IVisitor)
 			ADD_TYPE_INFO(cpp_parser::CppStatementToResolve)
 			ADD_TYPE_INFO(cpp_parser::CppOrdinaryGenericParameter)
-			ADD_TYPE_INFO(cpp_parser::CppConstrainedGenericParameter)
 			ADD_TYPE_INFO(cpp_parser::CppGenericHeader)
 			ADD_TYPE_INFO(cpp_parser::CppFile)
 			ADD_TYPE_INFO(cpp_parser::CppNameKinds)
@@ -2206,7 +2258,11 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppFoldOperator)
 			ADD_TYPE_INFO(cpp_parser::CppFoldExpr)
 			ADD_TYPE_INFO(cpp_parser::CppParenthesisExpr)
+			ADD_TYPE_INFO(cpp_parser::CppDesignatedInitializer)
 			ADD_TYPE_INFO(cpp_parser::CppBraceExpr)
+			ADD_TYPE_INFO(cpp_parser::CppBraceExpr::IVisitor)
+			ADD_TYPE_INFO(cpp_parser::CppBraceExprToResolve)
+			ADD_TYPE_INFO(cpp_parser::CppBraceExprCommon)
 			ADD_TYPE_INFO(cpp_parser::CppCastExpr)
 			ADD_TYPE_INFO(cpp_parser::CppTypeTraitExpr)
 			ADD_TYPE_INFO(cpp_parser::CppSysFuncExpr)
@@ -2259,6 +2315,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppDeclaratorVariablePart::IVisitor)
 			ADD_TYPE_INFO(cpp_parser::CppDeclaratorVariablePartToResolve)
 			ADD_TYPE_INFO(cpp_parser::CppDeclaratorVariablePartCommon)
+			ADD_TYPE_INFO(cpp_parser::CppStructuredBindingDeclaration)
 			ADD_TYPE_INFO(cpp_parser::CppVariablesDeclaration)
 			ADD_TYPE_INFO(cpp_parser::CppClassKind)
 			ADD_TYPE_INFO(cpp_parser::CppClassAccessor)
