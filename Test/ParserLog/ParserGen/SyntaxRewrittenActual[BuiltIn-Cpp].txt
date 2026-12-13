@@ -998,10 +998,23 @@ _FunctionTail
   ::= _NameToken as NameIdentifier {kind = Normal}
   ;
 
-@public _DeclaratorUntypedFuncId
+_CtorIdentifier
   ::= _NameToken as NameIdentifier {kind = Normal}
-  ::= !_DtorIdentifier
-  ::= !_OperatorTypeIdentifier
+  ;
+
+_DeclaratorUntypedFuncId_SWITCH_COMBINED : DeclaratorCommon
+  ::= _DtorIdentifier:id as partial Declarator
+  ::= _OperatorTypeIdentifier:id as partial Declarator
+  ;
+
+@public _DeclaratorUntypedFuncId_SWITCH_0allow_ctor_template_id : DeclaratorCommon
+  ::= _CtorIdentifier:id as partial Declarator
+  ::= _DeclaratorUntypedFuncId_SWITCH_COMBINED as partial DeclaratorCommon
+  ;
+
+@public _DeclaratorUntypedFuncId_SWITCH_1allow_ctor_template_id : DeclaratorCommon
+  ::= _CtorIdentifier:id [_GenericArguments:arguments] as partial Declarator
+  ::= _DeclaratorUntypedFuncId_SWITCH_COMBINED as partial DeclaratorCommon
   ;
 
 _DeclaratorBeforeInner_SWITCH_0allow_global : DeclaratorCommon
@@ -1165,8 +1178,12 @@ _FunctionDeclarator_SWITCH_COMBINED : DeclaratorCommon
   ::= !_FunctionDeclarator_SWITCH_COMBINED
   ;
 
-@public _DeclaratorUntypedFuncWithoutKeyword
-  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId:id {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
+@public _DeclaratorUntypedFuncWithoutKeyword_SWITCH_0allow_ctor_template_id : DeclaratorCommon
+  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId_SWITCH_0allow_ctor_template_id {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
+  ;
+
+@public _DeclaratorUntypedFuncWithoutKeyword_SWITCH_1allow_ctor_template_id : DeclaratorCommon
+  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId_SWITCH_1allow_ctor_template_id {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
   ;
 
 _VarValueInit
@@ -1353,7 +1370,7 @@ _MultiVarsDeclWithoutKeyword
   ;
 
 _UntypedFuncForwardDeclVariablePart
-  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator as DeclaratorVariablePart
+  ::= _DeclaratorUntypedFuncWithoutKeyword_SWITCH_0allow_ctor_template_id:declarator as DeclaratorVariablePart
   ;
 
 _UntypedFuncForwardDeclWithoutKeyword
@@ -1411,35 +1428,66 @@ _VariableOrFunctionAfterClass_SWITCH_0allow_global_1allow_unnamed_bitfield : Dec
   ::= !_VariableOrFunctionAfterClass_SWITCH_COMBINED_0allow_global
   ;
 
-_UntypedFuncDeclVariablePart
-  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
+_UntypedFuncDeclVariablePart_SWITCH_0allow_ctor_template_id : DeclaratorVariablePartCommon
+  ::= _DeclaratorUntypedFuncWithoutKeyword_SWITCH_0allow_ctor_template_id:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
+  ;
+
+_UntypedFuncDeclVariablePart_SWITCH_1allow_ctor_template_id : DeclaratorVariablePartCommon
+  ::= _DeclaratorUntypedFuncWithoutKeyword_SWITCH_1allow_ctor_template_id:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
 _MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED : DeclarationCommon
   ::= !_BindingDeclaration ";" {_DeclSemicolon}
-  ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_0allow_ctor_template_id : DeclarationCommon
+  ::= _UntypedFuncDeclVariablePart_SWITCH_0allow_ctor_template_id:firstVarPart as VariablesDeclaration
+  ;
+
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_0allow_unnamed_bitfield : DeclarationCommon
   ::= _ElaboratedClassName:type _VariableOrFunctionAfterClass_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _NonClassKeyDeclarationBase:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
-  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_1allow_ctor_template_id : DeclarationCommon
+  ::= _UntypedFuncDeclVariablePart_SWITCH_1allow_ctor_template_id:firstVarPart as VariablesDeclaration
+  ;
+
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_1allow_unnamed_bitfield : DeclarationCommon
   ::= _ElaboratedClassName:type _VariableOrFunctionAfterClass_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _NonClassKeyDeclarationBase:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ;
+
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
   ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_0allow_ctor_template_id
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_0allow_unnamed_bitfield
   ;
 
-@public _MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
-  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_0allow_unnamed_bitfield
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_1allow_ctor_template_id
   ;
 
-@public _MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
-  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_1allow_ctor_template_id
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED_1allow_unnamed_bitfield
+  ;
+
+@public _MultiVarsOrFuncDecl_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
+  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield
+  ;
+
+@public _MultiVarsOrFuncDecl_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
+  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield
+  ;
+
+@public _MultiVarsOrFuncDecl_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield : DeclarationCommon
+  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield
   ;
 
 _BaseAccess
@@ -1538,17 +1586,26 @@ _TypedefCompatibleDecl
   ::= "typedef" _TypedefCompatibleDecl:decl as TypedefDeclaration
   ;
 
-@public _ExternDeclRejectSemicolon
-  ::= "extern" [STRING:language] "{":openBrace {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}" {_DeclSemicolon} as ExternDeclaration
-  ::= "extern" STRING:language (_DeclRejectSemicolon:decls | _DeclSemicolon {_DeclSemicolon}) as ExternDeclaration
+@public _ExternDeclRejectSemicolon_SWITCH_0allow_ctor_template_id : ExternDeclaration
+  ::= "extern" [STRING:language] "{":openBrace {_DeclSemicolon} {_DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decls} "}" {_DeclSemicolon} as ExternDeclaration
+  ::= "extern" STRING:language (_DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decls | _DeclSemicolon {_DeclSemicolon}) as ExternDeclaration
+  ;
+
+@public _ExternDeclRejectSemicolon_SWITCH_1allow_ctor_template_id : ExternDeclaration
+  ::= "extern" [STRING:language] "{":openBrace {_DeclSemicolon} {_DeclRejectSemicolon_SWITCH_1allow_ctor_template_id:decls} "}" {_DeclSemicolon} as ExternDeclaration
+  ::= "extern" STRING:language (_DeclRejectSemicolon_SWITCH_1allow_ctor_template_id:decls | _DeclSemicolon {_DeclSemicolon}) as ExternDeclaration
   ;
 
 _NsName
   ::= ["inline":inlineKeyword] (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) as NamespaceName
   ;
 
-@public _NsDecl
-  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"} "{" {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}" {_DeclSemicolon} as NamespaceDeclaration
+@public _NsDecl_SWITCH_0allow_ctor_template_id : NamespaceDeclaration
+  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"} "{" {_DeclSemicolon} {_DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decls} "}" {_DeclSemicolon} as NamespaceDeclaration
+  ;
+
+@public _NsDecl_SWITCH_1allow_ctor_template_id : NamespaceDeclaration
+  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"} "{" {_DeclSemicolon} {_DeclRejectSemicolon_SWITCH_1allow_ctor_template_id:decls} "}" {_DeclSemicolon} as NamespaceDeclaration
   ;
 
 @public _UsingNsDecl
@@ -1618,12 +1675,16 @@ _DeclSharedWithoutSemicolon
   ::= "template" _GenericHeader:genericHeader _DeclNeedSemicolon:decl as TemplateDeclaration
   ;
 
-@public _DeclRejectSemicolon
-  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_0allow_unnamed_bitfield
+@public _DeclRejectSemicolon_SWITCH_0allow_ctor_template_id : DeclarationCommon
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield
+  ;
+
+@public _DeclRejectSemicolon_SWITCH_1allow_ctor_template_id : DeclarationCommon
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield
   ;
 
 @public _ClassMemberDecl
-  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_1allow_unnamed_bitfield
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield
   ;
 
 @public _DeclSemicolon
@@ -1633,19 +1694,36 @@ _DeclSharedWithoutSemicolon
 _CompleteDecl_SWITCH_COMBINED : DeclarationCommon
   ::= !_DeclSharedWithoutSemicolon ";" {_DeclSemicolon}
   ::= "__pragma" _ParenthesizedTokens:payload {_DeclSemicolon} as PragmaDeclaration
-  ::= !_ExternDeclRejectSemicolon
-  ::= !_NsDecl
-  ::= "template" _GenericHeader:genericHeader _DeclRejectSemicolon:decl as TemplateDeclaration
   ;
 
-_CompleteDecl_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
-  ::= !_MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield
-  ::= !_CompleteDecl_SWITCH_COMBINED
+_CompleteDecl_SWITCH_COMBINED_0allow_ctor_template_id : DeclarationCommon
+  ::= !_ExternDeclRejectSemicolon_SWITCH_0allow_ctor_template_id
+  ::= !_NsDecl_SWITCH_0allow_ctor_template_id
+  ::= "template" _GenericHeader:genericHeader _DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decl as TemplateDeclaration
   ;
 
-_CompleteDecl_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
-  ::= !_MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield
+_CompleteDecl_SWITCH_COMBINED_1allow_ctor_template_id : DeclarationCommon
+  ::= !_ExternDeclRejectSemicolon_SWITCH_1allow_ctor_template_id
+  ::= !_NsDecl_SWITCH_1allow_ctor_template_id
+  ::= "template" _GenericHeader:genericHeader _DeclRejectSemicolon_SWITCH_1allow_ctor_template_id:decl as TemplateDeclaration
+  ;
+
+_CompleteDecl_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDecl_SWITCH_0allow_ctor_template_id_0allow_unnamed_bitfield
   ::= !_CompleteDecl_SWITCH_COMBINED
+  ::= !_CompleteDecl_SWITCH_COMBINED_0allow_ctor_template_id
+  ;
+
+_CompleteDecl_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDecl_SWITCH_1allow_ctor_template_id_0allow_unnamed_bitfield
+  ::= !_CompleteDecl_SWITCH_COMBINED
+  ::= !_CompleteDecl_SWITCH_COMBINED_1allow_ctor_template_id
+  ;
+
+_CompleteDecl_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDecl_SWITCH_1allow_ctor_template_id_1allow_unnamed_bitfield
+  ::= !_CompleteDecl_SWITCH_COMBINED
+  ::= !_CompleteDecl_SWITCH_COMBINED_1allow_ctor_template_id
   ;
 
 @public @parser _Type
@@ -1701,6 +1779,6 @@ _TypeOrExpr_Raw_SWITCH_COMBINED : TypeOrExpr
   ;
 
 @parser _File
-  ::= (_DeclSemicolon {_DeclSemicolon} | _DeclRejectSemicolon:decls) {_DeclRejectSemicolon:decls} as File
+  ::= (_DeclSemicolon {_DeclSemicolon} | _DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decls) {_DeclRejectSemicolon_SWITCH_0allow_ctor_template_id:decls} as File
   ;
 
