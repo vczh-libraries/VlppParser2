@@ -1801,3 +1801,16 @@ M 5 148->351 [144:0,351:-1] >359
 F 2 > 3/117 53/117
 M 0 2->117 [1:0,120:-0] >120
 ```
+
+# PROPOSALS
+
+- No.1 Route replay by reachable merges and factor the C++ grammar
+
+## No.1 Route replay by reachable merges and factor the C++ grammar
+
+The original three-declaration graph forks at 148 and 169. Both routes through 344 belong to the inner object. The exit at 215 reaches 351 directly. Likewise the qualified element can reach 286 through 209 without reaching 196. A topological comparison alone admits both wrong exits. The two defaults have distinct regions at 54, and the local declaration has two regions at 275. Associate paths with the requested merge, retain all starts, and pass the active region through shared prefixes. When a nested object is selected, the enclosing walk must also emit the paths that avoid its merge exactly once. A range ending inside a predecessor needs the predecessor actually reached on that path.
+
+Then use the supplied grammar and AST changes as one proposal. Reserve comparison tokens for adjacent punctuation, share type and expression names and parameter declarations, and keep lookup choices local to initializer lists, loop initializers and sizeof operands. Reuse declaration, declarator and expression rules for the ten rejected syntax groups. Check empty final and abstract definitions separately from elaborated declarations.
+
+### CODE CHANGE
+
