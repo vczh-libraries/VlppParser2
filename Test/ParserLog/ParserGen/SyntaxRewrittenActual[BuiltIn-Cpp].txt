@@ -1377,17 +1377,17 @@ _MultiVarsOrFuncForwardDeclWithoutKeyword
   ;
 
 _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global : DeclaratorVariablePartCommon
-  ::= _DeclaratorRequiredName_SWITCH_0allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" as DeclaratorVariablePart
-  ::= _FunctionDeclarator_SWITCH_0allow_global:declarator _VarStatInit:init as DeclaratorVariablePart
+  ::= _DeclaratorRequiredName_SWITCH_0allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= _FunctionDeclarator_SWITCH_0allow_global:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
 _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global : DeclaratorVariablePartCommon
-  ::= _DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" as DeclaratorVariablePart
-  ::= _FunctionDeclarator_SWITCH_1allow_global:declarator _VarStatInit:init as DeclaratorVariablePart
+  ::= _DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= _FunctionDeclarator_SWITCH_1allow_global:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
 _UntypedFuncDeclVariablePart
-  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init +[_EmptyDecl:followingEmpty] | ";") as DeclaratorVariablePart
+  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
 _MultiVarsOrFuncDeclWithoutKeyword
@@ -1412,13 +1412,13 @@ _ClassMemberPartFirst
   ;
 
 _ClassMemberPartSecond
-  ::= "private" ":" {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
-  ::= "protected" ":" {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
-  ::= "public" ":" {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
+  ::= "private" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
+  ::= "protected" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
+  ::= "public" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
   ;
 
 _ClassBody
-  ::= [":" _ClassInheritance:inheritances {"," _ClassInheritance:inheritances}] "{" [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}" [_MultiVarsDeclVariablePartSecond:firstVarPart] as ClassBody
+  ::= [":" _ClassInheritance:inheritances {"," _ClassInheritance:inheritances}] "{" {_DeclSemicolon} [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}" [_MultiVarsDeclVariablePartSecond:firstVarPart] as ClassBody
   ;
 
 _ClassDeclPrefix
@@ -1459,9 +1459,17 @@ _Attribute
   ::= [_WordToken:qualifier "::"] _WordToken:name [_ParenthesizedTokens:payload] ["...":variadic] as Attribute
   ;
 
+_AttributeSpecifierBody
+  ::= "alignas" "(" _TypeOrExpr:alignment ["...":variadic] ")" as partial AttributeSpecifier
+  ::= "[" "[" ["using" _WordToken:usingNamespace ":"] [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as partial AttributeSpecifier
+  ;
+
 @public _AttributeSpecifier
-  ::= "alignas" "(" _TypeOrExpr:alignment ["...":variadic] ")" as AttributeSpecifier
-  ::= "[" "[" ["using" _WordToken:usingNamespace ":"] [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as AttributeSpecifier
+  ::= _AttributeSpecifierBody as AttributeSpecifier
+  ;
+
+@public _DeclarationAttribute
+  ::= _AttributeSpecifierBody as AttributeSpecifier
   ;
 
 @public _ConceptDecl
@@ -1483,8 +1491,8 @@ _TypedefCompatibleDecl
   ;
 
 @public _ExternDeclRejectSemicolon
-  ::= "extern" [STRING:language] "{":openBrace {_DeclRejectSemicolon:decls} "}" as ExternDeclaration
-  ::= "extern" STRING:language _DeclRejectSemicolon:decls as ExternDeclaration
+  ::= "extern" [STRING:language] "{":openBrace {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}" {_DeclSemicolon} as ExternDeclaration
+  ::= "extern" STRING:language (_DeclRejectSemicolon:decls | _DeclSemicolon {_DeclSemicolon}) as ExternDeclaration
   ;
 
 _NsName
@@ -1492,7 +1500,7 @@ _NsName
   ;
 
 @public _NsDecl
-  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"} "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
+  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"} "{" {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}" {_DeclSemicolon} as NamespaceDeclaration
   ;
 
 @public _UsingNsDecl
@@ -1563,17 +1571,16 @@ _DeclSharedWithoutSemicolon
   ;
 
 @public _DeclRejectSemicolon
-  ::= {_AttributeSpecifier:attributes} !_CompleteDecl
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl
   ;
 
-@public _EmptyDecl
-  ::= ";" as EmptyDeclaration
+@public _DeclSemicolon
+  ::= {_AttributeSpecifier} ";":first as BalancedToken
   ;
 
 _CompleteDecl
-  ::= !_DeclSharedWithoutSemicolon ";"
-  ::= !_EmptyDecl
-  ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
+  ::= !_DeclSharedWithoutSemicolon ";" {_DeclSemicolon}
+  ::= "__pragma" _ParenthesizedTokens:payload {_DeclSemicolon} as PragmaDeclaration
   ::= !_ExternDeclRejectSemicolon
   ::= !_MultiVarsOrFuncDecl
   ::= !_NsDecl
@@ -1632,6 +1639,6 @@ _TypeOrExpr_Raw_SWITCH_COMBINED : TypeOrExpr
   ;
 
 @parser _File
-  ::= _DeclRejectSemicolon:decls {_DeclRejectSemicolon:decls} as File
+  ::= (_DeclSemicolon {_DeclSemicolon} | _DeclRejectSemicolon:decls) {_DeclRejectSemicolon:decls} as File
   ;
 
