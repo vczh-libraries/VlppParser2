@@ -459,6 +459,25 @@ TEST_FILE
 		AssertSource(lines, FirstPart(value)->declarator, L"value");
 	});
 
+	TEST_DECL_PARSER(L"Decls", L"UsingTypes.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto ns = RequireCppNode<CppNamespaceDeclaration>(file->decls[2]);
+		auto owner = RequireCppNode<CppClassDeclaration>(ns->decls[0]);
+		auto&& decls = owner->body->memberParts[0]->decls;
+		RequireCppNode<CppFriendTypeDeclaration>(decls[0]);
+		RequireCppNode<CppFriendTypeDeclaration>(decls[1]);
+		for (vint i : { 4, 5 })
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(decls[i]);
+			TEST_ASSERT(vars->keywords.Count() == 2);
+			TEST_ASSERT(vars->keywords[0]->keyword.value == (i == 4 ? L"friend" : L"extern"));
+			TEST_ASSERT(vars->keywords[1]->keyword.value == (i == 4 ? L"extern" : L"friend"));
+			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
+			RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
+		}
+	});
+
 	TEST_DECL_PARSER(L"Decls", L"ExternC.txt")
 	{
 		auto file = parser.Parse_File(lines);

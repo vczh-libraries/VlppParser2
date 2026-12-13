@@ -494,15 +494,24 @@ When a new C++ feature changes declarators, test every applicable row. If two ro
 #### Declaration keywords participate in the shared declarator grammar
 
 ```C++
+template<typename T>
 struct Owner
 {
-    friend int compare(const Owner&, const Owner&);
+    friend int;
+    friend typename T::Nested;
+    friend typename T::template Rebind<int>;
     friend class Helper;
+    friend class ::N::Type;
 
-    template<typename T>
-    friend void visit(T&& value);
+    friend int compare(const Owner&, const Owner&);
+    template<typename U>
+    friend void visit(U&& value);
 };
 ```
+
+`friend int;` and `friend int compare(...);` share a prefix. When the type is followed by a semicolon, [`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) produces a [`FriendTypeDeclaration`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt) and the enclosing declaration consumes the semicolon. A following function declarator uses the ordinary `VariablesDeclaration` path. Its `keywords` keep `friend` in source order, including alongside `extern`. A template header wraps the function declaration as usual.
+
+The field `FriendTypeDeclaration.type` has type `TypeOrExpr`. [`_QualifiedName`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) supplies ordinary and elaborated names. [`_PrimitiveType`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) supplies a `PrimitiveType` for a built-in type or a `QualifiedName` after `typename`. In the dependent example, `Rebind` owns the `template` token and the argument list containing `int`. The two rules start with distinct tokens, so a named type has only one route through the friend type rule.
 
 `_DeclarationKeywordWithoutFriend` accepts plain `extern` and `_MSVC_Declspec`. `_DeclarationKeyword` adds `friend`. `_DeclaratorKeyword` combines those declaration-wide words with storage, function, and calling-convention words. Declaration routers use the narrower views where class/enum forwarding or friend declarations need different routing, while typed variable/function paths use `_DeclaratorKeyword` before the base type.
 
@@ -561,12 +570,14 @@ The private `_File` entry accepts a nonempty sequence of [declarations and separ
 
 [`QualifiedName.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) owns identifier forms and recursive qualified-name assembly.
 
+`_ClassKey` records `Class`, `Struct` or `Union` on the first identifier. The enclosing name starts at `Context` for `class N::Type` and at `Root` for `class ::N::Type`. In both cases `N` carries the class key and `Type` is a `Member` whose `parent` is `N`. A rooted first component can own template arguments even without a following member. In `template<class T, class ::Box<int>>`, the first parameter declares a type and the second is an unnamed parameter of type `class ::Box<int>`.
+
 | Public rule | Responsibility |
 | --- | --- |
 | `_NameToken` | Inline token alternatives for `ID`, `DECL_FINAL`, `DECL_ABSTRACT` and `OVERRIDE`. |
 | `_NameIdentifier` | Ordinary identifier with `NameKinds::Normal`. |
-| `_ElaboratedClassName` | Class-key name, including template arguments and qualification. |
-| `_OtherElaboratedClassName` | Class-key name with the plain `class T` parameter spelling excluded. |
+| `_ElaboratedClassName` | Relative or globally qualified class-key name with optional template arguments and member components. |
+| `_OtherElaboratedClassName` | The same forms except bare `class T`, which belongs to the type-parameter rule. |
 | `_DtorIdentifier` | Destructor identifier beginning with `~`. |
 | `_OperatorName` | Operator spelling after the caller consumes `operator`, including `<=>`, allocation, deallocation and literal operators. |
 | `_AccessName` | Member-access target, including a terminal conversion or destructor name. |
@@ -725,7 +736,7 @@ The words “forward” and “complete” mainly describe termination ownership
 | `_AttributeSpecifier` | One bracketed specifier with optional using namespace or one alignment specifier. |
 | `_DeclarationAttribute` | The same specifier at the start of a complete declaration, with a separate [entry for prefix merging](#declaration-separators). |
 | `_UsingTypeDecl` | Type-alias declaration. |
-| `_FriendTypeDecl` | Friend type declaration. |
+| `_FriendTypeDecl` | [Friend type declaration](#declaration-keywords-participate-in-the-shared-declarator-grammar) with a qualified name, built-in type or dependent `typename` form. |
 | `_EnumDecl` | Scoped/unscoped enum definition and optional following declarators. |
 | `_EnumForwardDecl` | Opaque scoped/unscoped enum declaration. |
 

@@ -32,9 +32,6 @@
 - Qualified Enum Definitions
   - Case No.1
   - Case No.2
-- Complete Friend Type Forms
-  - Case No.1
-  - Case No.2
 - Function-Try-Blocks
   - Case No.1
   - Case No.2
@@ -351,47 +348,6 @@ enum class GenericOwner<int>::State : int;
 ```
 
 **Implementation suggestion — Structural:** Replace `EnumDeclaration.name : token` in `Syntax/Ast/DeclsEnum.txt` with a reusable enum-head-name/qualified-name representation, and factor one enum-head rule shared by full and opaque declarations in `DeclarationOthers.txt`. Keep enum key, qualified head, underlying type, and body as independent fields.
-
-## Complete Friend Type Forms
-
-The friend-type rule takes only `_QualifiedName`. It excludes fundamental types and dependent `typename` forms. A non-class friend type is syntactically valid and is ignored semantically.
-
-### Case No.1
-
-```C++
-template<typename T>
-struct Owner
-{
-    friend int;
-    friend typename T::Nested;
-    friend typename T::template Rebind<int>;
-};
-```
-
-### Case No.2
-
-```C++
-namespace Friends
-{
-    class Type;
-    struct Record;
-
-    template<typename>
-    class Template;
-}
-
-struct Owner
-{
-    friend class Friends::Type;
-    friend class Friends::Template<int>;
-    friend class ::Friends::Type;
-    friend struct ::Friends::Record;
-};
-```
-
-The first two declarations parse. The last two put `::` immediately after the class key. [`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) uses `_QualifiedName`, whose [`_ElaboratedClassName` branch](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) expects a name token directly after `class` or `struct`. It can consume `::` between names but cannot start the name at global scope after the key.
-
-**Implementation suggestion — Structural:** Make `friend` a declaration-wide property of the shared decl-specifier/declaration model instead of both a loose `_DeclaratorKeyword` and a separate narrow type rule. A canonical friend-declaration router should wrap either the common friend-type specifier path or the ordinary function/template declaration core, while preserving flexible specifier order. Reuse `_Type`/elaborated-type and existing declarator rules underneath; accepting `friend` in a few otherwise invalid specifier positions is a bounded superset that is preferable to duplicating every declaration family around the keyword.
 
 ## Function-Try-Blocks
 

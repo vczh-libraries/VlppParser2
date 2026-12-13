@@ -15,10 +15,18 @@
   ::= "~" "decltype" "(" _Expr:expr ")" as DecltypeDtorIdentifier
   ;
 
+_ClassKey
+  ::= "class"  as partial NameIdentifier {kind = Class}
+  ::= "struct" as partial NameIdentifier {kind = Struct}
+  ::= "union"  as partial NameIdentifier {kind = Union}
+  ;
+
 _ClassIdentifier
-  ::= "class" _NameToken               as NameIdentifier {kind = Class}
-  ::= "struct" _NameToken              as NameIdentifier {kind = Struct}
-  ::= "union" _NameToken               as NameIdentifier {kind = Union}
+  ::= _ClassKey _NameToken as NameIdentifier
+  ;
+
+_RootClassIdentifier
+  ::= _ClassKey "::" _NameToken as NameIdentifier
   ;
 
 _OperatorIdentifierNewArray
@@ -118,6 +126,7 @@ _NextLevelQualifiedName
 
 @public _ElaboratedClassName
   ::= _ClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
+  ::= _RootClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
   ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
   ;
 
@@ -130,6 +139,7 @@ _StructOrUnionIdentifier
 @public _OtherElaboratedClassName
   ::= _StructOrUnionIdentifier:id as QualifiedName {kind = Context}
   ::= _ClassIdentifier:id _GenericArguments:arguments as QualifiedName {kind = Context}
+  ::= _RootClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
   ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
   ;
 

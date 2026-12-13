@@ -57,12 +57,12 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
   - [x] VlppWorkflowLibrary.i
   - [x] VlppWorkflowRuntime.i
 - [ ] **GacUI** Project
-  - [ ] GacUI.i
-  - [ ] DarkSkin.i
-  - [ ] DarkSkinReflection.i
-  - [ ] GacUI.UnitTest.i
-  - [ ] GacUI.UnitTest.UI.i
-  - [ ] GacUI.UnitTest.UIReflection.i
+  - [x] GacUI.i
+  - [x] DarkSkin.i
+  - [x] DarkSkinReflection.i
+  - [x] GacUI.UnitTest.i
+  - [x] GacUI.UnitTest.UI.i
+  - [x] GacUI.UnitTest.UIReflection.i
   - [ ] GacUI.Windows.i
   - [ ] GacUICompiler.i
   - [ ] GacUIReflection.i
@@ -112,17 +112,30 @@ The "Current Progress" section is for recording recognized unsupported syntax in
 
 ## Current Progress: GacUI.i
 
-### Complete Friend Type Forms
+### Complete Friend Type Forms [FIXED]
 
-Described in [`<VlppParser2 repo>/doc/cpp/Cases_17.md`](../../doc/cpp/Cases_17.md#complete-friend-type-forms), case No.2.
+Described in [`<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`](../../doc/cpp/SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar).
 
-Release x64 `Experiment_Cpp` stopped at the semicolon on line 104263, column 55. The unsupported part is the leading `::` after `friend class` or `friend struct`.
+Release x64 `Experiment_Cpp` originally stopped at the semicolon on line 104263, column 55 of `GacUI.i`. The parser could not read the leading `::` after `friend class` or `friend struct`.
 
 - Line 104263 declares `friend class ::vl::presentation::AutomationService;`.
 - Line 122532 declares `friend struct ::vl::reflection::description::CustomTypeDescriptorSelector<ColorComponentControlConstructor>;`.
 
-[`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) parses the type as a qualified name. [`_ClassIdentifier`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) expects a name token immediately after the class key. Further `::` separators between names are accepted.
-
 Removing only the leading `::` from the 300 `friend class` declarations moved the failure to the first `friend struct ::` declaration on line 122527, column 176. Removing the leading `::` from the 486 `friend struct` declarations as well let the full 348,107-line file parse with exit code 0.
 
-The restored file matched its original SHA-256 hash of `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`. The parser again stopped at line 104263, column 55 with exit code 1.
+[`_RootClassIdentifier`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) now consumes the leading `::` and keeps the class key on the first identifier. Its enclosing name records `Root`. [`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) also accepts built-in types and dependent `typename` forms.
+
+Release x64 `Experiment_Cpp` now returns 0 on all 348,107 original lines, including all 786 global qualifiers. The SHA-256 before and after parsing was `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`.
+
+## Current Progress: GacUI.Windows.i
+
+### MSVC Declspec After a Leading Const Qualifier
+
+Described in [`<VlppParser2 repo>/doc/cpp/Cases_MSVC.md`](../../doc/cpp/Cases_MSVC.md#msvc-declspec-after-a-leading-const-qualifier), case No.1.
+
+Release x64 `Experiment_Cpp` stops at `__declspec` on line 438277, column 14. Both declarations parse in isolation when `__declspec(selectany)` precedes `const`.
+
+- Line 438277 declares `extern const __declspec(selectany) CD3D11_DEFAULT D3D11_DEFAULT;`.
+- Line 447221 declares `extern const __declspec(selectany) CD3D11_VIDEO_DEFAULT D3D11_VIDEO_DEFAULT;`.
+
+Removing only the first `__declspec(selectany)` moved the failure to line 447221, column 14. Removing both let the full 594,375-line file parse with exit code 0. Restoring the original bytes reproduced the first failure with exit code 1. The restored SHA-256 was `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3`.

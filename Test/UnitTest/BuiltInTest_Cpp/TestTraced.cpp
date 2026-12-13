@@ -449,6 +449,69 @@ TEST_FILE
 		return runParser.operator()<CppTypeOrExpr>(L"Expr", label, [&]() { return parser.Parse_Expr(input); });
 	};
 
+	TEST_CASE(L"Preserve the class key and the first scope of a friend type")
+	{
+		auto check = [&](const wchar_t* label, const WString& input, CppQualifiedNameKinds head)
+		{
+			auto file = traceFile(label, input);
+			auto owner = RequireCppNode<CppClassDeclaration>(file->decls[0]);
+			auto&& decls = owner->body->memberParts[0]->decls;
+			TEST_ASSERT(decls.Count() == 3);
+			auto type = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[0])->type, head, { L"N", L"Type" });
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(type->parent->id)->kind == CppNameKinds::Class);
+			auto box = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[1])->type, head, { L"N", L"Box" });
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(box->parent->id)->kind == CppNameKinds::Struct);
+			auto&& args = RequireArgumentList(box->arguments);
+			TEST_ASSERT(args.Count() == 1);
+			AssertName(args[0], CppQualifiedNameKinds::Context, { L"T" });
+			auto u = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[2])->type, head, { L"U" });
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(u->id)->kind == CppNameKinds::Union);
+		};
+		check(L"FriendRelative", L"struct X { friend class N::Type; friend struct N::Box<T>; friend union U; };", CppQualifiedNameKinds::Context);
+		check(L"FriendRoot", L"struct X { friend class ::N::Type; friend struct ::N::Box<T>; friend union ::U; };", CppQualifiedNameKinds::Root);
+	});
+
+	TEST_CASE(L"Distinguish friend types from friend functions")
+	{
+		auto file = traceFile(L"FriendTypes", L"template<typename T> struct X { friend int; friend typename T::Nested; "
+			L"friend typename T::template Rebind<int>; friend int f(double); template<class U> friend void visit(U value); };");
+		auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+		auto owner = RequireCppNode<CppClassDeclaration>(generic->decl);
+		auto&& decls = owner->body->memberParts[0]->decls;
+		TEST_ASSERT(decls.Count() == 5);
+		auto primitive = RequireCppNode<CppFriendTypeDeclaration>(decls[0]);
+		TEST_ASSERT(RequireCppNode<CppPrimitiveType>(primitive->type)->literal1.value == L"int");
+		AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[1])->type, CppQualifiedNameKinds::Context, { L"T", L"Nested" });
+		auto rebind = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[2])->type, CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
+		TEST_ASSERT(rebind->templateKeyword.value == L"template");
+		auto&& args = RequireArgumentList(rebind->arguments);
+		TEST_ASSERT(args.Count() == 1 && RequireCppNode<CppPrimitiveType>(args[0])->literal1.value == L"int");
+
+		auto checkFunction = [](Ptr<CppDeclaration> child, const wchar_t* name)
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(child);
+			TEST_ASSERT(vars->keywords.Count() == 1 && vars->keywords[0]->keyword.value == L"friend");
+			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == name);
+			RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
+		};
+		checkFunction(decls[3], L"f");
+		checkFunction(RequireCppNode<CppTemplateDeclaration>(decls[4])->decl, L"visit");
+	});
+
+	TEST_CASE(L"Keep class T distinct from an unnamed parameter of class ::Box<int>")
+	{
+		auto file = traceFile(L"RootClassParameter", L"template<class T, class ::Box<int>> struct X {};");
+		auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+		auto&& parameters = generic->genericHeader->parameters;
+		TEST_ASSERT(parameters.Count() == 2);
+		RequireCppNode<CppOrdinaryGenericParameter>(parameters[0]);
+		auto box = AssertName(parameters[1], CppQualifiedNameKinds::Root, { L"Box" });
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(box->id)->kind == CppNameKinds::Class);
+		auto&& args = RequireArgumentList(box->arguments);
+		TEST_ASSERT(args.Count() == 1 && RequireCppNode<CppPrimitiveType>(args[0])->literal1.value == L"int");
+	});
+
 	TEST_CASE(L"Class head specifiers")
 	{
 		traceFile(L"ClassHeadPlain", L"class _Lockit {};");
