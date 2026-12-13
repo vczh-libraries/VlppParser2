@@ -40,6 +40,126 @@ bool CppTestParser::MeasureRecognition(ParserStates state, const WString& input,
 
 TEST_FILE
 {
+	TEST_CASE(L"Type traits, dependent names and terminal identifiers")
+	{
+		auto& parser = GetCppParser();
+		WString input = L"__is_convertible_to(const volatile T*, const volatile U*)";
+		auto trait = RequireCppNode<CppTypeTraitExpr>(parser.Parse_Expr(input));
+		TEST_ASSERT(trait->types.Count() == 2);
+		AssertSource(input, trait->types[0], L"const volatile T*");
+		AssertSource(input, trait->types[1], L"const volatile U*");
+		auto bare = RequireCppNode<CppTypeTraitExpr>(parser.Parse_Expr(L"__is_convertible_to(T, U)"));
+		AssertName(bare->types[0], CppQualifiedNameKinds::Context, { L"T" });
+		auto call = RequireCppNode<CppCallExpr>(parser.Parse_Expr(L"convertible(x, y)"));
+		TEST_ASSERT(call->arguments.Count() == 2);
+		for (auto text : { L"Apply<T::template Rebind, int>", L"Apply<T::template Rebind<U>, int>" })
+		{
+			auto type = RequireCppNode<CppQualifiedName>(parser.Parse_Type(text));
+			auto argument = AssertName(type->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
+			TEST_ASSERT(argument->templateKeyword.value == L"template");
+			TEST_ASSERT((argument->arguments != nullptr) == (WString(text).IndexOf(L'U') != -1));
+		}
+		auto type = RequireCppNode<CppQualifiedName>(parser.Parse_Type(L"Apply<_Add_qualifiers<_Ty1>::template _Apply, _Add_qualifiers<_Ty2>::template _Apply>"));
+		TEST_ASSERT(type->arguments->arguments.Count() == 2);
+		for (auto arg : type->arguments->arguments)
+		{
+			auto name = AssertName(arg, CppQualifiedNameKinds::Context, { L"_Add_qualifiers", L"_Apply" });
+			TEST_ASSERT(!name->arguments && name->templateKeyword.value == L"template");
+		}
+
+		auto member = [&](const WString& code, CppOperators op)
+		{
+			auto outer = RequireCppNode<CppCallExpr>(parser.Parse_Expr(code));
+			auto access = RequireCppNode<CppBinaryExpr>(outer->operand);
+			TEST_ASSERT(access->op == op);
+			return RequireCppNode<CppQualifiedName>(access->right)->id;
+		};
+		RequireCppNode<CppOperatorTypeIdentifier>(member(L"object.operator int()", CppOperators::Member));
+		RequireCppNode<CppDecltypeDtorIdentifier>(member(L"object.~decltype(value)()", CppOperators::Member));
+		auto dot = member(L"object.~Type()", CppOperators::Member);
+		auto arrow = member(L"pointer->~Type()", CppOperators::Pointer);
+		for (auto id : { dot, arrow })
+		{
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(id)->kind == CppNameKinds::Dtor);
+		}
+		TEST_ASSERT(RequireCppNode<CppPrefixUnaryExpr>(parser.Parse_Expr(L"~x"))->op == CppOperators::Revert);
+		CheckRecognition(parser, false, [&]() { return parser.Parse_Expr(L"object.~Type::member()"); });
+	});
+
+	TEST_CASE(L"Fold directions, delimiters and operators")
+	{
+		auto& parser = GetCppParser();
+		const wchar_t* operators[] = {
+			L".*", L"->*", L"*", L"/", L"%", L"+", L"-", L"<<", L">>", L"<", L">", L"<=", L">=", L"==", L"!=", L"&",
+			L"^", L"|", L"&&", L"||", L"=", L"*=", L"/=", L"%=", L"+=", L"-=", L"<<=", L">>=", L"&=", L"|=", L"^=", L","
+		};
+		SortedList<CppOperators> seen;
+		for (auto op : operators)
+		{
+			auto code = L"(values " + WString::Unmanaged(op) + L" ...)";
+			auto fold = RequireCppNode<CppFoldExpr>(parser.Parse_Expr(code));
+			TEST_ASSERT(fold->left && fold->leftOp && !fold->rightOp && !fold->right);
+			AssertSource(code, fold->leftOp, op);
+			TEST_ASSERT(!seen.Contains(fold->leftOp->op));
+			seen.Add(fold->leftOp->op);
+		}
+		auto unary = RequireCppNode<CppFoldExpr>(parser.Parse_Expr(L"(... + arguments)"));
+		TEST_ASSERT(!unary->left && !unary->leftOp && unary->rightOp->op == CppOperators::Plus && unary->right);
+		auto binary = RequireCppNode<CppFoldExpr>(parser.Parse_Expr(L"(values | ... | init)"));
+		TEST_ASSERT(binary->leftOp->op == CppOperators::BitwiseOr && binary->rightOp->op == binary->leftOp->op);
+		AssertName(binary->left, CppQualifiedNameKinds::Context, { L"values" });
+		AssertName(binary->right, CppQualifiedNameKinds::Context, { L"init" });
+		auto fold = RequireCppNode<CppFoldExpr>(parser.Parse_Expr(L"(is_same_v<_Ty, _Types> || ...)"));
+		TEST_ASSERT(fold->leftOp->op == CppOperators::Or && fold->variadic.value == L"...");
+	});
+
+	TEST_CASE(L"Allocation type, placement, dimensions and initializer")
+	{
+		auto& parser = GetCppParser();
+		auto allocation = [&](const WString& code)
+		{
+			auto expr = RequireCppNode<CppNewExpr>(parser.Parse_Expr(code));
+			AssertSource(code, expr, code);
+			TEST_ASSERT(expr->type.Count() == 1);
+			return expr;
+		};
+		RequireCppNode<CppPrimitiveType>(allocation(L"new int")->type[0]);
+		RequireCppNode<CppConstType>(allocation(L"new const Type")->type[0]);
+		auto pointer = RequireCppNode<CppDeclaratorType>(allocation(L"new Type*")->type[0]);
+		AssertPrefix(pointer->declarator, { CppAdvancedTypeKinds::Pointer });
+		auto array = [&](const WString& code, bool parens, vint placement, vint dimensions)
+		{
+			auto expr = allocation(code);
+			TEST_ASSERT(expr->placementArguments.Count() == placement);
+			TEST_ASSERT((expr->typeOpen.value == L"(") == parens);
+			auto type = RequireCppNode<CppDeclaratorType>(expr->type[0]);
+			auto decl = RequireCppNode<CppDeclaratorCommon>(type->declarator);
+			TEST_ASSERT(decl->arrayParts.Count() == dimensions);
+			return decl;
+		};
+		TEST_ASSERT(allocation(L"new (Type)")->typeOpen.value == L"(");
+		array(L"new (Type[count])", true, 0, 1);
+		array(L"new (storage) unsigned long[count]", false, 1, 1);
+		auto pointers = array(L"new Type*[count]", false, 0, 1);
+		TEST_ASSERT(pointers->advancedTypes[0]->kind == CppAdvancedTypeKinds::Pointer);
+		auto wide = array(L"new wchar_t[bufferLength + 1]", false, 0, 1);
+		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(wide->arrayParts[0]->argument)->op == CppOperators::Plus);
+		array(L"::new Type[3][4]{1, 2}", false, 0, 2);
+		auto global = allocation(L"::new Type[3][4]{1, 2}");
+		TEST_ASSERT(global->scope == CppOperatorScope::Root);
+		TEST_ASSERT(RequireCppNode<CppVarBraceInit>(global->init)->arguments.Count() == 2);
+		auto both = RequireCppNode<CppTypeOrExprToResolve>(parser.Parse_Expr(L"new (T)(x)"));
+		TEST_ASSERT(both->candidates.Count() == 2);
+		for (auto candidate : both->candidates)
+		{
+			auto expr = RequireCppNode<CppNewExpr>(candidate);
+			TEST_ASSERT((expr->placementArguments.Count() == 1) != (expr->init != nullptr));
+		}
+		auto logical = RequireCppNode<CppBinaryExpr>(parser.Parse_Expr(L"new T && (p)"));
+		TEST_ASSERT(logical->op == CppOperators::And);
+		RequireCppNode<CppNewExpr>(logical->left);
+	});
+
 	auto& typeParser = GetCppParser();
 
 	TEST_CASE(L"Recognition cost of qualified types and repeated declarations")
@@ -189,7 +309,7 @@ TEST_FILE
 
 	TEST_PARSER(L"TypeOrExpr", L"Types")
 	{
-		ParseTypeExpr<CppConstType, CppVolatileType>(parser, line);
+		ParseTypeExpr<CppConstType, CppVolatileType, CppUnalignedType, CppAttributedType>(parser, line);
 	});
 
 	TEST_PARSER(L"TypeOrExpr", L"Name")

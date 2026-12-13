@@ -2,12 +2,36 @@
 // Base Types
 //////////////////////////////////////////////////////////////////
 
+@public @sealed class BalancedToken
+{
+    var first : token;
+    var children : BalancedToken[];
+    var last : token;
+}
+
+class Attribute
+{
+    var qualifier : BalancedToken;
+    var name : BalancedToken;
+    var payload : BalancedToken;
+    var variadic : token;
+}
+
+@public @sealed class AttributeSpecifier
+{
+    var usingNamespace : BalancedToken;
+    var items : Attribute[];
+    var alignment : TypeOrExpr;
+    var variadic : token;
+}
+
 @public @ambiguous class TypeOrExprOrOthers
 {
 }
 
 @public @ambiguous class Declaration : TypeOrExprOrOthers
 {
+    var attributes : AttributeSpecifier[];
     var keywords : DeclaratorKeyword[];
 }
 
@@ -40,9 +64,18 @@ class OrdinaryGenericParameter : TypeOrExprOrOthers
     var init : TypeOrExpr;
 }
 
+class ConstrainedGenericParameter : TypeOrExprOrOthers
+{
+    var constraint : QualifiedName;
+    var variadic : token;
+    var id : Identifier;
+    var init : TypeOrExpr;
+}
+
 @public @sealed class GenericHeader
 {
     var parameters : TypeOrExprOrOthers[];
+    var constraint : TypeOrExpr;
 }
 
 //////////////////////////////////////////////////////////////////

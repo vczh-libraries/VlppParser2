@@ -224,11 +224,16 @@ CollectNestedAmbiguities
 					while (criticalTrace && criticalTrace->traceExecRef <= taBranch->traceExecRef)
 					{
 						auto criticalTraceExec = GetTraceExec(criticalTrace->traceExecRef);
-						if (criticalTraceExec->ambiguityBegins != nullref)
+						auto link = criticalTraceExec->ambiguityBegins;
+						while (link != nullref)
 						{
-							auto taLink = GetTraceAmbiguityLink(criticalTraceExec->ambiguityBegins);
+							auto taLink = GetTraceAmbiguityLink(link);
+							// At the fork itself, the branch walk enumerates the
+							// remaining reductions as whole alternatives.
+							link = criticalTrace == taBranch ? nullref : taLink->previous;
 							auto nestedTa = GetTraceAmbiguity(taLink->ambiguity);
-							if (nestedTa != ta)
+							// Reductions at the same fork already share the outer branch walk.
+							if (nestedTa->branchTrace != ta->branchTrace)
 							{
 								auto nestedTaLast = GetTrace(nestedTa->lastTrace);
 								if (nestedTaLast->traceExecRef > taBranch->traceExecRef)
@@ -238,8 +243,8 @@ CollectNestedAmbiguities
 								}
 								else
 								{
-									criticalTrace = GetTrace(nestedTa->mergeTrace);
-									continue;
+									criticalTraceExec = GetTraceExec(GetTrace(nestedTa->mergeTrace)->traceExecRef);
+									break;
 								}
 							}
 						}
@@ -317,29 +322,53 @@ BuildStepLeafsForAmbiguityBranch
 				ExecutionStepLinkedList branchList;
 				// Execute the branch
 				{
-					Trace* rawBranchTrace = nullptr;
+					RawBranch raw;
 					auto steps = BuildStepListUntilFirstRawBranchTrace(
 						ambiguityBranchStartTrace,
 						ambiguityBranchStartIns ? *ambiguityBranchStartIns : (prefixExtra <= 0 ? 0 : prefixExtra),
 						taMerge,
 						(taMergeExec->insLists.countAll - 1 - (postfixExtra <= 0 ? 0 : postfixExtra)),
 						nullptr,
-						&rawBranchTrace
+						&raw
 					);
 
-					if (rawBranchTrace)
+					if (raw.branch)
 					{
 						if (steps.first)
 						{
 							steps.first->parent = lastSharedStep;
+							lastSharedStep = steps.last;
 						}
 
-						auto successorId = rawBranchTrace->successors.first;
+						if (raw.nested)
+						{
+							// One arm completes the nested object. The other arms leave its
+							// prefix and complete different objects at the enclosing merge.
+							BSLA_Guidance guidance;
+							guidance.nestedTas = Ptr(new NestedAmbiguityInfo);
+							guidance.nestedTas->nestedAmbiguities.Add(raw.nested);
+							guidance.nestedTas->branchSelections.Add(raw.nested, raw.selection);
+							auto current = raw.start;
+							auto ins = raw.ins;
+							auto nested = BuildStepListThroughAmbiguity(current, ins, raw.nested, &guidance);
+							nested.first->parent = lastSharedStep;
+							BuildStepLeafsForAmbiguityBranch(ta, nested.last, current, &ins, ambiguityStepTree);
+
+							BSL_Guidance skip{ nullptr, &guidance.nestedTas->nestedAmbiguities };
+							auto prefix = BuildStepList(raw.start, raw.ins, raw.branch, GetTraceExec(raw.branch->traceExecRef)->insLists.countAll - 1, &skip);
+							prefix.first->parent = lastSharedStep;
+							lastSharedStep = prefix.last;
+						}
+
+						auto successorId = raw.branch->successors.first;
 						while (successorId != nullref)
 						{
 							auto successor = GetTrace(successorId);
 							successorId = successor->successors.siblingNext;
-							BuildStepLeafsForAmbiguityBranch(ta, (steps.first ? steps.last : lastSharedStep), successor, nullptr, ambiguityStepTree);
+							if (successor != raw.selection)
+							{
+								BuildStepLeafsForAmbiguityBranch(ta, lastSharedStep, successor, nullptr, ambiguityStepTree);
+							}
 						}
 						return;
 					}
@@ -389,8 +418,8 @@ BuildStepLeafsForNestedAmbiguityBranch
 				auto ntaFirst = GetTrace(nta->firstTrace);
 
 				// Execute from taFirst until the nested TraceAmbiguity
+				if (taFirst != ntaFirst)
 				{
-					auto ntaFirst = GetTrace(nta->firstTrace);
 					auto steps = BuildStepList(
 						taFirst,
 						ta->prefix,
@@ -403,7 +432,7 @@ BuildStepLeafsForNestedAmbiguityBranch
 
 				// Execute the nested TraceAmbiguity
 				Trace* currentTrace = ntaFirst;
-				vint32_t currentIns = 0;
+				vint32_t currentIns = taFirst == ntaFirst ? ta->prefix : 0;
 				{
 					auto steps = BuildStepListThroughAmbiguity(
 						currentTrace,
@@ -462,7 +491,9 @@ BuildStepListForAmbiguity
 				{
 					auto step = GetExecutionStep(executionSteps.Allocate());
 					step->type = ExecutionType::RA_Begin;
-					step->et_ra.trace = taFirst->allocatedIndex;
+					// A prefix ending at the fork belongs to the surrounding object.
+					// Start the synthetic frame on the first candidate's token.
+					step->et_ra.trace = prefixExtra < 0 ? taFirst->allocatedIndex : taBranch->successors.first.handle;
 					step->et_ra.type = -1;
 					AppendStepsAfterList({ step,step }, result);
 				}
@@ -654,7 +685,7 @@ BuildStepList
 				Trace* endTrace,
 				vint32_t endIns,
 				BSL_Guidance* guidance,
-				Trace** rawBranchTrace)
+				RawBranch* rawBranch)
 			{
 				ExecutionStepLinkedList result;
 				Trace* currentTrace = startTrace;
@@ -730,41 +761,36 @@ BuildStepList
 						}
 					}
 
-					if (ignoreCriticalAmgiguity || criticalTraceExec->ambiguityBegins == nullref)
+					// A selected successor also bypasses an enclosing ambiguity whose
+					// first instruction is on this very fork.
+					Trace* selected = nullptr;
+					if (guidance && guidance->branchSelections && criticalTrace->successorCount > 1)
+					{
+						for (auto selection : *guidance->branchSelections)
+						{
+							if (criticalTrace == selection->predecessors.first)
+							{
+								selected = selection;
+								break;
+							}
+						}
+					}
+					if (selected || ignoreCriticalAmgiguity || criticalTraceExec->ambiguityBegins == nullref)
 					{
 						// If the current critical trace is a branch trace
 						// and there is a specified successor to execute
 						// treat it as an ordinary trace
 						// otherwise, exit properly
-						Trace* specifieidBranchSelection = nullptr;
-						if (criticalTrace->successors.first != criticalTrace->successors.last)
+						if (!selected && criticalTrace->successors.first != criticalTrace->successors.last)
 						{
-							if (guidance && guidance->branchSelections)
+							if (!rawBranch)
 							{
-								for (auto selection : *guidance->branchSelections)
-								{
-									if (criticalTrace == selection->predecessors.first)
-									{
-										specifieidBranchSelection = selection;
-										break;
-									}
-								}
+								throw TraceException(*this, currentTrace, criticalTrace, TRACE_MAMAGER_PHRASE, L"The next critical trace after the current trace is not associated with a TraceAmbiguity.");
 							}
-
-							if (!specifieidBranchSelection)
-							{
-								if (rawBranchTrace)
-								{
-									*rawBranchTrace = criticalTrace;
-									endTrace = criticalTrace;
-									endIns = GetTraceExec(endTrace->traceExecRef)->insLists.countAll - 1;
-									goto NO_CRITICAL_TRACE;
-								}
-								else
-								{
-									throw TraceException(*this, currentTrace, criticalTrace, TRACE_MAMAGER_PHRASE, L"The next critical trace after the current trace is not associated with a TraceAmbiguity.");
-								}
-							}
+							rawBranch->branch = criticalTrace;
+							endTrace = criticalTrace;
+							endIns = criticalTraceExec->insLists.countAll - 1;
+							goto NO_CRITICAL_TRACE;
 						}
 
 						// A critical trace could be a predecessor of a merge trace
@@ -776,9 +802,10 @@ BuildStepList
 						step->et_i.endIns = criticalTraceExec->insLists.countAll - 1;
 						AppendStepsAfterList({ step, step }, result);
 
-						if(specifieidBranchSelection)
+						if (selected)
 						{
-							currentTrace = specifieidBranchSelection;
+							currentTrace = selected;
+							currentIns = 0;
 						}
 						else if (criticalTrace->successors.first == nullref)
 						{
@@ -794,6 +821,22 @@ BuildStepList
 
 					// Execute from (currentTrace, currentIns) until the next TraceAmbiguity
 					auto ta = GetTraceAmbiguity(GetTraceAmbiguityLink(criticalTraceExec->ambiguityBegins)->ambiguity);
+					if (rawBranch)
+					{
+						// The start of an object can precede a fork that is only
+						// traversed on the way to this particular ambiguity.
+						auto branch = GetTrace(ta->branchTrace);
+						auto selection = GetTrace(GetTraceExec(branch->traceExecRef)->branchData.forwardTrace);
+						if (selection->traceExecRef > criticalTrace->traceExecRef && selection->predecessorCount == 1)
+						{
+							auto fork = GetTrace(selection->predecessors.first);
+							if (fork->successorCount > 1)
+							{
+								*rawBranch = { fork,selection,ta,currentTrace,currentIns };
+								return result;
+							}
+						}
+					}
 					auto steps = BuildStepListThroughAmbiguity(currentTrace, currentIns, ta, nullptr);
 					AppendStepsAfterList(steps, result);
 				}

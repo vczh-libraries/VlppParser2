@@ -1,7 +1,377 @@
 #include "TestCppHelper.h"
 
+namespace
+{
+	Ptr<CppDeclaratorVariablePartCommon> FunctionPart(Ptr<CppVariablesDeclaration> vars)
+	{
+		if (auto choice = vars->firstVarPart.Cast<CppDeclaratorVariablePartToResolve>())
+		{
+			for (auto candidate : choice->candidates)
+			{
+				auto part = RequireCppNode<CppDeclaratorVariablePartCommon>(candidate);
+				if (RequireCppNode<CppDeclaratorCommon>(part->declarator)->funcPart) return part;
+			}
+		}
+		return FirstPart(vars);
+	}
+}
+
 TEST_FILE
 {
+	TEST_DECL_PARSER(L"Generic_Decls", L"TypeExtensions.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto templ = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+		auto function = FunctionPart(RequireCppNode<CppVariablesDeclaration>(templ->decl));
+		auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(function->declarator, {})->funcPart);
+		auto param = RequireCppNode<CppVariablesDeclaration>(suffix->parameters[0]);
+		AssertName(RequireCppNode<CppUnalignedType>(param->type)->type, CppQualifiedNameKinds::Context, { L"T" });
+		auto array = AssertPrefix(FirstPart(param)->declarator, {});
+		TEST_ASSERT(array->arrayParts.Count() == 1);
+		AssertSource(lines, array->arrayParts[0], L"[N]");
+		auto ref = AssertPrefix(array->innerDeclarator, { CppAdvancedTypeKinds::LRef });
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(ref->id)->name.value == L"items");
+	});
+
+	TEST_DECL_PARSER(L"Generic_Decls", L"CompileTime.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto immediate = RequireCppNode<CppVariablesDeclaration>(file->decls[1]);
+		TEST_ASSERT(immediate->keywords[0]->keyword.value == L"consteval");
+		auto member = [&](vint i)
+		{
+			auto body = RequireCppNode<CppClassDeclaration>(file->decls[i])->body;
+			return RequireCppNode<CppVariablesDeclaration>(body->memberParts[0]->decls[0]);
+		};
+		TEST_ASSERT(member(2)->keywords[0]->keyword.value == L"consteval");
+		TEST_ASSERT(member(3)->keywords.Count() == 2);
+		TEST_ASSERT(member(3)->keywords[0]->keyword.value == L"static" && member(3)->keywords[1]->keyword.value == L"consteval");
+		for (auto code : { L"[]() consteval {return 1;}", L"[] consteval {return 1;}" })
+		{
+			auto lambda = RequireCppNode<CppLambdaExpr>(parser.Parse_Expr(code));
+			auto header = RequireCppNode<CppDeclaratorFunctionPartCommon>(lambda->functionHeader);
+			TEST_ASSERT(header->keywords[0]->keyword.value == L"consteval");
+		}
+	});
+
+	TEST_DECL_PARSER(L"Members_Decls", L"Comparison.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		for (vint i = 0; i < 3; i++)
+		{
+			auto body = RequireCppNode<CppClassDeclaration>(file->decls[i])->body;
+			auto vars = RequireCppNode<CppVariablesDeclaration>(body->memberParts[0]->decls[i == 2 ? 0 : 1]);
+			auto part = FunctionPart(vars);
+			auto id = RequireCppNode<CppOperatorIdentifier>(AssertPrefix(part->declarator, {})->id);
+			TEST_ASSERT(id->op == CppOperators::Compare);
+			AssertSource(lines, id, L"operator<=>");
+			if (i == 1)
+			{
+				auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(part->declarator, {})->funcPart);
+				AssertSource(lines, suffix->keywords[1], L"= default");
+			}
+			if (i == 2) TEST_ASSERT(vars->keywords[0]->keyword.value == L"friend");
+		}
+	});
+
+	TEST_DECL_PARSER(L"GenericMember_Decls", L"Explicit.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto wrapper = RequireCppNode<CppClassDeclaration>(RequireCppNode<CppTemplateDeclaration>(file->decls[0])->decl);
+		auto keyword = [](Ptr<CppDeclaration> decl)
+		{
+			if (auto choice = decl.Cast<CppDeclarationToResolve>())
+			{
+				for (auto candidate : choice->candidates)
+				{
+					if (!RequireCppNode<CppVariablesDeclaration>(candidate)->type) decl = candidate;
+				}
+			}
+			auto kw = RequireCppNode<CppVariablesDeclaration>(decl)->keywords[0];
+			TEST_ASSERT(kw->keyword.value == L"explicit");
+			return kw;
+		};
+		auto part = wrapper->body->memberParts[0];
+		AssertSource(lines, keyword(part->decls[0])->explicitCondition, L"sizeof(T) > 1");
+		AssertSource(lines, keyword(part->decls[1])->explicitCondition, L"sizeof(T) == 1");
+		auto guide = RequireCppNode<CppTemplateDeclaration>(file->decls[1]);
+		AssertSource(lines, keyword(guide->decl)->explicitCondition, L"sizeof(T) > 1");
+		auto pair = RequireCppNode<CppClassDeclaration>(file->decls[2])->body->memberParts[0];
+		AssertSource(lines, keyword(pair->decls[0])->explicitCondition, L"!conjunction_v<A, B>");
+		TEST_ASSERT(!keyword(pair->decls[1])->explicitCondition);
+	});
+
+	TEST_DECL_PARSER(L"GenericMember_Decls", L"UsingList.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto list = RequireCppNode<CppUsingValueDeclaration>(file->decls[2]);
+		TEST_ASSERT(list->items.Count() == 2);
+		AssertSource(lines, list->items[0], L"First::function");
+		AssertSource(lines, list->items[1], L"Second::value");
+		auto templ = RequireCppNode<CppTemplateDeclaration>(file->decls[3]);
+		auto member = RequireCppNode<CppClassDeclaration>(templ->decl)->body->memberParts[0]->decls[0];
+		for (auto decl : { member, file->decls[4], file->decls[5] })
+		{
+			auto pack = RequireCppNode<CppUsingValueDeclaration>(decl);
+			TEST_ASSERT(pack->items.Count() == 1 && pack->items[0]->variadic.value == L"...");
+		}
+		auto types = RequireCppNode<CppUsingValueDeclaration>(file->decls[6]);
+		for (auto item : types->items) TEST_ASSERT(item->typenameKeyword.value == L"typename");
+	});
+
+	TEST_DECL_PARSER(L"GenericMember_Decls", L"Initializers.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto init = [&](vint i)
+		{
+			auto decl = file->decls[i];
+			if (auto generic = decl.Cast<CppTemplateDeclaration>()) decl = generic->decl;
+			auto body = RequireCppNode<CppClassDeclaration>(decl)->body;
+			auto vars = RequireCppNode<CppVariablesDeclaration>(body->memberParts[0]->decls[0]);
+			return RequireCppNode<CppVarStatInit>(FirstPart(vars)->init);
+		};
+		AssertSource(lines, init(1)->initItems[0]->name, L"Library::Base");
+		AssertSource(lines, init(2)->initItems[0], L"Bases()...");
+		AssertSource(lines, init(5)->initItems[0]->name, L"decltype(base)");
+		TEST_ASSERT(init(6)->initItems.Count() == 2);
+		AssertSource(lines, init(6)->initItems[0]->name, L"ListBase<T>");
+		RequireCppNode<CppVarBraceInit>(init(6)->initItems[1]->init);
+		auto pack = init(7)->initItems[0];
+		TEST_ASSERT(pack->name->arguments->arguments.Count() == 2 && pack->variadic.value == L"...");
+		AssertSource(lines, init(8)->initItems[1]->name, L"TConsumerRedirection<typename TReader::ConsumerType>");
+	});
+
+	TEST_DECL_PARSER(L"Generic_Decls", L"Instantiation.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		for (vint i : { 1, 2, 4, 5, 6, 7, 8, 9 })
+		{
+			auto item = RequireCppNode<CppExplicitInstantiationDeclaration>(file->decls[i]);
+			TEST_ASSERT((item->externKeyword.value == L"extern") == (i == 2 || i == 5 || i == 6 || i == 8));
+			if (i == 1 || i == 2 || i == 6 || i == 7)
+			{
+				auto cls = RequireCppNode<CppClassDeclaration>(item->decl);
+				TEST_ASSERT(cls->name.value == (i <= 2 ? L"Box" : L"ObjectString"));
+			}
+			else
+			{
+				auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(item->decl));
+				auto name = RequireCppNode<CppNameIdentifier>(AssertPrefix(part->declarator, {})->id);
+				TEST_ASSERT(name->name.value == (i <= 5 ? L"identity" : L"_utftoutf"));
+			}
+		}
+		TEST_ASSERT(RequireCppNode<CppTemplateDeclaration>(file->decls[10])->genericHeader->parameters.Count() == 0);
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"Alignment.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto alignment = [&](vint i, vint j, const wchar_t* value)
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(file->decls[i]);
+			AssertSource(lines, vars->attributes[j]->alignment, value);
+		};
+		alignment(0, 0, L"32");
+		alignment(1, 0, L"double");
+		alignment(2, 0, L"8");
+		alignment(2, 1, L"16");
+		auto storage = RequireCppNode<CppClassDeclaration>(RequireCppNode<CppTemplateDeclaration>(file->decls[3])->decl);
+		auto bytes = RequireCppNode<CppVariablesDeclaration>(storage->body->memberParts[0]->decls[0]);
+		TEST_ASSERT(bytes->attributes[0]->variadic.value == L"...");
+		AssertSource(lines, bytes->attributes[0]->alignment, L"Types");
+		auto buffer = RequireCppNode<CppClassDeclaration>(file->decls[4]);
+		AssertSource(lines, buffer->headAttributes[0]->alignment, L"16");
+		auto members = buffer->body->memberParts[0];
+		auto data = RequireCppNode<CppVariablesDeclaration>(members->decls[1]);
+		AssertSource(lines, RequireCppNode<CppVariablesDeclaration>(members->decls[0])->attributes[0]->alignment, L"_Ty");
+		AssertSource(lines, data->attributes[0]->alignment, L"sizeof(_Ty)");
+		TEST_ASSERT(data->keywords[0]->keyword.value == L"mutable");
+	});
+
+	TEST_DECL_PARSER(L"Generic_Decls", L"Concepts.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto generic = [&](vint index) { return RequireCppNode<CppTemplateDeclaration>(file->decls[index]); };
+		auto conceptDecl = RequireCppNode<CppConceptDeclaration>(generic(0)->decl);
+		TEST_ASSERT(conceptDecl->name.value == L"Any");
+		for (vint i = 1; i <= 4; i++)
+		{
+			auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(generic(i)->genericHeader->parameters[0]);
+			TEST_ASSERT(choice->candidates.Count() == 2);
+			if (i == 3)
+			{
+				AssertAmbiguousBranches<CppConstrainedGenericParameter, CppQualifiedName>::AssertCandidates(choice->candidates);
+			}
+			else
+			{
+				AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
+			}
+			auto param = From(choice->candidates).FindType<CppConstrainedGenericParameter>().First();
+			TEST_ASSERT((param->id != nullptr) == (i <= 2));
+			TEST_ASSERT((param->variadic.value == L"...") == (i % 2 == 0));
+		}
+		auto function = [](Ptr<CppDeclaration> decl)
+		{
+			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(decl));
+			return RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(part->declarator, {})->funcPart);
+		};
+		AssertSource(lines, generic(5)->genericHeader->constraint, L"Any<T>");
+		AssertSource(lines, function(generic(6)->decl)->constraint, L"Any<T>");
+		auto param = RequireCppNode<CppVariablesDeclaration>(function(file->decls[7])->parameters[0]);
+		auto variable = RequireCppNode<CppVariablesDeclaration>(file->decls[8]);
+		for (auto vars : { param, variable })
+		{
+			AssertAuto(RequireCppNode<CppConstrainedPlaceholder>(vars->type)->placeholder);
+		}
+		auto result = RequireCppNode<CppVariablesDeclaration>(file->decls[9]);
+		AssertDecltypeAuto(RequireCppNode<CppConstrainedPlaceholder>(result->type)->placeholder);
+		auto complete = RequireCppNode<CppConceptDeclaration>(generic(10)->decl);
+		auto body = RequireCppNode<CppRequiresExpr>(complete->constraint);
+		TEST_ASSERT(body->requirements.Count() == 7 && body->parameters.Count() == 1);
+		AssertSource(lines, body->requirements[0], L"value + value;");
+		RequireCppNode<CppTypeRequirement>(body->requirements[1]);
+		for (vint i = 0; i < 4; i++)
+		{
+			auto compound = RequireCppNode<CppCompoundRequirement>(body->requirements[i + 2]);
+			TEST_ASSERT((compound->constraint != nullptr) == (i >= 2));
+			TEST_ASSERT((compound->noexceptKeyword.value == L"noexcept") == (i % 2 == 1));
+		}
+		RequireCppNode<CppNestedRequirement>(body->requirements[6]);
+		AssertSource(lines, generic(11)->genericHeader->constraint, L"true");
+		AssertSource(lines, function(generic(11)->decl)->constraint, L"(!is_const_v<T>)");
+		auto noList = RequireCppNode<CppRequiresExpr>(generic(12)->genericHeader->constraint);
+		TEST_ASSERT(noList->open.value.Length() == 0);
+		RequireCppNode<CppTypeRequirement>(noList->requirements[0]);
+		auto emptyList = RequireCppNode<CppRequiresExpr>(parser.Parse_Expr(L"requires() { value; }"));
+		TEST_ASSERT(emptyList->open.value == L"(" && emptyList->parameters.Count() == 0);
+	});
+
+	TEST_CASE(L"A braced object followed by a semicolon is one declaration")
+	{
+		auto file = GetCppParser().Parse_File(L"struct X { private: _Ty* _Ptr{}; };");
+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
+		auto part = body->memberParts[0];
+		TEST_ASSERT(part->decls.Count() == 1);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(part->decls[0]);
+		RequireCppNode<CppVarBraceInit>(FirstPart(vars)->init);
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"MsvcDeclarations.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 10);
+		auto push = RequireCppNode<CppPragmaDeclaration>(file->decls[0]);
+		auto pop = RequireCppNode<CppPragmaDeclaration>(file->decls[2]);
+		AssertSource(lines, push->payload, L"(pack(push, 8))");
+		AssertSource(lines, pop->payload, L"(pack(pop))");
+		TEST_ASSERT(push->payload->children[1]->children.Count() == 3);
+		TEST_ASSERT(RequireCppNode<CppExternDeclaration>(file->decls[1])->decls.Count() == 1);
+		auto fail = RequireCppNode<CppVariablesDeclaration>(file->decls[3]);
+		TEST_ASSERT(fail->keywords.Count() == 2);
+		AssertSource(lines, fail->keywords[0]->payload, L"(dllimport)");
+		AssertSource(lines, fail->keywords[1]->payload, L"(noreturn)");
+		auto align = RequireCppNode<CppVariablesDeclaration>(file->decls[6]);
+		AssertSource(lines, align->keywords[0]->payload, L"(align(16))");
+		for (vint i : { 5, 7, 8 })
+		{
+			auto decl = RequireCppNode<CppClassDeclaration>(file->decls[i]);
+			TEST_ASSERT(decl->abstractKeyword.value == L"abstract");
+			TEST_ASSERT(decl->body->inheritances.Count() == (i == 8 ? 0 : 1));
+		}
+		auto ptr = RequireCppNode<CppVariablesDeclaration>(file->decls[9]);
+		AssertPrefix(FirstPart(ptr)->declarator, { CppAdvancedTypeKinds::Pointer, CppAdvancedTypeKinds::Unaligned });
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"NamespacesAndEmptyDeclarations.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto ns = [&](vint i) { return RequireCppNode<CppNamespaceDeclaration>(file->decls[i]); };
+		TEST_ASSERT(ns(0)->inlineKeyword.value == L"inline");
+		RequireCppNode<CppEmptyDeclaration>(file->decls[1]);
+		RequireCppNode<CppEmptyDeclaration>(ns(2)->decls[0]);
+		auto part = RequireCppNode<CppClassDeclaration>(file->decls[4])->body->memberParts[0];
+		TEST_ASSERT(part->decls.Count() == 2);
+		for (auto decl : part->decls) AssertSource(lines, RequireCppNode<CppEmptyDeclaration>(decl), L";");
+		TEST_ASSERT(ns(5)->inlineKeyword.value == L"inline" && ns(5)->names[0]->name.value == L"_Cpos");
+		TEST_ASSERT(ns(6)->names.Count() == 2 && ns(6)->names[0]->inlineKeyword.value.Length() == 0);
+		TEST_ASSERT(ns(6)->names[1]->inlineKeyword.value == L"inline");
+		auto use = RequireCppNode<CppUsingNamespaceDeclaration>(file->decls[7]);
+		TEST_ASSERT(use->names.Count() == 2);
+		for (auto name : use->names) TEST_ASSERT(name->inlineKeyword.value.Length() == 0);
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"Attributes.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto vars = [&](vint i) { return RequireCppNode<CppVariablesDeclaration>(file->decls[i]); };
+		auto cls = [&](vint i) { return RequireCppNode<CppClassDeclaration>(file->decls[i]); };
+		AssertSource(lines, vars(0)->attributes[0], L"[[maybe_unused]]");
+		auto alias = RequireCppNode<CppUsingTypeDeclaration>(file->decls[1]);
+		AssertSource(lines, alias->nameAttributes[0]->items[0]->payload, L"(\"use NewName\")");
+		TEST_ASSERT(cls(3)->attributes.Count() == 0 && cls(3)->headAttributes.Count() == 1);
+		auto state = RequireCppNode<CppEnumDeclaration>(file->decls[4]);
+		TEST_ASSERT(state->headAttributes.Count() == 1 && state->body->items[0]->attributes.Count() == 1);
+		TEST_ASSERT(RequireCppNode<CppNamespaceDeclaration>(file->decls[5])->headAttributes.Count() == 1);
+		auto fn = RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(FirstPart(vars(6))->declarator, {})->funcPart);
+		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(fn->parameters[0])->attributes.Count() == 1);
+		auto body = cls(8)->body;
+		TEST_ASSERT(body->inheritances[0]->attributes.Count() == 1);
+		auto field = [&](vint i) { return RequireCppNode<CppVariablesDeclaration>(body->memberParts[0]->decls[i]); };
+		auto decl = [&](vint i) { return RequireCppNode<CppDeclaratorCommon>(FirstPart(field(i))->declarator); };
+		RequireCppNode<CppAttributedType>(field(0)->type);
+		TEST_ASSERT(decl(0)->nameAttributes.Count() == 1 && decl(1)->advancedTypes[0]->attributes.Count() == 1);
+		TEST_ASSERT(decl(2)->arrayParts[0]->attributes.Count() == 1);
+		TEST_ASSERT(RequireCppNode<CppDeclaratorFunctionPartCommon>(decl(3)->funcPart)->attributes.Count() == 1);
+		TEST_ASSERT(decl(4)->nameAttributes.Count() == 1 && decl(4)->bitfield);
+		auto item = vars(9)->attributes[0]->items[0];
+		TEST_ASSERT(item->qualifier->first.value == L"indexer" && item->name->first.value == L"payload");
+		AssertSource(lines, item->payload, L"((1 + 2), {3, 4}, [5])");
+		TEST_ASSERT(item->payload->children.Count() == 5);
+		AssertSource(lines, item->payload->children[2], L"{3, 4}");
+		AssertSource(lines, item->payload->children[4], L"[5]");
+		TEST_ASSERT(RequireCppNode<CppEmptyDeclaration>(file->decls[10])->attributes.Count() == 1);
+		auto grouped = vars(12)->attributes[0];
+		TEST_ASSERT(grouped->usingNamespace->first.value == L"indexer" && grouped->items.Count() == 2);
+		auto pack = RequireCppNode<CppTemplateDeclaration>(file->decls[13]);
+		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(pack->decl)->attributes[0]->items[0]->variadic.value == L"...");
+		TEST_ASSERT(vars(15)->attributes.Count() == 2);
+		AssertSource(lines, vars(15)->attributes[0], L"[[first]]");
+		AssertSource(lines, vars(15)->attributes[1], L"[[second]]");
+		auto lambda = RequireCppNode<CppLambdaExpr>(parser.Parse_Expr(L"[]() [[indexer::function_type((1), [2], {3})]] { return 0; }"));
+		auto attr = RequireCppNode<CppDeclaratorFunctionPartCommon>(lambda->functionHeader)->attributes[0];
+		TEST_ASSERT(attr->items[0]->payload->children.Count() == 5);
+	});
+
+	TEST_CASE(L"Preserve source rows and reject lexical errors before accepting an empty file")
+	{
+		auto& parser = GetCppParser();
+		for (WString input : { L"", L"  \t\r\n// trivia\n/* more */" })
+		{
+			auto file = ParseCppFile(parser, input);
+			TEST_ASSERT(file && file->decls.Count() == 0);
+		}
+		List<WString> lines;
+		for (auto line : { L"#line 1 \"test.h\"", L" \t  # 4 \"input.cpp\"", L"/// comments", L" #pragma once", L"#" })
+		{
+			lines.Add(line);
+		}
+		auto empty = ParseCppFile(parser, CommentDirectives(parser, lines));
+		TEST_ASSERT(empty && empty->decls.Count() == 0);
+		TEST_ASSERT(lines[1] == L"// \t  # 4 \"input.cpp\"");
+		lines.Clear();
+		for (auto line : { L"#line 99", L"auto text = R\"tag(first", L"  #inside", L")tag\";" }) lines.Add(line);
+		auto file = ParseCppFile(parser, CommentDirectives(parser, lines));
+		TEST_ASSERT(lines[2] == L"  #inside");
+		TEST_ASSERT(file && file->decls.Count() == 1);
+		TEST_ASSERT(file->decls[0]->codeRange.start.row == 1 && file->decls[0]->codeRange.end.row == 3);
+		lines.Clear();
+		lines.Add(L"a # b");
+		CommentDirectives(parser, lines);
+		TEST_ASSERT(lines[0] == L"a # b");
+		TEST_ASSERT(!ParseCppFile(parser, L"@"));
+		TEST_ASSERT(!ParseCppFile(parser, L"int x; @"));
+	});
+
 	TEST_DECL_PARSER(L"Decls", L"QualifiedMemberPointers.txt")
 	{
 		auto file = parser.Parse_File(lines);

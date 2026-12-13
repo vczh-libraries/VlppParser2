@@ -28,6 +28,48 @@ _LambdaExpr
   ::= "[" {_LambdaCapture:captures ; ","} "]" [_GenericHeader:genericHeader] [_DeclaratorFunctionPartOptionalParameters:functionHeader] _BlockStat:stat as LambdaExpr
   ;
 
+_Requirement
+  ::= !(allow_GT, !allow_brace; _BExpr:expr) ";" as SimpleRequirement
+  ::= "typename" _QualifiedTypeName:name ";" as TypeRequirement
+  ::= "{" _Expr:expr "}" ["noexcept":noexceptKeyword] ["->" _TypeConstraint:constraint] ";" as CompoundRequirement
+  ::= "requires" _ConstraintExpr:constraint ";" as NestedRequirement
+  ;
+
+_FoldOperator
+  ::= ".*"        as FoldOperator {op = MemberDeref}
+  ::= "->*"       as FoldOperator {op = PointerDeref}
+  ::= "*"         as FoldOperator {op = Mul}
+  ::= "/"         as FoldOperator {op = Div}
+  ::= "%"         as FoldOperator {op = Mod}
+  ::= "+"         as FoldOperator {op = Plus}
+  ::= "-"         as FoldOperator {op = Minus}
+  ::= "<" "<"     as FoldOperator {op = LeftShift}
+  ::= ">" ">"     as FoldOperator {op = RightShift}
+  ::= "<"         as FoldOperator {op = LT}
+  ::= ">"         as FoldOperator {op = GT}
+  ::= "<" "="     as FoldOperator {op = LE}
+  ::= ">" "="     as FoldOperator {op = GE}
+  ::= "=="        as FoldOperator {op = EQ}
+  ::= "!="        as FoldOperator {op = NE}
+  ::= "&"         as FoldOperator {op = BitwiseAnd}
+  ::= "^"         as FoldOperator {op = Xor}
+  ::= "|"         as FoldOperator {op = BitwiseOr}
+  ::= "&&"        as FoldOperator {op = And}
+  ::= "||"        as FoldOperator {op = Or}
+  ::= "="         as FoldOperator {op = Assign}
+  ::= "*="        as FoldOperator {op = MulAssign}
+  ::= "/="        as FoldOperator {op = DivAssign}
+  ::= "%="        as FoldOperator {op = ModAssign}
+  ::= "+="        as FoldOperator {op = PlusAssign}
+  ::= "-="        as FoldOperator {op = MinusAssign}
+  ::= "<" "<" "=" as FoldOperator {op = LeftShiftAssign}
+  ::= ">" ">" "=" as FoldOperator {op = RightShiftAssign}
+  ::= "&="        as FoldOperator {op = AndAssign}
+  ::= "|="        as FoldOperator {op = OrAssign}
+  ::= "^="        as FoldOperator {op = XorAssign}
+  ::= ","         as FoldOperator {op = Comma}
+  ;
+
 @public _PrimitiveExpr : TypeOrExpr
   ::= "true"                                                              as PrimitiveExprLiteral {kind = True}
   ::= "false"                                                             as PrimitiveExprLiteral {kind = False}
@@ -42,17 +84,23 @@ _LambdaExpr
   ::= CHAR:literal                                                        as NumericExprLiteral {kind = Char}
   ::= _StringLiteralFragment:fragments {_StringLiteralFragment:fragments} as StringLiteral
   ::= "(" _Expr:expr ")"                                                  as ParenthesisExpr
-  ::= "{" {_Expr_Argument:arguments ; ","} "}"                            as BraceExpr
+  ::= "(" "...":variadic _FoldOperator:rightOp _PrefixUnaryExpr:right ")" as FoldExpr
+  ::= "(" _PrefixUnaryExpr:left _FoldOperator:leftOp "...":variadic
+      [_FoldOperator:rightOp _PrefixUnaryExpr:right] ")"                  as FoldExpr
+  ::= ?(allow_brace: "{" {_Expr_Argument:arguments ; ","} "}")            as BraceExpr
   ::= "dynamic_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"        as CastExpr
   ::= "static_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"         as CastExpr
   ::= "const_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"          as CastExpr
   ::= "reinterpret_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"    as CastExpr
   ::= "safe_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"           as CastExpr
+  ::= "__is_convertible_to":keyword "(" _Type:types {"," _Type:types} ")" as TypeTraitExpr
   ::= "typeid":keyword "(" _TypeOrExpr:argument ")"                       as SysFuncExpr
   ::= "alignof":keyword "(" _TypeOrExpr:argument ")"                      as SysFuncExpr
   ::= "__alignof":keyword "(" _TypeOrExpr:argument ")"                    as SysFuncExpr
   ::= "__uuidof":keyword "(" _TypeOrExpr:argument ")"                     as SysFuncExpr
   ::= "noexcept":keyword "(" _TypeOrExpr:argument ")"                     as SysFuncExpr
+  ::= "requires" ["(":open {_FunctionParameter:parameters ; ","} ")"]
+      "{" _Requirement:requirements {_Requirement:requirements} "}"       as RequiresExpr
   ::= !_LambdaExpr
   ;
 
@@ -65,12 +113,22 @@ _QualifiedName_PrimitiveExpr
   ::= !_QualifiedName
   ;
 
+_ConstraintAnd : TypeOrExpr
+  ::= !(!allow_brace; !_QualifiedName_PrimitiveExpr)
+  ::= _ConstraintAnd:left "&&" !(!allow_brace; _QualifiedName_PrimitiveExpr:right) as BinaryExpr {op = And}
+  ;
+
+@public _ConstraintExpr : TypeOrExpr
+  ::= !_ConstraintAnd
+  ::= _ConstraintExpr:left "||" _ConstraintAnd:right as BinaryExpr {op = Or}
+  ;
+
 _PostfixUnaryExpr
   ::= !_QualifiedName_PrimitiveExpr
   ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
   ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-  ::= _PostfixUnaryExpr:left "." _QualifiedName:right as BinaryExpr {op = Member}
-  ::= _PostfixUnaryExpr:left "->" _QualifiedName:right as BinaryExpr {op = Pointer}
+  ::= _PostfixUnaryExpr:left "." _AccessName:right as BinaryExpr {op = Member}
+  ::= _PostfixUnaryExpr:left "->" _AccessName:right as BinaryExpr {op = Pointer}
   ::= _PostfixUnaryExpr:operand "++" as PostfixUnaryExpr {op = Increase}
   ::= _PostfixUnaryExpr:operand "--" as PostfixUnaryExpr {op = Decrease}
   ::= _PostfixUnaryExpr:operand "[" _Expr:index "]" as IndexExpr
@@ -86,11 +144,16 @@ _NewPrefix
   ::= "::" "new" as partial NewExpr {scope = Root}
   ;
 
+_NewType
+  ::= !_TypeBeforeDeclarator
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _NewDeclarator:declarator) as DeclaratorType
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _NewDeclarator:declarator) as DeclaratorType
+  ;
+
 _NewExpr
   ::= _NewPrefix
-      ["(" {_Expr_Argument:placementArguments ; ","} ")"]
-      (_QualifiedTypeName:type | _PlaceholderType:type)
-      {"[" _Expr:arrayArguments "]"}
+      ["(" _Expr_Argument:placementArguments {"," _Expr_Argument:placementArguments} ")"]
+      (_NewType:type | "(":typeOpen _Type:type ")")
       [_VarCtorInit:init] as NewExpr
   ;
 
@@ -142,12 +205,6 @@ _PrefixUnaryExpr
 // BinaryExpr
 //////////////////////////////////////////////////////////////////
 
-_MemberOperatorIdentifier
-  ::= !_NameIdentifier
-  ::= !_DtorIdentifier
-  ::= !_OperatorIdentifier
-  ;
-
 _BExpr0
   ::= !_PrefixUnaryExpr
   ::= _BExpr0:left ".*" _PrefixUnaryExpr:right as BinaryExpr {op = MemberDeref}
@@ -170,12 +227,12 @@ _BExpr2
 _BExpr3
   ::= !_BExpr2
   ::= _BExpr3:left "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
-  ::= _BExpr3:left ">" ">" _BExpr2:right as BinaryExpr {op = RightShift}
+  ::= _BExpr3:left ?(allow_GT: ">" ">" _BExpr2:right) as BinaryExpr {op = RightShift}
   ;
 
 _BExpr4
   ::= !_BExpr3
-  ::= _BExpr4:left "<=>" _BExpr3:right as BinaryExpr {op = Compare}
+  ::= _BExpr4:left COMPARE _BExpr3:right as BinaryExpr {op = Compare}
   ;
 
 _BExpr5

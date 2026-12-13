@@ -29,16 +29,12 @@ _VarBraceInit
 // Function Initialization
 //////////////////////////////////////////////////////////////////
 
-_VarStatInitItemFirst
-  ::= ":" ID:name _VarCtorInit:init as VarStatInitItem
-  ;
-
-_VarStatInitItemSecond
-  ::= "," ID:name _VarCtorInit:init as VarStatInitItem
+_MemInitializer
+  ::= _QualifiedTypeName:name _VarCtorInit:init ["...":variadic] as VarStatInitItem
   ;
 
 _VarStatInit
-  ::= [_VarStatInitItemFirst:initItems {_VarStatInitItemSecond:initItems}] _BlockStat:stat as VarStatInit
+  ::= [":" _MemInitializer:initItems {"," _MemInitializer:initItems}] _BlockStat:stat as VarStatInit
   ;
 
 //////////////////////////////////////////////////////////////////
@@ -74,7 +70,8 @@ _FunctionParameterVariablePart
   ::= !_TypeBeforeDeclarator
   ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _FunctionParameterVariablePart:firstVarPart) as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type !(allow_global; _FunctionParameterVariablePart:firstVarPart) as VariablesDeclaration
-  ::= _DeclaratorKeyword:keywords {_DeclaratorKeyword:keywords}
+  ::= (_DeclaratorKeyword:keywords | _AttributeSpecifier:attributes {_AttributeSpecifier:attributes})
+      {_DeclaratorKeyword:keywords}
       (_TypeBeforeDeclarator_EndingWithQName:type [!(!allow_global; _FunctionParameterVariablePart:firstVarPart)]
       | _TypeBeforeDeclarator_Else:type [!(allow_global; _FunctionParameterVariablePart:firstVarPart)]) as VariablesDeclaration
   ;
@@ -165,31 +162,19 @@ _MultiVarsOrFuncForwardDeclWithoutKeyword
 // Multiple Variable or Function Forward/Impl Declarations
 //////////////////////////////////////////////////////////////////
 
-_MultiVarsOrTypedFuncDeclVariablePartFollowing
-  ::= [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" as partial DeclaratorVariablePart
-  ::= _VarStatInit:init as partial DeclaratorVariablePart
-  ;
-
 _MultiVarsOrTypedFuncDeclVariablePart
-  ::= !_DeclaratorVariablePartWithoutInit _MultiVarsOrTypedFuncDeclVariablePartFollowing
-  ;
-
-_MultiVarsOrTypedFuncDeclWithoutKeyword
-  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
-  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
+  ::= _DeclaratorRequiredName:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" as DeclaratorVariablePart
+  ::= _FunctionDeclarator:declarator _VarStatInit:init as DeclaratorVariablePart
   ;
 
 _UntypedFuncDeclVariablePart
   ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") as DeclaratorVariablePart
   ;
 
-_UntypedFuncDeclWithoutKeyword
-  ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
-  ;
-
 _MultiVarsOrFuncDeclWithoutKeyword
-  ::= !_MultiVarsOrTypedFuncDeclWithoutKeyword
-  ::= !_UntypedFuncDeclWithoutKeyword
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
+  ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
   ;
 
 @public _MultiVarsOrFuncDecl

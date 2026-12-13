@@ -88,6 +88,53 @@ class LambdaExpr : ExprOnly
 // PrimitiveExpr (Composable)
 //////////////////////////////////////////////////////////////////
 
+class Requirement
+{
+}
+
+class SimpleRequirement : Requirement
+{
+    var expr : TypeOrExpr;
+}
+
+class TypeRequirement : Requirement
+{
+    var name : QualifiedName;
+}
+
+class CompoundRequirement : Requirement
+{
+    var expr : TypeOrExpr;
+    var noexceptKeyword : token;
+    var constraint : QualifiedName;
+}
+
+class NestedRequirement : Requirement
+{
+    var constraint : TypeOrExpr;
+}
+
+class RequiresExpr : ExprOnly
+{
+    var open : token;
+    var parameters : TypeOrExprOrOthers[];
+    var requirements : Requirement[];
+}
+
+class FoldOperator
+{
+    var op : Operators;
+}
+
+class FoldExpr : ExprOnly
+{
+    var left : TypeOrExpr;
+    var leftOp : FoldOperator;
+    var variadic : token;
+    var rightOp : FoldOperator;
+    var right : TypeOrExpr;
+}
+
 class ParenthesisExpr : ExprOnly
 {
     var expr : TypeOrExpr;
@@ -103,6 +150,12 @@ class CastExpr : ExprOnly
     var keyword : token;
     var type : TypeOrExpr;
     var expr : TypeOrExpr;
+}
+
+class TypeTraitExpr : ExprOnly
+{
+    var keyword : token;
+    var types : TypeOrExpr[];
 }
 
 class SysFuncExpr : ExprOnly
@@ -142,7 +195,7 @@ class NewExpr : ExprOnly
     var scope : OperatorScope;
     var type : TypeOrExpr[];
     var placementArguments : TypeOrExpr[];
-    var arrayArguments : TypeOrExpr[];
+    var typeOpen : token;
     var init : VarInit;
 }
 

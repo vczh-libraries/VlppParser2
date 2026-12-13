@@ -1,4 +1,4 @@
-#include "../../Source/BuiltIn-Cpp/Generated/CppParser.h"
+#include "../../Source/BuiltIn-Cpp/CppFile.h"
 #include "../../Source/BuiltIn-Cpp/Generated/CppAst_Json.h"
 #include "../../Source/LogTrace.h"
 
@@ -50,6 +50,20 @@ Ptr<T> RequireCppNode(const Ptr<U>& ast)
 	auto result = ast.template Cast<T>();
 	TEST_ASSERT(result);
 	return result;
+}
+
+template<typename T>
+void AssertSource(const WString& input, const Ptr<T>& ast, const WString& expected)
+{
+	TEST_ASSERT(ast);
+	auto&& range = ast->codeRange;
+	TEST_ASSERT(0 <= range.start.index && range.start.index <= range.end.index && range.end.index < input.Length());
+	auto actual = input.Sub(range.start.index, range.end.index - range.start.index + 1);
+	if (actual != expected)
+	{
+		TEST_PRINT(L"Expected [" + expected + L"], got [" + actual + L"]");
+	}
+	TEST_ASSERT(actual == expected);
 }
 
 inline Ptr<CppQualifiedName> AssertName(Ptr<CppTypeOrExprOrOthers> ast, CppQualifiedNameKinds head, std::initializer_list<const wchar_t*> ids)
@@ -164,7 +178,7 @@ void ParseStatement(cpp_parser::Parser& parser, const WString& code)
 template<typename ...TArgs>
 void ParseFile(cpp_parser::Parser& parser, const WString& code)
 {
-	auto ast = parser.Parse_File(code);
+	auto ast = ParseCppFile(parser, code);
 	TEST_ASSERT(ast);
 	AssertPtrStruct<TArgs...>::AssertPtr(ast.Obj());
 }

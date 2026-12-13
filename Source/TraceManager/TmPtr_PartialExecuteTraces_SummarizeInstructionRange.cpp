@@ -20,40 +20,36 @@ IterateStackWithDependency
 				NEW_MERGE_STACK_MAGIC_COUNTER;
 				auto stackMagicCounter = MergeStack_MagicCounter;
 
-				// traverse through all stacks
+				// Shared fields can be reached at different depths. Finish each dependency
+				// before its owner, even if another path reaches it in fewer steps.
+				List<Pair<InsExec_Stack*, Ref<InsExec_StackRefLink>>> visiting;
+				auto visit = [&](InsExec_Stack* stack)
+				{
+					if (stack->mergeCounter == stackMagicCounter) return;
+					stack->mergeCounter = stackMagicCounter;
+					visiting.Add({ stack, stack->*dependencies });
+				};
+
 				auto currentStackRef = firstStack;
 				while (currentStackRef != nullref)
 				{
 					auto currentStack = GetInsExec_Stack(currentStackRef);
 					currentStackRef = currentStack->previous;
-					if (currentStack->mergeCounter == stackMagicCounter) continue;
-					currentStack->mergeCounter = stackMagicCounter;
-
-					List<InsExec_Stack*> indirectStacks;
-					indirectStacks.Add(currentStack);
-
-					// list all untouched dependencies in order, skipped processed ones
-					for (vint i = 0; i < indirectStacks.Count(); i++)
+					visit(currentStack);
+					while (visiting.Count() > 0)
 					{
-						auto stack = indirectStacks[i];
-						auto currentInsRefLink = stack->*dependencies;
-						while (currentInsRefLink != nullref)
+						auto&& [stack, next] = visiting[visiting.Count() - 1];
+						if (next == nullref)
 						{
-							auto insRefLink = GetInsExec_StackRefLink(currentInsRefLink);
-							currentInsRefLink = insRefLink->previous;
-
-							auto useFromStack = GetInsExec_Stack(insRefLink->id);
-							if (useFromStack->mergeCounter == stackMagicCounter) continue;
-							useFromStack->mergeCounter = stackMagicCounter;
-							indirectStacks.Add(useFromStack);
+							callback(stack);
+							visiting.RemoveAt(visiting.Count() - 1);
 						}
-					}
-
-					// process all listed stacks
-					for (vint i = indirectStacks.Count() - 1; i >= 0; i--)
-					{
-						auto stack = indirectStacks[i];
-						callback(stack);
+						else
+						{
+							auto link = GetInsExec_StackRefLink(next);
+							next = link->previous;
+							visit(GetInsExec_Stack(link->id));
+						}
 					}
 				}
 			}

@@ -2,18 +2,11 @@
 // Class Body
 //////////////////////////////////////////////////////////////////
 
-_ClassInheritanceFirst
-  ::= ":"             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
-  ::= ":" "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
-  ::= ":" "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
-  ::= ":" "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
-  ;
-
-_ClassInheritanceSecond
-  ::= ","             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
-  ::= "," "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
-  ::= "," "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
-  ::= "," "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
+_ClassInheritance
+  ::= {_AttributeSpecifier:attributes}             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
+  ::= {_AttributeSpecifier:attributes} "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
+  ::= {_AttributeSpecifier:attributes} "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
+  ::= {_AttributeSpecifier:attributes} "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
   ;
 
 _ClassMemberPartFirst
@@ -27,7 +20,7 @@ _ClassMemberPartSecond
   ;
 
 _ClassBody
-  ::= [_ClassInheritanceFirst:inheritances] {_ClassInheritanceSecond:inheritances}
+  ::= [":" _ClassInheritance:inheritances {"," _ClassInheritance:inheritances}]
       "{" [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}"
       [_MultiVarsDeclVariablePartSecond:firstVarPart]
       as ClassBody
@@ -44,9 +37,10 @@ _ClassDeclPrefix
   ;
 
 @public _ClassDecl
-  ::= _ClassDeclPrefix [ID:name [_GenericArguments:arguments]] _ClassBody:body as ClassDeclaration
+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
+      _ClassBody:body as ClassDeclaration
   ;
 
 @public _ClassForwardDecl
-  ::= _ClassDeclPrefix ID:name [_GenericArguments:arguments] as ClassDeclaration
+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} ID:name [_GenericArguments:arguments] as ClassDeclaration
   ;

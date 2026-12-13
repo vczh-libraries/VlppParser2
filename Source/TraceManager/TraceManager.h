@@ -718,6 +718,15 @@ TraceManager
 					vint												nextAmbiguityIndex = 0;
 				};
 
+				struct RawBranch
+				{
+					Trace*						branch = nullptr;
+					Trace*						selection = nullptr;
+					TraceAmbiguity*				nested = nullptr;
+					Trace*						start = nullptr;
+					vint32_t					ins = 0;
+				};
+
 				void										AppendStepsAfterList(ExecutionStepLinkedList steps, ExecutionStepLinkedList& current);
 				void										AppendLeafToTree(ExecutionStep* leaf, ExecutionStepTree& tree);
 				ExecutionStepLinkedList						ConvertStepTreeToList(ExecutionStepTree tree);
@@ -751,7 +760,7 @@ TraceManager
 																Trace* endTrace,
 																vint32_t endIns,
 																BSL_Guidance* guidance,
-																Trace** rawBranchTrace);
+																RawBranch* rawBranch);
 				ExecutionStepLinkedList						BuildStepList(
 																Trace* startTrace,
 																vint32_t startIns,

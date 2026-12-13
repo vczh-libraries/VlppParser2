@@ -1,0 +1,9 @@
+template<class T> struct B {};
+template<class T> struct A { static constexpr bool value = true; };
+template<class T> constexpr bool nested = A<B<T>>::value;
+
+template<class T> using X = typename A<B<T>>::template C<D<E<T>>, T>::type;
+
+auto x = _Is_memfunptr<remove_cv_t<_Ty>>::_Bool_type::value;
+
+auto y = _Is_member_object_pointer<remove_cv_t<_Ty>>::value;

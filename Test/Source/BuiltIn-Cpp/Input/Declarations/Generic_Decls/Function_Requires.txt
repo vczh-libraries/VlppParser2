@@ -1,0 +1,9 @@
+template<std::regular T, typename U>
+    requires requires(T& x, U& y)
+    {
+        typename T::template Rebind<U, T>;
+        x.reset(y);
+        { x.get(y) } noexcept -> std::same_as<U>;
+        requires std::regular<T> && std::regular<U>;
+    }
+void inspect(T& x, U& y) noexcept requires std::swappable<T>;

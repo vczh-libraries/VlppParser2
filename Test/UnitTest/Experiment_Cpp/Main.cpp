@@ -1,4 +1,4 @@
-#include "../../Source/BuiltIn-Cpp/Generated/CppParser.h"
+#include "../../Source/BuiltIn-Cpp/CppFile.h"
 
 using namespace vl;
 using namespace vl::console;
@@ -14,16 +14,16 @@ int wmain(int argc, wchar_t* argv[])
 	}
 
 	WString path = argv[1];
-	WString input;
-	stream::BomEncoder::Encoding encoding;
-	bool containsBom;
-	if (!File(path).ReadAllTextWithEncodingTesting(input, encoding, containsBom))
+	collections::List<WString> lines;
+	if (!File(path).ReadAllLinesByBom(lines))
 	{
 		Console::WriteLine(L"Cannot read " + path);
 		return 1;
 	}
 
 	cpp_parser::Parser parser;
+	auto input = cpp_parser::CommentDirectives(parser, lines);
+
 	Nullable<ParsingError> firstError;
 	parser.OnError.Add([&](ErrorArgs& args)
 	{
@@ -41,7 +41,7 @@ int wmain(int argc, wchar_t* argv[])
 	WString message = L"Input is incomplete at end of file.";
 	try
 	{
-		if (parser.Parse_File(input) && !firstError) return 0;
+		if (cpp_parser::ParseCppFile(parser, input) && !firstError) return 0;
 	}
 	catch (const Exception& error)
 	{

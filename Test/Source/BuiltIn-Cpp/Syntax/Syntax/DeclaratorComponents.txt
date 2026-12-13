@@ -3,17 +3,25 @@
 //////////////////////////////////////////////////////////////////
 
 _AdvancedTypeNoCVNoMember
-  ::= "&" as AdvancedType {kind = LRef}
-  ::= "&&" as AdvancedType {kind = RRef}
-  ::= "*" as AdvancedType {kind = Pointer}
-  ::= "*" "__ptr32" as AdvancedType {kind = Pointer32}
-  ::= "*" "__ptr64" as AdvancedType {kind = Pointer64}
-  ::= "alignas" "(" _Expr:argument ")" as AdvancedType {kind = AlignAs}
+  ::= "&" {_AttributeSpecifier:attributes} as AdvancedType {kind = LRef}
+  ::= "&&" {_AttributeSpecifier:attributes} as AdvancedType {kind = RRef}
+  ::= _PointerType as AdvancedType
+  ;
+
+_PointerType
+  ::= "*" {_AttributeSpecifier:attributes} as partial AdvancedType {kind = Pointer}
+  ::= "*" "__ptr32" {_AttributeSpecifier:attributes} as partial AdvancedType {kind = Pointer32}
+  ::= "*" "__ptr64" {_AttributeSpecifier:attributes} as partial AdvancedType {kind = Pointer64}
+  ;
+
+_NewPointerType
+  ::= _PointerType as AdvancedType
   ;
 
 _AdvancedTypeCV
   ::= "const" as AdvancedType {kind = Const}
   ::= "volatile" as AdvancedType {kind = Volatile}
+  ::= "__unaligned" as AdvancedType {kind = Unaligned}
   ;
 
 _AdvancedTypeNoMember
@@ -27,6 +35,7 @@ _AdvancedTypeMember
 
 @public _DeclarationKeywordWithoutFriend
   ::= "extern":keyword [STRING] as DeclaratorKeyword
+  ::= "__declspec":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
   ;
 
 @public _DeclarationKeyword
@@ -37,12 +46,13 @@ _AdvancedTypeMember
 @public _DeclaratorKeyword
   ::= !_DeclarationKeyword
   ::= "constexpr":keyword as DeclaratorKeyword
+  ::= "consteval":keyword as DeclaratorKeyword
   ::= "static":keyword as DeclaratorKeyword
   ::= "mutable":keyword as DeclaratorKeyword
   ::= "thread_local":keyword as DeclaratorKeyword
   ::= "register":keyword as DeclaratorKeyword
   ::= "virtual":keyword as DeclaratorKeyword
-  ::= "explicit":keyword as DeclaratorKeyword
+  ::= "explicit":keyword ["(" _Expr_NoComma:explicitCondition ")"] as DeclaratorKeyword
   ::= "abstract":keyword as DeclaratorKeyword
   ::= "inline":keyword as DeclaratorKeyword
   ::= "__inline":keyword as DeclaratorKeyword
@@ -77,6 +87,10 @@ _AdvancedTypeMember
   ::= _AdvancedTypeMember:advancedTypes as partial Declarator
   ;
 
+@public _NewPointer
+  ::= [_DeclaratorAKMember] _NewPointerType:advancedTypes {_DeclaratorAKCV} as partial Declarator
+  ;
+
 @public _DeclaratorAKCtorDtor
   ::= !(allow_global; _DeclaratorAKMember) as partial Declarator
   ;
@@ -92,6 +106,7 @@ _DeclaratorFunctionParameters
 
 _FunctionKeyword
   ::= "constexpr":keyword as FunctionKeyword
+  ::= "consteval":keyword as FunctionKeyword
   ::= "&":keyword as FunctionKeyword
   ::= "&&":keyword as FunctionKeyword
   ::= "const":keyword as FunctionKeyword
@@ -107,22 +122,22 @@ _FunctionKeyword
   ;
 
 @public _DeclaratorFunctionPart
-  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} ["->" _Type:deferredType] as DeclaratorFunctionPart
+  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorFunctionPartOptionalParameters
   ::= !_DeclaratorFunctionPart
-  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} ["->" _Type:deferredType] as DeclaratorFunctionPart
-  ::= "->" _Type:deferredType as DeclaratorFunctionPart
+  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorArrayPart
-  ::= "[" [_Expr:argument] "]" as DeclaratorArrayPart
+  ::= "[" [_Expr:argument] "]" {_AttributeSpecifier:attributes} as DeclaratorArrayPart
   ;
 
 @public _DeclaratorId
-  ::= !_OperatorIdentifier
-  ::= !_NameIdentifier
+  ::= "operator" !_OperatorName
+  ::= ID:name as NameIdentifier {kind = Normal}
   ;
 
 // Sharing _NameIdentifier here splits the type and expression paths at the first ID.

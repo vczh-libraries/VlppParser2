@@ -1,0 +1,11 @@
+alignas(32) int first;
+alignas(double) unsigned char second;
+alignas(8) alignas(16) unsigned char third[16];
+
+template<typename... Types>
+struct Storage
+{
+    alignas(Types...) unsigned char bytes[64];
+};
+
+struct alignas(16) Buffer { alignas(_Ty) unsigned char _Storage[sizeof(_Ty)]; alignas(sizeof(_Ty)) mutable int data; };

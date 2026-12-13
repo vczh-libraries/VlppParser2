@@ -8,6 +8,7 @@
 
 @public _DtorIdentifier
   ::= "~" ID:name                   as NameIdentifier {kind = Dtor}
+  ::= "~" "decltype" "(" _Expr:expr ")" as DecltypeDtorIdentifier
   ;
 
 _TypeIdentifier
@@ -26,50 +27,51 @@ _OperatorIdentifierDeleteArray
   ::= "[" "]" as partial OperatorIdentifier {op = DeleteArray}
   ;
 
-@public _OperatorIdentifier
-  ::= "operator" "new"    +[_OperatorIdentifierNewArray]    as OperatorIdentifier {op ?= New}
-  ::= "operator" "delete" +[_OperatorIdentifierDeleteArray] as OperatorIdentifier {op ?= Delete}
-  ::= "operator" '""' ID:name       as NameIdentifier {kind = UserDefinedLiteral}
-  ::= "operator" ","                as OperatorIdentifier {op = Comma}
-  ::= "operator" "(" ")"            as OperatorIdentifier {op = Parantheses}
-  ::= "operator" "[" "]"            as OperatorIdentifier {op = Bracket}
-  ::= "operator" "->*"              as OperatorIdentifier {op = PointerDeref}
-  ::= "operator" "->"               as OperatorIdentifier {op = Pointer}
-  ::= "operator" "!="               as OperatorIdentifier {op = NE}
-  ::= "operator" "!"                as OperatorIdentifier {op = Not}
-  ::= "operator" "=="               as OperatorIdentifier {op = EQ}
-  ::= "operator" "="                as OperatorIdentifier {op = Assign}
-  ::= "operator" "~="               as OperatorIdentifier {op = RevertAssign}
-  ::= "operator" "~"                as OperatorIdentifier {op = Revert}
-  ::= "operator" "^="               as OperatorIdentifier {op = XorAssign}
-  ::= "operator" "^"                as OperatorIdentifier {op = Xor}
-  ::= "operator" "&&"               as OperatorIdentifier {op = And}
-  ::= "operator" "&="               as OperatorIdentifier {op = AndAssign}
-  ::= "operator" "&"                as OperatorIdentifier {op = BitwiseAnd}
-  ::= "operator" "||"               as OperatorIdentifier {op = Or}
-  ::= "operator" "|="               as OperatorIdentifier {op = OrAssign}
-  ::= "operator" "|"                as OperatorIdentifier {op = BitwiseOr}
-  ::= "operator" "*="               as OperatorIdentifier {op = MulAssign}
-  ::= "operator" "*"                as OperatorIdentifier {op = Mul}
-  ::= "operator" "/="               as OperatorIdentifier {op = DivAssign}
-  ::= "operator" "/"                as OperatorIdentifier {op = Div}
-  ::= "operator" "%="               as OperatorIdentifier {op = ModAssign}
-  ::= "operator" "%"                as OperatorIdentifier {op = Mod}
-  ::= "operator" "+="               as OperatorIdentifier {op = PlusAssign}
-  ::= "operator" "++"               as OperatorIdentifier {op = Increase}
-  ::= "operator" "+"                as OperatorIdentifier {op = Plus}
-  ::= "operator" "-="               as OperatorIdentifier {op = MinusAssign}
-  ::= "operator" "--"               as OperatorIdentifier {op = Decrease}
-  ::= "operator" "-"                as OperatorIdentifier {op = Minus}
-  ::= "operator" "<" "=" ">"        as OperatorIdentifier {op = Compare}
-  ::= "operator" "<" "<" "="        as OperatorIdentifier {op = LeftShiftAssign}
-  ::= "operator" "<" "<"            as OperatorIdentifier {op = LeftShift}
-  ::= "operator" "<" "="            as OperatorIdentifier {op = LE}
-  ::= "operator" "<"                as OperatorIdentifier {op = LT}
-  ::= "operator" ">" ">" "="        as OperatorIdentifier {op = RightShiftAssign}
-  ::= "operator" ">" ">"            as OperatorIdentifier {op = RightShift}
-  ::= "operator" ">" "="            as OperatorIdentifier {op = GE}
-  ::= "operator" ">"                as OperatorIdentifier {op = GT}
+@public _OperatorName
+  ::= "new"    +[_OperatorIdentifierNewArray]    as OperatorIdentifier {op ?= New}
+  ::= "delete" +[_OperatorIdentifierDeleteArray] as OperatorIdentifier {op ?= Delete}
+  ::= '""' ID:name       as NameIdentifier {kind = UserDefinedLiteral}
+  ::= ","                as OperatorIdentifier {op = Comma}
+  ::= "(" ")"            as OperatorIdentifier {op = Parantheses}
+  ::= "[" "]"            as OperatorIdentifier {op = Bracket}
+  ::= "->*"              as OperatorIdentifier {op = PointerDeref}
+  ::= "->"               as OperatorIdentifier {op = Pointer}
+  ::= "!="               as OperatorIdentifier {op = NE}
+  ::= "!"                as OperatorIdentifier {op = Not}
+  ::= "=="               as OperatorIdentifier {op = EQ}
+  ::= "="                as OperatorIdentifier {op = Assign}
+  ::= "~="               as OperatorIdentifier {op = RevertAssign}
+  ::= "~"                as OperatorIdentifier {op = Revert}
+  ::= "^="               as OperatorIdentifier {op = XorAssign}
+  ::= "^"                as OperatorIdentifier {op = Xor}
+  ::= "&&"               as OperatorIdentifier {op = And}
+  ::= "&="               as OperatorIdentifier {op = AndAssign}
+  ::= "&"                as OperatorIdentifier {op = BitwiseAnd}
+  ::= "||"               as OperatorIdentifier {op = Or}
+  ::= "|="               as OperatorIdentifier {op = OrAssign}
+  ::= "|"                as OperatorIdentifier {op = BitwiseOr}
+  ::= "*="               as OperatorIdentifier {op = MulAssign}
+  ::= "*"                as OperatorIdentifier {op = Mul}
+  ::= "/="               as OperatorIdentifier {op = DivAssign}
+  ::= "/"                as OperatorIdentifier {op = Div}
+  ::= "%="               as OperatorIdentifier {op = ModAssign}
+  ::= "%"                as OperatorIdentifier {op = Mod}
+  ::= "+="               as OperatorIdentifier {op = PlusAssign}
+  ::= "++"               as OperatorIdentifier {op = Increase}
+  ::= "+"                as OperatorIdentifier {op = Plus}
+  ::= "-="               as OperatorIdentifier {op = MinusAssign}
+  ::= "--"               as OperatorIdentifier {op = Decrease}
+  ::= "-"                as OperatorIdentifier {op = Minus}
+  ::= COMPARE            as OperatorIdentifier {op = Compare}
+  ::= "<" "=" ">"        as OperatorIdentifier {op = Compare}
+  ::= "<" "<" "="        as OperatorIdentifier {op = LeftShiftAssign}
+  ::= "<" "<"            as OperatorIdentifier {op = LeftShift}
+  ::= "<" "="            as OperatorIdentifier {op = LE}
+  ::= "<"                as OperatorIdentifier {op = LT}
+  ::= ">" ">" "="        as OperatorIdentifier {op = RightShiftAssign}
+  ::= ">" ">"            as OperatorIdentifier {op = RightShift}
+  ::= ">" "="            as OperatorIdentifier {op = GE}
+  ::= ">"                as OperatorIdentifier {op = GT}
   ;
 
 @public _OperatorTypeIdentifier
@@ -77,14 +79,14 @@ _OperatorIdentifierDeleteArray
   ;
 
 _Identifier
-  ::= !_NameIdentifier
+  ::= ID:name as NameIdentifier {kind = Normal}
   ::= !_TypeIdentifier
-  ::= !_OperatorIdentifier
+  ::= "operator" !_OperatorName
   ;
 
 _QualifiedNameFragment
   ::= _Identifier:id [_GenericArguments:arguments] as partial QualifiedName
-  ::= "template" _Identifier:id _GenericArguments:arguments as partial QualifiedName
+  ::= "template":templateKeyword _Identifier:id _GenericArguments:arguments as partial QualifiedName
   ;
 
 _MemberQualifiedNameFragment
@@ -119,6 +121,21 @@ _NextLevelQualifiedName
 @public _QualifiedName
   ::= !_QualifiedTypeName
   ::= _QualifiedTypeName:parent "::" _MemberQualifiedNameFragment as QualifiedName {kind = Member}
+  ;
+
+@public _AccessName
+  ::= !_QualifiedName
+  ::= _MemberQualifiedNameFragment as QualifiedName {kind = Context}
+  ;
+
+@public _BareTemplateArgument
+  ::= _QualifiedTypeName:parent "::" "template":templateKeyword _NameIdentifier:id as QualifiedName {kind = Member}
+  ;
+
+@public _TypeConstraint
+  ::= _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
+  ::= "::" _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
+  ::= _QualifiedTypeName:parent "::" _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Member}
   ;
 
 @public _QualifiedNameAfterTypename

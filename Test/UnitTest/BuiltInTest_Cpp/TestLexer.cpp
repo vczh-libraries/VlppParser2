@@ -14,6 +14,11 @@ using namespace cpp_parser;
 	F(NEW,						new)					\
 	F(DELETE,					delete)					\
 	F(CONSTEXPR,				constexpr)				\
+	F(CONCEPT,					concept)				\
+	F(REQUIRES,					requires)				\
+	F(CONSTEVAL,				consteval)				\
+	F(_MSVC_UNALIGNED,			__unaligned)			\
+	F(_MSVC_TYPE_TRAIT,			__is_convertible_to)	\
 	F(CONST,					const)					\
 	F(VOLATILE,					volatile)				\
 	F(OVERRIDE,					override)				\
@@ -31,6 +36,7 @@ using namespace cpp_parser;
 	F(TYPE_BOOL,				bool)					\
 	F(TYPE_CHAR,				char)					\
 	F(TYPE_WCHAR_T,				wchar_t)				\
+	F(TYPE_CHAR8_T,				char8_t)				\
 	F(TYPE_CHAR16_T,			char16_t)				\
 	F(TYPE_CHAR32_T,			char32_t)				\
 	F(TYPE_SHORT,				short)					\
@@ -92,6 +98,9 @@ using namespace cpp_parser;
 	F(EXPR_NULLPTR,				nullptr)				\
 	F(EXPR___NULLPTR,			__nullptr)				\
 	F(EXPR_TYPEID,				typeid)					\
+	F(EXPR_ALIGNOF,				alignof)				\
+	F(EXPR___ALIGNOF,			__alignof)				\
+	F(EXPR___UUIDOF,			__uuidof)				\
 	F(EXPR_SIZEOF,				sizeof)					\
 	F(EXPR_DYNAMIC_CAST,		dynamic_cast)			\
 	F(EXPR_STATIC_CAST,			static_cast)			\
@@ -159,149 +168,66 @@ vint CheckTokens(List<RegexToken>& tokens)
 			// skip operators which will be tested during compiling syntax
 			break;
 		case CppTokens::INT:
-			{
-				auto reading = token.reading;
-				auto length = token.length;
-
-				while (reading[length - 1] == L'u' || reading[length - 1] == L'U' || reading[length - 1] == L'l' || reading[length - 1] == L'L')
-				{
-					length--;
-				}
-
-				TEST_ASSERT(token.length - length <= 3);
-				for (vint i = 0; i < length; i++)
-				{
-					TEST_ASSERT((L'0' <= reading[i] && reading[i] <= L'9') || reading[i] == L'\'');
-				}
-			}
-			break;
 		case CppTokens::HEX:
-			{
-				auto reading = token.reading;
-				auto length = token.length;
-				TEST_ASSERT(length > 2);
-				TEST_ASSERT(reading[0] == L'0' && (reading[1] == L'x' || reading[1] == L'X'));
-
-				reading += 2;
-				length -= 2;
-
-				while (reading[length - 1] == L'u' || reading[length - 1] == L'U' || reading[length - 1] == L'l' || reading[length - 1] == L'L')
-				{
-					length--;
-				}
-
-				TEST_ASSERT(token.length - length <= 5);
-				for (vint i = 0; i < length; i++)
-				{
-					TEST_ASSERT((L'0' <= reading[i] && reading[i] <= L'9') || (L'a' <= reading[i] && reading[i] <= L'f') || (L'A' <= reading[i] && reading[i] <= L'F'));
-				}
-			}
-			break;
 		case CppTokens::BIN:
-			{
-				auto reading = token.reading;
-				auto length = token.length;
-				TEST_ASSERT(length > 2);
-				TEST_ASSERT(reading[0] == L'0' && (reading[1] == L'b' || reading[1] == L'B'));
-
-				reading += 2;
-				length -= 2;
-
-				while (reading[length - 1] == L'u' || reading[length - 1] == L'U' || reading[length - 1] == L'l' || reading[length - 1] == L'L')
-				{
-					length--;
-				}
-
-				TEST_ASSERT(token.length - length <= 5);
-				for (vint i = 0; i < length; i++)
-				{
-					TEST_ASSERT(reading[i] == L'0' || reading[i] == L'1');
-				}
-			}
-			break;
 		case CppTokens::FLOAT:
-			{
-				vint _1 = 0, _2 = 0;
-				auto reading = token.reading;
-				auto length = token.length;
-
-				if (reading[length - 1] == L'f' || reading[length - 1] == L'F' || reading[length - 1] == L'l' || reading[length - 1] == L'L')
-				{
-					length--;
-				}
-
-				while (L'0' <= *reading && *reading <= L'9')
-				{
-					reading++;
-					_1++;
-				}
-				TEST_ASSERT(*reading++ == L'.');
-				while (L'0' <= *reading && *reading <= L'9')
-				{
-					reading++;
-					_2++;
-				}
-				TEST_ASSERT(_1 > 0 || _2 > 0);
-
-				if (*reading == L'e' || *reading == L'E')
-				{
-					reading++;
-					if (*reading == L'+' || *reading == L'-') reading++;
-					while (reading < token.reading + length)
-					{
-						TEST_ASSERT(L'0' <= *reading && *reading <= L'9');
-						reading++;
-					}
-				}
-				else
-				{
-					TEST_ASSERT(length == _1 + _2 + 1);
-				}
-			}
-			break;
 		case CppTokens::FLOATHEX:
 			{
-				vint _1 = 0, _2 = 0;
+				auto kind = (CppTokens)token.token;
 				auto reading = token.reading;
-				auto length = token.length;
-				TEST_ASSERT(length > 2);
-				TEST_ASSERT(reading[0] == L'0' && (reading[1] == L'x' || reading[1] == L'X'));
-
-				reading += 2;
-				length -= 2;
-
-				if (reading[length - 1] == L'f' || reading[length - 1] == L'F' || reading[length - 1] == L'l' || reading[length - 1] == L'L')
+				auto end = reading + token.length;
+				bool hex = kind == CppTokens::HEX || kind == CppTokens::FLOATHEX;
+				bool binary = kind == CppTokens::BIN;
+				if (hex || binary)
 				{
-					length--;
+					TEST_ASSERT(token.length > 2 && *reading++ == L'0');
+					TEST_ASSERT(hex ? (*reading == L'x' || *reading == L'X') : (*reading == L'b' || *reading == L'B'));
+					reading++;
 				}
 
-				while ((L'0' <= *reading && *reading <= L'9') || (L'a' <= *reading && *reading <= L'f') || (L'A' <= *reading && *reading <= L'F'))
+				auto digits = [&](vint radix)
 				{
-					reading++;
-					_1++;
-				}
-				TEST_ASSERT(*reading++ == L'.');
-				while ((L'0' <= *reading && *reading <= L'9') || (L'a' <= *reading && *reading <= L'f') || (L'A' <= *reading && *reading <= L'F'))
-				{
-					reading++;
-					_2++;
-				}
-				TEST_ASSERT(_1 > 0 || _2 > 0);
-
-				if (*reading == L'e' || *reading == L'E')
-				{
-					reading++;
-					if (*reading == L'+' || *reading == L'-') reading++;
-					while (reading < token.reading + length)
+					auto begin = reading;
+					while (reading < end)
 					{
-						TEST_ASSERT(L'0' <= *reading && *reading <= L'9');
+						auto c = *reading;
+						if (c == L'\'')
+						{
+							TEST_ASSERT(reading > begin && reading[-1] != L'\'');
+						}
+						else if (!(L'0' <= c && c <= (radix == 2 ? L'1' : L'9')) && !(radix == 16 && ((L'a' <= c && c <= L'f') || (L'A' <= c && c <= L'F'))))
+						{
+							break;
+						}
 						reading++;
 					}
+					TEST_ASSERT(reading == begin || reading[-1] != L'\'');
+					return reading - begin;
+				};
+
+				auto count = digits(hex ? 16 : binary ? 2 : 10);
+				if (kind == CppTokens::FLOAT || kind == CppTokens::FLOATHEX)
+				{
+					if (reading < end && *reading == L'.')
+					{
+						reading++;
+						count += digits(hex ? 16 : 10);
+					}
+					if (hex || (reading < end && (*reading == L'e' || *reading == L'E')))
+					{
+						TEST_ASSERT(reading < end && (!hex || *reading == L'p' || *reading == L'P'));
+						reading++;
+						if (reading < end && (*reading == L'+' || *reading == L'-')) reading++;
+						TEST_ASSERT(digits(10) > 0);
+					}
+					if (reading < end && wcschr(L"fFlL", *reading)) reading++;
 				}
 				else
 				{
-					TEST_ASSERT(length == _1 + _2 + 1);
+					TEST_ASSERT(end - reading <= 3);
+					while (reading < end && wcschr(L"uUlL", *reading)) reading++;
 				}
+				TEST_ASSERT(count > 0 && reading == end);
 			}
 			break;
 
@@ -424,6 +350,27 @@ TEST_FILE
 		TEST_ASSERT(CheckTokens(tokens) == 25);
 	});
 
+	TEST_CASE(L"Keywords and separated numbers keep a single token")
+	{
+		auto check = [&](CppTokens kind, const WString& input)
+		{
+			List<RegexToken> tokens;
+			cppLexer->Parse(input).ReadToEnd(tokens);
+			TEST_ASSERT(CheckTokens(tokens) == 1);
+			TEST_ASSERT(tokens[0].token == (vint)kind && tokens[0].length == input.Length());
+		};
+#define CHECK_KEYWORD(NAME, KEYWORD) check(CppTokens::NAME, L#KEYWORD);
+		CPP_KEYWORD_TOKENS(CHECK_KEYWORD)
+#undef CHECK_KEYWORD
+		check(CppTokens::ID, L"requires_more");
+		check(CppTokens::HEX, L"0xFFFF'FFFF");
+		check(CppTokens::HEX, L"0xDEAD'BEEF");
+		check(CppTokens::BIN, L"0b1010'0101");
+		check(CppTokens::FLOAT, L"1'234.5'67e8'9");
+		check(CppTokens::FLOATHEX, L"0x1'2.3'4p5'6");
+		check(CppTokens::FLOATHEX, L"0Xf'FP-1'0F");
+	});
+
 	TEST_CASE(L"Numbers")
 	{
 		WString input = LR"(
@@ -510,7 +457,7 @@ u8'\''
 )";
 		List<RegexToken> tokens;
 		cppLexer->Parse(input).ReadToEnd(tokens);
-		TEST_ASSERT(CheckTokens(tokens) == 19);
+		TEST_ASSERT(CheckTokens(tokens) == 21);
 	});
 
 	TEST_CASE(L"Hello, world!")

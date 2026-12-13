@@ -179,13 +179,7 @@ The delimiters and recursive contents of splices are ordinary grammar material. 
 
 The one direct recognition exception is the empty translation unit. The standard permits the declaration sequence to be absent, but [`CompileSyntax_ValidateStructure.cpp`](../../Source/ParserGen/CompileSyntax_ValidateStructure.cpp) reports `ClauseCouldExpandToEmptySequence` when a complete clause has minimum length zero. The runtime's initial configuration also has no general epsilon-only route to a successful root ending.
 
-Practical choices are:
-
-- return an empty `TranslationUnit` AST in a wrapper when the prepared token list is empty;
-- inject a private start/end sentinel token that every entry consumes; or
-- extend generator/runtime support for a safe nullable root rule.
-
-The wrapper is the smallest solution and does not weaken the progress invariants of ordinary grammar clauses.
+The experiment and its tests use [the shared file entry](../../Test/Source/BuiltIn-Cpp/CppFile.h). It checks for lexical errors, returns an empty `CppFile` for a clean empty token list and sends all other lists to the generated parser. MSVC supplies preprocessing. The experiment comments out directive rows in the preprocessed text, preserving physical line numbers and hashes inside raw strings. It does not expand directives or map positions back through line markers.
 
 **Verdict:** all nonempty written forms are grammar-representable; empty input requires a special case or framework enhancement.
 

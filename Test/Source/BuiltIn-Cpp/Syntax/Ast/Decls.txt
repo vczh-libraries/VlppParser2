@@ -2,6 +2,12 @@
 // Template Declaration
 //////////////////////////////////////////////////////////////////
 
+class ExplicitInstantiationDeclaration : Declaration
+{
+    var externKeyword : token;
+    var decl : Declaration;
+}
+
 class TemplateDeclaration : Declaration
 {
     var genericHeader : GenericHeader;
@@ -11,6 +17,12 @@ class TemplateDeclaration : Declaration
 //////////////////////////////////////////////////////////////////
 // Other Declaration
 //////////////////////////////////////////////////////////////////
+
+class ConceptDeclaration : Declaration
+{
+    var name : token;
+    var constraint : TypeOrExpr;
+}
 
 class StaticAssertDeclaration : Declaration
 {
@@ -23,6 +35,15 @@ class TypedefDeclaration : Declaration
     var decl : Declaration;
 }
 
+class EmptyDeclaration : Declaration
+{
+}
+
+class PragmaDeclaration : Declaration
+{
+    var payload : BalancedToken;
+}
+
 class ExternDeclaration : Declaration
 {
     var decls : Declaration[];
@@ -30,11 +51,14 @@ class ExternDeclaration : Declaration
 
 class NamespaceName
 {
+    var inlineKeyword : token;
     var name : token;
 }
 
 class NamespaceDeclaration : Declaration
 {
+    var headAttributes : AttributeSpecifier[];
+    var inlineKeyword : token;
     var names : NamespaceName[];
     var decls : Declaration[];
 }
@@ -44,14 +68,21 @@ class UsingNamespaceDeclaration : Declaration
     var names : NamespaceName[];
 }
 
-class UsingValueDeclaration : Declaration
+class UsingDeclarator
 {
     var typenameKeyword : token;
     var name : QualifiedName;
+    var variadic : token;
+}
+
+class UsingValueDeclaration : Declaration
+{
+    var items : UsingDeclarator[];
 }
 
 class UsingTypeDeclaration : Declaration
 {
+    var nameAttributes : AttributeSpecifier[];
     var name : token;
     var type : TypeOrExpr;
 }

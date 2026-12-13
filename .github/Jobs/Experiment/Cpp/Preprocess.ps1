@@ -8,17 +8,32 @@ if (-not $env:VLPP_VSDEVCMD_PATH) {
 }
 
 $repositories = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\..\..\..").Path
-$project = Join-Path $PSScriptRoot 'Preprocess.proj'
+$includes = @()
 $tempRoot = (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName.TrimEnd('\')
 $staging = (New-Item -ItemType Directory -Path $tempRoot -Name ([guid]::NewGuid().ToString())).FullName
 
 function Invoke-Preprocess($name) {
     $source = (Resolve-Path -LiteralPath "$repositories\$name\Release\IncludeOnly").Path
     $output = (New-Item -ItemType Directory -Path "$staging\$name").FullName
-    $command = "call `"$env:VLPP_VSDEVCMD_PATH`" -no_logo -arch=x64 -host_arch=x64 && MSBuild `"$project`" /nologo /v:minimal /p:SourceDir=`"$source`" /p:OutputDir=`"$output`""
-    & $env:ComSpec /d /c $command
-    if ($LASTEXITCODE -ne 0) {
-        throw "Preprocessing $name failed with exit code $LASTEXITCODE."
+    $units = Get-ChildItem -LiteralPath $source -File -Filter '*.cpp'
+    if (!$units) {
+        throw "No release translation units in $source."
+    }
+
+    # Each repository depends on the preceding repositories in release order.
+    # /P writes one .i per translation unit in the working directory, retaining #line.
+    $script:includes += "/I`"$source`""
+    $files = ($units | ForEach-Object { '"'+ $_.FullName + '"' }) -join ' '
+    $command = "call `"$env:VLPP_VSDEVCMD_PATH`" -no_logo -arch=x64 -host_arch=x64 && cl /nologo /std:c++20 /permissive- /utf-8 /MD /DNDEBUG /D_CONSOLE /P $includes $files"
+    Push-Location -LiteralPath $output
+    try {
+        & $env:ComSpec /d /c $command
+        if ($LASTEXITCODE -ne 0) {
+            throw "Preprocessing $name failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Pop-Location
     }
 }
 

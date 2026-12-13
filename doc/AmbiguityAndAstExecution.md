@@ -246,6 +246,8 @@ The constructor set later determines the ambiguity candidate type. A pure reuse 
 
 `SummarizeEarilestStackInsRefs` forms `allDependentStacks` from field and reuse dependencies. It propagates the earliest range through both relations.
 
+`IterateStackWithDependency` uses iterative depth-first postorder. Each active frame keeps the next dependency link. A field may be reached through paths of different lengths. Completing it before either owner reads its range prevents a shared identifier from moving a parameter choice up to the entire template header.
+
 `earliestStackInsRef` is therefore the earliest instruction needed to build the complete candidate subtree, not merely the owner's own normalized scope. This matters for left-recursive forms in which the left child was fully constructed before the new owner frame began.
 
 ### Matching final ends
@@ -325,7 +327,7 @@ This retains all candidate-producing merges while presenting one region to execu
 
 `TraceAmbiguity::mergeTrace` is the parser merge being examined. `branchTrace` must identify the earlier fork whose successors enumerate the semantic candidates.
 
-The nearest candidate is not always the first predecessor's segment ancestor. Uneven nested graphs can merge some branches early and carry another branch farther. `CheckMergeTraces` examines every predecessor's `forwardTrace` or `commonForwardBranch` ancestry and selects the earliest applicable branch trace.
+Each arm can fork again before it reaches this merge. The nearest fork on either arm can therefore exclude the other arm. `CheckMergeTraces` starts at the merge's `commonForwardBranch` and follows critical links to the fork at the end of that shared segment.
 
 It also builds `nextAmbiguityCriticalTrace` links for:
 
@@ -406,6 +408,8 @@ An inner ambiguity can begin before the outer ambiguity's visible fork because l
 
 `BSL_Guidance` tells an ordinary range walk which branch successor to follow and which ambiguity records to treat as already handled. `BSLA_Guidance` tracks the next nested ambiguity during recursive expansion.
 
+Several objects can start at the same instruction. The collector checks the starts on that trace and omits the empty interval between coincident starts. A fork in a nested object's prefix can also have an exit to the enclosing merge. In `Func<Ptr<U>(T)> value;` one interpretation closes the outer argument list after `U`. Replay sends that exit to the statement choice. On the other path it follows the selected successor to assemble the call and function type inside the argument. Both paths retain the instructions that build their shared name.
+
 This guidance prevents two errors:
 
 - executing an unrelated outer branch while building an inner candidate;
@@ -450,7 +454,7 @@ For an `Instruction` step, `TraceManager::ExecuteSingleStep`:
 
 The three ambiguity step kinds are translated into ordinary AST instructions:
 
-- `RA_Begin` executes `StackBegin`.
+- `RA_Begin` executes `StackBegin`. If the shared prefix consumes the entire fork, the first successor supplies the start token. This keeps a preceding delimiter out of the range of the resolved object.
 - `RA_Branch` executes `StackSlot` with `count == vl::glr::ResolveAmbiguitySlotIndex` (`-2`).
 - `RA_End` executes `ResolveAmbiguity` with the common class ID, followed by `StackEnd`.
 

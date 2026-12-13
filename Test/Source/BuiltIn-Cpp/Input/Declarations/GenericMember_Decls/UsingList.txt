@@ -1,0 +1,23 @@
+namespace First
+{
+    void function();
+}
+
+namespace Second
+{
+    int value;
+}
+
+using First::function, Second::value;
+
+template<typename... Bases>
+struct Derived : Bases...
+{
+    using Bases::function...;
+};
+
+using TCallbacks::operator()...;
+
+using VariantElement<Is, TElements>::IndexOf...;
+
+using typename A::X, typename B::Y;

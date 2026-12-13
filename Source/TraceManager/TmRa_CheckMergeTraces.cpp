@@ -827,77 +827,19 @@ CheckMergeTraces
 					}
 					traceExec->ambiguityDetected = ta;
 
-					// record branch and merge trace
+					// The nearest fork on each arm can be a different nested fork.
+					// Their common segment ends at the branch that owns this merge.
 					ta->mergeTrace = trace;
+					auto branch = traceExec->branchData.commonForwardBranch;
+					while (branch != nullref && GetTrace(branch)->successorCount < 2)
 					{
-						auto currentBranchTrace = trace;
-						auto predecessorRef = trace->predecessors.first;
-						while (predecessorRef != nullref)
-						{
-							// when traces look like this
-							// the first predecessor locates B while the correct one should be A
-							// so all predecessors need to test
-							// 
-							//   A
-							//   |
-							// +-+-+
-							// |   |
-							// B   C
-							// |   |
-							// +-+ |
-							// | | |
-							// D E F
-							// | | |
-							// +-+-+
-							// |
-							// G
-
-							auto predecessor = GetTrace(predecessorRef);
-							predecessorRef = predecessor->predecessors.siblingNext;
-
-							Trace* branchTrace = nullptr;
-							auto predecessorForward = GetTrace(GetTraceExec(predecessor->traceExecRef)->branchData.forwardTrace);
-							if (predecessorForward->predecessors.first == predecessorForward->predecessors.last)
-							{
-								branchTrace = predecessorForward;
-							}
-							else
-							{
-								branchTrace = GetTrace(GetTraceExec(predecessorForward->traceExecRef)->branchData.commonForwardBranch);
-							}
-
-							// when traces look like this
-							// some branchTrace may be the root, ignores
-							// 
-							//   A
-							//   |
-							// +-+-+
-							// | | |
-							// B C D
-							// | | |
-							// +-+ |
-							// |   |
-							// E   F
-							// |   |
-							// +---+
-							// |
-							// G
-
-							if (branchTrace->predecessors.first != nullref)
-							{
-								branchTrace = GetTrace(branchTrace->predecessors.first);
-								if (currentBranchTrace->traceExecRef > branchTrace->traceExecRef)
-								{
-									currentBranchTrace = branchTrace;
-								}
-							}
-						}
-						ta->branchTrace = currentBranchTrace;
+						branch = GetTraceExec(GetTrace(branch)->traceExecRef)->nextAmbiguityCriticalTrace;
 					}
-					if (ta->firstTrace == ta->mergeTrace)
+					if (branch == nullref || ta->firstTrace == ta->mergeTrace)
 					{
 						throw TraceException(*this, trace, nullptr, TRACE_MAMAGER_PHRASE, L"Failed to find TraceAmbiguity::branchTrace.");
 					}
+					ta->branchTrace = branch;
 
 					// check if existing TraceAmbiguity in firstTrace are compatible
 					CheckTraceAmbiguity(ta);

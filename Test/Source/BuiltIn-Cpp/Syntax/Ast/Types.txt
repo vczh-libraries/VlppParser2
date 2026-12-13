@@ -16,9 +16,26 @@ class PrimitiveType : TypeOnly
     var literal2 : token;
 }
 
+class ConstrainedPlaceholder : TypeOnly
+{
+    var constraint : QualifiedName;
+    var placeholder : QualifiedName;
+}
+
+class AttributedType : TypeOnly
+{
+    var type : TypeOrExpr;
+    var attribute : AttributeSpecifier;
+}
+
 class ConstType : TypeOnly
 {
     // QualifiedName, PrimitiveType, ConstType, VolatileType
+    var type : TypeOrExpr;
+}
+
+class UnalignedType : TypeOnly
+{
     var type : TypeOrExpr;
 }
 
@@ -38,15 +55,16 @@ enum AdvancedTypeKinds
     RRef,
     Const,
     Volatile,
+    Unaligned,
     Pointer,
     Pointer32,
     Pointer64,
     Member,
-    AlignAs,
 }
 
 class AdvancedType
 {
+    var attributes : AttributeSpecifier[];
     var kind : AdvancedTypeKinds;
     var argument : TypeOrExpr;
 }
@@ -54,6 +72,8 @@ class AdvancedType
 @public @sealed class DeclaratorKeyword
 {
     var keyword : token;
+    var payload : BalancedToken;
+    var explicitCondition : TypeOrExpr;
 }
 
 class FunctionKeyword
@@ -67,11 +87,14 @@ class FunctionKeyword
     var parameters : TypeOrExprOrOthers[];
     var variadic : token;
     var keywords : FunctionKeyword[];
+    var attributes : AttributeSpecifier[];
     var deferredType : TypeOrExpr;
+    var constraint : TypeOrExpr;
 }
 
 class DeclaratorArrayPart
 {
+    var attributes : AttributeSpecifier[];
     var argument : TypeOrExpr;
 }
 
@@ -81,6 +104,7 @@ class DeclaratorArrayPart
     var advancedTypes : AdvancedType[];
     var variadic : token;
     var id : Identifier;
+    var nameAttributes : AttributeSpecifier[];
     var arguments : GenericArguments;
     var bitfield : TypeOrExpr;
     var innerDeclarator : Declarator;

@@ -1,0 +1,9 @@
+template<class T, int N> void inspect(__unaligned T (&items)[N]);
+
+template<class T, class U>
+constexpr bool convertible = __is_convertible_to(const volatile T*, const volatile U*);
+
+template<template<class> class, class> struct Apply;
+template<class T> using Result = Apply<T::template Rebind, int>;
+
+using F = Apply<_Add_qualifiers<_Ty1>::template _Apply, _Add_qualifiers<_Ty2>::template _Apply>;

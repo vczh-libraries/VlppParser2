@@ -1,0 +1,20 @@
+template<typename T>
+int select(T value)
+{
+    if constexpr (sizeof(T) == 1)
+        return 1;
+    else
+        return 2;
+}
+
+consteval int immediate(int value)
+{
+    return value;
+}
+
+struct Value
+{
+    consteval Value(int);
+};
+
+struct Choice { static consteval _Choice_t<_St> _Choose() noexcept {} };

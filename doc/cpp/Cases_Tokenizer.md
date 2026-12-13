@@ -25,9 +25,6 @@
 - C++26 Basic-Character Additions and Fallback Tokens
   - Case No.1 [Implemented]
   - ~~Case No.2 [WON'T FIX]~~
-- Digit Separators in Numeric Literals
-  - Case No.1
-  - Case No.2
 - C++23 Integer Size Suffixes
   - Case No.1
 - C++23 Extended Floating-Point Suffixes
@@ -63,12 +60,6 @@
 - Source Decoding and Normalization Require a Source Layer
   - Case No.1
   - ~~Case No.2 [WON'T FIX]~~
-- ~~Preprocessing Requires a Separate Component [WON'T FIX]~~
-  - ~~Case No.1 [WON'T FIX]~~
-  - ~~Case No.2 [WON'T FIX]~~
-  - ~~Case No.3 [WON'T FIX]~~
-  - ~~Case No.4 [WON'T FIX]~~
-  - ~~Case No.5 [WON'T FIX]~~
 
 This file audits `Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt` against the lexical forms useful to standard C++ through the C++26 working draft. It follows [C++ Syntax Implementation Philosophy](Philosophy.md): historically valid spellings matter to the code indexer, but compiler-precise rejection and preprocessing semantics do not.
 
@@ -78,7 +69,7 @@ The important boundary is that `Lexer.txt` is a convenient phase-7 lexer, not a 
 2. Stateful source translation and token formation that need `RegexProc` or a dedicated C++ scanner.
 3. Preprocessing operations that transform the token stream and therefore remain outside BuiltIn-Cpp syntax.
 
-The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The final `Preprocessing Requires a Separate Component` section records the third group as **WON'T FIX** for this syntax project. A caller that needs macro-expanded input may supply an externally prepared linear token list through the generated parser overload.
+The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The third group belongs to the external preprocessor. The experiment handles residual directive rows as described in [Syntax Design](SyntaxDesign.md#file-input-attachments-and-lookup). A caller that needs macro-expanded input may supply an externally prepared linear token list through the generated parser overload.
 
 Exact rejection of invalid text is not a goal. For example, assembling `>` `>` into a shift in the grammar is useful even though it also accepts `a > > b`. The cases below focus on accepting valid source spellings with the smallest orthogonal token contract; token adjacency, provenance, Unicode normalization, and edition-specific branches are retained only when the index actually needs them.
 
@@ -96,7 +87,7 @@ The following unconditional keywords have no token declaration:
 | First standard | Missing spellings |
 | --- | --- |
 | C++98 | `asm`, `export` |
-| C++20 | `concept`, `consteval`, `constinit`, `co_await`, `co_return`, `co_yield`, `requires` |
+| C++20 | `constinit`, `co_await`, `co_return`, `co_yield` |
 | C++26 | `contract_assert` |
 
 `__asm` is an implementation extension and is not a substitute for standard `asm`.
@@ -113,14 +104,6 @@ struct LegacyExportedTemplate;
 ### Case No.2
 
 ```C++
-template<typename T>
-concept C = true;
-
-consteval int immediate()
-{
-    return 0;
-}
-
 constinit int initialized = 0;
 ```
 
@@ -133,10 +116,6 @@ task coroutine()
     co_yield 42;
     co_return;
 }
-
-template<typename T>
-    requires C<T>
-struct Box;
 ```
 
 ### Case No.4
@@ -148,7 +127,7 @@ void check(int value)
 }
 ```
 
-**Implementation suggestion — Structural:** Add one lexer token for each missing spelling, as `Lexer.txt` already does for other reserved words. Put `asm` in `Ast/Decls.txt` and `DeclarationOthers.txt::_AsmDecl` so block scope reaches it through declaration-statement routing; put `export` in template/module routing, `concept`/`requires` in a constraint box, `constinit` in the shared declaration-specifier family, `consteval` in function/lambda specifiers and consteval-block declarations, `co_await` in unary expressions and `QualifiedName.txt::_OperatorIdentifier`, `co_yield` at the assignment-expression layer, `co_return` in statements, and `contract_assert` in statements. Historical name use should reuse these same token kinds through the shared identifier rule when that does not introduce a competing modern parse; do not create edition-specific token streams.
+**Implementation suggestion — Structural:** Add one lexer token for each missing spelling, as `Lexer.txt` already does for other reserved words. Put `asm` in `Ast/Decls.txt` and `DeclarationOthers.txt::_AsmDecl` so block scope reaches it through declaration-statement routing; put `export` in template/module routing, `constinit` in the shared declaration-specifier family, `co_await` in unary expressions and `QualifiedName.txt::_OperatorName`, `co_yield` at the assignment-expression layer, `co_return` in statements, and `contract_assert` in statements. Historical name use should reuse these same token kinds through the shared identifier rule when that does not introduce a competing modern parse; do not create edition-specific token streams.
 
 ## Over-Reserved Identifiers
 
@@ -233,7 +212,7 @@ a or_eq b;
 a xor_eq b;
 ```
 
-**Implementation suggestion — Additive:** Extend the existing punctuator token regexes with their word alternatives, so each spelling is emitted with the same generated token kind as its symbolic operator. For example, `AND_AND` owns both `&&` and `and`, and `AND_ASSIGN` owns both `&=` and `and_eq`. Longest-token matching keeps longer identifiers intact, while expression precedence, assignment, and `_OperatorIdentifier` continue to consume one canonical operator vocabulary with no scanner adapter or duplicated syntax branches.
+**Implementation suggestion — Additive:** Extend the existing punctuator token regexes with their word alternatives, so each spelling is emitted with the same generated token kind as its symbolic operator. For example, `AND_AND` owns both `&&` and `and`, and `AND_ASSIGN` owns both `&=` and `and_eq`. Longest-token matching keeps longer identifiers intact, while expression precedence, assignment, and `_OperatorName` continue to consume one canonical operator vocabulary with no scanner adapter or duplicated syntax branches.
 
 ## Digraph Punctuators
 
@@ -308,26 +287,6 @@ $ @ `
 ```
 
 **Reason for not fixing Case No.2:** The characters occur only in a skipped preprocessing group. BuiltIn-Cpp does not tokenize or evaluate conditional groups; a raw-source wrapper may skip the complete directive-controlled region or an external tool may supply prepared tokens.
-
-## Digit Separators in Numeric Literals
-
-`INT` accepts separators in decimal and octal spellings. The hexadecimal integer, binary integer, decimal floating, and hexadecimal floating regexes do not accept separators in their significands or exponents.
-
-### Case No.1
-
-```C++
-auto hexadecimal = 0xDEAD'BEEF;
-auto binary = 0b1010'0101;
-```
-
-### Case No.2
-
-```C++
-auto decimalFloat = 1'234.5'67e8'9;
-auto hexadecimalFloat = 0x1'2.3'4p5'6;
-```
-
-**Implementation suggestion — Additive:** Factor separator-aware decimal, hexadecimal, and binary digit fragments plus separator-aware exponent digits in `Lexer.txt`. Reuse them from `INT`, `HEX`, `BIN`, `$CPP_FLOAT_DIGITS`, `$CPP_FLOATHEX_DIGITS`, and both exponent postfixes so every literal family follows one separator policy. Keep exact placement validation in the compiler-verification boundary rather than creating syntax productions per literal family.
 
 ## C++23 Integer Size Suffixes
 
@@ -630,81 +589,11 @@ auto physicalNull = R"(before<U+0000>after)";
 
 **Implementation suggestion — Additive:** Keep a small byte-oriented wrapper outside BuiltIn-Cpp that decodes UTF-8, removes a leading BOM, normalizes physical newlines, and maps emitted token ranges back to byte offsets. It may reject embedded U+0000 and leave non-UTF-8 decoding to the caller. No normalization validator belongs in `Lexer.txt`.
 
-## Preprocessing Requires a Separate Component [WON'T FIX]
-
-The current lexer discards every newline as `SPACE`. It therefore cannot identify preprocessing directive boundaries. More fundamentally, preprocessing inserts, removes, duplicates, and synthesizes tokens; `RegexProc` can extend one token match but cannot implement those token-stream transformations.
-
-A conforming preprocessing stage would need logical-line directive recognition, conditional inclusion, macros and recursive rescanning, `#`/`##`, inclusion and embed services, preprocessing expressions, and expansion provenance. Those operations implement compiler/build-environment behavior rather than BuiltIn-Cpp syntax.
-
-### Case No.1 [WON'T FIX]
-
-```C++
-#include "header.hpp"
-#define OBJECT value
-#define FUNCTION(x) ((x) + 1)
-#undef OBJECT
-
-#if defined(FEATURE)
-#elifdef ALTERNATIVE
-#elifndef DISABLED
-#else
-#endif
-```
-
-### Case No.2 [WON'T FIX]
-
-```C++
-#line 100 "generated.cpp"
-#pragma once
-
-#define STRINGIZE(x) #x
-#define CONCATENATE(a, b) a ## b
-#define LOG(format, ...) log(format __VA_OPT__(,) __VA_ARGS__)
-```
-
-### Case No.3 [WON'T FIX]
-
-```C++
-#if 0
-#error ignored error
-#warning ignored warning
-#endif
-
-#embed "data.bin"
-```
-
-### Case No.4 [WON'T FIX]
-
-```C++
-_Pragma("once")
-
-#if __has_cpp_attribute(nodiscard)
-[[nodiscard]] int checked();
-#endif
-
-#if __cplusplus >= 202002L && __cpp_constexpr >= 201907L
-constexpr int featureTest = 0;
-#endif
-
-#
-```
-
-### Case No.5 [WON'T FIX]
-
-```C++
-constexpr unsigned char data[] = {
-#embed "data.bin" limit(16) prefix(0xAA,) suffix(, 0x55) if_empty(0)
-};
-```
-
-**Reason for not fixing:** BuiltIn-Cpp is a symbol-blind syntax indexer, not a compiler frontend. It will not own macro expansion, conditional selection, include/embed lookup, pragma execution, predefined macros, or preprocessing expression evaluation. A lightweight raw-source wrapper may skip complete directive lines when indexing written declarations. A build-aware caller that needs expanded code must use its own preprocessor and map the resulting linear token stream to generated C++ token IDs before calling the prepared-token parser overload. No syntax rule should insert, delete, paste, or rescan tokens.
-
 ## Already Covered or Intentionally Practical
 
 The following are not tokenizer gaps under the requested policy:
 
-- Decimal and octal integer digit separators are already accepted by `INT`.
-- Binary literals and hexadecimal floating literals have token families, although their separator coverage is incomplete.
+- Decimal, octal, binary and hexadecimal integers and both floating token families accept separators between digit groups.
 - Ordinary `u8`, `u`, `U`, and `L` character/string prefixes exist.
 - C++23 delimited and named escape spellings inside ordinary strings and characters are swallowed by the deliberately broad escape regex. Exact escape validation is not needed for verified input.
 - Standard comments are recognized. Their line-splicing interaction remains a scanner case; directive processing is intentionally outside scope.

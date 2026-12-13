@@ -1,0 +1,73 @@
+[[maybe_unused]] int object;
+using OldName [[deprecated("use NewName")]] = int;
+
+[[noreturn]] void terminateProgram();
+
+struct [[nodiscard]] Result
+{
+    [[maybe_unused]] int member;
+};
+
+enum class [[deprecated]] State
+{
+    oldValue [[deprecated]],
+    ready,
+};
+
+namespace [[deprecated]] Legacy
+{
+}
+
+[[deprecated]] void function([[maybe_unused]] int argument);
+
+struct Base
+{
+};
+
+struct Derived : [[ ]] Base
+{
+    int [[ ]] value [[ ]];
+    int* [[ ]] pointer;
+    int array[4] [[ ]];
+    int function() [[ ]];
+    unsigned bit [[ ]] : 1;
+};
+
+[[indexer::payload((1 + 2), {3, 4}, [5])]] int payload;
+[[indexer::marker]];
+
+int control(int value)
+{
+    switch (value)
+    {
+    case 0:
+        [[fallthrough]];
+    default:
+        [[ ]] return value;
+    }
+}
+
+[[using indexer: first, second((1), [2], {3})]] int groupedAttributes;
+
+template<typename... Types>
+[[indexer::for_types(Types)...]] void attributesFromPack();
+
+int labeledControl(int value)
+{
+    [[indexer::ordinary_label]] retry:
+    if (value-- > 0)
+        goto retry;
+
+    switch (value)
+    {
+    [[indexer::case_label]] case 0:
+        break;
+    [[indexer::default_label]] default:
+        break;
+    }
+    return value;
+}
+
+[[first]] [[second]] int ordered;
+
+struct [[msvc::no_specializations("reason")]] C { [[nodiscard]] int value(); };

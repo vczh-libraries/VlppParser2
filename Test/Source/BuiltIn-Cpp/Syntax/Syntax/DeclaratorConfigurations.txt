@@ -40,9 +40,7 @@ _DeclaratorInnerWithoutName
   ;
 
 _DeclaratorName
-  ::= _DeclaratorId:id as partial Declarator
-  ::= _DeclaratorId:id ":" _Expr:bitfield as partial Declarator
-  ::= _DeclaratorId:id _GenericArguments:arguments as partial Declarator
+  ::= _DeclaratorId:id [_GenericArguments:arguments] {_AttributeSpecifier:nameAttributes} [":" _Expr:bitfield] as partial Declarator
   ;
 
 _DeclaratorInnerOptionalName
@@ -61,6 +59,11 @@ _DeclaratorInnerRequiredName
 // Declarator
 //////////////////////////////////////////////////////////////////
 
+@public _NewDeclarator
+  ::= _NewPointer {!(allow_global; _NewPointer)} {_DeclaratorArrayPart:arrayParts} as Declarator
+  ::= _DeclaratorArrayPart:arrayParts {_DeclaratorArrayPart:arrayParts} as Declarator
+  ;
+
 @public _DeclaratorWithoutNameAndFuncVar
   ::= _DeclaratorBeforeInner [_DeclaratorInnerWithoutName] | _DeclaratorInnerWithoutName as Declarator
   ;
@@ -75,10 +78,33 @@ _DeclaratorInnerRequiredName
       | _DeclaratorAfterInner as Declarator
   ;
 
+_NamedPrefix
+  ::= _DeclaratorBeforeInner as Declarator
+  ;
+
+_NamedDeclarator
+  ::= _DeclaratorInnerRequiredName as Declarator
+  ;
+
 @public _DeclaratorRequiredName
-  ::= [_DeclaratorBeforeInner] _DeclaratorInnerRequiredName [_DeclaratorAfterInner] as Declarator
+  ::= !_NamedPrefix _DeclaratorInnerRequiredName [_DeclaratorAfterInner]
+  ::= !_NamedDeclarator [_DeclaratorAfterInner]
+  ;
+
+_NestedFunctionDeclarator
+  ::= {_DeclaratorAKCV} !(allow_global; !_FunctionDeclarator)
+  ;
+
+_ParenthesizedFunction
+  ::= "(" _NestedFunctionDeclarator:innerDeclarator ")" {_DeclaratorArrayPart:arrayParts} as partial Declarator
+  ;
+
+@public _FunctionDeclarator
+  ::= !_NamedPrefix (_DeclaratorInnerRequiredName _DeclaratorFunctionPart:funcPart | _ParenthesizedFunction)
+  ::= !_NamedDeclarator _DeclaratorFunctionPart:funcPart
+  ::= _ParenthesizedFunction as Declarator
   ;
 
 @public _DeclaratorUntypedFuncWithoutKeyword
-  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId:id _DeclaratorFunctionPart:funcPart as Declarator
+  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId:id {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
   ;

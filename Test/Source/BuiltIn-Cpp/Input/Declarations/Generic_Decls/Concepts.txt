@@ -1,0 +1,50 @@
+template<typename T>
+concept Any = true;
+
+template<Any T>
+struct Box
+{
+};
+
+template<Any... Types>
+struct Pack
+{
+};
+
+template<Any>
+struct Unnamed;
+
+template<Any...>
+struct UnnamedPack;
+
+template<typename T>
+    requires Any<T>
+void prefixConstraint(T);
+
+template<typename T>
+void trailingConstraint(T) requires Any<T>;
+
+void abbreviated(Any auto value);
+
+Any auto constrainedValue = 0;
+
+Any decltype(auto) identity(int& value)
+{
+    return (value);
+}
+
+template<typename T>
+concept Complete = requires(T value)
+{
+    value + value;
+    typename T::value_type;
+    { value.function() };
+    { value.function() } noexcept;
+    { value.function() } -> Any;
+    { value.function() } noexcept -> Any;
+    requires Any<T>;
+};
+
+template<class T> requires true auto f(T) noexcept -> T requires (!is_const_v<T>);
+
+template<class T> requires requires { typename _Conditional_type<const T&, const T&>; } void test(T);

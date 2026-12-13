@@ -65,7 +65,10 @@ TEST_FILE
 	{
 		indexName = WString::Unmanaged(_indexName);
 		caseName = WString::Unmanaged(_caseName);
+		errors.Clear();
+		traced = ready = false;
 		auto ast = parse();
+		TEST_ASSERT(traced && ready && errors.Count() == 0);
 		auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
 		File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
 		auto typedAst = ast.template Cast<T>();
@@ -359,6 +362,67 @@ TEST_FILE
 		runParser.operator()<CppFile>(L"File", L"AmbiguousStat", [&]() { return GetCppParser().Parse_File(L"int main() {A X();}"); });
 	});
 
+	TestDeclParser(L"Generic_Decls", L"Function_Requires.txt", [&](cpp_parser::Parser& parser, const WString& lines)
+	{
+		auto traceTemplate = [&](const wchar_t* label, const WString& input)
+		{
+			TEST_ASSERT(GetCppParser().MeasureRecognition(ParserStates::_File, input, L"File_" + WString::Unmanaged(label)));
+			auto file = runParser.operator()<CppFile>(L"File", label, [&]() { return parser.Parse_File(input); });
+			TEST_ASSERT(file->decls.Count() == 1);
+			auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+			auto header = generic->genericHeader;
+			TEST_ASSERT(header && header->parameters.Count() == 2);
+			RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[1]);
+
+			auto body = RequireCppNode<CppRequiresExpr>(header->constraint);
+			TEST_ASSERT(body->parameters.Count() == 2 && body->requirements.Count() == 4);
+			for (auto requirement : body->requirements)
+			{
+				TEST_ASSERT(input[requirement->codeRange.end.index] == L';');
+				TEST_ASSERT(requirement->codeRange.start.index > body->codeRange.start.index);
+				TEST_ASSERT(requirement->codeRange.end.index < body->codeRange.end.index);
+			}
+			auto type = RequireCppNode<CppTypeRequirement>(body->requirements[0]);
+			auto name = AssertName(type->name, CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
+			auto checkArgs = [](Ptr<CppQualifiedName> target, std::initializer_list<const wchar_t*> ids)
+			{
+				TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == (vint)ids.size());
+				vint index = 0;
+				for (auto id : ids)
+				{
+					AssertName(target->arguments->arguments[index++], CppQualifiedNameKinds::Context, { id });
+				}
+			};
+			checkArgs(name, { L"U", L"T" });
+			auto simple = RequireCppNode<CppSimpleRequirement>(body->requirements[1]);
+			RequireCppNode<CppCallExpr>(simple->expr);
+			auto compound = RequireCppNode<CppCompoundRequirement>(body->requirements[2]);
+			RequireCppNode<CppCallExpr>(compound->expr);
+			TEST_ASSERT(compound->noexceptKeyword.value == L"noexcept");
+			checkArgs(AssertName(compound->constraint, CppQualifiedNameKinds::Context, { L"std", L"same_as" }), { L"U" });
+			auto nested = RequireCppNode<CppNestedRequirement>(body->requirements[3]);
+			auto both = RequireCppNode<CppBinaryExpr>(nested->constraint);
+			TEST_ASSERT(both->op == CppOperators::And);
+			checkArgs(AssertName(both->left, CppQualifiedNameKinds::Context, { L"std", L"regular" }), { L"T" });
+			checkArgs(AssertName(both->right, CppQualifiedNameKinds::Context, { L"std", L"regular" }), { L"U" });
+
+			auto vars = RequireCppNode<CppVariablesDeclaration>(generic->decl);
+			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
+			auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
+			checkArgs(AssertName(suffix->constraint, CppQualifiedNameKinds::Context, { L"std", L"swappable" }), { L"T" });
+			return header->parameters[0];
+		};
+
+		WString prefix = L"template<std::regular T,";
+		TEST_ASSERT(lines.Length() >= prefix.Length() && lines.Left(prefix.Length()) == prefix);
+		auto control = L"template<typename T," + lines.Right(lines.Length() - prefix.Length());
+		RequireCppNode<CppOrdinaryGenericParameter>(traceTemplate(L"TemplateRequiresControl", control));
+		auto first = traceTemplate(L"TemplateRequires", lines);
+		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(first);
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
+	});
+
 	TEST_CASE(L"template<typename T = X()> struct S{};")
 	{
 		runParser.operator()<CppFile>(L"File", L"AmbiguousGenericParameter", [&]() { return GetCppParser().Parse_File(L"template<typename T = X()> struct S{};"); });
@@ -367,6 +431,73 @@ TEST_FILE
 	TEST_CASE(L"struct S<X()>;")
 	{
 		runParser.operator()<CppFile>(L"File", L"AmbiguousGenericArgument", [&]() { return GetCppParser().Parse_File(L"struct S<X()>;"); });
+	});
+
+	auto traceFile = [&](const wchar_t* label, const WString& input)
+	{
+		auto& parser = GetCppParser();
+		TEST_ASSERT(parser.MeasureRecognition(ParserStates::_File, input, L"File_" + WString::Unmanaged(label)));
+		return runParser.operator()<CppFile>(L"File", label, [&]() { return parser.Parse_File(input); });
+	};
+
+	auto traceExpr = [&](const wchar_t* label, const WString& input)
+	{
+		auto& parser = GetCppParser();
+		TEST_ASSERT(parser.MeasureRecognition(ParserStates::_Expr, input, L"Expr_" + WString::Unmanaged(label)));
+		return runParser.operator()<CppTypeOrExpr>(L"Expr", label, [&]() { return parser.Parse_Expr(input); });
+	};
+
+	TEST_CASE(L"Localize a constrained parameter after an ordinary one")
+	{
+		auto control = traceFile(L"ParameterControl", L"template<typename T, int Value> auto Id = Value;");
+		auto file = traceFile(L"ParameterChoice", L"template<typename T, T Value> auto Id = Value;");
+		RequireCppNode<CppVariablesDeclaration>(RequireCppNode<CppTemplateDeclaration>(control->decls[0])->genericHeader->parameters[1]);
+		auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
+		RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[0]);
+		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(header->parameters[1]);
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
+	});
+
+	TEST_CASE(L"Attachment, template terminals, parentheses and allocation")
+	{
+		traceFile(L"BaseControl", L"struct D : public Base {};");
+		traceFile(L"BaseAttributes", L"struct D : [[first, second(1, [2], {3})]] [[third]] public Base {};");
+		traceFile(L"BareDependent", L"using X = Apply<T::template Rebind, int>;");
+		traceFile(L"AppliedDependent", L"using X = Apply<T::template Rebind<U>, int>;");
+		traceExpr(L"Parenthesized", L"(a | b)");
+		RequireCppNode<CppFoldExpr>(traceExpr(L"Fold", L"(a | ... | b)"));
+		traceExpr(L"NewPlacement", L"new (storage) Type[count]");
+		traceExpr(L"NewParenthesized", L"new (Type[count])");
+		traceExpr(L"NewAmbiguous", L"new (T)(x)");
+	});
+
+	TEST_CASE(L"Declaration boundaries through recognition and replay")
+	{
+		traceFile(L"EnumControl", L"enum E { A = 1 };");
+		traceFile(L"EnumCommas", L"enum E { A = 1, B = 2, C = 3 };");
+		traceFile(L"CtorControl", L"struct Owner { public: Owner(T n) {} };");
+		traceFile(L"CtorUnnamed", L"struct Owner { public: Owner(T) {} };");
+		traceFile(L"CtorComma", L"Owner() : member(new Pair<T, U>(n)) {}");
+		traceFile(L"CtorParens", L"Owner() : member((new Pair<T, U>(n))) {}");
+		traceFile(L"CtorTwo", L"Owner() : member(x, y) {}");
+		traceFile(L"ArgumentGlobal", L"Func<Ptr<U>(T)> value;");
+		traceFile(L"ArgumentLocal", L"void make() { Func<Ptr<U>(T)> value; }");
+		traceFile(L"ArgumentAlias", L"void make() { Func<Result(T)> value; }");
+		traceFile(L"ArgumentLambda", L"void make() { Func<Ptr<U>(T)> f = [](T t)->Ptr<U> {return t.template Cast<U>(); }; }");
+	});
+
+	TEST_CASE(L"Template names in expressions and comparisons")
+	{
+		traceExpr(L"SimpleValue", L"A<T>::value");
+		traceExpr(L"NestedValue", L"A<B<T>>::value");
+		traceFile(L"SimpleAlias", L"using X = typename A<T>::template C<T>::type;");
+		traceFile(L"NestedAlias", L"using X = typename A<B<T>>::template C<D<E<T>>, T>::type;");
+		traceExpr(L"CompareLeft", L"f<T>(a) <=> b");
+		traceExpr(L"CompareRight", L"a <=> f<T>(b)");
+		traceExpr(L"CompareBoth", L"f<T>(a) <=> f<T>(b)");
+		traceExpr(L"CompareParens", L"(f<T>(a)) <=> (f<T>(b))");
+		traceExpr(L"CompareForward", L"::std::forward<_Ty1>(_Left) <=> ::std::forward<_Ty2>(_Right)");
 	});
 
 	GetCppParser().OnError.Remove(handlerOnError);

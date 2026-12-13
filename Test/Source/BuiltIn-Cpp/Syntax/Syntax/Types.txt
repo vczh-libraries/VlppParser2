@@ -42,16 +42,23 @@ _TypenameType
 _LeadingCVQName
   ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
   ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
+  ::= "__unaligned" _TypeBeforeDeclarator_EndingWithQName:type as UnalignedType
   ;
 
 _LeadingCVElse
   ::= "const" _ShortTypeElse:type as ConstType
   ::= "volatile" _ShortTypeElse:type as VolatileType
+  ::= "__unaligned" _ShortTypeElse:type as UnalignedType
+  ;
+
+_ConstrainedPlaceholder
+  ::= _QualifiedTypeName:constraint _PlaceholderType:placeholder as ConstrainedPlaceholder
   ;
 
 _ShortTypeElse : TypeOrExpr
   ::= !_BuiltinType
   ::= !_PlaceholderType
+  ::= !_ConstrainedPlaceholder
   ::= !_LeadingCVElse
   ;
 
@@ -67,8 +74,10 @@ _ShortTypeBeforeDeclarator : TypeOrExpr
   ;
 
 _TypeWithTrailingCV : TypeOrExpr
+  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) _AttributeSpecifier:attribute as AttributedType
   ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "const" as ConstType
   ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "volatile" as VolatileType
+  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "__unaligned" as UnalignedType
   ;
 
 @public _TypeBeforeDeclarator_Else : TypeOrExpr
@@ -82,6 +91,12 @@ _TypeWithTrailingCV : TypeOrExpr
   ::= !_LeadingCVQName
   ::= !_LeadingCVElse
   ::= !_TypeWithTrailingCV
+  ;
+
+@public _BaseExceptSharedName
+  ::= !_TypenameType
+  ::= !_LeadingCVQName
+  ::= !_TypeBeforeDeclarator_Else
   ;
 
 @public _TypeBeforeDeclarator

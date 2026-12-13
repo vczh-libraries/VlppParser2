@@ -1,0 +1,45 @@
+namespace Library
+{
+    struct Base
+    {
+        Base(int);
+    };
+}
+
+struct Derived : Library::Base
+{
+    Derived()
+        : Library::Base(0)
+    {
+    }
+};
+
+template<typename... Bases>
+struct Combined : Bases...
+{
+    Combined()
+        : Bases()...
+    {
+    }
+};
+
+struct Base
+{
+    Base();
+};
+
+Base base;
+
+struct Derived : Base
+{
+    Derived()
+        : decltype(base)()
+    {
+    }
+};
+
+struct List { List() : ListBase<T>(std::move(container)), value{0} {} };
+
+struct Tuple { Tuple() : TupleElement<Is, TArgs>(std::forward<UArgs&&>(xs)) ... {} };
+
+struct Reader { Reader() : Base(), TConsumerRedirection<typename TReader::ConsumerType>() {} };

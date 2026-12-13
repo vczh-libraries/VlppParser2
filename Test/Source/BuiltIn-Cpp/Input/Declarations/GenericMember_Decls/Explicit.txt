@@ -1,0 +1,11 @@
+template<typename T>
+struct Wrapper
+{
+    explicit(sizeof(T) > 1) Wrapper(T);
+    explicit(sizeof(T) == 1) operator bool() const;
+};
+
+template<typename T>
+explicit(sizeof(T) > 1) Wrapper(T) -> Wrapper<T>;
+
+struct pair { explicit(!conjunction_v<A, B>) pair(T, U); explicit pair(int); };

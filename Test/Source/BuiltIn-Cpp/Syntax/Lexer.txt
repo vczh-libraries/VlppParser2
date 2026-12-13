@@ -9,8 +9,12 @@ OPERATOR                :operator
 NEW                     :new
 DELETE                  :delete
 CONSTEXPR               :constexpr
+CONCEPT                 :concept
+REQUIRES                :requires
+CONSTEVAL               :consteval
 CONST                   :const
 VOLATILE                :volatile
+_MSVC_UNALIGNED         :__unaligned
 OVERRIDE                :override
 NOEXCEPT                :noexcept
 THROW                   :throw
@@ -91,6 +95,7 @@ EXPR_TYPEID             :typeid
 EXPR_ALIGNOF            :alignof
 EXPR___ALIGNOF          :__alignof
 EXPR___UUIDOF           :__uuidof
+_MSVC_TYPE_TRAIT        :__is_convertible_to
 EXPR_SIZEOF             :sizeof
 EXPR_DYNAMIC_CAST       :dynamic_cast
 EXPR_STATIC_CAST        :static_cast
@@ -161,16 +166,15 @@ SHARP                   :#
 //////////////////////////////////////////////////////////////////
 
 $CPP_NUMBER_POSTFIX		:[uU]|[lL]|[uU][lL]|[lL][uU]|[lL][lL]|[uU][lL][lL]|[lL][uU][lL]|[lL][lL][uU]|i8|ui8|i16|ui16|i32|ui32|i64|ui64
-$CPP_FLOAT_DIGITS		:(/d+|/d+.|./d+|/d+./d+)
-$CPP_FLOAT_POSTFIX		:([eE][+/-]?/d+)?[fFlL]?
-$CPP_FLOATHEX_DIGITS	:([0-9a-fA-F]+|[0-9a-fA-F]+.|.[0-9a-fA-F]+|[0-9a-fA-F]+.[0-9a-fA-F]+)
-$CPP_FLOATHEX_POSTFIX	:[pP][+/-]?/d+[fFlL]?
+$CPP_DEC_DIGITS			:(/d+('/d+)*)
+$CPP_HEX_DIGITS			:([0-9a-fA-F]+('[0-9a-fA-F]+)*)
+$CPP_BIN_DIGITS			:([01]+('[01]+)*)
 
-INT                     :(/d+('/d+)*)({$CPP_NUMBER_POSTFIX})?
-HEX                     :0[xX][0-9a-fA-F]+({$CPP_NUMBER_POSTFIX})?
-BIN                     :0[bB][01]+({$CPP_NUMBER_POSTFIX})?
-FLOAT					:{$CPP_FLOAT_DIGITS}{$CPP_FLOAT_POSTFIX}
-FLOATHEX				:0[xX]{$CPP_FLOATHEX_DIGITS}{$CPP_FLOATHEX_POSTFIX}
+INT                     :{$CPP_DEC_DIGITS}({$CPP_NUMBER_POSTFIX})?
+HEX                     :0[xX]{$CPP_HEX_DIGITS}({$CPP_NUMBER_POSTFIX})?
+BIN                     :0[bB]{$CPP_BIN_DIGITS}({$CPP_NUMBER_POSTFIX})?
+FLOAT					:({$CPP_DEC_DIGITS}(.{$CPP_DEC_DIGITS}?)?|.{$CPP_DEC_DIGITS})([eE][+/-]?{$CPP_DEC_DIGITS})?[fFlL]?
+FLOATHEX				:0[xX]({$CPP_HEX_DIGITS}(.{$CPP_HEX_DIGITS}?)?|.{$CPP_HEX_DIGITS})[pP][+/-]?{$CPP_DEC_DIGITS}[fFlL]?
 
 //////////////////////////////////////////////////////////////////
 // STRINGS
@@ -192,6 +196,6 @@ end RAWSTRING			:/)(<$0>)"
 
 ID						:[a-zA-Z_][a-zA-Z0-9_]*
 discard SPACE			:/s+
-discard DOCUMENT		://////([^//][^\r\n]*)?
+discard DOCUMENT		://////([^//\r\n][^\r\n]*)?
 discard COMMENT1		:////[^\r\n]*
 discard COMMENT2		:///*([^*]|/*+[^*//])*/*+//

@@ -1,0 +1,26 @@
+template<typename T>
+struct Box
+{
+};
+
+template struct Box<int>;
+extern template struct Box<long>;
+
+template<typename T>
+T identity(T value)
+{
+    return value;
+}
+
+template int identity<int>(int);
+extern template long identity<long>(long);
+
+extern template class ObjectString<char>;
+
+template class ObjectString<char>;
+
+extern template void _utftoutf<wchar_t, char8_t>(wchar_t*, char8_t*);
+
+template void _utftoutf<wchar_t, char8_t>(wchar_t*, char8_t*);
+
+template<> struct Box<int> {};

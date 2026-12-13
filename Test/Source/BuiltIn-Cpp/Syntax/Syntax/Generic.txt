@@ -27,22 +27,32 @@ _TypedGenericParameter
   ::= _TypeBeforeDeclarator_Else:type !(allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
   ;
 
+_ConstrainedGenericParameter
+  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
+  ;
+
 _GenericParameter
   ::= !_OrdinaryGenericParameter
   ::= !_TypedGenericParameter
+  ::= !_ConstrainedGenericParameter
   ;
 
 @public _GenericHeader
-  ::= "<" {_GenericParameter:parameters ; ","} ">" as GenericHeader
+  ::= "<" {_GenericParameter:parameters ; ","} ">" ["requires" _ConstraintExpr:constraint] as GenericHeader
   ;
 
 //////////////////////////////////////////////////////////////////
 // Generic Argument
 //////////////////////////////////////////////////////////////////
 
-_GenericArgument
+_GenericArgumentCore
   ::= !_TypeOrExpr_NoComma_NoGT
-  ::= _TypeOrExpr_NoComma_NoGT:argument "...":variadic as GenericArgument
+  ::= !_BareTemplateArgument
+  ;
+
+_GenericArgument
+  ::= !_GenericArgumentCore
+  ::= _GenericArgumentCore:argument "...":variadic as GenericArgument
   ;
 
 @public _GenericArguments

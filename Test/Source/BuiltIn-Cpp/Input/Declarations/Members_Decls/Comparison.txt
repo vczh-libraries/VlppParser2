@@ -1,0 +1,15 @@
+struct Value
+{
+    int member;
+
+    int operator<=>(const Value&) const;
+};
+
+struct Defaulted
+{
+    int member;
+
+    auto operator<=>(const Defaulted&) const = default;
+};
+
+struct Order { friend constexpr partial_ordering operator<=>(Order, Order); };

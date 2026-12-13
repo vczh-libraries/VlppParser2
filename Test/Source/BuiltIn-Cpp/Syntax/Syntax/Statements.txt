@@ -19,7 +19,7 @@ _TryStat
   ::= "try" _Stat:tryStat _TryStatCatchPart:catchParts {_TryStatCatchPart:catchParts} as TryStat
   ;
 
-___TryStat
+_MSVC_TryStat
   ::= "__try" _Stat:tryStat ( "__except" "(" _Expr:filter ")" _Stat:exceptStat | "__finally" _Stat:finallyStat ) as __TryStat
   ;
 
@@ -29,7 +29,7 @@ _IfStatConditionPart
   ;
 
 _IfStat
-  ::= "if" "(" !_IfStatConditionPart _Stat:trueStat +["else" _Stat:falseStat]
+  ::= "if" ["constexpr":constexprKeyword] "(" !_IfStatConditionPart _Stat:trueStat +["else" _Stat:falseStat]
   ;
 
 _ForStatConditionPart
@@ -59,10 +59,15 @@ _OtherStats
   ;
 
 @parser _Stat
+  ::= !_StatementCore
+  ::= _AttributeSpecifier:attributes {_AttributeSpecifier:attributes} _StatementCore:stat as AttributedStat
+  ;
+
+_StatementCore
   ::= !_ExprStat
   ::= !_BlockStat
   ::= !_TryStat
-  ::= !___TryStat
+  ::= !_MSVC_TryStat
   ::= !_IfStat
   ::= !_ForStat
   ::= !_OtherStats

@@ -1,6 +1,71 @@
 //////////////////////////////////////////////////////////////////
-// Static Assert Declaration
+// Balanced Tokens
 //////////////////////////////////////////////////////////////////
+
+_WordToken
+  ::= (ID:first | ALIGNAS:first | __PTR32:first | __PTR64:first | OPERATOR:first | NEW:first
+      | DELETE:first | CONSTEXPR:first | CONCEPT:first | REQUIRES:first | CONSTEVAL:first
+      | CONST:first | VOLATILE:first | _MSVC_UNALIGNED:first | OVERRIDE:first | NOEXCEPT:first
+      | THROW:first | DECLTYPE:first | __CDECL:first | __CLRCALL:first | __STDCALL:first
+      | __FASTCALL:first | __THISCALL:first | __VECTORCALL:first | TYPE_AUTO:first | TYPE_VOID:first
+      | TYPE_BOOL:first | TYPE_CHAR:first | TYPE_WCHAR_T:first | TYPE_CHAR8_T:first
+      | TYPE_CHAR16_T:first | TYPE_CHAR32_T:first | TYPE_SHORT:first | TYPE_INT:first
+      | TYPE___INT8:first | TYPE___INT16:first | TYPE___INT32:first | TYPE___INT64:first
+      | TYPE_LONG:first | TYPE_FLOAT:first | TYPE_DOUBLE:first | SIGNED:first | UNSIGNED:first
+      | STATIC:first | VIRTUAL:first | EXPLICIT:first | INLINE:first | __INLINE:first
+      | __FORCEINLINE:first | REGISTER:first | MUTABLE:first | THREAD_LOCAL:first
+      | DECL_ABSTRACT:first | DECL_FINAL:first | DECL_CLASS:first | DECL_STRUCT:first
+      | DECL_ENUM:first | DECL_UNION:first | DECL_NAMESPACE:first | DECL_TYPEDEF:first
+      | DECL_USING:first | DECL_FRIEND:first | DECL_EXTERN:first | DECL_TEMPLATE:first
+      | STAT_ASM:first | STAT_RETURN:first | STAT_BREAK:first | STAT_CONTINUE:first | STAT_GOTO:first
+      | STAT_IF:first | STAT_ELSE:first | STAT_WHILE:first | STAT_DO:first | STAT_FOR:first
+      | STAT_SWITCH:first | STAT_CASE:first | STAT_DEFAULT:first | STAT_TRY:first | STAT_CATCH:first
+      | STAT___TRY:first | STAT___EXCEPT:first | STAT___FINALLY:first | STAT___LEAVE:first
+      | STAT___IF_EXISTS:first | STAT___IF_NOT_EXISTS:first | EXPR_TRUE:first | EXPR_FALSE:first
+      | EXPR_THIS:first | EXPR_NULLPTR:first | EXPR___NULLPTR:first | EXPR_TYPEID:first
+      | EXPR_ALIGNOF:first | EXPR___ALIGNOF:first | EXPR___UUIDOF:first | _MSVC_TYPE_TRAIT:first
+      | EXPR_SIZEOF:first | EXPR_DYNAMIC_CAST:first | EXPR_STATIC_CAST:first | EXPR_CONST_CAST:first
+      | EXPR_REINTERPRET_CAST:first | EXPR_SAFE_CAST:first | TYPENAME:first | PUBLIC:first
+      | PROTECTED:first | PRIVATE:first | __PRAGMA:first | __DECLSPEC:first | STATIC_ASSERT:first) as BalancedToken
+  ;
+
+@public _ParenthesizedTokens
+  ::= "(":first {_BalancedToken:children} ")":last as BalancedToken
+  ;
+
+_BalancedToken
+  ::= !_WordToken
+  ::= !_ParenthesizedTokens
+  ::= "[":first {_BalancedToken:children} "]":last as BalancedToken
+  ::= "{":first {_BalancedToken:children} "}":last as BalancedToken
+  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | EQ:first | NE:first | COMPARE:first
+      | ASSIGN:first | NOT:first | MOD_ASSIGN:first | MOD:first | COLON:first | SEMICOLON:first
+      | MEMBER_DEREF:first | MEMBER:first | QUESTIONMARK:first | COMMA:first | MUL_ASSIGN:first
+      | MUL:first | INCREASE:first | PLUS_ASSIGN:first | PLUS:first | POINTER_DEREF:first
+      | POINTER:first | DECREASE:first | MINUS_ASSIGN:first | MINUS:first | DIV_ASSIGN:first
+      | DIV:first | XOR_ASSIGN:first | XOR:first | AND_ASSIGN:first | AND_AND:first | AND:first
+      | OR_ASSIGN:first | OR_OR:first | OR:first | REVERT_ASSIGN:first | REVERT:first | SHARP:first
+      | INT:first | HEX:first | BIN:first | FLOAT:first | FLOATHEX:first | MACRO_LPREFIX:first
+      | STRING:first | CHAR:first | RAWSTRING:first) as BalancedToken
+  ;
+
+_Attribute
+  ::= [_WordToken:qualifier "::"] _WordToken:name [_ParenthesizedTokens:payload] ["...":variadic] as Attribute
+  ;
+
+@public _AttributeSpecifier
+  ::= "alignas" "(" _TypeOrExpr:alignment ["...":variadic] ")" as AttributeSpecifier
+  ::= "[" "[" ["using" _WordToken:usingNamespace ":"]
+      [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as AttributeSpecifier
+  ;
+
+//////////////////////////////////////////////////////////////////
+// Concept and Static Assert Declarations
+//////////////////////////////////////////////////////////////////
+
+@public _ConceptDecl
+  ::= "concept" ID:name "=" _Expr_NoComma:constraint as ConceptDeclaration
+  ;
 
 @public _StaticAssertDecl
   ::= "static_assert" "(" _Expr_NoComma:expr ["," _Expr_NoComma:message] ")" as StaticAssertDeclaration
@@ -33,11 +98,12 @@ _TypedefCompatibleDecl
 //////////////////////////////////////////////////////////////////
 
 _NsName
-  ::= ID:name as NamespaceName
+  ::= ["inline":inlineKeyword] ID:name as NamespaceName
   ;
 
 @public _NsDecl
-  ::= "namespace" {_NsName:names ; "::"} "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
+  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"}
+      "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
   ;
   
 //////////////////////////////////////////////////////////////////
@@ -48,12 +114,16 @@ _NsName
   ::= "using" "namespace" _NsName:names {"::" _NsName:names} as UsingNamespaceDeclaration
   ;
 
+_UsingDeclarator
+  ::= ["typename":typenameKeyword] _QualifiedName:name ["...":variadic] as UsingDeclarator
+  ;
+
 @public _UsingValueDecl
-  ::= "using" ["typename":typenameKeyword] _QualifiedName:name as UsingValueDeclaration
+  ::= "using" _UsingDeclarator:items {"," _UsingDeclarator:items} as UsingValueDeclaration
   ;
 
 @public _UsingTypeDecl
-  ::= "using" ID:name "=" _Type:type as UsingTypeDeclaration
+  ::= "using" ID:name {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
   ;
   
 //////////////////////////////////////////////////////////////////
@@ -69,7 +139,7 @@ _NsName
 //////////////////////////////////////////////////////////////////
 
 _EnumItem
-  ::= ID:name ["=" _Expr:expr] as EnumItem
+  ::= ID:name {_AttributeSpecifier:attributes} ["=" _Expr_NoComma:expr] as EnumItem
   ;
 
 _EnumBody
@@ -77,11 +147,11 @@ _EnumBody
   ;
 
 @public _EnumDecl
-  ::= "enum" [ID:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
-  ::= "enum" "class" ID:name [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
+  ::= "enum" {_AttributeSpecifier:headAttributes} [ID:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
+  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
   ;
 
 @public _EnumForwardDecl
-  ::= "enum" ID:name [":" _Type:type] as EnumDeclaration {kind = Enum}
-  ::= "enum" "class" ID:name [":" _Type:type] as EnumDeclaration {kind = EnumClass}
+  ::= "enum" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = Enum}
+  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = EnumClass}
   ;

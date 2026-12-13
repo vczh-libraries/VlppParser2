@@ -1,0 +1,10 @@
+template<class> struct Ptr {};
+template<class> struct Func {};
+template<class U, class T> void make()
+{
+    Func<Ptr<U>(T)> value;
+}
+
+Func<Ptr<U>(T)> value;
+
+void cast() { Func<Ptr<U>(T)> f = [](T t)->Ptr<U> {return t.template Cast<U>(); }; }

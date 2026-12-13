@@ -11,7 +11,7 @@ class VarValueInit : VarInit
     var expr : TypeOrExpr;
 }
 
-class VarParanthesisInit : VarInit
+@ambiguous class VarParanthesisInit : VarInit
 {
     var arguments : TypeOrExpr[];
 }
@@ -23,8 +23,9 @@ class VarBraceInit : VarInit
 
 class VarStatInitItem
 {
-    var name : token;
+    var name : QualifiedName;
     var init : VarInit;
+    var variadic : token;
 }
 
 class VarStatInit : VarInit

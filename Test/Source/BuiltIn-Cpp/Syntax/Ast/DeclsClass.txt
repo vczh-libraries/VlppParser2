@@ -19,6 +19,7 @@ enum ClassAccessor
 
 class ClassInheritance
 {
+    var attributes : AttributeSpecifier[];
     var accessor : ClassAccessor;
     var variadic : token;
     var type : TypeOrExpr;
@@ -39,8 +40,10 @@ class ClassBody
 
 class ClassDeclaration : Declaration
 {
+    var headAttributes : AttributeSpecifier[];
     var kind : ClassKind;
     var name : token;
     var arguments : GenericArguments;
+    var abstractKeyword : token;
     var body : ClassBody;
 }

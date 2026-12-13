@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////
 
 _DeclSharedWithoutSemicolonAcceptKeyword
+  ::= !_ConceptDecl
   ::= !_StaticAssertDecl
   ::= !_TypedefDecl
   ::= !_UsingNsDecl
@@ -18,6 +19,8 @@ _DeclSharedWithoutSemicolonAcceptKeywordButFriend
   ;
 
 _DeclSharedWithoutSemicolon
+  ::= ["extern":externKeyword] "template" (_ClassForwardDecl:decl | _MultiVarsOrFuncForwardDecl:decl)
+      as ExplicitInstantiationDeclaration
   ::= {_DeclarationKeyword:keywords} !_DeclSharedWithoutSemicolonAcceptKeyword
   ::= [_DeclarationKeywordWithoutFriend:keywords {_DeclarationKeyword:keywords}] !_DeclSharedWithoutSemicolonAcceptKeywordButFriend
   ::= !_FriendTypeDecl
@@ -30,7 +33,13 @@ _DeclSharedWithoutSemicolon
   ;
 
 @public _DeclRejectSemicolon
+  ::= {_AttributeSpecifier:attributes} !_CompleteDecl
+  ;
+
+_CompleteDecl
   ::= !_DeclSharedWithoutSemicolon ";"
+  ::= ";" as EmptyDeclaration
+  ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
   ::= !_ExternDeclRejectSemicolon
   ::= !_MultiVarsOrFuncDecl
   ::= !_NsDecl
