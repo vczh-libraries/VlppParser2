@@ -1903,3 +1903,14 @@ Check `Func<Ptr<U>(T)> value;` inside a block and at namespace scope, with a ret
 The original Release x64 experiment stopped at line 29, column 1 on the hash in the first pragma. All 929 original Debug x64 cases passed. With 32 repetitions the peak, trace and stack counts were 8/200/69 for the qualified pointer, 5/194/67 for the rejected qualified member pointer, 7/641/448 for plain pointer declarations and 8/1217/768 for the qualified member declarations.
 
 The diagnostic test recognized all nine reduced files. Two initialized enumerators and the constructor allocation failed in the receiver. The three-enumerator, nested-name, comparison and local examples reached an unclaimed branch. The dependent alias failed an index check. Both unnamed constructors already returned a tree in this checkout, so inspect the member alternatives before deciding whether to split definitions.
+
+# PROPOSALS
+
+- No.1 Share grammar components and preserve complete choices at their owning nodes
+
+## No.1 Share grammar components and preserve complete choices at their owning nodes
+
+Use the 30 proposed diffs as a single design. They pass the concatenated cached patch check with zero context. Keep preprocessing outside the parser, share qualified names and declarator components, and give balanced payloads one token tree. Let scope and delimiter ownership remove spurious paths while preserving choices that need lookup. Test the last three hypotheses individually. If two branches overlap in the executor, investigate the actual merge before changing the grammar.
+
+### CODE CHANGE
+
