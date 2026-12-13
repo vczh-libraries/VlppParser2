@@ -181,3 +181,17 @@ Checked the four diff blocks in `<VlppParser2 repo>/TODO_TASK_CPP.md` together w
 The original parser reproduced the failure. Both x64 solution builds completed with zero warnings and errors. Debug `BuiltInTest_Cpp` discovered the fixture and stopped during parsing with exit code 3. Release `Experiment_Cpp` accepted `extern __declspec(selectany) const Default value;` in isolation. Moving only the specifier past `const` failed at column 14 with exit code 1. Each Windows declaration failed independently at the same token and column. The full fixture stopped on line 3, column 14, after the control declaration.
 
 Lines 438277 and 447221 of the original `GacUI.Windows.i` matched the fixture exactly. Release x64 stopped at `__declspec` on line 438277, column 14 with exit code 1. The input had 594,375 lines and SHA-256 `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3` before and after the run.
+
+# PROPOSALS
+
+- No.1 Attach a nonempty specifier list to the operand of a leading qualifier
+
+## No.1 Attach a nonempty specifier list to the operand of a leading qualifier
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt`, the declaration can consume `_DeclaratorKeyword` until its base starts. After a leading qualifier, the two base rules in `Types.txt` only admit a type operand. Neither can consume `__declspec` there. Extending the declaration prefix would lose the location of the specifier relative to the qualifier.
+
+Keep the ordinary type operands. Add one private helper for each ending after `const`, `volatile` or `__unaligned`. Require at least one `_MSVC_Declspec` from `DeclaratorComponents.txt` to enter either helper. Reuse the balanced payload and collect successive keywords in one `DeclaratorType` from `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt`. Its type holds the operand and its declarator stays empty. The variable part retains the name.
+
+Use `_TypeBeforeDeclarator_EndingWithQName` for a name and `_ShortTypeElse` for the other ending. This preserves the choice of global qualification on the following declarator. Only the outer trailing-qualifier rule can consume a final `volatile`. Check for duplicated work on the shared payload and for any extra paths on existing inputs.
+
+### CODE CHANGE
