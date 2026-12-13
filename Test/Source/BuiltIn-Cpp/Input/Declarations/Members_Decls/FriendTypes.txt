@@ -1,0 +1,34 @@
+namespace Friends
+{
+    class Type;
+    struct Record;
+    template<typename> class Template;
+}
+
+template<typename T>
+struct Owner
+{
+    friend int;
+    friend typename T::Nested;
+    friend typename T::template Rebind<int>;
+
+    friend class Friends::Type;
+    friend class Friends::Template<int>;
+    friend class ::Friends::Type;
+    friend struct ::Friends::Record;
+
+    friend int compare(const Owner&, const Owner&);
+    template<typename U> friend void visit(U value);
+};
+
+namespace vl::presentation { class AutomationService; }
+namespace vl::reflection::description
+{
+    template<typename> struct CustomTypeDescriptorSelector;
+}
+
+struct ColorComponentControlConstructor
+{
+    friend class ::vl::presentation::AutomationService;
+    friend struct ::vl::reflection::description::CustomTypeDescriptorSelector<ColorComponentControlConstructor>;
+};
