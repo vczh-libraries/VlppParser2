@@ -9,7 +9,6 @@
             "attributes": [],
             "keywords": [],
             "abstractKeyword": "",
-            "arguments": null,
             "body": {
                 "$ast": "ClassBody",
                 "firstVarPart": null,
@@ -73,7 +72,10 @@
                                 },
                                 "init": {
                                     "$ast": "VarBraceInit",
-                                    "arguments": []
+                                    "braces": {
+                                        "$ast": "BraceExprCommon",
+                                        "arguments": []
+                                    }
                                 },
                                 "nextVarPart": null
                             },
@@ -150,7 +152,8 @@
                                     "initItems": [],
                                     "stat": {
                                         "$ast": "BlockStat",
-                                        "statements": []
+                                        "statements": [],
+                                        "trailingPragmas": []
                                     }
                                 },
                                 "nextVarPart": null
@@ -192,40 +195,38 @@
                     }]
                 }]
             },
+            "finalKeyword": "",
             "headAttributes": [],
             "headKeywords": [],
             "kind": "Class",
-            "name": "Ptr"
+            "name": {
+                "$ast": "QualifiedName",
+                "arguments": null,
+                "expr": null,
+                "id": {
+                    "$ast": "NameIdentifier",
+                    "kind": "Normal",
+                    "name": "Ptr"
+                },
+                "kind": "Context",
+                "parent": null,
+                "templateKeyword": ""
+            }
         },
         "genericHeader": {
             "$ast": "GenericHeader",
             "constraint": null,
             "parameters": [{
-                "$ast": "TypeOrExprOrOthersToResolve",
-                "candidates": [{
-                    "$ast": "QualifiedName",
-                    "arguments": null,
-                    "expr": null,
-                    "id": {
-                        "$ast": "NameIdentifier",
-                        "kind": "Class",
-                        "name": "T"
-                    },
-                    "kind": "Context",
-                    "parent": null,
-                    "templateKeyword": ""
-                }, {
-                    "$ast": "OrdinaryGenericParameter",
-                    "genericHeader": null,
-                    "id": {
-                        "$ast": "NameIdentifier",
-                        "kind": "Normal",
-                        "name": "T"
-                    },
-                    "init": null,
-                    "typenameToken": "class",
-                    "variadic": ""
-                }]
+                "$ast": "OrdinaryGenericParameter",
+                "genericHeader": null,
+                "id": {
+                    "$ast": "NameIdentifier",
+                    "kind": "Normal",
+                    "name": "T"
+                },
+                "init": null,
+                "typenameToken": "class",
+                "variadic": ""
             }]
         }
     }]

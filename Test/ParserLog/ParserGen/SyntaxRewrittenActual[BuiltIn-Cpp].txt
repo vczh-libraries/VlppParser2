@@ -1,18 +1,20 @@
-﻿@public _NameIdentifier
-  ::= ID:name as NameIdentifier {kind = Normal}
+﻿@public _NameToken
+  ::= ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name as partial NameIdentifier
+  ;
+
+@public _NameIdentifier
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ;
 
 @public _DtorIdentifier
-  ::= "~" ID:name as NameIdentifier {kind = Dtor}
+  ::= "~" _NameToken as NameIdentifier {kind = Dtor}
   ::= "~" "decltype" "(" _Expr:expr ")" as DecltypeDtorIdentifier
   ;
 
-_TypeIdentifier
-  ::= "enum" ID:name as NameIdentifier {kind = Enum}
-  ::= "enum" "class" ID:name as NameIdentifier {kind = EnumClass}
-  ::= "class" ID:name as NameIdentifier {kind = Class}
-  ::= "struct" ID:name as NameIdentifier {kind = Struct}
-  ::= "union" ID:name as NameIdentifier {kind = Union}
+_ClassIdentifier
+  ::= "class" _NameToken as NameIdentifier {kind = Class}
+  ::= "struct" _NameToken as NameIdentifier {kind = Struct}
+  ::= "union" _NameToken as NameIdentifier {kind = Union}
   ;
 
 _OperatorIdentifierNewArray
@@ -26,7 +28,7 @@ _OperatorIdentifierDeleteArray
 @public _OperatorName
   ::= "new" +[_OperatorIdentifierNewArray] as OperatorIdentifier {op ?= New}
   ::= "delete" +[_OperatorIdentifierDeleteArray] as OperatorIdentifier {op ?= Delete}
-  ::= '""' ID:name as NameIdentifier {kind = UserDefinedLiteral}
+  ::= '""' _NameToken as NameIdentifier {kind = UserDefinedLiteral}
   ::= "," as OperatorIdentifier {op = Comma}
   ::= "(" ")" as OperatorIdentifier {op = Parantheses}
   ::= "[" "]" as OperatorIdentifier {op = Bracket}
@@ -59,14 +61,13 @@ _OperatorIdentifierDeleteArray
   ::= "--" as OperatorIdentifier {op = Decrease}
   ::= "-" as OperatorIdentifier {op = Minus}
   ::= COMPARE as OperatorIdentifier {op = Compare}
-  ::= "<" "=" ">" as OperatorIdentifier {op = Compare}
-  ::= "<" "<" "=" as OperatorIdentifier {op = LeftShiftAssign}
+  ::= "<" "<=" as OperatorIdentifier {op = LeftShiftAssign}
   ::= "<" "<" as OperatorIdentifier {op = LeftShift}
-  ::= "<" "=" as OperatorIdentifier {op = LE}
+  ::= "<=" as OperatorIdentifier {op = LE}
   ::= "<" as OperatorIdentifier {op = LT}
-  ::= ">" ">" "=" as OperatorIdentifier {op = RightShiftAssign}
+  ::= ">" ">=" as OperatorIdentifier {op = RightShiftAssign}
   ::= ">" ">" as OperatorIdentifier {op = RightShift}
-  ::= ">" "=" as OperatorIdentifier {op = GE}
+  ::= ">=" as OperatorIdentifier {op = GE}
   ::= ">" as OperatorIdentifier {op = GT}
   ;
 
@@ -75,8 +76,9 @@ _OperatorIdentifierDeleteArray
   ;
 
 _Identifier
-  ::= ID:name as NameIdentifier {kind = Normal}
-  ::= !_TypeIdentifier
+  ::= _NameToken as NameIdentifier {kind = Normal}
+  ::= "enum" _NameToken as NameIdentifier {kind = Enum}
+  ::= "enum" "class" _NameToken as NameIdentifier {kind = EnumClass}
   ::= "operator" !_OperatorName
   ;
 
@@ -119,12 +121,29 @@ _NextLevelQualifiedName
   ::= "::" _QualifiedNameFragment as partial QualifiedName {kind = Member}
   ;
 
+@public _ElaboratedClassName
+  ::= _ClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
+  ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
+  ;
+
+_StructOrUnionIdentifier
+  ::= "struct" _NameToken as NameIdentifier {kind = Struct}
+  ::= "union" _NameToken as NameIdentifier {kind = Union}
+  ;
+
+@public _OtherElaboratedClassName
+  ::= _StructOrUnionIdentifier:id as QualifiedName {kind = Context}
+  ::= _ClassIdentifier:id _GenericArguments:arguments as QualifiedName {kind = Context}
+  ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
+  ;
+
 @public _QualifiedTypeName
   ::= !_QualifiedName_Raw_SWITCH_1allow_global
   ;
 
 @public _QualifiedName
   ::= !_QualifiedTypeName
+  ::= !_ElaboratedClassName
   ::= _QualifiedTypeName:parent "::" _MemberQualifiedNameFragment as QualifiedName {kind = Member}
   ;
 
@@ -149,8 +168,8 @@ _NextLevelQualifiedName
 
 _StringLiteralFragment
   ::= MACRO_LPREFIX as StringLiteralFragment {kind = Macro_LPREFIX}
-  ::= STRING:literal as StringLiteralFragment {kind = String}
-  ::= RAWSTRING:literal as StringLiteralFragment {kind = String}
+  ::= STRING:literal [_NameIdentifier:suffix] as StringLiteralFragment {kind = String}
+  ::= RAWSTRING:literal [_NameIdentifier:suffix] as StringLiteralFragment {kind = String}
   ;
 
 _LambdaCaptureId
@@ -192,8 +211,8 @@ _FoldOperator
   ::= ">" ">" as FoldOperator {op = RightShift}
   ::= "<" as FoldOperator {op = LT}
   ::= ">" as FoldOperator {op = GT}
-  ::= "<" "=" as FoldOperator {op = LE}
-  ::= ">" "=" as FoldOperator {op = GE}
+  ::= "<=" as FoldOperator {op = LE}
+  ::= ">=" as FoldOperator {op = GE}
   ::= "==" as FoldOperator {op = EQ}
   ::= "!=" as FoldOperator {op = NE}
   ::= "&" as FoldOperator {op = BitwiseAnd}
@@ -207,28 +226,38 @@ _FoldOperator
   ::= "%=" as FoldOperator {op = ModAssign}
   ::= "+=" as FoldOperator {op = PlusAssign}
   ::= "-=" as FoldOperator {op = MinusAssign}
-  ::= "<" "<" "=" as FoldOperator {op = LeftShiftAssign}
-  ::= ">" ">" "=" as FoldOperator {op = RightShiftAssign}
+  ::= "<" "<=" as FoldOperator {op = LeftShiftAssign}
+  ::= ">" ">=" as FoldOperator {op = RightShiftAssign}
   ::= "&=" as FoldOperator {op = AndAssign}
   ::= "|=" as FoldOperator {op = OrAssign}
   ::= "^=" as FoldOperator {op = XorAssign}
   ::= "," as FoldOperator {op = Comma}
   ;
 
-_PrimitiveExpr_SWITCH_COMBINED : TypeOrExpr
+_InitializerClause
+  ::= !_Expr_Argument
+  ::= "." _NameIdentifier:name ("=":assign _Expr_NoComma:value | _BracedInitList:value) as DesignatedInitializer
+  ;
+
+@public _BracedInitList
+  ::= "{" [_InitializerClause:arguments {"," _InitializerClause:arguments} [","]] "}" as BraceExpr
+  ;
+
+@public _PrimitiveExpr : TypeOrExpr
   ::= "true" as PrimitiveExprLiteral {kind = True}
   ::= "false" as PrimitiveExprLiteral {kind = False}
   ::= "nullptr" as PrimitiveExprLiteral {kind = Nullptr}
   ::= "this" as PrimitiveExprLiteral {kind = This}
   ::= "__nullptr" as PrimitiveExprLiteral {kind = __Nullptr}
-  ::= INT:literal as NumericExprLiteral {kind = Integer}
-  ::= HEX:literal as NumericExprLiteral {kind = Hex}
-  ::= BIN:literal as NumericExprLiteral {kind = Binary}
-  ::= FLOAT:literal as NumericExprLiteral {kind = Float}
-  ::= FLOATHEX:literal as NumericExprLiteral {kind = FloatHex}
-  ::= CHAR:literal as NumericExprLiteral {kind = Char}
+  ::= INT:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = Integer}
+  ::= HEX:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = Hex}
+  ::= BIN:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = Binary}
+  ::= FLOAT:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = Float}
+  ::= FLOATHEX:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = FloatHex}
+  ::= CHAR:literal [_NameIdentifier:suffix] as NumericExprLiteral {kind = Char}
   ::= _StringLiteralFragment:fragments {_StringLiteralFragment:fragments} as StringLiteral
-  ::= "(" _Expr:expr ")" as ParenthesisExpr
+  ::= "(" "...":variadic _FoldOperator:rightOp _PrefixUnaryExpr:right ")" as FoldExpr
+  ::= "(" _PrefixUnaryExpr:left _FoldOperator:leftOp "...":variadic [_FoldOperator:rightOp _PrefixUnaryExpr:right] ")" as FoldExpr
   ::= "dynamic_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")" as CastExpr
   ::= "static_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")" as CastExpr
   ::= "const_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")" as CastExpr
@@ -244,36 +273,19 @@ _PrimitiveExpr_SWITCH_COMBINED : TypeOrExpr
   ::= !_LambdaExpr
   ;
 
-@public _PrimitiveExpr_SWITCH_0allow_brace : TypeOrExpr
-  ::= "(" "...":variadic _FoldOperator:rightOp _PrefixUnaryExpr_SWITCH_0allow_brace:right ")" as FoldExpr
-  ::= "(" _PrefixUnaryExpr_SWITCH_0allow_brace:left _FoldOperator:leftOp "...":variadic [_FoldOperator:rightOp _PrefixUnaryExpr_SWITCH_0allow_brace:right] ")" as FoldExpr
-  ::= !_PrimitiveExpr_SWITCH_COMBINED
-  ;
-
-@public _PrimitiveExpr_SWITCH_1allow_brace : TypeOrExpr
-  ::= "(" "...":variadic _FoldOperator:rightOp _PrefixUnaryExpr_SWITCH_1allow_brace:right ")" as FoldExpr
-  ::= "(" _PrefixUnaryExpr_SWITCH_1allow_brace:left _FoldOperator:leftOp "...":variadic [_FoldOperator:rightOp _PrefixUnaryExpr_SWITCH_1allow_brace:right] ")" as FoldExpr
-  ::= "{" {_Expr_Argument:arguments ; ","} "}" as BraceExpr
-  ::= !_PrimitiveExpr_SWITCH_COMBINED
-  ;
-
-_QualifiedName_PrimitiveExpr_SWITCH_COMBINED : TypeOrExpr
+_QualifiedName_PrimitiveExpr
+  ::= !_PrimitiveExpr
   ::= !_QualifiedName
   ;
 
-_QualifiedName_PrimitiveExpr_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_PrimitiveExpr_SWITCH_0allow_brace
-  ::= !_QualifiedName_PrimitiveExpr_SWITCH_COMBINED
-  ;
-
-_QualifiedName_PrimitiveExpr_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_PrimitiveExpr_SWITCH_1allow_brace
-  ::= !_QualifiedName_PrimitiveExpr_SWITCH_COMBINED
+_ParenthesisExpr
+  ::= "(" _Expr:expr ")" as ParenthesisExpr
   ;
 
 _ConstraintAnd : TypeOrExpr
-  ::= !_QualifiedName_PrimitiveExpr_SWITCH_0allow_brace
-  ::= _ConstraintAnd:left "&&" _QualifiedName_PrimitiveExpr_SWITCH_0allow_brace:right as BinaryExpr {op = And}
+  ::= !_QualifiedName_PrimitiveExpr
+  ::= !_ParenthesisExpr
+  ::= _ConstraintAnd:left "&&" (_QualifiedName_PrimitiveExpr:right | _ParenthesisExpr:right) as BinaryExpr {op = And}
   ;
 
 @public _ConstraintExpr : TypeOrExpr
@@ -281,31 +293,16 @@ _ConstraintAnd : TypeOrExpr
   ::= _ConstraintExpr:left "||" _ConstraintAnd:right as BinaryExpr {op = Or}
   ;
 
-_PostfixUnaryExpr_SWITCH_COMBINED : TypeOrExpr
-  ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
+_PostfixUnaryExpr
+  ::= !_QualifiedName_PrimitiveExpr
+  ::= _TypeBeforeDeclarator:operand _BracedInitList:braces as CallExpr {kind = Brace}
   ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-  ;
-
-_PostfixUnaryExpr_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_QualifiedName_PrimitiveExpr_SWITCH_0allow_brace
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:left "." _AccessName:right as BinaryExpr {op = Member}
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:left "->" _AccessName:right as BinaryExpr {op = Pointer}
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:operand "++" as PostfixUnaryExpr {op = Increase}
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:operand "--" as PostfixUnaryExpr {op = Decrease}
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:operand "[" _Expr:index "]" as IndexExpr
-  ::= _PostfixUnaryExpr_SWITCH_0allow_brace:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-  ::= !_PostfixUnaryExpr_SWITCH_COMBINED
-  ;
-
-_PostfixUnaryExpr_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_QualifiedName_PrimitiveExpr_SWITCH_1allow_brace
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:left "." _AccessName:right as BinaryExpr {op = Member}
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:left "->" _AccessName:right as BinaryExpr {op = Pointer}
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:operand "++" as PostfixUnaryExpr {op = Increase}
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:operand "--" as PostfixUnaryExpr {op = Decrease}
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:operand "[" _Expr:index "]" as IndexExpr
-  ::= _PostfixUnaryExpr_SWITCH_1allow_brace:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
-  ::= !_PostfixUnaryExpr_SWITCH_COMBINED
+  ::= (_PostfixUnaryExpr:left | _ParenthesisExpr:left) "." _AccessName:right as BinaryExpr {op = Member}
+  ::= (_PostfixUnaryExpr:left | _ParenthesisExpr:left) "->" _AccessName:right as BinaryExpr {op = Pointer}
+  ::= (_PostfixUnaryExpr:operand | _ParenthesisExpr:operand) "++" as PostfixUnaryExpr {op = Increase}
+  ::= (_PostfixUnaryExpr:operand | _ParenthesisExpr:operand) "--" as PostfixUnaryExpr {op = Decrease}
+  ::= (_PostfixUnaryExpr:operand | _ParenthesisExpr:operand) "[" _Expr:index "]" as IndexExpr
+  ::= (_PostfixUnaryExpr:operand | _ParenthesisExpr:operand) "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
   ;
 
 _NewPrefix
@@ -328,357 +325,244 @@ _DeletePrefix
   ::= "::" "delete" as partial DeleteExpr {scope = Root}
   ;
 
-_DeleteExpr_SWITCH_0allow_brace : DeleteExpr
-  ::= _DeletePrefix _PrefixUnaryExpr_SWITCH_0allow_brace:argument as DeleteExpr
-  ::= _DeletePrefix "[" "]" _PrefixUnaryExpr_SWITCH_0allow_brace:argument as DeleteExpr
-  ;
-
-_DeleteExpr_SWITCH_1allow_brace : DeleteExpr
-  ::= _DeletePrefix _PrefixUnaryExpr_SWITCH_1allow_brace:argument as DeleteExpr
-  ::= _DeletePrefix "[" "]" _PrefixUnaryExpr_SWITCH_1allow_brace:argument as DeleteExpr
+_DeleteExpr
+  ::= _DeletePrefix _PrefixUnaryExpr:argument as DeleteExpr
+  ::= _DeletePrefix "[" "]" _PrefixUnaryExpr:argument as DeleteExpr
   ;
 
 _SizeOfPrefix
   ::= "sizeof" ["...":variadic] as partial SizeofExpr
   ;
 
-_SizeofExpr_SWITCH_COMBINED : SizeofExpr
-  ::= _SizeOfPrefix "(" _Type:argument ")" as SizeofExpr
+_SizeofExpr
+  ::= _SizeOfPrefix _PostfixUnaryExpr:argument as SizeofExpr
+  ::= _SizeOfPrefix _AllPrefixUnaryExpr_NoCStyleCast:argument as SizeofExpr
+  ::= _SizeOfPrefix "(" _TypeOrExpr:argument ")" as SizeofExpr
   ;
 
-_SizeofExpr_SWITCH_0allow_brace : SizeofExpr
-  ::= _SizeOfPrefix _PostfixUnaryExpr_SWITCH_0allow_brace:argument as SizeofExpr
-  ::= _SizeOfPrefix _AllPrefixUnaryExpr_NoCStyleCast_SWITCH_0allow_brace:argument as SizeofExpr
-  ::= !_SizeofExpr_SWITCH_COMBINED
-  ;
-
-_SizeofExpr_SWITCH_1allow_brace : SizeofExpr
-  ::= _SizeOfPrefix _PostfixUnaryExpr_SWITCH_1allow_brace:argument as SizeofExpr
-  ::= _SizeOfPrefix _AllPrefixUnaryExpr_NoCStyleCast_SWITCH_1allow_brace:argument as SizeofExpr
-  ::= !_SizeofExpr_SWITCH_COMBINED
-  ;
-
-_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_COMBINED : ExprOnly
+_AllPrefixUnaryExpr_NoCStyleCast
+  ::= "++" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Increase}
+  ::= "--" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Decrease}
+  ::= "~" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Revert}
+  ::= "!" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Not}
+  ::= "-" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Minus}
+  ::= "+" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Plus}
+  ::= "&" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = BitwiseAnd}
+  ::= "*" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Mul}
   ::= !_NewExpr
+  ::= !_DeleteExpr
+  ::= !_SizeofExpr
   ;
 
-_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_0allow_brace : ExprOnly
-  ::= "++" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Increase}
-  ::= "--" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Decrease}
-  ::= "~" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Revert}
-  ::= "!" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Not}
-  ::= "-" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Minus}
-  ::= "+" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Plus}
-  ::= "&" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = BitwiseAnd}
-  ::= "*" _PrefixUnaryExpr_SWITCH_0allow_brace:operand as PrefixUnaryExpr {op = Mul}
-  ::= !_DeleteExpr_SWITCH_0allow_brace
-  ::= !_SizeofExpr_SWITCH_0allow_brace
-  ::= !_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_COMBINED
+_AllPrefixUnaryExpr
+  ::= !_AllPrefixUnaryExpr_NoCStyleCast
+  ::= "(" _Type:type ")" (_PrefixUnaryExpr:expr | _BracedInitList:expr) as CastExpr
   ;
 
-_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_1allow_brace : ExprOnly
-  ::= "++" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Increase}
-  ::= "--" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Decrease}
-  ::= "~" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Revert}
-  ::= "!" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Not}
-  ::= "-" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Minus}
-  ::= "+" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Plus}
-  ::= "&" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = BitwiseAnd}
-  ::= "*" _PrefixUnaryExpr_SWITCH_1allow_brace:operand as PrefixUnaryExpr {op = Mul}
-  ::= !_DeleteExpr_SWITCH_1allow_brace
-  ::= !_SizeofExpr_SWITCH_1allow_brace
-  ::= !_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_COMBINED
+_PrefixUnaryExpr
+  ::= !_PostfixUnaryExpr
+  ::= !_ParenthesisExpr
+  ::= !_AllPrefixUnaryExpr
   ;
 
-_AllPrefixUnaryExpr_SWITCH_0allow_brace : ExprOnly
-  ::= !_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_0allow_brace
-  ::= "(" _Type:type ")" _PrefixUnaryExpr_SWITCH_0allow_brace:expr as CastExpr
+_BExpr0
+  ::= !_PrefixUnaryExpr
+  ::= _BExpr0:left ".*" _PrefixUnaryExpr:right as BinaryExpr {op = MemberDeref}
+  ::= _BExpr0:left "->*" _PrefixUnaryExpr:right as BinaryExpr {op = PointerDeref}
   ;
 
-_AllPrefixUnaryExpr_SWITCH_1allow_brace : ExprOnly
-  ::= !_AllPrefixUnaryExpr_NoCStyleCast_SWITCH_1allow_brace
-  ::= "(" _Type:type ")" _PrefixUnaryExpr_SWITCH_1allow_brace:expr as CastExpr
+_BExpr1
+  ::= !_BExpr0
+  ::= _BExpr1:left "*" _BExpr0:right as BinaryExpr {op = Mul}
+  ::= _BExpr1:left "/" _BExpr0:right as BinaryExpr {op = Div}
+  ::= _BExpr1:left "%" _BExpr0:right as BinaryExpr {op = Mod}
   ;
 
-_PrefixUnaryExpr_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_PostfixUnaryExpr_SWITCH_0allow_brace
-  ::= !_AllPrefixUnaryExpr_SWITCH_0allow_brace
+_BExpr2
+  ::= !_BExpr1
+  ::= _BExpr2:left "+" _BExpr1:right as BinaryExpr {op = Plus}
+  ::= _BExpr2:left "-" _BExpr1:right as BinaryExpr {op = Minus}
   ;
 
-_PrefixUnaryExpr_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_PostfixUnaryExpr_SWITCH_1allow_brace
-  ::= !_AllPrefixUnaryExpr_SWITCH_1allow_brace
+_BExpr3_SWITCH_COMBINED : TypeOrExpr
+  ::= !_BExpr2
   ;
 
-_BExpr0_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_PrefixUnaryExpr_SWITCH_0allow_brace
-  ::= _BExpr0_SWITCH_0allow_brace:left ".*" _PrefixUnaryExpr_SWITCH_0allow_brace:right as BinaryExpr {op = MemberDeref}
-  ::= _BExpr0_SWITCH_0allow_brace:left "->*" _PrefixUnaryExpr_SWITCH_0allow_brace:right as BinaryExpr {op = PointerDeref}
+_BExpr3_SWITCH_0allow_GT : TypeOrExpr
+  ::= _BExpr3_SWITCH_0allow_GT:left "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
+  ::= !_BExpr3_SWITCH_COMBINED
   ;
 
-_BExpr0_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_PrefixUnaryExpr_SWITCH_1allow_brace
-  ::= _BExpr0_SWITCH_1allow_brace:left ".*" _PrefixUnaryExpr_SWITCH_1allow_brace:right as BinaryExpr {op = MemberDeref}
-  ::= _BExpr0_SWITCH_1allow_brace:left "->*" _PrefixUnaryExpr_SWITCH_1allow_brace:right as BinaryExpr {op = PointerDeref}
+_BExpr3_SWITCH_1allow_GT : TypeOrExpr
+  ::= _BExpr3_SWITCH_1allow_GT:left "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
+  ::= _BExpr3_SWITCH_1allow_GT:left ">" ">" _BExpr2:right as BinaryExpr {op = RightShift}
+  ::= !_BExpr3_SWITCH_COMBINED
   ;
 
-_BExpr1_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_BExpr0_SWITCH_0allow_brace
-  ::= _BExpr1_SWITCH_0allow_brace:left "*" _BExpr0_SWITCH_0allow_brace:right as BinaryExpr {op = Mul}
-  ::= _BExpr1_SWITCH_0allow_brace:left "/" _BExpr0_SWITCH_0allow_brace:right as BinaryExpr {op = Div}
-  ::= _BExpr1_SWITCH_0allow_brace:left "%" _BExpr0_SWITCH_0allow_brace:right as BinaryExpr {op = Mod}
+_BExpr4_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr3_SWITCH_0allow_GT
+  ::= _BExpr4_SWITCH_0allow_GT:left COMPARE _BExpr3_SWITCH_0allow_GT:right as BinaryExpr {op = Compare}
   ;
 
-_BExpr1_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_BExpr0_SWITCH_1allow_brace
-  ::= _BExpr1_SWITCH_1allow_brace:left "*" _BExpr0_SWITCH_1allow_brace:right as BinaryExpr {op = Mul}
-  ::= _BExpr1_SWITCH_1allow_brace:left "/" _BExpr0_SWITCH_1allow_brace:right as BinaryExpr {op = Div}
-  ::= _BExpr1_SWITCH_1allow_brace:left "%" _BExpr0_SWITCH_1allow_brace:right as BinaryExpr {op = Mod}
+_BExpr4_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr3_SWITCH_1allow_GT
+  ::= _BExpr4_SWITCH_1allow_GT:left COMPARE _BExpr3_SWITCH_1allow_GT:right as BinaryExpr {op = Compare}
   ;
 
-_BExpr2_SWITCH_0allow_brace : TypeOrExpr
-  ::= !_BExpr1_SWITCH_0allow_brace
-  ::= _BExpr2_SWITCH_0allow_brace:left "+" _BExpr1_SWITCH_0allow_brace:right as BinaryExpr {op = Plus}
-  ::= _BExpr2_SWITCH_0allow_brace:left "-" _BExpr1_SWITCH_0allow_brace:right as BinaryExpr {op = Minus}
+_BExpr5_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr4_SWITCH_0allow_GT
+  ::= _BExpr5_SWITCH_0allow_GT:left "<" _BExpr4_SWITCH_0allow_GT:right as BinaryExpr {op = LT}
+  ::= _BExpr5_SWITCH_0allow_GT:left "<=" _BExpr4_SWITCH_0allow_GT:right as BinaryExpr {op = LE}
+  ::= _BExpr5_SWITCH_0allow_GT:left ">=" _BExpr4_SWITCH_0allow_GT:right as BinaryExpr {op = GE}
   ;
 
-_BExpr2_SWITCH_1allow_brace : TypeOrExpr
-  ::= !_BExpr1_SWITCH_1allow_brace
-  ::= _BExpr2_SWITCH_1allow_brace:left "+" _BExpr1_SWITCH_1allow_brace:right as BinaryExpr {op = Plus}
-  ::= _BExpr2_SWITCH_1allow_brace:left "-" _BExpr1_SWITCH_1allow_brace:right as BinaryExpr {op = Minus}
+_BExpr5_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr4_SWITCH_1allow_GT
+  ::= _BExpr5_SWITCH_1allow_GT:left "<" _BExpr4_SWITCH_1allow_GT:right as BinaryExpr {op = LT}
+  ::= _BExpr5_SWITCH_1allow_GT:left ">" _BExpr4_SWITCH_1allow_GT:right as BinaryExpr {op = GT}
+  ::= _BExpr5_SWITCH_1allow_GT:left "<=" _BExpr4_SWITCH_1allow_GT:right as BinaryExpr {op = LE}
+  ::= _BExpr5_SWITCH_1allow_GT:left ">=" _BExpr4_SWITCH_1allow_GT:right as BinaryExpr {op = GE}
   ;
 
-_BExpr3_SWITCH_COMBINED_0allow_brace : TypeOrExpr
-  ::= !_BExpr2_SWITCH_0allow_brace
+_BExpr6_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr5_SWITCH_0allow_GT
+  ::= _BExpr6_SWITCH_0allow_GT:left "==" _BExpr5_SWITCH_0allow_GT:right as BinaryExpr {op = EQ}
+  ::= _BExpr6_SWITCH_0allow_GT:left "!=" _BExpr5_SWITCH_0allow_GT:right as BinaryExpr {op = NE}
   ;
 
-_BExpr3_SWITCH_COMBINED_1allow_brace : TypeOrExpr
-  ::= !_BExpr2_SWITCH_1allow_brace
+_BExpr6_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr5_SWITCH_1allow_GT
+  ::= _BExpr6_SWITCH_1allow_GT:left "==" _BExpr5_SWITCH_1allow_GT:right as BinaryExpr {op = EQ}
+  ::= _BExpr6_SWITCH_1allow_GT:left "!=" _BExpr5_SWITCH_1allow_GT:right as BinaryExpr {op = NE}
   ;
 
-_BExpr3_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= _BExpr3_SWITCH_0allow_GT_1allow_brace:left "<" "<" _BExpr2_SWITCH_1allow_brace:right as BinaryExpr {op = LeftShift}
-  ::= !_BExpr3_SWITCH_COMBINED_1allow_brace
+_BExpr7_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr6_SWITCH_0allow_GT
+  ::= _BExpr7_SWITCH_0allow_GT:left "&" _BExpr6_SWITCH_0allow_GT:right as BinaryExpr {op = BitwiseAnd}
   ;
 
-_BExpr3_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= _BExpr3_SWITCH_1allow_GT_0allow_brace:left "<" "<" _BExpr2_SWITCH_0allow_brace:right as BinaryExpr {op = LeftShift}
-  ::= _BExpr3_SWITCH_1allow_GT_0allow_brace:left ">" ">" _BExpr2_SWITCH_0allow_brace:right as BinaryExpr {op = RightShift}
-  ::= !_BExpr3_SWITCH_COMBINED_0allow_brace
+_BExpr7_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr6_SWITCH_1allow_GT
+  ::= _BExpr7_SWITCH_1allow_GT:left "&" _BExpr6_SWITCH_1allow_GT:right as BinaryExpr {op = BitwiseAnd}
   ;
 
-_BExpr3_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= _BExpr3_SWITCH_1allow_GT_1allow_brace:left "<" "<" _BExpr2_SWITCH_1allow_brace:right as BinaryExpr {op = LeftShift}
-  ::= _BExpr3_SWITCH_1allow_GT_1allow_brace:left ">" ">" _BExpr2_SWITCH_1allow_brace:right as BinaryExpr {op = RightShift}
-  ::= !_BExpr3_SWITCH_COMBINED_1allow_brace
+_BExpr8_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr7_SWITCH_0allow_GT
+  ::= _BExpr8_SWITCH_0allow_GT:left "^" _BExpr7_SWITCH_0allow_GT:right as BinaryExpr {op = Xor}
   ;
 
-_BExpr4_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr3_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr4_SWITCH_0allow_GT_1allow_brace:left COMPARE _BExpr3_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = Compare}
+_BExpr8_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr7_SWITCH_1allow_GT
+  ::= _BExpr8_SWITCH_1allow_GT:left "^" _BExpr7_SWITCH_1allow_GT:right as BinaryExpr {op = Xor}
   ;
 
-_BExpr4_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr3_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr4_SWITCH_1allow_GT_0allow_brace:left COMPARE _BExpr3_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = Compare}
+_BExpr9_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr8_SWITCH_0allow_GT
+  ::= _BExpr9_SWITCH_0allow_GT:left "|" _BExpr8_SWITCH_0allow_GT:right as BinaryExpr {op = BitwiseOr}
   ;
 
-_BExpr4_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr3_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr4_SWITCH_1allow_GT_1allow_brace:left COMPARE _BExpr3_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = Compare}
+_BExpr9_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr8_SWITCH_1allow_GT
+  ::= _BExpr9_SWITCH_1allow_GT:left "|" _BExpr8_SWITCH_1allow_GT:right as BinaryExpr {op = BitwiseOr}
   ;
 
-_BExpr5_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr4_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr5_SWITCH_0allow_GT_1allow_brace:left "<" _BExpr4_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = LT}
-  ::= _BExpr5_SWITCH_0allow_GT_1allow_brace:left "<" "=" _BExpr4_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = LE}
-  ::= _BExpr5_SWITCH_0allow_GT_1allow_brace:left ">" "=" _BExpr4_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = GE}
+_BExpr10_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr9_SWITCH_0allow_GT
+  ::= _BExpr10_SWITCH_0allow_GT:left "&&" _BExpr9_SWITCH_0allow_GT:right as BinaryExpr {op = And}
   ;
 
-_BExpr5_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr4_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr5_SWITCH_1allow_GT_0allow_brace:left "<" _BExpr4_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = LT}
-  ::= _BExpr5_SWITCH_1allow_GT_0allow_brace:left ">" _BExpr4_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = GT}
-  ::= _BExpr5_SWITCH_1allow_GT_0allow_brace:left "<" "=" _BExpr4_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = LE}
-  ::= _BExpr5_SWITCH_1allow_GT_0allow_brace:left ">" "=" _BExpr4_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = GE}
+_BExpr10_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr9_SWITCH_1allow_GT
+  ::= _BExpr10_SWITCH_1allow_GT:left "&&" _BExpr9_SWITCH_1allow_GT:right as BinaryExpr {op = And}
   ;
 
-_BExpr5_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr4_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr5_SWITCH_1allow_GT_1allow_brace:left "<" _BExpr4_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = LT}
-  ::= _BExpr5_SWITCH_1allow_GT_1allow_brace:left ">" _BExpr4_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = GT}
-  ::= _BExpr5_SWITCH_1allow_GT_1allow_brace:left "<" "=" _BExpr4_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = LE}
-  ::= _BExpr5_SWITCH_1allow_GT_1allow_brace:left ">" "=" _BExpr4_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = GE}
+_BExpr11_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr10_SWITCH_0allow_GT
+  ::= _BExpr11_SWITCH_0allow_GT:left "||" _BExpr10_SWITCH_0allow_GT:right as BinaryExpr {op = Or}
   ;
 
-_BExpr6_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr5_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr6_SWITCH_0allow_GT_1allow_brace:left "==" _BExpr5_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = EQ}
-  ::= _BExpr6_SWITCH_0allow_GT_1allow_brace:left "!=" _BExpr5_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = NE}
+_BExpr11_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr10_SWITCH_1allow_GT
+  ::= _BExpr11_SWITCH_1allow_GT:left "||" _BExpr10_SWITCH_1allow_GT:right as BinaryExpr {op = Or}
   ;
 
-_BExpr6_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr5_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr6_SWITCH_1allow_GT_0allow_brace:left "==" _BExpr5_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = EQ}
-  ::= _BExpr6_SWITCH_1allow_GT_0allow_brace:left "!=" _BExpr5_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = NE}
+_ThrowExpr_SWITCH_0allow_GT : ThrowExpr
+  ::= "throw" [_BExpr10_SWITCH_0allow_GT:argument] as ThrowExpr
   ;
 
-_BExpr6_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr5_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr6_SWITCH_1allow_GT_1allow_brace:left "==" _BExpr5_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = EQ}
-  ::= _BExpr6_SWITCH_1allow_GT_1allow_brace:left "!=" _BExpr5_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = NE}
+_ThrowExpr_SWITCH_1allow_GT : ThrowExpr
+  ::= "throw" [_BExpr10_SWITCH_1allow_GT:argument] as ThrowExpr
   ;
 
-_BExpr7_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr6_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr7_SWITCH_0allow_GT_1allow_brace:left "&" _BExpr6_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = BitwiseAnd}
+_BExpr_NoComma_SWITCH_COMBINED : TypeOrExpr
+  ::= !_BracedInitList
   ;
 
-_BExpr7_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr6_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr7_SWITCH_1allow_GT_0allow_brace:left "&" _BExpr6_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = BitwiseAnd}
+@public _BExpr_NoComma_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_AssignmentExpr_SWITCH_0allow_GT
+  ::= !_BExpr_NoComma_SWITCH_COMBINED
   ;
 
-_BExpr7_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr6_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr7_SWITCH_1allow_GT_1allow_brace:left "&" _BExpr6_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = BitwiseAnd}
+@public _BExpr_NoComma_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_AssignmentExpr_SWITCH_1allow_GT
+  ::= !_BExpr_NoComma_SWITCH_COMBINED
   ;
 
-_BExpr8_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr7_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr8_SWITCH_0allow_GT_1allow_brace:left "^" _BExpr7_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = Xor}
+_AssignmentExpr_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr11_SWITCH_0allow_GT
+  ::= !_ThrowExpr_SWITCH_0allow_GT
+  ::= _BExpr11_SWITCH_0allow_GT:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_0allow_GT:falseBranch as IfExpr
+  ::= _BExpr11_SWITCH_0allow_GT:left "=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = Assign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "*=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = MulAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "/=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = DivAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "%=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = ModAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "+=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = PlusAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "-=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = MinusAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "<" "<=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = LeftShiftAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left ">" ">=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = RightShiftAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "&=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = AndAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "|=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = OrAssign}
+  ::= _BExpr11_SWITCH_0allow_GT:left "^=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = XorAssign}
   ;
 
-_BExpr8_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr7_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr8_SWITCH_1allow_GT_0allow_brace:left "^" _BExpr7_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = Xor}
+_AssignmentExpr_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr11_SWITCH_1allow_GT
+  ::= !_ThrowExpr_SWITCH_1allow_GT
+  ::= _BExpr11_SWITCH_1allow_GT:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_1allow_GT:falseBranch as IfExpr
+  ::= _BExpr11_SWITCH_1allow_GT:left "=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = Assign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "*=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = MulAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "/=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = DivAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "%=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = ModAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "+=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = PlusAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "-=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = MinusAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "<" "<=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = LeftShiftAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left ">" ">=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = RightShiftAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "&=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = AndAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "|=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = OrAssign}
+  ::= _BExpr11_SWITCH_1allow_GT:left "^=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = XorAssign}
   ;
 
-_BExpr8_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr7_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr8_SWITCH_1allow_GT_1allow_brace:left "^" _BExpr7_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = Xor}
+_BExpr_SWITCH_COMBINED_1allow_GT : TypeOrExpr
+  ::= !_AssignmentExpr_SWITCH_1allow_GT
   ;
 
-_BExpr9_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr8_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr9_SWITCH_0allow_GT_1allow_brace:left "|" _BExpr8_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = BitwiseOr}
-  ;
-
-_BExpr9_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr8_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr9_SWITCH_1allow_GT_0allow_brace:left "|" _BExpr8_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = BitwiseOr}
-  ;
-
-_BExpr9_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr8_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr9_SWITCH_1allow_GT_1allow_brace:left "|" _BExpr8_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = BitwiseOr}
-  ;
-
-_BExpr10_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr9_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr10_SWITCH_0allow_GT_1allow_brace:left "&&" _BExpr9_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = And}
-  ;
-
-_BExpr10_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr9_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr10_SWITCH_1allow_GT_0allow_brace:left "&&" _BExpr9_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = And}
-  ;
-
-_BExpr10_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr9_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr10_SWITCH_1allow_GT_1allow_brace:left "&&" _BExpr9_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = And}
-  ;
-
-_BExpr11_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr10_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "||" _BExpr10_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = Or}
-  ;
-
-_BExpr11_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr10_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "||" _BExpr10_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = Or}
-  ;
-
-_BExpr11_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr10_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "||" _BExpr10_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = Or}
-  ;
-
-_ThrowExpr_SWITCH_0allow_GT_1allow_brace : ThrowExpr
-  ::= "throw" [_BExpr10_SWITCH_0allow_GT_1allow_brace:argument] as ThrowExpr
-  ;
-
-_ThrowExpr_SWITCH_1allow_GT_0allow_brace : ThrowExpr
-  ::= "throw" [_BExpr10_SWITCH_1allow_GT_0allow_brace:argument] as ThrowExpr
-  ;
-
-_ThrowExpr_SWITCH_1allow_GT_1allow_brace : ThrowExpr
-  ::= "throw" [_BExpr10_SWITCH_1allow_GT_1allow_brace:argument] as ThrowExpr
-  ;
-
-@public _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr11_SWITCH_0allow_GT_1allow_brace
-  ::= !_ThrowExpr_SWITCH_0allow_GT_1allow_brace
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:falseBranch as IfExpr
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = Assign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "*=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = MulAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "/=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = DivAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "%=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = ModAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "+=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = PlusAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "-=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = MinusAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "<" "<" "=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = LeftShiftAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left ">" ">" "=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = RightShiftAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "&=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = AndAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "|=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = OrAssign}
-  ::= _BExpr11_SWITCH_0allow_GT_1allow_brace:left "^=" _BExpr_NoComma_SWITCH_0allow_GT_1allow_brace:right as BinaryExpr {op = XorAssign}
-  ;
-
-@public _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr11_SWITCH_1allow_GT_0allow_brace
-  ::= !_ThrowExpr_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:falseBranch as IfExpr
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = Assign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "*=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = MulAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "/=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = DivAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "%=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = ModAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "+=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = PlusAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "-=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = MinusAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "<" "<" "=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = LeftShiftAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left ">" ">" "=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = RightShiftAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "&=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = AndAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "|=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = OrAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_0allow_brace:left "^=" _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = XorAssign}
-  ;
-
-@public _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr11_SWITCH_1allow_GT_1allow_brace
-  ::= !_ThrowExpr_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:falseBranch as IfExpr
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = Assign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "*=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = MulAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "/=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = DivAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "%=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = ModAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "+=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = PlusAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "-=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = MinusAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "<" "<" "=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = LeftShiftAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left ">" ">" "=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = RightShiftAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "&=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = AndAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "|=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = OrAssign}
-  ::= _BExpr11_SWITCH_1allow_GT_1allow_brace:left "^=" _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = XorAssign}
+_BExpr_SWITCH_COMBINED_1allow_brace : TypeOrExpr
+  ::= !_BracedInitList
   ;
 
 @public _BExpr_SWITCH_1allow_GT_0allow_brace : TypeOrExpr
-  ::= !_BExpr_NoComma_SWITCH_1allow_GT_0allow_brace
-  ::= _BExpr_SWITCH_1allow_GT_0allow_brace:left "," _BExpr_NoComma_SWITCH_1allow_GT_0allow_brace:right as BinaryExpr {op = Comma}
+  ::= _BExpr_SWITCH_1allow_GT_0allow_brace:left "," _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = Comma}
+  ::= !_BExpr_SWITCH_COMBINED_1allow_GT
   ;
 
 @public _BExpr_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr_NoComma_SWITCH_1allow_GT_1allow_brace
-  ::= _BExpr_SWITCH_1allow_GT_1allow_brace:left "," _BExpr_NoComma_SWITCH_1allow_GT_1allow_brace:right as BinaryExpr {op = Comma}
+  ::= _BExpr_SWITCH_1allow_GT_1allow_brace:left "," _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = Comma}
+  ::= !_BExpr_SWITCH_COMBINED_1allow_GT
+  ::= !_BExpr_SWITCH_COMBINED_1allow_brace
   ;
 
-@public _Expr_NoComma_Raw_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr_NoComma_SWITCH_1allow_GT_1allow_brace
+@public _Expr_NoComma_Raw_SWITCH_1allow_GT : TypeOrExpr
+  ::= !_BExpr_NoComma_SWITCH_1allow_GT
   ;
 
 @public _Expr_Raw_SWITCH_1allow_GT_1allow_brace : TypeOrExpr
@@ -746,6 +630,11 @@ _ShortTypeElse : TypeOrExpr
   ;
 
 @public _TypeBeforeDeclarator_EndingWithQName : TypeOrExpr
+  ::= !_NonClassKeyDeclarationBase
+  ::= !_ElaboratedClassName
+  ;
+
+@public _NonClassKeyDeclarationBase : TypeOrExpr
   ::= !_QualifiedTypeName
   ::= !_TypenameType
   ::= !_LeadingCVQName
@@ -802,8 +691,12 @@ _ExprStat
   ::= _DeclNeedSemicolon:decl {_MSVC_StatementPragma:trailingPragmas} ";" as DeclStat
   ;
 
+_BlockTailPragma
+  ::= "__pragma" _ParenthesizedTokens:payload as StatementPragma
+  ;
+
 @public _BlockStat
-  ::= "{" {_Stat:statements} "}" as BlockStat
+  ::= "{" {_Stat:statements} {_BlockTailPragma:trailingPragmas} "}" as BlockStat
   ;
 
 _TryStatCatchPart
@@ -827,15 +720,29 @@ _IfStat
   ::= "if" ["constexpr":constexprKeyword] "(" !_IfStatConditionPart _Stat:trueStat +["else" _Stat:falseStat]
   ;
 
-_ForStatConditionPart
-  ::= ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
-  ::= _Expr:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
-  ::= _MultiVarsDecl:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+_ForInit : TypeOrExprOrOthers
+  ::= !_Expr
+  ::= !_MultiVarsDecl
+  ;
+
+_ForLoopCondition
+  ::= [_ForInit:varsDecl] ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+  ;
+
+_ForIterateCondition
   ::= _ForEachParameter:decl ":" _Expr:collection as ForStatIterateCondition
   ;
 
+_ForLoopHeader
+  ::= "for" "(" _ForLoopCondition:conditionPart ")" as ForStat
+  ;
+
+_ForIterateHeader
+  ::= "for" "(" _ForIterateCondition:conditionPart ")" as ForStat
+  ;
+
 _ForStat
-  ::= "for" "(" _ForStatConditionPart:conditionPart ")" _Stat:stat as ForStat
+  ::= (!_ForLoopHeader | !_ForIterateHeader) _Stat:stat
   ;
 
 _OtherStats
@@ -843,8 +750,8 @@ _OtherStats
   ::= "break" ";" as BreakStat
   ::= "continue" ";" as ContinueStat
   ::= "return" [_Expr:expr] ";" as ReturnStat
-  ::= ID:label ":" _Stat:stat as LabelStat
-  ::= "goto" ID:label ";" as GotoStat
+  ::= (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ":" _Stat:stat as LabelStat
+  ::= "goto" (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ";" as GotoStat
   ::= "case" _Expr:expr ":" _Stat:stat as CaseStat
   ::= "default" ":" _Stat:stat as DefaultStat
   ::= "__leave" ";" as __LeaveStat
@@ -887,34 +794,34 @@ _TypedGenericParameterInit
   ::= "=" _TypeOrExpr_NoComma_NoGT:expr as VarValueInit
   ;
 
-_TypedGenericParameterVariablePart_SWITCH_COMBINED : DeclaratorVariablePartCommon
+_TypedGenericParameterDefault
   ::= _TypedGenericParameterInit:init as DeclaratorVariablePart
   ;
 
 _TypedGenericParameterVariablePart_SWITCH_0allow_global : DeclaratorVariablePartCommon
   ::= _DeclaratorOptionalName_SWITCH_0allow_global:declarator [_TypedGenericParameterInit:init] as DeclaratorVariablePart
-  ::= !_TypedGenericParameterVariablePart_SWITCH_COMBINED
   ;
 
 _TypedGenericParameterVariablePart_SWITCH_1allow_global : DeclaratorVariablePartCommon
   ::= _DeclaratorOptionalName_SWITCH_1allow_global:declarator [_TypedGenericParameterInit:init] as DeclaratorVariablePart
-  ::= !_TypedGenericParameterVariablePart_SWITCH_COMBINED
+  ;
+
+_GenericParameterBase : TypeOrExpr
+  ::= !_NonClassKeyDeclarationBase
+  ::= !_OtherElaboratedClassName
+  ::= !_TypeBeforeDeclarator_Else
   ;
 
 _TypedGenericParameter
-  ::= !_TypeBeforeDeclarator
+  ::= !_GenericParameterBase
+  ::= _GenericParameterBase:type _TypedGenericParameterDefault:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_EndingWithQName:type _TypedGenericParameterVariablePart_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _TypedGenericParameterVariablePart_SWITCH_1allow_global:firstVarPart as VariablesDeclaration
-  ;
-
-_ConstrainedGenericParameter
-  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
   ;
 
 _GenericParameter
   ::= !_OrdinaryGenericParameter
   ::= !_TypedGenericParameter
-  ::= !_ConstrainedGenericParameter
   ;
 
 @public _GenericHeader
@@ -1045,6 +952,14 @@ _DeclaratorFunctionParameters
   ::= "(" _FunctionParameter:parameters {"," _FunctionParameter:parameters} ["," "...":variadic] ")" as partial DeclaratorFunctionPart
   ;
 
+_FunctionSuffixKeyword
+  ::= "override":keyword as FunctionKeyword
+  ::= "final":keyword as FunctionKeyword
+  ::= "=" '0':keyword as FunctionKeyword
+  ::= "=" "delete":keyword as FunctionKeyword
+  ::= "=" "default":keyword as FunctionKeyword
+  ;
+
 _FunctionKeyword
   ::= "constexpr":keyword as FunctionKeyword
   ::= "consteval":keyword as FunctionKeyword
@@ -1052,24 +967,26 @@ _FunctionKeyword
   ::= "&&":keyword as FunctionKeyword
   ::= "const":keyword as FunctionKeyword
   ::= "volatile":keyword as FunctionKeyword
-  ::= "override":keyword as FunctionKeyword
-  ::= "final":keyword as FunctionKeyword
   ::= "mutable":keyword as FunctionKeyword
+  ::= "static":keyword as FunctionKeyword
   ::= "noexcept":keyword ["(" {_Expr_Argument:arguments ; ","} ")"] as FunctionKeyword
   ::= "throw":keyword ["(" {_Type:arguments ; ","} ")"] as FunctionKeyword
-  ::= "=" '0':keyword as FunctionKeyword
-  ::= "=" "delete":keyword as FunctionKeyword
-  ::= "=" "default":keyword as FunctionKeyword
+  ::= !_FunctionSuffixKeyword
+  ;
+
+_FunctionTail
+  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
+  ::= "requires" _ConstraintExpr:constraint {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
   ;
 
 @public _DeclaratorFunctionPart
-  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorFunctionPartOptionalParameters
   ::= !_DeclaratorFunctionPart
-  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
-  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
+  ::= _FunctionTail as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorArrayPart
@@ -1078,11 +995,11 @@ _FunctionKeyword
 
 @public _DeclaratorId
   ::= "operator" !_OperatorName
-  ::= ID:name as NameIdentifier {kind = Normal}
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ;
 
 @public _DeclaratorUntypedFuncId
-  ::= ID:name as NameIdentifier {kind = Normal}
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ::= !_DtorIdentifier
   ::= !_OperatorTypeIdentifier
   ;
@@ -1195,6 +1112,36 @@ _DeclaratorRequiredName_SWITCH_COMBINED : DeclaratorCommon
   ::= !_DeclaratorRequiredName_SWITCH_COMBINED
   ;
 
+_ClassSpecifierId
+  ::= DECL_FINAL:name | DECL_ABSTRACT:name as NameIdentifier {kind = Normal}
+  ;
+
+@public _BareClassSpecifier
+  ::= _ClassSpecifierId:id as Declarator
+  ;
+
+_OtherDeclaratorId
+  ::= ID:name | OVERRIDE:name as NameIdentifier {kind = Normal}
+  ::= "operator" !_OperatorName
+  ;
+
+_NameAfterClass
+  ::= "(" _InnerDeclaratorInnerRequiredName:innerDeclarator ")" as Declarator
+  ::= "...":variadic _DeclaratorName as Declarator
+  ::= (_OtherDeclaratorId:id [_GenericArguments:arguments] | _ClassSpecifierId:id _GenericArguments:arguments) {_AttributeSpecifier:nameAttributes} [":" _Expr_NoComma:bitfield] as Declarator
+  ::= _ClassSpecifierId:id _AttributeSpecifier:nameAttributes {_AttributeSpecifier:nameAttributes} [":" _Expr_NoComma:bitfield] as Declarator
+  ;
+
+_DeclaratorAfterClass_SWITCH_COMBINED : DeclaratorCommon
+  ::= !_NameAfterClass [_DeclaratorAfterInner]
+  ::= !_BareClassSpecifier _DeclaratorAfterInner
+  ;
+
+@public _DeclaratorAfterClass_SWITCH_0allow_global : DeclaratorCommon
+  ::= !_NamedPrefix_SWITCH_0allow_global _DeclaratorInnerRequiredName [_DeclaratorAfterInner]
+  ::= !_DeclaratorAfterClass_SWITCH_COMBINED
+  ;
+
 _NestedFunctionDeclarator
   ::= {_DeclaratorAKCV} !_FunctionDeclarator_SWITCH_1allow_global
   ;
@@ -1231,7 +1178,7 @@ _VarNewParanInit
   ;
 
 _VarBraceInit
-  ::= "{" {_Expr_Argument:arguments ; ","} "}" as VarBraceInit
+  ::= _BracedInitList:braces as VarBraceInit
   ;
 
 @public _VarCtorInit
@@ -1328,12 +1275,22 @@ _CatchParameterVariablePart_SWITCH_1allow_global : DeclaratorVariablePartCommon
   ::= {_DeclaratorKeyword:keywords} (_TypeBeforeDeclarator_EndingWithQName:type _CatchParameterVariablePart_SWITCH_0allow_global:firstVarPart | _TypeBeforeDeclarator_Else:type _CatchParameterVariablePart_SWITCH_1allow_global:firstVarPart) as VariablesDeclaration
   ;
 
+_BindingHead
+  ::= _TypeBeforeDeclarator_Else:type ["&":reference | "&&":reference] "[" _NameIdentifier:bindings {"," _NameIdentifier:bindings} "]" as partial StructuredBindingDeclaration
+  ;
+
+_BindingDeclaration
+  ::= _BindingHead _VarInit:init as StructuredBindingDeclaration
+  ;
+
 @public _ExprOrVarCondition
+  ::= {_DeclaratorKeyword:keywords} !_BindingDeclaration
   ::= !_Expr
   ::= {_DeclaratorKeyword:keywords} (_TypeBeforeDeclarator_EndingWithQName:type _DeclaratorVariablePartRequiredInit_SWITCH_0allow_global:firstVarPart | _TypeBeforeDeclarator_Else:type _DeclaratorVariablePartRequiredInit_SWITCH_1allow_global:firstVarPart) as VariablesDeclaration
   ;
 
 @public _ForEachParameter
+  ::= _BindingHead as StructuredBindingDeclaration
   ::= _TypeBeforeDeclarator_EndingWithQName:type _DeclaratorVariablePartWithoutInit_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _DeclaratorVariablePartWithoutInit_SWITCH_1allow_global:firstVarPart as VariablesDeclaration
   ;
@@ -1371,8 +1328,23 @@ _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield : Declarator
   ::= !_DeclaratorVariablePartOptionalInitSecond_SWITCH_1allow_unnamed_bitfield ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield:nextVarPart]
   ;
 
+_VariableAfterClass_SWITCH_COMBINED : DeclaratorVariablePartCommon
+  ::= _BareClassSpecifier:declarator [_VarValueInit:init | _VarNewParanInit:init] as partial DeclaratorVariablePart
+  ;
+
+_VariableAfterClass_SWITCH_0allow_global : DeclaratorVariablePartCommon
+  ::= _DeclaratorAfterClass_SWITCH_0allow_global:declarator [_VarInit:init] as partial DeclaratorVariablePart
+  ::= _VariableAfterClass_SWITCH_COMBINED as partial DeclaratorVariablePartCommon
+  ;
+
+_VariableAfterClassFirst_SWITCH_0allow_global : DeclaratorVariablePartCommon
+  ::= _VariableAfterClass_SWITCH_0allow_global ["," _MultiVarsDeclVariablePartSecond:nextVarPart] as DeclaratorVariablePart
+  ;
+
 _MultiVarsDeclWithoutKeyword
-  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsDeclVariablePartFirst_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
+  ::= !_BindingDeclaration
+  ::= _ElaboratedClassName:type _VariableAfterClassFirst_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
+  ::= _NonClassKeyDeclarationBase:type _MultiVarsDeclVariablePartFirst_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _MultiVarsDeclVariablePartFirst_SWITCH_1allow_global:firstVarPart as VariablesDeclaration
   ;
 
@@ -1425,39 +1397,59 @@ _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_1allow_unnamed_bitfie
   ::= !_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_1allow_global
   ;
 
+_VariableOrFunctionAfterClass_SWITCH_COMBINED_0allow_global : DeclaratorVariablePartCommon
+  ::= _FunctionDeclarator_SWITCH_0allow_global:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
+  ;
+
+_VariableOrFunctionAfterClass_SWITCH_0allow_global_0allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= _VariableAfterClass_SWITCH_0allow_global ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_VariableOrFunctionAfterClass_SWITCH_COMBINED_0allow_global
+  ;
+
+_VariableOrFunctionAfterClass_SWITCH_0allow_global_1allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= (_VariableAfterClass_SWITCH_0allow_global | _UnnamedBitField:declarator) ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_VariableOrFunctionAfterClass_SWITCH_COMBINED_0allow_global
+  ;
+
 _UntypedFuncDeclVariablePart
   ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED : VariablesDeclaration
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED : DeclarationCommon
+  ::= !_BindingDeclaration ";" {_DeclSemicolon}
   ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield : VariablesDeclaration
-  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
+  ::= _ElaboratedClassName:type _VariableOrFunctionAfterClass_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= _NonClassKeyDeclarationBase:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield : VariablesDeclaration
-  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
+  ::= _ElaboratedClassName:type _VariableOrFunctionAfterClass_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= _NonClassKeyDeclarationBase:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
   ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
   ;
 
-@public _MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield : VariablesDeclaration
+@public _MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
   ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield
   ;
 
-@public _MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield : VariablesDeclaration
+@public _MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
   ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield
   ;
 
+_BaseAccess
+  ::= "private" as partial ClassInheritance {accessor = Private}
+  ::= "protected" as partial ClassInheritance {accessor = Protected}
+  ::= "public" as partial ClassInheritance {accessor = Public}
+  ;
+
 _ClassInheritance
-  ::= {_AttributeSpecifier:attributes} _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
-  ::= {_AttributeSpecifier:attributes} "private" _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
-  ::= {_AttributeSpecifier:attributes} "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
-  ::= {_AttributeSpecifier:attributes} "public" _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
+  ::= {_AttributeSpecifier:attributes} ["virtual":virtualKeyword [_BaseAccess] | _BaseAccess ["virtual":virtualKeyword]] _QualifiedTypeName:type ["...":variadic] as ClassInheritance {accessor ?= Default}
   ;
 
 _ClassMemberPartFirst
@@ -1490,11 +1482,11 @@ _ClassHead
   ;
 
 @public _ClassDecl
-  ::= _ClassHead [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]] _ClassBody:body as ClassDeclaration
+  ::= _ClassHead [_QualifiedTypeName:name ["abstract":abstractKeyword] ["final":finalKeyword]] _ClassBody:body as ClassDeclaration
   ;
 
 @public _ClassForwardDecl
-  ::= _ClassHead ID:name [_GenericArguments:arguments] as ClassDeclaration
+  ::= _ClassHead _QualifiedTypeName:name as ClassDeclaration
   ;
 
 _WordToken
@@ -1510,7 +1502,7 @@ _BalancedToken
   ::= !_ParenthesizedTokens
   ::= "[":first {_BalancedToken:children} "]":last as BalancedToken
   ::= "{":first {_BalancedToken:children} "}":last as BalancedToken
-  ::= VARIADIC:first | SCOPE:first | LT:first | GT:first | EQ:first | NE:first | COMPARE:first | ASSIGN:first | NOT:first | MOD_ASSIGN:first | MOD:first | COLON:first | SEMICOLON:first | MEMBER_DEREF:first | MEMBER:first | QUESTIONMARK:first | COMMA:first | MUL_ASSIGN:first | MUL:first | INCREASE:first | PLUS_ASSIGN:first | PLUS:first | POINTER_DEREF:first | POINTER:first | DECREASE:first | MINUS_ASSIGN:first | MINUS:first | DIV_ASSIGN:first | DIV:first | XOR_ASSIGN:first | XOR:first | AND_ASSIGN:first | AND_AND:first | AND:first | OR_ASSIGN:first | OR_OR:first | OR:first | REVERT_ASSIGN:first | REVERT:first | SHARP:first | INT:first | HEX:first | BIN:first | FLOAT:first | FLOATHEX:first | MACRO_LPREFIX:first | STRING:first | CHAR:first | RAWSTRING:first as BalancedToken
+  ::= VARIADIC:first | SCOPE:first | LT:first | GT:first | LE:first | GE:first | EQ:first | NE:first | COMPARE:first | ASSIGN:first | NOT:first | MOD_ASSIGN:first | MOD:first | COLON:first | SEMICOLON:first | MEMBER_DEREF:first | MEMBER:first | QUESTIONMARK:first | COMMA:first | MUL_ASSIGN:first | MUL:first | INCREASE:first | PLUS_ASSIGN:first | PLUS:first | POINTER_DEREF:first | POINTER:first | DECREASE:first | MINUS_ASSIGN:first | MINUS:first | DIV_ASSIGN:first | DIV:first | XOR_ASSIGN:first | XOR:first | AND_ASSIGN:first | AND_AND:first | AND:first | OR_ASSIGN:first | OR_OR:first | OR:first | REVERT_ASSIGN:first | REVERT:first | SHARP:first | INT:first | HEX:first | BIN:first | FLOAT:first | FLOATHEX:first | MACRO_LPREFIX:first | STRING:first | CHAR:first | RAWSTRING:first as BalancedToken
   ;
 
 _Attribute
@@ -1531,7 +1523,7 @@ _AttributeSpecifierBody
   ;
 
 @public _ConceptDecl
-  ::= "concept" ID:name "=" _Expr_NoComma:constraint as ConceptDeclaration
+  ::= "concept" (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) "=" _Expr_NoComma:constraint as ConceptDeclaration
   ;
 
 @public _StaticAssertDecl
@@ -1552,7 +1544,7 @@ _TypedefCompatibleDecl
   ;
 
 _NsName
-  ::= ["inline":inlineKeyword] ID:name as NamespaceName
+  ::= ["inline":inlineKeyword] (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) as NamespaceName
   ;
 
 @public _NsDecl
@@ -1572,7 +1564,7 @@ _UsingDeclarator
   ;
 
 @public _UsingTypeDecl
-  ::= "using" ID:name {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
+  ::= "using" (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
   ;
 
 @public _FriendTypeDecl
@@ -1580,7 +1572,7 @@ _UsingDeclarator
   ;
 
 _EnumItem
-  ::= ID:name {_AttributeSpecifier:attributes} ["=" _Expr_NoComma:expr] as EnumItem
+  ::= (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) {_AttributeSpecifier:attributes} ["=" _Expr_NoComma:expr] as EnumItem
   ;
 
 _EnumBody
@@ -1588,13 +1580,13 @@ _EnumBody
   ;
 
 @public _EnumDecl
-  ::= "enum" {_AttributeSpecifier:headAttributes} [ID:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
-  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
+  ::= "enum" {_AttributeSpecifier:headAttributes} [ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
+  ::= "enum" "class" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
   ;
 
 @public _EnumForwardDecl
-  ::= "enum" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = Enum}
-  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = EnumClass}
+  ::= "enum" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] as EnumDeclaration {kind = Enum}
+  ::= "enum" "class" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] as EnumDeclaration {kind = EnumClass}
   ;
 
 _DeclSharedWithoutSemicolonAcceptKeyword
@@ -1620,7 +1612,7 @@ _DeclSharedWithoutSemicolon
   ::= !_FriendTypeDecl
   ;
 
-@public _DeclNeedSemicolon
+@public @parser _DeclNeedSemicolon
   ::= !_DeclSharedWithoutSemicolon
   ::= !_MultiVarsOrFuncForwardDecl
   ::= "template" _GenericHeader:genericHeader _DeclNeedSemicolon:decl as TemplateDeclaration
@@ -1658,6 +1650,7 @@ _CompleteDecl_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
 
 @public @parser _Type
   ::= !_QualifiedTypeName
+  ::= !_ElaboratedClassName
   ::= !_TypeExceptSharedName
   ;
 
@@ -1669,7 +1662,7 @@ _TypeExceptSharedName
   ;
 
 @public _Expr_NoComma
-  ::= !_Expr_NoComma_Raw_SWITCH_1allow_GT_1allow_brace
+  ::= !_Expr_NoComma_Raw_SWITCH_1allow_GT
   ;
 
 @public @parser _Expr
@@ -1685,8 +1678,8 @@ _TypeOrExpr_NoComma_Raw_SWITCH_COMBINED : TypeOrExpr
   ::= !_TypeExceptSharedName
   ;
 
-@public _TypeOrExpr_NoComma_Raw_SWITCH_0allow_GT_1allow_brace : TypeOrExpr
-  ::= !_BExpr_NoComma_SWITCH_0allow_GT_1allow_brace
+@public _TypeOrExpr_NoComma_Raw_SWITCH_0allow_GT : TypeOrExpr
+  ::= !_BExpr_NoComma_SWITCH_0allow_GT
   ::= !_TypeOrExpr_NoComma_Raw_SWITCH_COMBINED
   ;
 
@@ -1700,7 +1693,7 @@ _TypeOrExpr_Raw_SWITCH_COMBINED : TypeOrExpr
   ;
 
 @public _TypeOrExpr_NoComma_NoGT
-  ::= !_TypeOrExpr_NoComma_Raw_SWITCH_0allow_GT_1allow_brace
+  ::= !_TypeOrExpr_NoComma_Raw_SWITCH_0allow_GT
   ;
 
 @public @parser _TypeOrExpr
