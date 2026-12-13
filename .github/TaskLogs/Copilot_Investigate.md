@@ -1906,7 +1906,7 @@ The diagnostic test recognized all nine reduced files. Two initialized enumerato
 
 # PROPOSALS
 
-- No.1 Share grammar components and preserve complete choices at their owning nodes
+- No.1 Share grammar components and preserve complete choices at their owning nodes [CONFIRMED]
 
 ## No.1 Share grammar components and preserve complete choices at their owning nodes
 
@@ -1914,3 +1914,80 @@ Use the 30 proposed diffs as a single design. They pass the concatenated cached 
 
 ### CODE CHANGE
 
+
+Start with the shared grammar, token and AST changes through the initializer ambiguity. Collect the requires traces before specializing the name path. Preprocess with MSVC line information, using each preceding dependency's Release/IncludeOnly directory before imports. Filter directive rows in the experiment, with the same zero-token decision for test files.
+
+The lexer compiler expands fragments once when reading tokens. Place the digit fragments directly in the two floating token expressions so a nested reference cannot survive expansion.
+
+The first nested expression grew from 132 to 30,254 concurrent paths. Test sharing the complete qualified name before a placeholder, whose following auto or decltype(auto) distinguishes it. Keep the ordinary final identifier restriction in the constrained parameter and compound requirement, where it prevents an extra interpretation of class parameters. Check the cost again before trying the three execution-order hypotheses.
+
+Sharing the placeholder name reduced the peak to 135. A field directly on Statement made the inferred public entry return CppStatementCommon, excluding the sibling CppStatementToResolve. Put the attribute list and the complete statement in an AttributedStat wrapper. An ambiguous child then keeps its two readings under one attachment.
+
+Share the line filter and clean-empty file entry between Experiment_Cpp and BuiltInTest_Cpp. Test physical rows, a hash inside a raw string, an unrecognized token on its own and one after a valid declaration. Use the prepared-token overload after the lexical check.
+
+The first requires control and constrained header cost 41/773/762 and 58/884/848. Saved both logs and trees. Try the shared-name and angle changes alone. Trace an unqualified constrained parameter after an ordinary parameter to identify the GenericHeader replay error. Move the existing int alignas(0) case to the attributed base tests.
+
+The nested alias now replays at 152/623/554. The expression still stops at an unclaimed branch. The requires controls dropped to 41/755/645 and 58/866/731. Test the nonempty comparison chain in isolation next. The T Value trace constructs the same header twice, even duplicating the unrelated first parameter before calling ResolveAmbiguity on GenericHeader. Inspect the earlier synchronized closings in the resolver.
+
+The separate comparison chain still failed at traces 35 and 37. It increased the local declaration peak from 261 to 313 and saved no replay. Restore the original left-recursive comparison. Test the shared statement terminator in isolation.
+
+In ParameterChoice both names depend on stack 6 at trace 20. One branch reports a subtree starting at 20, the other at 65, although its field is the same stack 6. Reversing a breadth-first list does not order dependencies when the paths to a shared child have different lengths. Use iterative depth-first postorder for the two stack summary passes. Keep a cursor per active stack and visit each edge once. Verify the parameter resolves locally and rerun the reduced files before keeping any additional syntax changes.
+
+Postorder fixed every GenericHeader error. Sharing the statement terminator alone did not fix the local example. CDB stopped in the shared-prefix walk with branch 18 before the selected owner 49 for the nested expression, 37 before 211 for the comparison and 121 before 362 for the local. When both arms fork again, the earliest of the nearest forks can miss their common ancestor. Use the fork at the end of the merge's existing commonForwardBranch segment, following critical links. Test with the original comparison and restore the original statement rule for the next cost comparison.
+
+With 32 declarations the split starts two independent declarators before every pointer. Try returning one named declarator prefix and sharing the inner name across the function and ordinary suffixes. For local Func<Ptr<U>(T)> value the outer alternatives fork at 61. The argument begins at 119, has a relational exit at 121, then a call/type fork at 362. The competing expression begins at the same trace 59 as the outer statement. Check the execution plan when several nested starts share a prefix.
+
+Returning a separate named prefix increased pointers to 25/1441/1152. With the original declarator the counts are 8/673/480 for pointers and 8/1281/864 for members. Localize the split to the competing parenthesized form. In the smaller local reproduction, 24 begins both the statement and an expression, 26 separates their routes. Trace 74 in the other arm can exit the argument before its own choice at 320. Keep both starts at 24, and route the side exit to the statement while selecting the continuation for the argument.
+
+The narrow split restores 32 pointer declarations to 8/641/448 and 32 member declarations to 8/1249/832 and all six isolated ambiguity tests pass. The unreduced Release run stops at a new class-head declspec. A separate copy reveals attributes after the linkage string and pragmas around statements. After removing only those placements, CDB shows two ClassMemberPart candidates for private: _Ty* _Ptr{}; at 18385. The newly accepted empty declaration can follow an invalid body. Enforce the function suffix on every definition, including direct names, while sharing the suffix-free named declarator. Add this interaction to the tests.
+
+The generated start state of the shared named declarator inherits a prefix merge between _DeclaratorId and the first member qualifier. This forces the outer definition decision to split as early as the first pointer. Keep the keyword operator beside the two callers and let the declarator consume an ID directly, like the untyped name. Test the resulting common prefix and the full set of operator names.
+
+Factoring operator at the two name sites moved the generated prefix back to _NamedDeclarator. The isolated constructor, initializer, local and comparison tests now replay, and 32 pointers cost 10/769/544. The new exact range test for explicit(sizeof(T) > 1) found the resolver includes the preceding opening parenthesis. If the first instruction is in the successors, begin the synthetic frame there. Check other range baselines and try sharing the pointer prefix separately for nested definitions.
+
+The fast plain-name route alone would drop prefixed definitions like int *(f()) {}. Share the pointer or qualifier prefix once, then use the two suffix policies. Inline the three one-use variable declaration routers. The first name can now depart through the shared _DeclaratorId or the nested declarator after a prefix. Keep the semicolon branch available without an initializer.
+
+The fully inline keyword route did not recognize the constructor controls. Keep the keyword loop on its own and fold only the two immediate declaration wrappers. Recheck both nested and outer pointer prefixes, and avoid an extra _NameIdentifier return for ordinary unqualified names in _Identifier.
+
+The two independent partial suffixes lost the parenthesized definition control even with the old keyword loop. Keep a common named declarator up to the suffix, with a dedicated nested function rule for definitions. Recheck the resulting code and allocation counts and run the whole input.
+
+The ordered generated suite caught a duplicate fork in Feature_BO on branched_optional+. Several reductions start together and use the same fork. Only a different fork can require a nested successor selection. Leave the common fork to its outer resolution. Check the generated AST baselines and every subsequent project.
+
+The next baseline, Generic_Ambiguous4, shares both start and fork at trace 1. While assembling the nested object with its fork at 36, the prefix saw the outer start and entered it again. Give an explicitly selected successor precedence over starts at that fork. Validate the original JSON ordering.
+
+The selected successor correctly reached the nested path, exposing an earlier independent fork at 22. Generic_Ambiguous4 starts right at its outer fork. There is no shared interval in which to collect a nested start, and its baseline has four whole alternatives. Keep the original branch traversal for that case and limit additional starts to the shared interval before the fork.
+
+The original constructor and factory tests now pass. Include an additional outer pointer in int *(f()) {} to check both positions. Let ordinary declarations and definitions return the same prefix or unprefixed name, using the required inner name only after a pointer. Keep a suffix on either the outside or the nested function, and measure both common paths.
+
+Both pointer placements pass, but dispatching the prefixed inner name twice takes 833 traces for 32 plain pointers. Reuse the name after the shared prefix as well, now that the downstream identifier and variable wrappers have been simplified. Compare these linear allocation slopes and keep the smaller common route.
+
+The extra name return raised the two counts to 897 and 1441, with a peak of 11 on each. Keep the version sharing either the prefix or an unprefixed name. It bounded those peaks at 9, has no additional completed alternatives, and covers both the outer and inner pointer positions. Confirm with the ordered tests and compare surviving traces to the baseline.
+
+The declaration fixture now covers a truly zero-byte file, alongside the direct empty string and comment-only controls. Check it again through the fixture runner. The release experiment still uses the untouched translation unit and a separate reduction of newly identified cases only.
+
+### CONFIRMED
+
+The 30 original entries now have passing tests. The changes cover the lexer, shared token groups and attachment sites, expressions, statements, declarations, and template syntax. The five raw preprocessing examples went through a compiler preprocessor with their headers and data present. Zig's Clang driver handled the C++26 embed example. The experiment uses MSVC for the release sources. It comments out leading directive tokens, preserves the physical row and leaves a hash inside a multiline raw string alone. Empty, trivia-only and directive-only inputs give an empty file. Lexical errors still fail. All 163 retained token kinds are accounted for in balanced groups, including the six paired delimiters.
+
+Each of the six ambiguity cases now replays to a tree. An enumerator stops before its separator, while a parenthesized comma stays in its value. Constructor parameters stay unnamed and the typed definition route requires a function suffix. Both pointer placements and the braced object control pass. Member initializer alternatives own complete argument lists. Nested template names, spaceship comparisons with two calls and the local function-type template argument retain their lookup-dependent candidates. A shared field is summarized before its owner, the merge uses its common fork and the execution plan distinguishes an inner continuation from exits belonging to the enclosing choice. The Feature_BO and Generic_Ambiguous4 controls verified same-fork traversal and candidate order. No new ParserGen crash remains.
+
+The original 37 first-phase logs contain 1,406 surviving nodes compared with 1,447 before the change. Their maximum IDs sum to 2,097 compared with 2,106. For A X() the two semicolon IDs moved from 27/34 to 35/42. The extra work occurs in the declaration and definition split. The declaration still has 31 surviving nodes and one resolution. In the enclosing function the opening brace moved from 23 to 32 and the closing brace from 87 to 97. For (T)(a) the first pair of closing parentheses moved from 36/40 to 41/46 and the second from 102/122 to 112/132. The call and cast still resolve once. The larger nested name control ends at 174 instead of 185. All 70 final first-phase logs have matching counts and maximum IDs in Debug and Release.
+
+Peak concurrency, allocated traces and return stacks were measured separately from surviving nodes.
+
+| Probe | Original | Final |
+| --- | --- | --- |
+| Qualified pointer, 32 components | 8/200/69 | 7/170/37 |
+| Rejected qualified pointer, 32 components | 5/194/67 | 4/162/34 |
+| 32 ordinary pointers | 7/641/448 | 9/833/512 |
+| 32 qualified member pointers | 8/1217/768 | 9/1377/896 |
+| Requires control, before and after name sharing | 41/773/762 | 42/715/604 |
+| Constrained header, before and after name sharing | 58/884/848 | 42/745/616 |
+
+The two repeated declaration probes now add 26 and 43 traces and 16 and 28 return stacks per declaration. Peak concurrency stays at 9 for 8, 16 and 32 repetitions. This costs six additional traces per plain declaration and five per member declaration, while avoiding the initial duplicated prefix and preserving prefixed nested definitions. The pre-existing trace corpus does not show a general increase. Both base-specifier controls peak at 11. The longer attribute payload adds 42 traces and 16 stacks. The parenthesized expression and the fold both peak at 32. The two-call comparison peaks at 122 and each one-sided control at 61.
+
+Before sharing, the six argument IDs were 113/140/360/404/444/712 in the plain header and 224/251/471/515/555/823 in the constrained one. They are now 104/128/331/369/404/660 and 134/158/361/399/434/690. The header offset fell from 111 to 30 and stays constant through the closing semicolon. Each slot has a single QualifiedName. The instruction streams still have 26 and 30 QualifiedName creations. Only the constrained header resolves a TypeOrExprOrOthers, with exactly two candidates for std::regular T.
+
+The ordered Windows Debug x64 builds and all 12 projects passed 3,027 cases, including 1,055 BuiltInTest_Cpp cases. The TypeScript preparation and type check passed. Release x64 built with zero errors and warnings and passed all 1,055 C++ cases with matching recognition metrics. Only the C++ generated files and parser logs changed among the generated outputs. The zero-byte file also passed the 317 declaration tests in both configurations.
+
+All 25 MSVC translation units have line markers. The VlppOS markers show the header in <Vlpp repo>/Release/IncludeOnly and source under <Vlpp repo>/Source. The regenerated 44,113-line Vlpp.i stops at line 22911, column 20 in Release x64. Four isolated reductions each fail with their own control passing. A scratch copy removing only these new forms on 18 lines runs through replay with exit code 0. The original file is unchanged and remains unchecked. The experiment inventory records the four open cases separately from the 30 verified ones.
