@@ -247,6 +247,19 @@ TEST_FILE
 		TEST_ASSERT(!recognizedInvalid);
 	});
 
+	TEST_CASE(L"Classify bases with __declspec after a leading qualifier")
+	{
+		typeParser.CheckBase(L"const __declspec(selectany) Default", true, false);
+		typeParser.CheckBase(L"volatile __declspec(deprecated) N::T", true, false);
+		typeParser.CheckBase(L"__unaligned __declspec(deprecated) T", true, false);
+		typeParser.CheckBase(L"const __declspec(selectany) int", false, true);
+		typeParser.CheckBase(L"volatile __declspec(deprecated) int", false, true);
+		typeParser.CheckBase(L"__unaligned __declspec(deprecated) int", false, true);
+		typeParser.CheckBase(L"const __declspec(selectany) Default volatile", false, true);
+		typeParser.CheckBase(L"__declspec(selectany) Default", false, false);
+		typeParser.CheckBase(L"const __declspec(selectany)", false, false);
+	});
+
 	TEST_CASE(L"Classify each complete base by its ending")
 	{
 		for (auto input : {

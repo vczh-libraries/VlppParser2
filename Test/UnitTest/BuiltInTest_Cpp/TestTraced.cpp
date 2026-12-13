@@ -512,6 +512,49 @@ TEST_FILE
 		TEST_ASSERT(args.Count() == 1 && RequireCppNode<CppPrimitiveType>(args[0])->literal1.value == L"int");
 	});
 
+	TEST_CASE(L"Preserve the position of __declspec around const")
+	{
+		auto check = [&](const wchar_t* label, const WString& input, bool afterConst)
+		{
+			auto file = traceFile(label, input);
+			TEST_ASSERT(file->decls.Count() == 1);
+			auto vars = RequireCppNode<CppVariablesDeclaration>(file->decls[0]);
+			TEST_ASSERT(vars->keywords.Count() == (afterConst ? 1 : 2));
+			TEST_ASSERT(vars->keywords[0]->keyword.value == L"extern");
+			auto cv = RequireCppNode<CppConstType>(vars->type);
+			auto inner = cv->type.Cast<CppDeclaratorType>();
+			TEST_ASSERT((inner != nullptr) == afterConst);
+			if (inner) TEST_ASSERT(!inner->declarator && inner->keywords.Count() == 1);
+			auto spec = inner ? inner->keywords[0] : vars->keywords[1];
+			TEST_ASSERT(spec->keyword.value == L"__declspec");
+			AssertSource(input, spec, L"__declspec(selectany)");
+			AssertSource(input, spec->payload, L"(selectany)");
+			TEST_ASSERT(spec->payload->children.Count() == 1);
+			TEST_ASSERT(spec->payload->children[0]->first.value == L"selectany");
+			AssertName(inner ? inner->type : cv->type, CppQualifiedNameKinds::Context, { L"Default" });
+			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
+			TEST_ASSERT(decl->keywords.Count() == 0);
+			AssertSource(input, decl->id, L"value");
+		};
+		check(L"DeclspecBeforeConst", L"extern __declspec(selectany) const Default value;", false);
+		check(L"DeclspecAfterConst", L"extern const __declspec(selectany) Default value;", true);
+	});
+
+	TEST_CASE(L"Keep consecutive specifiers in one list before a built-in type")
+	{
+		WString input = L"extern const __declspec(align(16)) __declspec(selectany) int value;";
+		auto file = traceFile(L"DeclspecAfterConstInt", input);
+		TEST_ASSERT(file->decls.Count() == 1);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(file->decls[0]);
+		auto cv = RequireCppNode<CppConstType>(vars->type);
+		auto inner = RequireCppNode<CppDeclaratorType>(cv->type);
+		TEST_ASSERT(!inner->declarator && inner->keywords.Count() == 2);
+		AssertSource(input, inner->keywords[0]->payload, L"(align(16))");
+		AssertSource(input, inner->keywords[1]->payload, L"(selectany)");
+		TEST_ASSERT(RequireCppNode<CppPrimitiveType>(inner->type)->literal1.value == L"int");
+		AssertSource(input, FirstPart(vars)->declarator, L"value");
+	});
+
 	TEST_CASE(L"Class head specifiers")
 	{
 		traceFile(L"ClassHeadPlain", L"class _Lockit {};");

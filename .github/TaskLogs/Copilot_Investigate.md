@@ -4,202 +4,153 @@
 
 # Fixing Recognized Unsupported Syntax
 
-## Complete Friend Type Forms
+## MSVC Declspec After a Leading Const Qualifier
 
-Fix [the GacUI.i failure](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-gacuii) and [both C++17 cases](doc/cpp/Cases_17.md#complete-friend-type-forms). Release x64 stops at the semicolon on line 104263, column 55. Removing the leading `::` after 300 `friend class` and 486 `friend struct` prefixes let the file parse. The AST must preserve that global scope. Also accept `friend int;` and the two dependent `typename` forms.
+Accept both declarations in [GacUI.Windows.i](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-gacuiwindowsi) and both orders in [MSVC case No.1](doc/cpp/Cases_MSVC.md#msvc-declspec-after-a-leading-const-qualifier). Release x64 `Experiment_Cpp` stops at `__declspec` on line 438277, column 14. Removing that specifier exposes the same failure on line 447221. Removing both lets the entire file parse.
 
-### Recognize the type and preserve its first scope
+### Keep the specifier inside the leading qualifier
 
-All patch paths are relative to `<VlppParser2 repo>/`.
+[The declaration prefix](Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) accepts `extern __declspec(selectany)` through `_DeclaratorKeyword`. Once `_LeadingCVQName` consumes `const`, it expects a type and cannot return to that prefix. Let the type following a leading qualifier carry a nonempty sequence of [`_MSVC_Declspec` specifiers](Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt). All patch paths are relative to `<VlppParser2 repo>/`.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt
-@@ -88,4 +88,4 @@
- class FriendTypeDeclaration : Declaration
- {
--    var type : QualifiedName;
-+    var type : TypeOrExpr;
- }
-\ No newline at end of file
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
-@@ -18,5 +18,13 @@
--_ClassIdentifier
--  ::= "class" _NameToken               as NameIdentifier {kind = Class}
--  ::= "struct" _NameToken              as NameIdentifier {kind = Struct}
--  ::= "union" _NameToken               as NameIdentifier {kind = Union}
-+_ClassKey
-+  ::= "class"  as partial NameIdentifier {kind = Class}
-+  ::= "struct" as partial NameIdentifier {kind = Struct}
-+  ::= "union"  as partial NameIdentifier {kind = Union}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
+@@ -42,5 +42,13 @@
++_DeclspecQName
++  ::= _MSVC_Declspec:keywords {_MSVC_Declspec:keywords} _TypeBeforeDeclarator_EndingWithQName:type as DeclaratorType
 +  ;
 +
-+_ClassIdentifier
-+  ::= _ClassKey _NameToken as NameIdentifier
++_DeclspecElse
++  ::= _MSVC_Declspec:keywords {_MSVC_Declspec:keywords} _ShortTypeElse:type as DeclaratorType
 +  ;
 +
-+_RootClassIdentifier
-+  ::= _ClassKey "::" _NameToken as NameIdentifier
+ _LeadingCVQName
+-  ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
+-  ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
+-  ::= "__unaligned" _TypeBeforeDeclarator_EndingWithQName:type as UnalignedType
++  ::= "const" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as ConstType
++  ::= "volatile" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as VolatileType
++  ::= "__unaligned" (_TypeBeforeDeclarator_EndingWithQName:type | _DeclspecQName:type) as UnalignedType
    ;
-@@ -119,4 +127,5 @@
- @public _ElaboratedClassName
-   ::= _ClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
-+  ::= _RootClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
-   ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
-   ;
-@@ -130,5 +139,6 @@
- @public _OtherElaboratedClassName
-   ::= _StructOrUnionIdentifier:id as QualifiedName {kind = Context}
-   ::= _ClassIdentifier:id _GenericArguments:arguments as QualifiedName {kind = Context}
-+  ::= _RootClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
-   ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
-   ;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -142,3 +142,3 @@
- @public _FriendTypeDecl
--  ::= "friend" _QualifiedName:type as FriendTypeDeclaration
-+  ::= "friend" (_QualifiedName:type | _PrimitiveType:type) as FriendTypeDeclaration
+@@ -48,5 +56,5 @@
+ _LeadingCVElse
+-  ::= "const" _ShortTypeElse:type as ConstType
+-  ::= "volatile" _ShortTypeElse:type as VolatileType
+-  ::= "__unaligned" _ShortTypeElse:type as UnalignedType
++  ::= "const" (_ShortTypeElse:type | _DeclspecElse:type) as ConstType
++  ::= "volatile" (_ShortTypeElse:type | _DeclspecElse:type) as VolatileType
++  ::= "__unaligned" (_ShortTypeElse:type | _DeclspecElse:type) as UnalignedType
    ;
 ```
 
-`_ClassKey` sets the first identifier's class, struct or union kind. The next token distinguishes a relative name from a global one. In `class ::N::Type`, `N` carries `Root` and `Class`, and `Type` is a `Member`. Making `::` optional without changing `kind` would lose the scope. The existing recursion handles the remaining components and template arguments. [Generic parameters](Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) need the same rooted first component even when no member follows. The special exclusion of bare `class T` in `_OtherElaboratedClassName` stays intact.
+The original alternatives still handle plain qualified types directly. Each new alternative starts with a required `__declspec`, so it cannot also match `const Default`. Keeping the two helpers private to the leading qualifier rules gives `__declspec` before `const` just one owner. The same placement works after `volatile` and `__unaligned` without admitting arbitrary declaration keywords between a qualifier and its operand.
 
-[`_PrimitiveType`](Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) already recognizes built-in types and `typename` followed by a qualified name. Its first tokens are distinct from those of `_QualifiedName`. Their results share `TypeOrExpr`, so the generated `CppFriendTypeDeclaration::type` changes from `Ptr<CppQualifiedName>` to `Ptr<CppTypeOrExpr>`. Using all of `_Type` alongside `_QualifiedName` would duplicate named types and explore abstract declarators.
+Use the [existing `DeclaratorType` fields](Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) as in [`_TypeExceptSharedName`](Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt). In `extern const __declspec(selectany) Default value;`, the declaration's `keywords` list contains only `extern`. The `ConstType` wraps a `DeclaratorType` with the ordered keywords, their balanced payloads, the name `Default` and a null `declarator`. The variable part owns `value`. No lexer or AST schema change is needed.
 
-Keep the [shared declaration rules](Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt) and [keyword handling](doc/cpp/SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar). A semicolon after the type completes a friend type declaration. A following function name and parameter list use the existing declarator path, where `friend` remains in the declaration's keywords. This preserves template wrapping and flexible keyword order without adding a second function path.
+Preserve the [base type boundary](doc/cpp/SyntaxDesign.md#why-base-types-and-declarators-are-separate). A name still disables an initial global qualifier on the first declarator. Built-ins and placeholders still use `_ShortTypeElse`. Using the full `_TypeBeforeDeclarator_Else` inside the new helper would let a trailing `volatile` attach both inside and outside `const __declspec(selectany) Default`.
 
-### Add the two cases and the GacUI declarations
+### Cover the two orders and both Windows declarations
 
-[The declaration tests](Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp) discover files in `Members_Decls` automatically. Keep the relative declarations as controls and reproduce lines 104263 and 122532 with their original qualification.
+[The declaration suite](Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp) discovers the new file in `Decls` automatically. The first three lines reproduce case No.1. The last two reproduce lines 438277 and 447221 verbatim.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/FriendTypes.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/FriendTypes.txt
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclspecAfterCV.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclspecAfterCV.txt
 new file mode 100644
 --- /dev/null
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/FriendTypes.txt
-@@ -0,0 +1,34 @@
-+namespace Friends
-+{
-+    class Type;
-+    struct Record;
-+    template<typename> class Template;
-+}
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclspecAfterCV.txt
+@@ -0,0 +1,6 @@
++struct Default {};
++extern __declspec(selectany) const Default first;
++extern const __declspec(selectany) Default second;
 +
-+template<typename T>
-+struct Owner
-+{
-+    friend int;
-+    friend typename T::Nested;
-+    friend typename T::template Rebind<int>;
-+
-+    friend class Friends::Type;
-+    friend class Friends::Template<int>;
-+    friend class ::Friends::Type;
-+    friend struct ::Friends::Record;
-+
-+    friend int compare(const Owner&, const Owner&);
-+    template<typename U> friend void visit(U value);
-+};
-+
-+namespace vl::presentation { class AutomationService; }
-+namespace vl::reflection::description
-+{
-+    template<typename> struct CustomTypeDescriptorSelector;
-+}
-+
-+struct ColorComponentControlConstructor
-+{
-+    friend class ::vl::presentation::AutomationService;
-+    friend struct ::vl::reflection::description::CustomTypeDescriptorSelector<ColorComponentControlConstructor>;
-+};
++extern const __declspec(selectany) CD3D11_DEFAULT D3D11_DEFAULT;
++extern const __declspec(selectany) CD3D11_VIDEO_DEFAULT D3D11_VIDEO_DEFAULT;
 ```
 
-### Trace scope, template arguments and declaration boundaries
+[`CppTestParser::CheckBase`](Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp) tests the name-ending rule and the other base rule independently. The last two checks keep a bare declaration prefix outside both base rules and require an operand after the payload.
 
-Insert these cases after the local `traceFile` and `traceExpr` helpers. The first pair differs only by the leading scope operators. The second case forces the parser to choose between a complete type and the start of a function declaration. The third checks a rooted template-id with no following member in the restricted generic parameter rule.
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+@@ -249,0 +250,13 @@ before TEST_CASE(L"Classify each complete base by its ending")
++	TEST_CASE(L"Classify bases with __declspec after a leading qualifier")
++	{
++		typeParser.CheckBase(L"const __declspec(selectany) Default", true, false);
++		typeParser.CheckBase(L"volatile __declspec(deprecated) N::T", true, false);
++		typeParser.CheckBase(L"__unaligned __declspec(deprecated) T", true, false);
++		typeParser.CheckBase(L"const __declspec(selectany) int", false, true);
++		typeParser.CheckBase(L"volatile __declspec(deprecated) int", false, true);
++		typeParser.CheckBase(L"__unaligned __declspec(deprecated) int", false, true);
++		typeParser.CheckBase(L"const __declspec(selectany) Default volatile", false, true);
++		typeParser.CheckBase(L"__declspec(selectany) Default", false, false);
++		typeParser.CheckBase(L"const __declspec(selectany)", false, false);
++	});
++
+```
+
+### Trace attachment and recognition cost
+
+Insert the tests before `Class head specifiers` in [TestTraced.cpp](Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp). The first pair moves only `__declspec(selectany)`. The second test checks that a nested payload and the next specifier stay in one ordered list. The existing `traceFile` measures recognition before replay, logs the traces and instructions, and round-trips the AST through JSON.
 
 ```diff
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -451,0 +452,63 @@ before TEST_CASE(L"Class head specifiers")
-+	TEST_CASE(L"Preserve the class key and the first scope of a friend type")
+@@ -514,0 +515,43 @@ before TEST_CASE(L"Class head specifiers")
++	TEST_CASE(L"Preserve the position of __declspec around const")
 +	{
-+		auto check = [&](const wchar_t* label, const WString& input, CppQualifiedNameKinds head)
++		auto check = [&](const wchar_t* label, const WString& input, bool afterConst)
 +		{
 +			auto file = traceFile(label, input);
-+			auto owner = RequireCppNode<CppClassDeclaration>(file->decls[0]);
-+			auto&& decls = owner->body->memberParts[0]->decls;
-+			TEST_ASSERT(decls.Count() == 3);
-+			auto type = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[0])->type, head, { L"N", L"Type" });
-+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(type->parent->id)->kind == CppNameKinds::Class);
-+			auto box = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[1])->type, head, { L"N", L"Box" });
-+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(box->parent->id)->kind == CppNameKinds::Struct);
-+			auto&& args = RequireArgumentList(box->arguments);
-+			TEST_ASSERT(args.Count() == 1);
-+			AssertName(args[0], CppQualifiedNameKinds::Context, { L"T" });
-+			auto u = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[2])->type, head, { L"U" });
-+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(u->id)->kind == CppNameKinds::Union);
-+		};
-+		check(L"FriendRelative", L"struct X { friend class N::Type; friend struct N::Box<T>; friend union U; };", CppQualifiedNameKinds::Context);
-+		check(L"FriendRoot", L"struct X { friend class ::N::Type; friend struct ::N::Box<T>; friend union ::U; };", CppQualifiedNameKinds::Root);
-+	});
-+
-+	TEST_CASE(L"Distinguish friend types from friend functions")
-+	{
-+		auto file = traceFile(L"FriendTypes", L"template<typename T> struct X { friend int; friend typename T::Nested; "
-+			L"friend typename T::template Rebind<int>; friend int f(double); template<class U> friend void visit(U value); };");
-+		auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
-+		auto owner = RequireCppNode<CppClassDeclaration>(generic->decl);
-+		auto&& decls = owner->body->memberParts[0]->decls;
-+		TEST_ASSERT(decls.Count() == 5);
-+		auto primitive = RequireCppNode<CppFriendTypeDeclaration>(decls[0]);
-+		TEST_ASSERT(RequireCppNode<CppPrimitiveType>(primitive->type)->literal1.value == L"int");
-+		AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[1])->type, CppQualifiedNameKinds::Context, { L"T", L"Nested" });
-+		auto rebind = AssertName(RequireCppNode<CppFriendTypeDeclaration>(decls[2])->type, CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
-+		TEST_ASSERT(rebind->templateKeyword.value == L"template");
-+		auto&& args = RequireArgumentList(rebind->arguments);
-+		TEST_ASSERT(args.Count() == 1 && RequireCppNode<CppPrimitiveType>(args[0])->literal1.value == L"int");
-+
-+		auto checkFunction = [](Ptr<CppDeclaration> child, const wchar_t* name)
-+		{
-+			auto vars = RequireCppNode<CppVariablesDeclaration>(child);
-+			TEST_ASSERT(vars->keywords.Count() == 1 && vars->keywords[0]->keyword.value == L"friend");
++			TEST_ASSERT(file->decls.Count() == 1);
++			auto vars = RequireCppNode<CppVariablesDeclaration>(file->decls[0]);
++			TEST_ASSERT(vars->keywords.Count() == (afterConst ? 1 : 2));
++			TEST_ASSERT(vars->keywords[0]->keyword.value == L"extern");
++			auto cv = RequireCppNode<CppConstType>(vars->type);
++			auto inner = cv->type.Cast<CppDeclaratorType>();
++			TEST_ASSERT((inner != nullptr) == afterConst);
++			if (inner) TEST_ASSERT(!inner->declarator && inner->keywords.Count() == 1);
++			auto spec = inner ? inner->keywords[0] : vars->keywords[1];
++			TEST_ASSERT(spec->keyword.value == L"__declspec");
++			AssertSource(input, spec, L"__declspec(selectany)");
++			AssertSource(input, spec->payload, L"(selectany)");
++			TEST_ASSERT(spec->payload->children.Count() == 1);
++			TEST_ASSERT(spec->payload->children[0]->first.value == L"selectany");
++			AssertName(inner ? inner->type : cv->type, CppQualifiedNameKinds::Context, { L"Default" });
 +			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
-+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == name);
-+			RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
++			TEST_ASSERT(decl->keywords.Count() == 0);
++			AssertSource(input, decl->id, L"value");
 +		};
-+		checkFunction(decls[3], L"f");
-+		checkFunction(RequireCppNode<CppTemplateDeclaration>(decls[4])->decl, L"visit");
++		check(L"DeclspecBeforeConst", L"extern __declspec(selectany) const Default value;", false);
++		check(L"DeclspecAfterConst", L"extern const __declspec(selectany) Default value;", true);
 +	});
 +
-+	TEST_CASE(L"Keep class T distinct from an unnamed parameter of class ::Box<int>")
++	TEST_CASE(L"Keep consecutive specifiers in one list before a built-in type")
 +	{
-+		auto file = traceFile(L"RootClassParameter", L"template<class T, class ::Box<int>> struct X {};");
-+		auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
-+		auto&& parameters = generic->genericHeader->parameters;
-+		TEST_ASSERT(parameters.Count() == 2);
-+		RequireCppNode<CppOrdinaryGenericParameter>(parameters[0]);
-+		auto box = AssertName(parameters[1], CppQualifiedNameKinds::Root, { L"Box" });
-+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(box->id)->kind == CppNameKinds::Class);
-+		auto&& args = RequireArgumentList(box->arguments);
-+		TEST_ASSERT(args.Count() == 1 && RequireCppNode<CppPrimitiveType>(args[0])->literal1.value == L"int");
++		WString input = L"extern const __declspec(align(16)) __declspec(selectany) int value;";
++		auto file = traceFile(L"DeclspecAfterConstInt", input);
++		TEST_ASSERT(file->decls.Count() == 1);
++		auto vars = RequireCppNode<CppVariablesDeclaration>(file->decls[0]);
++		auto cv = RequireCppNode<CppConstType>(vars->type);
++		auto inner = RequireCppNode<CppDeclaratorType>(cv->type);
++		TEST_ASSERT(!inner->declarator && inner->keywords.Count() == 2);
++		AssertSource(input, inner->keywords[0]->payload, L"(align(16))");
++		AssertSource(input, inner->keywords[1]->payload, L"(selectany)");
++		TEST_ASSERT(RequireCppNode<CppPrimitiveType>(inner->type)->literal1.value == L"int");
++		AssertSource(input, FirstPart(vars)->declarator, L"value");
 +	});
 +
 ```
 
 ### Verification
 
-1. Concatenate the three diff blocks with LF line endings and check them against `16c21048` using `git apply --cached --check --unidiff-zero -`. Apply the syntax and fixture changes. Follow the [project verification order](Project.md#projects-for-verification), including all five rebuilds. Add the traced tests after `BuiltInTest_Compiler` regenerates the parser and before the next rebuild. Finish the C++ tests and the TypeScript schema build.
-2. Check that the generated assembler, JSON reader and TypeScript declarations accept the widened field. Inspect the traced instructions and round-tripped JSON for a single friend declaration per type, concrete argument lists and the two function declarators. Recheck the mixed keyword orders in [UsingTypes.txt](Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/UsingTypes.txt).
-3. Compare [recognition measurements](Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp) for `File_FriendRelative` and `File_FriendRoot` before AST replay. Record peak concurrent paths, allocated traces and return stacks. Inspect the first-phase traces for branches that survive past the scope operator or the terminating semicolon. Investigate large increases even when the final AST is unique.
-4. Compare the maximum trace ID across each complete [first-phase log](Test/ParserLog/BuiltIn-Cpp) with the existing baseline. The maxima are 32 for `File_ClassHeadPlain`, 209 for `File_ClassBoundary`, 52 for `File_NestedClassHead`, 94 for `File_SharedParameter`, 98 for `File_SimpleAlias` and 973 for `File_ArgumentLocal`. Check for regressions in unchanged declarations and nested arguments.
-5. Rerun the [experiment](.github/Jobs/job.experiment-cpp.prompt.md#pick-the-first-file) with Current Progress preserved. Require Release x64 `Experiment_Cpp` to accept all 348,107 lines of the original `GacUI.i` with exit code 0 before checking that file. Verify the input SHA-256 against the recorded hash. Continue to the next failure or the end of the list. On success, document the new AST and grammar in [Syntax Design](doc/cpp/SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar), update the resolved progress link and remove the C++17 entry and its index line.
+1. Concatenate the four diff blocks with LF endings and check them against `786eee87` with `git apply --cached --check --unidiff-zero -`. Apply the tests first. Confirm that the original parser accepts the specifier before `const` and fails when it follows `const`. Apply the grammar change and follow the [project verification order](Project.md#projects-for-verification), including the rebuild after each generator, the full C++ suite and the TypeScript schema build.
+2. Compare `File_DeclspecBeforeConst` and `File_DeclspecAfterConst` for peak concurrent paths, allocated traces and return stacks. Inspect the [first-phase logs](Test/ParserLog/BuiltIn-Cpp) through the closing parenthesis, base and declarator. Check that only the correct base path survives once the ending is known. Inspect `File_DeclspecAfterConstInt` for repeated parsing of the nested payload. Each of the three inputs should yield one concrete declaration and no `ToResolve` nodes.
+3. Compare maximum trace IDs across each complete first-phase log with the current baselines. They are 54 for `File_BindingConst`, 333 for `File_CtorIdControl`, 48 for `File_ClassHeadImport`, 80 for `File_TypedefAfter` and 32 for `Type_TrailingConst`. Investigate substantial increases even when the final AST is unchanged.
+4. Rerun the [experiment](.github/Jobs/job.experiment-cpp.prompt.md#pick-the-first-file) with the progress sections preserved. Require exit code 0 for all 594,375 original lines of `GacUI.Windows.i` in Release x64 before checking the file. Verify SHA-256 `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3` before and after parsing. Continue to the next failure or the end of the list.
+5. Once verified, document both attachment points in [Syntax Design](doc/cpp/SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar) and update the [specifier rule description](doc/cpp/SyntaxDesign.md#declaratorcomponentstxt). Redirect the progress link to the design guide when removing the resolved MSVC case.
 
 ## Additional Instruction
 
@@ -220,99 +171,13 @@ diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltI
 
 # TEST [CONFIRMED]
 
-The three LF-normalized patches in `<VlppParser2 repo>/TODO_TASK_CPP.md` passed `git apply --cached --check --unidiff-zero -` together against an isolated index at `16c21048`. Add the auto-discovered `FriendTypes.txt` fixture under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls` first. Run it against the old parser and reproduce the Release x64 failure on the original `GacUI.i`. Isolate the new spellings and compare them with the relative forms and friend functions.
+Checked the four diff blocks in `<VlppParser2 repo>/TODO_TASK_CPP.md` together with LF endings and `git apply --cached --check --unidiff-zero -` against an isolated index at `786eee87`. Apply the three test patches first.
 
-- After regenerating with `BuiltInTest_Compiler`, add the supplied traces in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp` before the next build. Check first-component scope and class key, member links, dependent names, concrete argument lists and the distinction between a type parameter and an unnamed parameter with a rooted class type.
-- Inspect the generated assembler, JSON reader, schema, trace instructions and round trips. Require one declaration per friend type, ordinary function declarators with the friend keyword, template wrapping and both keyword orders in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/UsingTypes.txt`.
-- Compare peak paths, allocated traces and return stacks before replay for the paired files. Follow the branches at scope operators and semicolons. Compare maximum trace IDs over complete first-phase logs with `16c21048`, including the six specified controls. Investigate any substantial increase.
-- Run the twelve Debug x64 projects in order with all five rebuilds and finish the TypeScript checks. Require Release x64 exit 0 on all 348,107 original lines with the recorded SHA-256 before marking the experiment successful. Continue to the next failure or the end, preserving the earlier progress.
+- Run the new `MsvcDeclspecAfterCV.txt` declaration fixture and the base and traced tests in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp`. Use Release x64 `Experiment_Cpp` to compare the two orders in isolation and reproduce the failure on the original Windows input.
+- Require each complete base to match only the expected ending. Check the three leading qualifiers, trailing `volatile` and both rejection cases. Verify which node owns each specifier, the ordered balanced payloads and the separate variable name. Each traced input must round-trip through JSON as one concrete declaration with no `ToResolve` node.
+- Compare peak paths and both allocation counts before replay. Inspect the surviving paths through both payloads, the base and the declarator. Compare maximum trace IDs across each complete first-phase log under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp` with the baseline, including all five named controls. Investigate any substantial increase.
+- Run all twelve Debug x64 test projects in order, rebuilding after every generator, then run the TypeScript schema build. Require Release x64 exit 0 on the unmodified 594,375 lines of `GacUI.Windows.i` with the recorded SHA-256 before and after parsing. Continue through the remaining experiment files to the first failure or the end. Preserve previous progress and record any new gap separately.
 
-Both baseline x64 builds completed with zero warnings and errors. Debug `BuiltInTest_Cpp` found the new file and exited 3 during parsing. Release `Experiment_Cpp` returned 1 on the semicolon at line 104263, column 55 of the original `GacUI.i` (348,107 lines, SHA-256 `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`). Lines 104263 and 122532 match the two fixture declarations.
+The original parser reproduced the failure. Both x64 solution builds completed with zero warnings and errors. Debug `BuiltInTest_Cpp` discovered the fixture and stopped during parsing with exit code 3. Release `Experiment_Cpp` accepted `extern __declspec(selectany) const Default value;` in isolation. Moving only the specifier past `const` failed at column 14 with exit code 1. Each Windows declaration failed independently at the same token and column. The full fixture stopped on line 3, column 14, after the control declaration.
 
-In isolated Release runs, the relative class, struct and union declarations plus both functions passed together. Each of the following failed separately at its semicolon with exit 1 — `friend int`, `friend typename T::Nested`, `friend typename T::template Rebind<int>`, each of the two GacUI declarations and `friend union ::U`. The two-parameter template stopped on the leading `::` of `class ::Box<int>`. Restored the complete fixture after these checks.
-
-# PROPOSALS
-
-- No.1 Preserve scope on the first class-key name and reuse the primitive type rule [CONFIRMED]
-
-## No.1 Preserve scope on the first class-key name and reuse the primitive type rule
-
-In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, the class key currently requires a name immediately. A later scope operator extends an existing name, so that recursion cannot express an initial global qualifier. Share the three key assignments in a partial rule. The first identifier consumes either a name or `::` and a name. Set the scope on the corresponding first qualified-name node. Reuse the existing member recursion and template arguments. Allow the same rooted start in the restricted parameter rule, where bare `class T` must still declare a type parameter.
-
-In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt`, a complete friend type can currently only be a qualified name. The ordinary function path can read a fundamental or dependent return type but still needs a declarator. Add the disjoint `_PrimitiveType` entry from `Types.txt` to the friend type rule and use the common `TypeOrExpr` field. This admits both built-ins and the existing qualified form after `typename`. Including the full type-id grammar would duplicate named types and introduce abstract declarators. Leave semicolon ownership, declaration keywords and template wrapping in the existing declaration rules.
-
-### CODE CHANGE
-
-- Under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax`, widened `FriendTypeDeclaration.type` in `Ast/Decls.txt`, factored `_ClassKey` and used `_RootClassIdentifier` in both elaborated-name views in `Syntax/QualifiedName.txt`. Extended `_FriendTypeDecl` with `_PrimitiveType` in `Syntax/DeclarationOthers.txt`.
-- Regenerated through `BuiltInTest_Compiler` and added the paired name, friend declaration and template parameter checks in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`. Kept the ordinary function and keyword grammar unchanged.
-
-The existing automatic fixture loop checks parsing only. Added a focused check in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp` for the two keyword orders in `UsingTypes.txt`. It verifies that both keywords stay in source order on a function declaration and that the adjacent `friend X` and `friend struct X` remain friend types.
-
-The syntax guide in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md` now describes the declaration boundary and both first-component scopes. Removed the resolved section and index entry from `<VlppParser2 repo>/doc/cpp/Cases_17.md`. Kept the original experiment evidence and linked the fixed entry to the guide in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`.
-
-### CONFIRMED
-
-Release x64 `Experiment_Cpp` returned 0 on the original 348,107 lines of `GacUI.i`. The SHA-256 matched the failing input before and after the run. The file still contains 300 `friend class ::` and 486 `friend struct ::` prefixes. Regenerating the 25 experiment inputs changed neither the file list nor any hash.
-
-#### Name and declaration boundaries
-
-Both name traces contain exactly three `FriendTypeDeclaration` objects. The first `N` carries `Class` or `Struct` and the standalone `U` carries `Union`. These three nodes start at `Context` in the relative file and `Root` in the global file. The later `Type` and `Box` nodes are members. The concrete list on `Box` contains the relative name `T`. In the separate parameter trace, `class T` retained its ordinary type-parameter node and `class ::Box<int>` produced a single rooted class name with one primitive argument.
-
-The mixed trace builds friend types at tokens 9, 15 and 25. They contain a primitive `int`, the qualified name `T::Nested` and the member `Rebind` with the `template` token and a concrete list containing `int`. The ordinary function parts for `f` and `visit` end at tokens 32 and 45. At their semicolons the assembler creates variable declarations with the `friend` keyword and retains the template wrapper on `visit`. Both keyword orders in `UsingTypes.txt` passed the new assertions.
-
-Under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Generated`, `CppAst.h` and the builder use `vl::Ptr<cpp_parser::CppTypeOrExpr>`. In `Cpp_Assembler.cpp`, the unchanged member pointer to `cpp_parser::CppFriendTypeDeclaration::type` makes `vl::glr::AssemblerSetObjectField` in `<VlppParser2 repo>/Source/AstBase.h` deduce the wider field type. The reader in `CppAst_Json.cpp` casts to the same base. The union behind `TypeOrExpr | null` in `CppAst_Json.d.ts` includes both `PrimitiveType` and `QualifiedName`. All four JSON round trips passed without ambiguity wrappers.
-
-#### Recognition cost
-
-`CppTestParser::MeasureRecognition` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp` samples the two allocation pools before replay. Retained counts are distinct IDs in the complete first-phase logs under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
-
-| Case | Peak paths | Allocated traces | Retained traces | Allocated stacks | Retained stacks |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `File_FriendRelative` | 24 | 196 | 74 | 150 | 42 |
-| `File_FriendRoot` | 24 | 202 | 77 | 147 | 42 |
-| `File_FriendTypes` | 38 | 392 | 160 | 300 | 98 |
-| `File_RootClassParameter` | 23 | 133 | 48 | 101 | 27 |
-
-The three additional scope operators cost six allocated traces and three fewer allocated return stacks at the same peak. Only the three token steps were added to the surviving chain. The rooted scope operators after the class keys occur at trace IDs 35, 83 and 170. The three friend semicolons occur at 66, 153 and 186, compared with 64, 149 and 180 for the relative input. All four first-phase graphs are linear. No second path survives a scope operator or semicolon.
-
-Compared every trace header in all 196 pre-existing first-phase logs with the baseline at `16c21048`. The sum of maximum IDs increased from 36,865 to 36,949 (0.23%). Of those logs, 132 were unchanged in maximum ID, 46 increased by one, 17 by two and one by four. In every file the increase equals the number of class-key tokens. The root alternative is available at each key and the next token distinguishes the two starts. No old file retained more traces or return stacks. All 195 previous JSON trees are unchanged. Only the `File_ClassBoundary` and `File_ElaboratedFinal` instruction listings changed, reflecting the slots used by the shared class-key fragment.
-
-| First-phase log | Original maximum | New maximum |
-| --- | ---: | ---: |
-| `File_ClassHeadPlain` | 32 | 33 |
-| `File_ClassBoundary` | 209 | 213 |
-| `File_NestedClassHead` | 52 | 53 |
-| `File_SharedParameter` | 94 | 96 |
-| `File_SimpleAlias` | 98 | 98 |
-| `File_ArgumentLocal` | 973 | 973 |
-
-#### Verification
-
-The twelve Debug x64 test projects passed 3,170 cases in order, with no skipped files or memory leak reports. Rebuilt the solution after each of the five generators. All Debug builds reported zero warnings and errors.
-
-| Project | Passed |
-| --- | ---: |
-| `ParserTest_AstGen` | 3/3 |
-| `ParserTest_AstParserGen` | 44/44 |
-| `ParserTest_LexerAndParser` | 5/5 |
-| `ParserTest_ParserGen` | 152/152 |
-| `ParserTest_ParserGen_Compiler` | 180/180 |
-| `BuiltInTest_Compiler` | 56/56 |
-| `ParserTest_LexerAndParser_Generated` | 29/29 |
-| `ParserTest_ParserGen_Generated` | 477/477 |
-| `BuiltInTest_Json` | 142/142 |
-| `BuiltInTest_Xml` | 25/25 |
-| `BuiltInTest_Workflow` | 861/861 |
-| `BuiltInTest_Cpp` | 1196/1196 |
-
-The first Release link of `BuiltInTest_Cpp` reported LNK4209 for `TestTraced.obj`. Recompiling that file triggered C1001 and LNK1000 during incremental link-time code generation. A clean Release x64 rebuild of the test project and a subsequent solution build both completed with zero warnings and errors. No source or project setting changes were needed. All 1,196 Release cases passed. All 716 generated log files matched Debug by SHA-256 and all 207 recognition measurements agreed.
-
-In `<VlppParser2 repo>/Test/TypeScript`, `prepare.ps1` and `npm run build` passed for JSON, XML and Workflow. An additional strict TypeScript check assigned all 199 C++ JSON trees to their generated types in memory with zero diagnostics.
-
-#### Next experiment result
-
-The Release x64 CLI accepted the full `FriendTypes.txt` fixture. From the first unchecked input, six original files passed in order — `GacUI.i`, `DarkSkin.i`, `DarkSkinReflection.i`, `GacUI.UnitTest.i`, `GacUI.UnitTest.UI.i` and `GacUI.UnitTest.UIReflection.i`.
-
-The next file, `GacUI.Windows.i`, returned 1 at line 438277, column 14 on `__declspec(selectany)` between `const` and a type name. Removing just that specifier exposed the same failure at line 447221, column 14. Removing both let all 594,375 lines parse with exit 0. In isolation both declarations parsed with the specifier moved before `const`. The new example in `<VlppParser2 repo>/doc/cpp/Cases_MSVC.md` passed through its control declaration and stopped at line 3, column 14 on the second spelling.
-
-Restored the input byte for byte (SHA-256 `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3`) and reproduced the original failure. Recorded the gap in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`. Left this file unchecked and stopped there. No parser rule changed for this separate feature.
+Lines 438277 and 447221 of the original `GacUI.Windows.i` matched the fixture exactly. Release x64 stopped at `__declspec` on line 438277, column 14 with exit code 1. The input had 594,375 lines and SHA-256 `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3` before and after the run.
