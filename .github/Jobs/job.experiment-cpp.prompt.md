@@ -43,7 +43,7 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
   - [x] Vlpp.Windows.i
 - [ ] **VlppOS** Project
   - [x] VlppOS.i
-  - [ ] VlppOS.Linux.i
+  - [x] VlppOS.Linux.i
   - [ ] VlppOS.Windows.i
 - [ ] **VlppRegex** Project
   - [ ] VlppRegex.i
@@ -74,7 +74,12 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
 
 Unless explicitly required, no need to revert the progress even when a `*.i` file is changed.
 Delete the file name to revert the last section title to `## Current Progress:`, and wipe out everything below it.
-Pick the first unchecked `*.i` in `## Files for Experimentation`. If every single file is checked, stop.
+Pick the first unchecked `*.i` in `## Files for Experimentation`. If every single file is checked:
+- Uncheck all projects and files.
+- Run `Test.ps1` instead.
+- Check all succeeded projects and files.
+- If every file succeeded, stops.
+- Otherwise, run `## Recognize Unsupported Syntax` for the first failed file, stop after processing it, no need to run any other file.
 Feed the file to `Experiment_Cpp` built from `Release|x64`.
 When debugging is needed you are recommended to use `Debug|x64`.
 If it works, tick the check box for the file. If every file under a project is checked, check the project. Commit, push, stop.
