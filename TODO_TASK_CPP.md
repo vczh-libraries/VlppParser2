@@ -10,12 +10,19 @@ For `### Preprocessing Requires a Separate Component`, we should fix it in `Expe
 
 Cover the 30 entries in [the Vlpp.i experiment](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlppi) together with **every example in each linked case**. The line numbers below identify the original input. Regenerated files with line markers can have different line numbers.
 
-The proposed diffs build on one another in the order shown. Paths in patch headers are relative to `<VlppParser2 repo>`. The experiment’s C++ hunks use zero context. Check the concatenated diff blocks with `git apply --check --cached --unidiff-zero -`. The grammar inputs live under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax`. Keep **every MSVC-specific rule name prefixed with `_MSVC_`**. Share the standard rules for names, types, declarators and balanced tokens.
+The proposed diffs build on one another in the order shown. Paths in patch headers are relative to `<VlppParser2 repo>`. Some C++ hunks use zero context. Check the concatenated diff blocks with `git apply --check --cached --unidiff-zero -`. The grammar inputs live under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax`.
+
+Inline short spellings beside their peers, including vendor keywords. Keep **every MSVC-specific rule name prefixed with `_MSVC_`** when a separate rule is warranted. Follow the named alternatives in families such as `_GenericParameter` and `_ShortTypeElse`. Keep a separate rule when it builds a list item, controls precedence or shares syntax across files.
 
 Verify the grammar and the resulting trees together.
 
 - Capture the current `BuiltInTest_Cpp` traces and recognition counts first. Compare the same inputs after regeneration, including peak concurrency, allocated traces and return stacks from `TestTypeExpr.cpp`. Inspect significant changes in trace IDs before accepting a proposal.
 - Add focused tests to `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp`. Extend the keyword checks in `TestLexer.cpp` for each new keyword. Exercise the appropriate expression, type, statement or file entry and check the returned AST, source ranges and surviving alternatives.
+- Add regression inputs under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input`.
+  - For files, choose a subdirectory of `Declarations` from `Decls`, `Members_Decls`, `Generic_Decls`, `GenericMember_Decls` or `GenericPS_Decls`. `TestDecls.cpp` enumerates these directories.
+  - Put individual expressions in `TypeOrExpr_PrimitiveExprs.txt`, `TypeOrExpr_Exprs.txt` or `TypeOrExpr_LambdaExprs.txt` and statements in `Statements_SingleLevel.txt`.
+  - Match each file’s AST checks. For `__unaligned`, extend the `TypeOrExpr_Types.txt` check in `TestTypeExpr.cpp` with `CppUnalignedType` and put pointer cases in `TypeOrExpr_Declarators_Anonymous.txt`.
+- Add a paired case in `TestTraced.cpp` wherever paths compete, even if one dies before the end of the input. Follow [Requires Expressions](#requires-expressions) for the test and the trace review. Include attribute attachment, dependent names, folds versus parentheses, placement versus parenthesized types in `new`, and all six ambiguity failures.
 - For the six ambiguity failures, distinguish successful recognition from successful replay. The last three diffs are hypotheses about execution order. Retest after each change and keep only changes the traces justify. If a failure persists, isolate the smallest grammar and input, then inspect the branch, merge and object boundaries described in [ambiguity and AST execution](doc/AmbiguityAndAstExecution.md). A postpass cannot repair a missing AST. Preserve choices that require lookup.
 - Regenerate through `BuiltInTest_Compiler`, follow the ordered builds, tests and TypeScript checks in [Project.md](Project.md), and update [Syntax Design](doc/cpp/SyntaxDesign.md) for changed contracts. Review generated output for unintended changes and rerun the complete, unreduced `Vlpp.i` with `Experiment_Cpp` in Release x64 before marking the cases.
 
@@ -85,18 +92,17 @@ Exercise the five tokenizer cases with a compiler preprocessor that supports the
  NOEXCEPT                :noexcept
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
-@@ -23,4 +23,10 @@
+@@ -23,4 +23,9 @@
  }
 
 +class UnalignedType : TypeOnly
 +{
-+    var keyword : token;
 +    var type : TypeOrExpr;
 +}
 +
  class VolatileType : TypeOnly
  {
-@@ -39,4 +45,5 @@
+@@ -39,4 +44,5 @@
      Const,
      Volatile,
 +    Unaligned,
@@ -104,45 +110,32 @@ Exercise the five tokenizer cases with a compiler preprocessor that supports the
      Pointer32,
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
-@@ -40,7 +40,12 @@
-   ;
-
-+_MSVC_Unaligned
-+  ::= "__unaligned":keyword as partial UnalignedType
-+  ;
-+
- _LeadingCVQName
+@@ -43,4 +43,5 @@
    ::= "const" _TypeBeforeDeclarator_EndingWithQName:type as ConstType
    ::= "volatile" _TypeBeforeDeclarator_EndingWithQName:type as VolatileType
-+  ::= _MSVC_Unaligned _TypeBeforeDeclarator_EndingWithQName:type as UnalignedType
++  ::= "__unaligned" _TypeBeforeDeclarator_EndingWithQName:type as UnalignedType
    ;
 
-@@ -48,4 +53,5 @@
+@@ -48,4 +49,5 @@
    ::= "const" _ShortTypeElse:type as ConstType
    ::= "volatile" _ShortTypeElse:type as VolatileType
-+  ::= _MSVC_Unaligned _ShortTypeElse:type as UnalignedType
++  ::= "__unaligned" _ShortTypeElse:type as UnalignedType
    ;
 
-@@ -70,4 +76,5 @@
+@@ -70,4 +72,5 @@
    ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "const" as ConstType
    ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "volatile" as VolatileType
-+  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) _MSVC_Unaligned as UnalignedType
++  ::= (_ShortTypeBeforeDeclarator:type | _TypeWithTrailingCV:type) "__unaligned" as UnalignedType
    ;
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -15,6 +15,11 @@
+@@ -15,4 +15,5 @@
    ::= "const" as AdvancedType {kind = Const}
    ::= "volatile" as AdvancedType {kind = Volatile}
-+  ::= !_MSVC_PointerQualifier
++  ::= "__unaligned" as AdvancedType {kind = Unaligned}
    ;
 
-+_MSVC_PointerQualifier
-+  ::= "__unaligned" as AdvancedType {kind = Unaligned}
-+  ;
-+
- _AdvancedTypeNoMember
-   ::= !_AdvancedTypeNoCVNoMember
 ```
 
 Treat `__unaligned` like the other qualifiers at each binding level. The leading forms keep the existing distinction between a name and a builtin. Check `__unaligned T (&items)[N]`, `__unaligned int`, `T __unaligned` and `T* __unaligned p`. The first example must retain both the nested reference and the array bound.
@@ -175,24 +168,15 @@ Treat `__unaligned` like the other qualifiers at each binding level. The leading
  {
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -29,4 +29,8 @@
-   ;
-
-+_MSVC_TypeTraitExpr
-+  ::= _MSVC_TYPE_TRAIT:keyword "(" _Type:types {"," _Type:types} ")" as TypeTraitExpr
-+  ;
-+
- @public _PrimitiveExpr : TypeOrExpr
-   ::= "true"                                                              as PrimitiveExprLiteral {kind = True}
-@@ -49,4 +53,5 @@
+@@ -49,4 +49,5 @@
    ::= "reinterpret_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"    as CastExpr
    ::= "safe_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"           as CastExpr
-+  ::= !_MSVC_TypeTraitExpr
++  ::= "__is_convertible_to":keyword "(" _Type:types {"," _Type:types} ")" as TypeTraitExpr
    ::= "typeid":keyword "(" _TypeOrExpr:argument ")"                       as SysFuncExpr
    ::= "alignof":keyword "(" _TypeOrExpr:argument ")"                      as SysFuncExpr
 ```
 
-Reserve the exact type-trait spelling ahead of `ID`. This makes `__is_convertible_to(const volatile T*, const volatile U*)` two complete type-ids, even when either operand is a bare name. Keep ordinary calls such as `convertible(x, y)` on the expression-only argument path. Add other confirmed type-only intrinsic names to the same family.
+Reserve the exact type-trait spelling ahead of `ID`. This makes `__is_convertible_to(const volatile T*, const volatile U*)` two complete type-ids, even when either operand is a bare name. Keep ordinary calls such as `convertible(x, y)` on the expression-only argument path. Add any other confirmed type-only intrinsics beside the existing `typeid` and `alignof` alternatives.
 
 ## Consteval Declarations and Lambdas
 
@@ -209,13 +193,13 @@ Reserve the exact type-trait spelling ahead of `ID`. This makes `__is_convertibl
  VOLATILE                :volatile
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -43,4 +43,5 @@
+@@ -39,4 +39,5 @@
    ::= !_DeclarationKeyword
    ::= "constexpr":keyword as DeclaratorKeyword
 +  ::= "consteval":keyword as DeclaratorKeyword
    ::= "static":keyword as DeclaratorKeyword
    ::= "mutable":keyword as DeclaratorKeyword
-@@ -98,4 +99,5 @@
+@@ -94,4 +95,5 @@
  _FunctionKeyword
    ::= "constexpr":keyword as FunctionKeyword
 +  ::= "consteval":keyword as FunctionKeyword
@@ -284,7 +268,7 @@ The declaration prefix reaches immediate free functions, static members and cons
 +
  class ConstType : TypeOnly
  {
-@@ -76,4 +82,5 @@
+@@ -75,4 +81,5 @@
      var keywords : FunctionKeyword[];
      var deferredType : TypeOrExpr;
 +    var constraint : TypeOrExpr;
@@ -292,24 +276,18 @@ The declaration prefix reaches immediate free functions, static members and cons
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
-@@ -28,5 +28,16 @@
+@@ -28,11 +28,16 @@
    ;
 
-+_ConceptName
-+  ::= _NameIdentifier:id [_GenericArguments:arguments] as partial QualifiedName
-+  ;
-+
-+@public _TypeConstraint
-+  ::= _ConceptName as QualifiedName {kind = Context}
-+  ::= "::" _ConceptName as QualifiedName {kind = Root}
-+  ::= _QualifiedTypeName:parent "::" _ConceptName as QualifiedName {kind = Member}
++_ConstrainedGenericParameter
++  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
 +  ;
 +
  _GenericParameter
-+  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
    ::= !_OrdinaryGenericParameter
    ::= !_TypedGenericParameter
-@@ -34,5 +45,5 @@
++  ::= !_ConstrainedGenericParameter
+   ;
 
  @public _GenericHeader
 -  ::= "<" {_GenericParameter:parameters ; ","} ">" as GenericHeader
@@ -318,15 +296,22 @@ The declaration prefix reaches immediate free functions, static members and cons
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt
-@@ -59,4 +59,5 @@
+@@ -52,7 +52,12 @@
+   ;
+
++_ConstrainedPlaceholder
++  ::= _TypeConstraint:constraint _PlaceholderType:placeholder as ConstrainedPlaceholder
++  ;
++
+ _ShortTypeElse : TypeOrExpr
    ::= !_BuiltinType
    ::= !_PlaceholderType
-+  ::= _TypeConstraint:constraint _PlaceholderType:placeholder as ConstrainedPlaceholder
++  ::= !_ConstrainedPlaceholder
    ::= !_LeadingCVElse
    ;
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -71,4 +71,14 @@
+@@ -67,4 +67,14 @@
    ;
 
 +_ConstraintAnd : TypeOrExpr
@@ -343,7 +328,7 @@ The declaration prefix reaches immediate free functions, static members and cons
    ::= !_QualifiedName_PrimitiveExpr
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -115,11 +115,11 @@
+@@ -111,11 +111,11 @@
 
  @public _DeclaratorFunctionPart
 -  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} ["->" _Type:deferredType] as DeclaratorFunctionPart
@@ -363,14 +348,41 @@ The declaration prefix reaches immediate free functions, static members and cons
 @@ -4,4 +4,5 @@
 
  _DeclSharedWithoutSemicolonAcceptKeyword
-+  ::= "concept" ID:name "=" _Expr_NoComma:constraint as ConceptDeclaration
++  ::= !_ConceptDecl
    ::= !_StaticAssertDecl
    ::= !_TypedefDecl
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+@@ -1,6 +1,10 @@
+ //////////////////////////////////////////////////////////////////
+-// Static Assert Declaration
++// Concept and Static Assert Declarations
+ //////////////////////////////////////////////////////////////////
+
++@public _ConceptDecl
++  ::= "concept" ID:name "=" _Expr_NoComma:constraint as ConceptDeclaration
++  ;
++
+ @public _StaticAssertDecl
+   ::= "static_assert" "(" _Expr_NoComma:expr ["," _Expr_NoComma:message] ")" as StaticAssertDeclaration
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
+@@ -122,4 +122,10 @@
+   ;
+
++@public _TypeConstraint
++  ::= _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
++  ::= "::" _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Root}
++  ::= _QualifiedTypeName:parent "::" _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Member}
++  ;
++
+ @public _QualifiedNameAfterTypename
+   ::= _QualifiedTypeName:parent _NextLevelQualifiedName as QualifiedName
 ```
 
 Let the existing template wrapper own the header and let its child own the concept definition. The constraint ladder accepts primaries, conjunctions and disjunctions, so `requires true` ends before the declaration and `requires (!is_const_v<_Ty>)` can follow `noexcept` or a trailing result. Parentheses re-enter the ordinary expression grammar.
 
-An ordinary terminal name avoids adding a concept interpretation to `template<class T>`. Check the named, unnamed and pack forms of `template<Any T>` against the existing typed-parameter path. Keep both readings at the parameter’s `TypeOrExprOrOthers` boundary until lookup. Check `Any auto` in a parameter and variable and `Any decltype(auto)` as a result.
+Keep `_TypeConstraint` with the other qualified names. Its last component must be an ordinary identifier. This avoids adding a concept interpretation to `template<class T>`. Check the named, unnamed and pack forms of `template<Any T>` against the existing typed-parameter path. Keep both readings at the parameter’s `TypeOrExprOrOthers` boundary until lookup. Check `Any auto` in a parameter and variable and `Any decltype(auto)` as a result.
 
 ## Requires Expressions
 
@@ -444,7 +456,7 @@ An ordinary terminal name avoids adding a concept interpretation to `template<cl
  //////////////////////////////////////////////////////////////////
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -29,4 +29,16 @@
+@@ -29,4 +29,11 @@
    ;
 
 +_Requirement
@@ -454,27 +466,23 @@ An ordinary terminal name avoids adding a concept interpretation to `template<cl
 +  ::= "requires" _ConstraintExpr:constraint ";" as NestedRequirement
 +  ;
 +
-+_RequiresExpr
-+  ::= "requires" ["(":open {_FunctionParameter:parameters ; ","} ")"]
-+      "{" _Requirement:requirements {_Requirement:requirements} "}" as RequiresExpr
-+  ;
-+
- _MSVC_TypeTraitExpr
-   ::= _MSVC_TYPE_TRAIT:keyword "(" _Type:types {"," _Type:types} ")" as TypeTraitExpr
-@@ -34,4 +46,5 @@
-
  @public _PrimitiveExpr : TypeOrExpr
-+  ::= !_RequiresExpr
    ::= "true"                                                              as PrimitiveExprLiteral {kind = True}
-   ::= "false"                                                             as PrimitiveExprLiteral {kind = False}
-@@ -47,5 +60,5 @@
+@@ -43,5 +50,5 @@
    ::= _StringLiteralFragment:fragments {_StringLiteralFragment:fragments} as StringLiteral
    ::= "(" _Expr:expr ")"                                                  as ParenthesisExpr
 -  ::= "{" {_Expr_Argument:arguments ; ","} "}"                            as BraceExpr
 +  ::= ?(allow_brace: "{" {_Expr_Argument:arguments ; ","} "}")            as BraceExpr
    ::= "dynamic_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"        as CastExpr
    ::= "static_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"         as CastExpr
-@@ -72,6 +85,6 @@
+@@ -55,4 +62,6 @@
+   ::= "__uuidof":keyword "(" _TypeOrExpr:argument ")"                     as SysFuncExpr
+   ::= "noexcept":keyword "(" _TypeOrExpr:argument ")"                     as SysFuncExpr
++  ::= "requires" ["(":open {_FunctionParameter:parameters ; ","} ")"]
++      "{" _Requirement:requirements {_Requirement:requirements} "}"       as RequiresExpr
+   ::= !_LambdaExpr
+   ;
+@@ -68,6 +77,6 @@
 
  _ConstraintAnd : TypeOrExpr
 -  ::= !_QualifiedName_PrimitiveExpr
@@ -483,11 +491,85 @@ An ordinary terminal name avoids adding a concept interpretation to `template<cl
 +  ::= _ConstraintAnd:left "&&" !(!allow_brace; _QualifiedName_PrimitiveExpr:right) as BinaryExpr {op = And}
    ;
 
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/Function_Requires.txt
+@@ -0,0 +1,9 @@
++template<std::regular T, typename U>
++    requires requires(T& x, U& y)
++    {
++        typename T::template Rebind<U, T>;
++        x.reset(y);
++        { x.get(y) } noexcept -> std::same_as<U>;
++        requires std::regular<T> && std::regular<U>;
++    }
++void inspect(T& x, U& y) noexcept requires std::swappable<T>;
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -361,1 +361,49 @@
+
++	TestDeclParser(L"Generic_Decls", L"Function_Requires.txt", [&](cpp_parser::Parser& parser, const WString& lines)
++	{
++		auto traceTemplate = [&](const wchar_t* label, const WString& input)
++		{
++			TEST_ASSERT(GetCppParser().MeasureRecognition(ParserStates::_File, input, L"File_" + WString::Unmanaged(label)));
++			errors.Clear();
++			traced = false;
++			ready = false;
++			auto file = runParser.operator()<CppFile>(L"File", label, [&]() { return parser.Parse_File(input); });
++			TEST_ASSERT(traced && ready && errors.Count() == 0);
++			TEST_ASSERT(file->decls.Count() == 1);
++			auto generic = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
++			auto header = generic->genericHeader;
++			TEST_ASSERT(header && header->parameters.Count() == 2);
++			RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[1]);
++
++			auto body = RequireCppNode<CppRequiresExpr>(header->constraint);
++			TEST_ASSERT(body->parameters.Count() == 2 && body->requirements.Count() == 4);
++			auto type = RequireCppNode<CppTypeRequirement>(body->requirements[0]);
++			auto name = AssertName(type->name, CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
++			TEST_ASSERT(name->arguments && name->arguments->arguments.Count() == 2);
++			auto simple = RequireCppNode<CppSimpleRequirement>(body->requirements[1]);
++			RequireCppNode<CppCallExpr>(simple->expr);
++			auto compound = RequireCppNode<CppCompoundRequirement>(body->requirements[2]);
++			RequireCppNode<CppCallExpr>(compound->expr);
++			TEST_ASSERT(compound->noexceptKeyword.value == L"noexcept");
++			AssertName(compound->constraint, CppQualifiedNameKinds::Context, { L"std", L"same_as" });
++			auto nested = RequireCppNode<CppNestedRequirement>(body->requirements[3]);
++			auto both = RequireCppNode<CppBinaryExpr>(nested->constraint);
++			TEST_ASSERT(both->op == CppOperators::And);
++
++			auto vars = RequireCppNode<CppVariablesDeclaration>(generic->decl);
++			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
++			auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
++			AssertName(suffix->constraint, CppQualifiedNameKinds::Context, { L"std", L"swappable" });
++			return header->parameters[0];
++		};
++
++		WString prefix = L"template<std::regular T,";
++		TEST_ASSERT(lines.Length() >= prefix.Length() && lines.Left(prefix.Length()) == prefix);
++		auto control = L"template<typename T," + lines.Right(lines.Length() - prefix.Length());
++		RequireCppNode<CppOrdinaryGenericParameter>(traceTemplate(L"TemplateRequiresControl", control));
++		auto first = traceTemplate(L"TemplateRequires", lines);
++		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(first);
++		TEST_ASSERT(choice->candidates.Count() == 2);
++		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
++	});
++
 ```
 
 A type requirement can name an unqualified template-id as well as `T::value_type`. Keep the parameter opener so `requires { expression; }` and `requires() { expression; }` are distinguishable. Reuse the constraint rules above for a nested requirement and for the concept after `->`.
 
 The brace switch keeps `{ value.function() };` from also becoming a simple requirement containing a braced initializer. Normal expression entry points restore braces. Exercise a simple sum, both type names, all four combinations of `noexcept` and a result constraint, and `requires Any<T>;` inside one body.
+
+`TestDecls.cpp` picks up the new file automatically. The traced test changes only the first template parameter for its control. The first slot must hold one ordinary parameter in the control and exactly two candidates for `std::regular T` in the original. Lookup distinguishes a constrained type parameter from a typed value parameter. Both parses must reach replay, round-trip through JSON and keep all four requirements separate from the trailing clause.
+
+Review the two runs under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp` after regeneration.
+
+1. Record `peak`, `traces` and `stacks` for `File_TemplateRequiresControl` and `File_TemplateRequires`. In each `Trace-1[...].txt`, compare trace ID gaps between the same tokens around `requires requires`, the comma in `Rebind<U, T>`, the compound braces, `->` and the nested `&&`. Discount any fixed offset from the different headers. Look for renewed growth through the identical body.
+2. Follow suspect branches through `Trace-2[...].txt` and `Trace-3[...].txt` when the parser prepares and resolves ambiguous routes. Compare `Instructions[...].txt` and `Output[...].json` for both runs. Check for redundant work in **both** traces, including branches that disappear before replay.
+3. For a large jump, omit the suspect requirement in both inputs, then repeat it several times in both. Compare the same inputs before and after simplifying that choice. Keep the two lookup candidates and verify that the extra work falls without losing a requirement or changing its range.
+
+Save both logs before applying [Nested Template-Ids in Qualified Names](#nested-template-ids-in-qualified-names). Six bare template arguments in this fixture can each take the type and expression paths to the same name. Compare both runs again after that change, even if the earlier output already showed just one name per argument.
 
 ## Inline MSVC Pragmas
 
@@ -522,9 +604,9 @@ The brace switch keeps `{ value.function() };` from also becoming a simple requi
  {
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -1,3 +1,58 @@
+@@ -1,3 +1,54 @@
  //////////////////////////////////////////////////////////////////
-+// Balanced tokens and inline pragmas
++// Balanced Tokens
 +//////////////////////////////////////////////////////////////////
 +
 +_WordToken
@@ -574,19 +656,15 @@ The brace switch keeps `{ value.function() };` from also becoming a simple requi
 +      | STRING:first | CHAR:first | RAWSTRING:first) as BalancedToken
 +  ;
 +
-+@public _MSVC_PragmaDecl
-+  ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
-+  ;
-+
 +//////////////////////////////////////////////////////////////////
- // Static Assert Declaration
+ // Concept and Static Assert Declarations
  //////////////////////////////////////////////////////////////////
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
 @@ -33,4 +33,5 @@
  @public _DeclRejectSemicolon
    ::= !_DeclSharedWithoutSemicolon ";"
-+  ::= !_MSVC_PragmaDecl
++  ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
    ::= !_ExternDeclRejectSemicolon
    ::= !_MultiVarsOrFuncDecl
 ```
@@ -602,7 +680,7 @@ The grammar has no wildcard terminal. Share one token tree with declaration spec
 ```diff
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
-@@ -68,4 +68,5 @@
+@@ -67,4 +67,5 @@
  {
      var keyword : token;
 +    var payload : BalancedToken;
@@ -610,18 +688,12 @@ The grammar has no wildcard terminal. Share one token tree with declaration spec
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -33,6 +33,11 @@
+@@ -29,4 +29,5 @@
  @public _DeclarationKeywordWithoutFriend
    ::= "extern":keyword [STRING] as DeclaratorKeyword
-+  ::= !_MSVC_Declspec
++  ::= "__declspec":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
    ;
 
-+_MSVC_Declspec
-+  ::= "__declspec":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
-+  ;
-+
- @public _DeclarationKeyword
-   ::= !_DeclarationKeywordWithoutFriend
 ```
 
 The keyword list already preserves order and repetition and reaches typed declarations as well as forward declarations. Check that `__declspec(dllimport) __declspec(noreturn) void fail();` has two separate payloads. Nested arguments such as `__declspec(align(16))` use the same delimiter matching.
@@ -647,21 +719,21 @@ The keyword list already preserves order and repetition and reaches typed declar
      var decls : Declaration[];
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -92,5 +92,10 @@
+@@ -89,8 +89,9 @@
+
+ _NsName
+-  ::= ID:name as NamespaceName
++  ::= ["inline":inlineKeyword] ID:name as NamespaceName
    ;
 
-+_NestedNsName
-+  ::= ["inline":inlineKeyword] ID:name as NamespaceName
-+  ;
-+
  @public _NsDecl
 -  ::= "namespace" {_NsName:names ; "::"} "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
-+  ::= ["inline":inlineKeyword] "namespace" [_NsName:names {"::" _NestedNsName:names}]
++  ::= ["inline":inlineKeyword] "namespace" {_NsName:names ; "::"}
 +      "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
    ;
 ```
 
-Keep the leading marker on the definition so anonymous namespaces still work. An inner component owns its own marker in `namespace A::inline B {}`. Verify both this spelling and `inline namespace _Cpos {}`. Ordinary `using namespace A::B;` still uses the unmodified name rule.
+Keep the leading marker on the definition so anonymous namespaces still work. An inner component owns its own marker in `namespace A::inline B {}`. Verify both this spelling and `inline namespace _Cpos {}`. Reuse `_NsName` for each component and verify that neither component of `using namespace A::B;` has a marker. The compiler already checks which positions permit `inline`.
 
 ## Empty Translation Units and Empty Declarations
 
@@ -679,24 +751,13 @@ Keep the leading marker on the definition so anonymous namespaces still work. An
 +
  class PragmaDeclaration : Declaration
  {
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -50,4 +50,8 @@
-   ;
-
-+@public _EmptyDecl
-+  ::= ";" as EmptyDeclaration
-+  ;
-+
- @public _MSVC_PragmaDecl
-   ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
 @@ -33,4 +33,5 @@
  @public _DeclRejectSemicolon
    ::= !_DeclSharedWithoutSemicolon ";"
-+  ::= !_EmptyDecl
-   ::= !_MSVC_PragmaDecl
++  ::= ";" as EmptyDeclaration
+   ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
    ::= !_ExternDeclRejectSemicolon
 --- a/Test/UnitTest/Experiment_Cpp/Main.cpp
 +++ b/Test/UnitTest/Experiment_Cpp/Main.cpp
@@ -808,25 +869,25 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 +
  class ConstType : TypeOnly
  {
-@@ -61,4 +67,5 @@
+@@ -60,4 +66,5 @@
  class AdvancedType
  {
 +    var attributes : AttributeSpecifier[];
      var kind : AdvancedTypeKinds;
      var argument : TypeOrExpr;
-@@ -82,4 +89,5 @@
+@@ -81,4 +88,5 @@
      var variadic : token;
      var keywords : FunctionKeyword[];
 +    var attributes : AttributeSpecifier[];
      var deferredType : TypeOrExpr;
      var constraint : TypeOrExpr;
-@@ -88,4 +96,5 @@
+@@ -87,4 +95,5 @@
  class DeclaratorArrayPart
  {
 +    var attributes : AttributeSpecifier[];
      var argument : TypeOrExpr;
  }
-@@ -97,4 +106,5 @@
+@@ -96,4 +105,5 @@
      var variadic : token;
      var id : Identifier;
 +    var nameAttributes : AttributeSpecifier[];
@@ -846,29 +907,29 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 +      [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as AttributeSpecifier
 +  ;
 +
- @public _EmptyDecl
-   ::= ";" as EmptyDeclaration
-@@ -101,5 +110,5 @@
+ //////////////////////////////////////////////////////////////////
+ // Concept and Static Assert Declarations
+@@ -93,5 +102,5 @@
 
  @public _NsDecl
--  ::= ["inline":inlineKeyword] "namespace" [_NsName:names {"::" _NestedNsName:names}]
-+  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} [_NsName:names {"::" _NestedNsName:names}]
+-  ::= ["inline":inlineKeyword] "namespace" {_NsName:names ; "::"}
++  ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"}
        "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
    ;
-@@ -118,4 +127,4 @@
+@@ -110,4 +119,4 @@
 
  @public _UsingTypeDecl
 -  ::= "using" ID:name "=" _Type:type as UsingTypeDeclaration
 +  ::= "using" ID:name {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
    ;
-@@ -134,5 +143,5 @@
+@@ -126,5 +135,5 @@
 
  _EnumItem
 -  ::= ID:name ["=" _Expr:expr] as EnumItem
 +  ::= ID:name {_AttributeSpecifier:attributes} ["=" _Expr:expr] as EnumItem
    ;
 
-@@ -142,10 +151,10 @@
+@@ -134,10 +143,10 @@
 
  @public _EnumDecl
 -  ::= "enum" [ID:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
@@ -894,7 +955,7 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 +
 +_CompleteDecl
    ::= !_DeclSharedWithoutSemicolon ";"
-   ::= !_EmptyDecl
+   ::= ";" as EmptyDeclaration
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
 @@ -20,5 +20,5 @@
@@ -920,7 +981,7 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
    ::= !_ForStat
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
-@@ -3,16 +3,12 @@
+@@ -3,16 +3,9 @@
  //////////////////////////////////////////////////////////////////
 
 -_ClassInheritanceFirst
@@ -928,29 +989,28 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 -  ::= ":" "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
 -  ::= ":" "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
 -  ::= ":" "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
-+_BaseAccess
-+  ::= "private" as partial ClassInheritance {accessor = Private}
-+  ::= "protected" as partial ClassInheritance {accessor = Protected}
-+  ::= "public" as partial ClassInheritance {accessor = Public}
-   ;
-
+-  ;
+-
 -_ClassInheritanceSecond
 -  ::= ","             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
 -  ::= "," "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
 -  ::= "," "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
 -  ::= "," "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
 +_ClassInheritance
-+  ::= {_AttributeSpecifier:attributes} [_BaseAccess] _Type:type ["...":variadic] as ClassInheritance {accessor ?= Default}
++  ::= {_AttributeSpecifier:attributes}             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
++  ::= {_AttributeSpecifier:attributes} "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
++  ::= {_AttributeSpecifier:attributes} "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
++  ::= {_AttributeSpecifier:attributes} "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
    ;
 
-@@ -28,5 +24,5 @@
+@@ -28,5 +21,5 @@
 
  _ClassBody
 -  ::= [_ClassInheritanceFirst:inheritances] {_ClassInheritanceSecond:inheritances}
 +  ::= [":" _ClassInheritance:inheritances {"," _ClassInheritance:inheritances}]
        "{" [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}"
        [_MultiVarsDeclVariablePartSecond:firstVarPart]
-@@ -45,8 +41,8 @@
+@@ -45,8 +38,8 @@
 
  @public _ClassDecl
 -  ::= _ClassDeclPrefix [ID:name [_GenericArguments:arguments]] _ClassBody:body as ClassDeclaration
@@ -997,7 +1057,7 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 +  ::= "*" "__ptr64" {_AttributeSpecifier:attributes} as AdvancedType {kind = Pointer64}
    ::= "alignas" "(" _Expr:argument ")" as AdvancedType {kind = AlignAs}
    ;
-@@ -120,15 +120,15 @@
+@@ -112,15 +112,15 @@
 
  @public _DeclaratorFunctionPart
 -  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
@@ -1037,7 +1097,7 @@ Use the same zero-token check in the file entry used by `BuiltInTest_Cpp`. After
 
 One specifier owns the brackets, optional `using` namespace and ordered items. Each item keeps its qualifier, name, balanced argument tokens and pack marker. The declaration and statement wrappers consume a leading sequence once. This lets `[[indexer::marker]];` decorate an empty declaration and `[[fallthrough]];` decorate an empty statement. In a block, the statement owns the leading sequence, including on a declaration statement.
 
-Check all eight linked cases. Distinguish a prefix from a class, namespace or enum head and from an alias, enumerator, base, parameter, type, pointer, name, bit-field, array or function attachment. Inspect the lambda’s post-parameter payload, the grouped namespace, the expanded item and all three label kinds. Keep consecutive specifiers in source order.
+Check all eight linked cases. Distinguish a prefix from a class, namespace or enum head and from an alias, enumerator, base, parameter, type, pointer, name, bit-field, array or function attachment. Inspect the lambda’s post-parameter payload, the grouped namespace, the expanded item and all three label kinds. Keep consecutive specifiers in source order. Trace a base with and without attributes to check that the four access alternatives do not multiply work on a long attribute list.
 
 While updating the statement router, rename the existing MSVC structured-exception rule and its call together. Its syntax stays the same.
 
@@ -1057,7 +1117,7 @@ While updating the statement router, rename the existing MSVC structured-excepti
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
-@@ -62,5 +62,4 @@
+@@ -61,5 +61,4 @@
      Pointer64,
      Member,
 -    AlignAs,
@@ -1099,16 +1159,11 @@ Repeated alignment specifiers now use the same attachment points as attributes, 
 \ No newline at end of file
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
-@@ -40,6 +40,11 @@
-   ;
+@@ -38,5 +38,6 @@
 
-+_MSVC_ClassModifier
-+  ::= "abstract":abstractKeyword as partial ClassDeclaration
-+  ;
-+
  @public _ClassDecl
 -  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} [ID:name [_GenericArguments:arguments]] _ClassBody:body as ClassDeclaration
-+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} [ID:name [_GenericArguments:arguments] [_MSVC_ClassModifier]]
++  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
 +      _ClassBody:body as ClassDeclaration
    ;
 
@@ -1179,11 +1234,11 @@ A separator always has another digit group on each side. The decimal fragment al
 +  ::= _QualifiedTypeName:parent "::" "template":templateKeyword _NameIdentifier:id as QualifiedName {kind = Member}
 +  ;
 +
- @public _QualifiedNameAfterTypename
-   ::= _QualifiedTypeName:parent _NextLevelQualifiedName as QualifiedName
+ @public _TypeConstraint
+   ::= _NameIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
-@@ -52,9 +52,14 @@
+@@ -46,9 +46,14 @@
  //////////////////////////////////////////////////////////////////
 
 -_GenericArgument
@@ -1202,7 +1257,7 @@ A separator always has another digit group on each side. The decimal fragment al
    ::= "<" {_GenericArgument:arguments ; ","} ">" as GenericArguments
 ```
 
-Only the argument view admits the bare dependent terminal. Its caller can consume a comma, closing angle or pack marker immediately after `T::template Rebind`. Check both `_Add_qualifiers` arguments and `Apply<T::template Rebind, int>`. The regular qualified-name fragment still owns `T::template Rebind<U>`.
+Keep the member-name construction in `QualifiedName.txt` and expose the bare dependent terminal only to the template argument alternatives in `Generic.txt`. Its caller can consume a comma, closing angle or pack marker immediately after `T::template Rebind`. Check both `_Add_qualifiers` arguments and `Apply<T::template Rebind, int>`. The regular qualified-name fragment still owns `T::template Rebind<U>`.
 
 ## If-Constexpr Statements
 
@@ -1245,7 +1300,7 @@ Both existing condition forms and every nested `else if` enter the same prefix. 
    ::= "operator" "<" "<" "="        as OperatorIdentifier {op = LeftShiftAssign}
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -204,5 +204,5 @@
+@@ -196,5 +196,5 @@
  _BExpr4
    ::= !_BExpr3
 -  ::= _BExpr4:left "<=>" _BExpr3:right as BinaryExpr {op = Compare}
@@ -1263,7 +1318,7 @@ Use the same lexer token and `Operators::Compare` value at both sites. Keep the 
 ```diff
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt
-@@ -75,4 +75,5 @@
+@@ -74,4 +74,5 @@
      var keyword : token;
      var payload : BalancedToken;
 +    var explicitCondition : TypeOrExpr;
@@ -1271,7 +1326,7 @@ Use the same lexer token and `Operators::Compare` value at both sites. Keep the 
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -53,5 +53,5 @@
+@@ -45,5 +45,5 @@
    ::= "register":keyword as DeclaratorKeyword
    ::= "virtual":keyword as DeclaratorKeyword
 -  ::= "explicit":keyword as DeclaratorKeyword
@@ -1319,7 +1374,7 @@ Keep the condition with the keyword so the shared untyped function path handles 
    ::= _QualifiedTypeName:parent "::" "template":templateKeyword _NameIdentifier:id as QualifiedName {kind = Member}
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -98,6 +98,6 @@
+@@ -90,6 +90,6 @@
    ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
    ::= _CallConstructibleType:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
 -  ::= _PostfixUnaryExpr:left "." _QualifiedName:right as BinaryExpr {op = Member}
@@ -1399,7 +1454,7 @@ The list owns the colon and commas. A single item consumes the full name, then i
  {
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -123,6 +123,10 @@
+@@ -115,6 +115,10 @@
    ;
 
 +_UsingDeclarator
@@ -1435,16 +1490,11 @@ Each target retains its own `typename` and ellipsis. Confirm that `using First::
  {
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
-@@ -19,5 +19,11 @@
-   ;
+@@ -20,4 +20,6 @@
 
-+_ExplicitInstantiation
+ _DeclSharedWithoutSemicolon
 +  ::= ["extern":externKeyword] "template" (_ClassForwardDecl:decl | _MultiVarsOrFuncForwardDecl:decl)
 +      as ExplicitInstantiationDeclaration
-+  ;
-+
- _DeclSharedWithoutSemicolon
-+  ::= !_ExplicitInstantiation
    ::= {_DeclarationKeyword:keywords} !_DeclSharedWithoutSemicolonAcceptKeyword
    ::= [_DeclarationKeywordWithoutFriend:keywords {_DeclarationKeyword:keywords}] !_DeclSharedWithoutSemicolonAcceptKeywordButFriend
 ```
@@ -1479,7 +1529,7 @@ Both semicolon policies already call the shared core. Its instantiation branch u
  {
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -41,4 +41,45 @@
+@@ -36,4 +36,39 @@
    ;
 
 +_FoldOperator
@@ -1517,20 +1567,16 @@ Both semicolon policies already call the shared core. Its instantiation branch u
 +  ::= ","         as FoldOperator {op = Comma}
 +  ;
 +
-+_FoldExpr
+ @public _PrimitiveExpr : TypeOrExpr
+   ::= "true"                                                              as PrimitiveExprLiteral {kind = True}
+@@ -50,4 +85,7 @@
+   ::= _StringLiteralFragment:fragments {_StringLiteralFragment:fragments} as StringLiteral
+   ::= "(" _Expr:expr ")"                                                  as ParenthesisExpr
 +  ::= "(" "...":variadic _FoldOperator:rightOp _PrefixUnaryExpr:right ")" as FoldExpr
 +  ::= "(" _PrefixUnaryExpr:left _FoldOperator:leftOp "...":variadic
-+      [_FoldOperator:rightOp _PrefixUnaryExpr:right] ")" as FoldExpr
-+  ;
-+
- _MSVC_TypeTraitExpr
-   ::= _MSVC_TYPE_TRAIT:keyword "(" _Type:types {"," _Type:types} ")" as TypeTraitExpr
-@@ -46,4 +87,5 @@
-
- @public _PrimitiveExpr : TypeOrExpr
-+  ::= !_FoldExpr
-   ::= !_RequiresExpr
-   ::= "true"                                                              as PrimitiveExprLiteral {kind = True}
++      [_FoldOperator:rightOp _PrefixUnaryExpr:right] ")"                  as FoldExpr
+   ::= ?(allow_brace: "{" {_Expr_Argument:arguments ; ","} "}")            as BraceExpr
+   ::= "dynamic_cast":keyword "<" _Type:type ">" "(" _Expr:expr ")"        as CastExpr
 ```
 
 The missing operand distinguishes the two unary forms. Keeping both operands in source order also covers both binary directions without deciding which side contains the pack. Reuse the prefix/cast layer and the existing split shift and assignment spellings. Check `(is_same_v<_Ty, _Types> || ...)`, the binary bitwise-or fold and all 32 operators in the linked cases. The compiler validates matching operators on a binary fold.
@@ -1551,7 +1597,7 @@ The missing operand distinguishes the two unary forms. Keeping both operands in 
  }
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -6,5 +6,13 @@
+@@ -6,4 +6,8 @@
    ::= "&" {_AttributeSpecifier:attributes} as AdvancedType {kind = LRef}
    ::= "&&" {_AttributeSpecifier:attributes} as AdvancedType {kind = RRef}
 +  ::= !_PointerType
@@ -1559,13 +1605,8 @@ The missing operand distinguishes the two unary forms. Keeping both operands in 
 +
 +_PointerType
    ::= "*" {_AttributeSpecifier:attributes} as AdvancedType {kind = Pointer}
-+  ::= !_MSVC_SizedPointer
-+  ;
-+
-+_MSVC_SizedPointer
    ::= "*" "__ptr32" {_AttributeSpecifier:attributes} as AdvancedType {kind = Pointer32}
-   ::= "*" "__ptr64" {_AttributeSpecifier:attributes} as AdvancedType {kind = Pointer64}
-@@ -88,4 +96,8 @@
+@@ -80,4 +84,8 @@
    ;
 
 +@public _NewPointer
@@ -1588,7 +1629,7 @@ The missing operand distinguishes the two unary forms. Keeping both operands in 
    ::= _DeclaratorBeforeInner [_DeclaratorInnerWithoutName] | _DeclaratorInnerWithoutName as Declarator
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -157,9 +157,14 @@
+@@ -145,9 +145,14 @@
    ;
 
 +_NewType
@@ -1608,7 +1649,7 @@ The missing operand distinguishes the two unary forms. Keeping both operands in 
    ;
 ```
 
-The unparenthesized type uses the existing base-type split and a pointer-only prefix. The usual array suffix handles bounds. Only the parenthesized alternative takes a complete `_Type`, so `new T(n)` keeps its initializer. The placement list must contain an argument. The existing one-element `NewExpr.type` list keeps the `new auto(1)` assertion intact.
+The unparenthesized type uses the existing base-type split and a pointer-only prefix. Share the three `*` forms with ordinary declarators. Keeping `&` and `&&` out of the allocation prefix leaves `new T && (p)` with a logical operator. The usual array suffix handles bounds. Only the parenthesized alternative takes a complete `_Type`, so `new T(n)` keeps its initializer. The placement list must contain an argument. The existing one-element `NewExpr.type` list keeps the `new auto(1)` assertion intact.
 
 Check `new wchar_t[bufferLength + 1]` and all seven linked variants, including a CV-qualified name, `new Type*[count]`, `new (Type[count])` and `new (storage) unsigned long[count]`. Also check global scope, multiple dimensions and braced initialization.
 
@@ -1619,7 +1660,7 @@ Check `new wchar_t[bufferLength + 1]` and all seven linked variants, including a
 ```diff
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -148,5 +148,5 @@
+@@ -140,5 +140,5 @@
 
  _EnumItem
 -  ::= ID:name {_AttributeSpecifier:attributes} ["=" _Expr:expr] as EnumItem
@@ -1669,7 +1710,7 @@ The enum body now owns every top-level separator, including the trailing comma. 
 
 ```
 
-A typed definition previously admitted any named declarator before a body. That lets `Owner(T) {}` treat `Owner` as a return type and `(T)` as a parenthesized object name. Require a function suffix at some declarator depth on this path. Keep ordinary semicolon declarations and the untyped constructor route unchanged.
+A typed definition previously admitted any named declarator before a body. That lets `Owner(T) {}` treat `Owner` as a return type and `(T)` as a parenthesized object name. Require a function suffix at some declarator depth on this path. As in `_InnerDeclaratorInnerRequiredName`, bind CV qualifiers inside parentheses to the inner declarator. Keep ordinary semicolon declarations and the untyped constructor route unchanged.
 
 Assert a single member section, no return type and one unnamed parameter for both `Owner(T) {}` and `ComPtr(std::nullptr_t) {}`. Retest named and builtin parameters, `int (x);`, `int (f()) {}` and a function returning a pointer to a function. Compare trace counts on ordinary declarations before keeping the split.
 
@@ -1738,18 +1779,44 @@ The receiver needs an ambiguity owner for two complete parenthesized argument li
 
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -246,5 +246,5 @@
+@@ -234,5 +234,5 @@
    ::= !_BExpr2
    ::= _BExpr3:left "<" "<" _BExpr2:right as BinaryExpr {op = LeftShift}
 -  ::= _BExpr3:left ">" ">" _BExpr2:right as BinaryExpr {op = RightShift}
 +  ::= _BExpr3:left ?(allow_GT: ">" ">" _BExpr2:right) as BinaryExpr {op = RightShift}
    ;
 
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -382,1 +382,10 @@
+-			TEST_ASSERT(name->arguments && name->arguments->arguments.Count() == 2);
++			auto checkArgs = [](Ptr<CppQualifiedName> target, std::initializer_list<const wchar_t*> ids)
++			{
++				TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == (vint)ids.size());
++				vint index = 0;
++				for (auto id : ids)
++				{
++					AssertName(target->arguments->arguments[index++], CppQualifiedNameKinds::Context, { id });
++				}
++			};
++			checkArgs(name, { L"U", L"T" });
+@@ -388,1 +397,1 @@
+-			AssertName(compound->constraint, CppQualifiedNameKinds::Context, { L"std", L"same_as" });
++			checkArgs(AssertName(compound->constraint, CppQualifiedNameKinds::Context, { L"std", L"same_as" }), { L"U" });
+@@ -392,1 +401,3 @@
++			checkArgs(AssertName(both->left, CppQualifiedNameKinds::Context, { L"std", L"regular" }), { L"T" });
++			checkArgs(AssertName(both->right, CppQualifiedNameKinds::Context, { L"std", L"regular" }), { L"U" });
+
+@@ -396,1 +407,1 @@
+-			AssertName(suffix->constraint, CppQualifiedNameKinds::Context, { L"std", L"swappable" });
++			checkArgs(AssertName(suffix->constraint, CppQualifiedNameKinds::Context, { L"std", L"swappable" }), { L"T" });
 ```
 
 A bare qualified name already reaches the type-or-expression union through the expression path. Remove the second path to the same object while retaining forced types and every decorated type. Within an unparenthesized template argument, leave adjacent closing angles to the nested lists. Parentheses restore shifts. Keep the ordinary expression path for `A<B>::C` and both alternatives for `Name<a < b>`.
 
 Trace both `A<B<T>>::value` and `typename A<B<T>>::template C<D<E<T>>, T>::type` through execution order and replay. Check the longer member chain, the simpler `A<T>::value` control and `X<(n >> 1)>`. The first reported failure was an unclaimed branch, the second an ordering error. Check both independently.
+
+Rerun the two [requires traces](#requires-expressions). Check that the six argument slots each hold one `QualifiedName` and that `std::regular T` still has exactly two candidates. Compare the saved and new trace IDs around each argument, along with peak concurrency and allocation counts. Check the instructions for repeated construction of the same name.
 
 ## Three-Way Comparison Between Template Calls
 
@@ -1758,7 +1825,7 @@ Trace both `A<B<T>>::value` and `typename A<B<T>>::template C<D<E<T>>, T>::type`
 ```diff
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -249,7 +249,12 @@
+@@ -237,7 +237,12 @@
    ;
 
 +_CompareChain
