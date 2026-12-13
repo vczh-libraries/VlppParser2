@@ -15,7 +15,48 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeAdvancedType& argument(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeAdvancedType& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeAdvancedType& kind(CppAdvancedTypeKinds value);
+	};
+
+	class MakeAttribute : public vl::glr::ParsingAstBuilder<CppAttribute>
+	{
+	public:
+		MakeAttribute& name(const vl::Ptr<CppBalancedToken>& value);
+		MakeAttribute& payload(const vl::Ptr<CppBalancedToken>& value);
+		MakeAttribute& qualifier(const vl::Ptr<CppBalancedToken>& value);
+		MakeAttribute& variadic(const vl::WString& value);
+	};
+
+	class MakeAttributeSpecifier : public vl::glr::ParsingAstBuilder<CppAttributeSpecifier>
+	{
+	public:
+		MakeAttributeSpecifier& alignment(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeAttributeSpecifier& items(const vl::Ptr<CppAttribute>& value);
+		MakeAttributeSpecifier& usingNamespace(const vl::Ptr<CppBalancedToken>& value);
+		MakeAttributeSpecifier& variadic(const vl::WString& value);
+	};
+
+	class MakeAttributedStat : public vl::glr::ParsingAstBuilder<CppAttributedStat>
+	{
+	public:
+		MakeAttributedStat& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeAttributedStat& stat(const vl::Ptr<CppStatement>& value);
+	};
+
+	class MakeAttributedType : public vl::glr::ParsingAstBuilder<CppAttributedType>
+	{
+	public:
+		MakeAttributedType& attribute(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeAttributedType& type(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
+	class MakeBalancedToken : public vl::glr::ParsingAstBuilder<CppBalancedToken>
+	{
+	public:
+		MakeBalancedToken& children(const vl::Ptr<CppBalancedToken>& value);
+		MakeBalancedToken& first(const vl::WString& value);
+		MakeBalancedToken& last(const vl::WString& value);
 	};
 
 	class MakeBinaryExpr : public vl::glr::ParsingAstBuilder<CppBinaryExpr>
@@ -72,10 +113,13 @@ namespace cpp_parser::builder
 	class MakeClassDeclaration : public vl::glr::ParsingAstBuilder<CppClassDeclaration>
 	{
 	public:
+		MakeClassDeclaration& abstractKeyword(const vl::WString& value);
 		MakeClassDeclaration& arguments(const vl::Ptr<CppGenericArguments>& value);
 		MakeClassDeclaration& body(const vl::Ptr<CppClassBody>& value);
+		MakeClassDeclaration& headAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeClassDeclaration& kind(CppClassKind value);
 		MakeClassDeclaration& name(const vl::WString& value);
+		MakeClassDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeClassDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -83,6 +127,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeClassInheritance& accessor(CppClassAccessor value);
+		MakeClassInheritance& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeClassInheritance& type(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeClassInheritance& variadic(const vl::WString& value);
 	};
@@ -94,10 +139,43 @@ namespace cpp_parser::builder
 		MakeClassMemberPart& decls(const vl::Ptr<CppDeclaration>& value);
 	};
 
+	class MakeCompoundRequirement : public vl::glr::ParsingAstBuilder<CppCompoundRequirement>
+	{
+	public:
+		MakeCompoundRequirement& constraint(const vl::Ptr<CppQualifiedName>& value);
+		MakeCompoundRequirement& expr(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeCompoundRequirement& noexceptKeyword(const vl::WString& value);
+	};
+
+	class MakeConceptDeclaration : public vl::glr::ParsingAstBuilder<CppConceptDeclaration>
+	{
+	public:
+		MakeConceptDeclaration& constraint(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeConceptDeclaration& name(const vl::WString& value);
+		MakeConceptDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeConceptDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
+	};
+
 	class MakeConstType : public vl::glr::ParsingAstBuilder<CppConstType>
 	{
 	public:
 		MakeConstType& type(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
+	class MakeConstrainedGenericParameter : public vl::glr::ParsingAstBuilder<CppConstrainedGenericParameter>
+	{
+	public:
+		MakeConstrainedGenericParameter& constraint(const vl::Ptr<CppQualifiedName>& value);
+		MakeConstrainedGenericParameter& id(const vl::Ptr<CppIdentifier>& value);
+		MakeConstrainedGenericParameter& init(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeConstrainedGenericParameter& variadic(const vl::WString& value);
+	};
+
+	class MakeConstrainedPlaceholder : public vl::glr::ParsingAstBuilder<CppConstrainedPlaceholder>
+	{
+	public:
+		MakeConstrainedPlaceholder& constraint(const vl::Ptr<CppQualifiedName>& value);
+		MakeConstrainedPlaceholder& placeholder(const vl::Ptr<CppQualifiedName>& value);
 	};
 
 	class MakeDeclStat : public vl::glr::ParsingAstBuilder<CppDeclStat>
@@ -109,6 +187,7 @@ namespace cpp_parser::builder
 	class MakeDeclarationCommon : public vl::glr::ParsingAstBuilder<CppDeclarationCommon>
 	{
 	public:
+		MakeDeclarationCommon& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeDeclarationCommon& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -122,6 +201,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeDeclaratorArrayPart& argument(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeDeclaratorArrayPart& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 	};
 
 	class MakeDeclaratorCommon : public vl::glr::ParsingAstBuilder<CppDeclaratorCommon>
@@ -135,12 +215,15 @@ namespace cpp_parser::builder
 		MakeDeclaratorCommon& id(const vl::Ptr<CppIdentifier>& value);
 		MakeDeclaratorCommon& innerDeclarator(const vl::Ptr<CppDeclarator>& value);
 		MakeDeclaratorCommon& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
+		MakeDeclaratorCommon& nameAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeDeclaratorCommon& variadic(const vl::WString& value);
 	};
 
 	class MakeDeclaratorFunctionPartCommon : public vl::glr::ParsingAstBuilder<CppDeclaratorFunctionPartCommon>
 	{
 	public:
+		MakeDeclaratorFunctionPartCommon& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeDeclaratorFunctionPartCommon& constraint(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeDeclaratorFunctionPartCommon& deferredType(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeDeclaratorFunctionPartCommon& keywords(const vl::Ptr<CppFunctionKeyword>& value);
 		MakeDeclaratorFunctionPartCommon& parameters(const vl::Ptr<CppTypeOrExprOrOthers>& value);
@@ -156,7 +239,9 @@ namespace cpp_parser::builder
 	class MakeDeclaratorKeyword : public vl::glr::ParsingAstBuilder<CppDeclaratorKeyword>
 	{
 	public:
+		MakeDeclaratorKeyword& explicitCondition(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeDeclaratorKeyword& keyword(const vl::WString& value);
+		MakeDeclaratorKeyword& payload(const vl::Ptr<CppBalancedToken>& value);
 	};
 
 	class MakeDeclaratorToResolve : public vl::glr::ParsingAstBuilder<CppDeclaratorToResolve>
@@ -185,6 +270,12 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeDeclaratorVariablePartToResolve& candidates(const vl::Ptr<CppDeclaratorVariablePart>& value);
+	};
+
+	class MakeDecltypeDtorIdentifier : public vl::glr::ParsingAstBuilder<CppDecltypeDtorIdentifier>
+	{
+	public:
+		MakeDecltypeDtorIdentifier& expr(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
 	class MakeDefaultStat : public vl::glr::ParsingAstBuilder<CppDefaultStat>
@@ -219,17 +310,29 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeEnumDeclaration& body(const vl::Ptr<CppEnumBody>& value);
+		MakeEnumDeclaration& headAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeEnumDeclaration& kind(CppEnumKind value);
 		MakeEnumDeclaration& name(const vl::WString& value);
 		MakeEnumDeclaration& type(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeEnumDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeEnumDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
 	class MakeEnumItem : public vl::glr::ParsingAstBuilder<CppEnumItem>
 	{
 	public:
+		MakeEnumItem& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeEnumItem& expr(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeEnumItem& name(const vl::WString& value);
+	};
+
+	class MakeExplicitInstantiationDeclaration : public vl::glr::ParsingAstBuilder<CppExplicitInstantiationDeclaration>
+	{
+	public:
+		MakeExplicitInstantiationDeclaration& decl(const vl::Ptr<CppDeclaration>& value);
+		MakeExplicitInstantiationDeclaration& externKeyword(const vl::WString& value);
+		MakeExplicitInstantiationDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeExplicitInstantiationDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
 	class MakeExprStat : public vl::glr::ParsingAstBuilder<CppExprStat>
@@ -242,6 +345,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeExternDeclaration& decls(const vl::Ptr<CppDeclaration>& value);
+		MakeExternDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeExternDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -249,6 +353,22 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeFile& decls(const vl::Ptr<CppDeclaration>& value);
+	};
+
+	class MakeFoldExpr : public vl::glr::ParsingAstBuilder<CppFoldExpr>
+	{
+	public:
+		MakeFoldExpr& left(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeFoldExpr& leftOp(const vl::Ptr<CppFoldOperator>& value);
+		MakeFoldExpr& right(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeFoldExpr& rightOp(const vl::Ptr<CppFoldOperator>& value);
+		MakeFoldExpr& variadic(const vl::WString& value);
+	};
+
+	class MakeFoldOperator : public vl::glr::ParsingAstBuilder<CppFoldOperator>
+	{
+	public:
+		MakeFoldOperator& op(CppOperators value);
 	};
 
 	class MakeForStat : public vl::glr::ParsingAstBuilder<CppForStat>
@@ -277,6 +397,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeFriendTypeDeclaration& type(const vl::Ptr<CppQualifiedName>& value);
+		MakeFriendTypeDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeFriendTypeDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -303,6 +424,7 @@ namespace cpp_parser::builder
 	class MakeGenericHeader : public vl::glr::ParsingAstBuilder<CppGenericHeader>
 	{
 	public:
+		MakeGenericHeader& constraint(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeGenericHeader& parameters(const vl::Ptr<CppTypeOrExprOrOthers>& value);
 	};
 
@@ -316,6 +438,7 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeIfElseStat& condition(const vl::Ptr<CppTypeOrExprOrOthers>& value);
+		MakeIfElseStat& constexprKeyword(const vl::WString& value);
 		MakeIfElseStat& falseStat(const vl::Ptr<CppStatement>& value);
 		MakeIfElseStat& trueStat(const vl::Ptr<CppStatement>& value);
 		MakeIfElseStat& varsDecl(const vl::Ptr<CppVariablesDeclaration>& value);
@@ -372,24 +495,34 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeNamespaceDeclaration& decls(const vl::Ptr<CppDeclaration>& value);
+		MakeNamespaceDeclaration& headAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakeNamespaceDeclaration& inlineKeyword(const vl::WString& value);
 		MakeNamespaceDeclaration& names(const vl::Ptr<CppNamespaceName>& value);
+		MakeNamespaceDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeNamespaceDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
 	class MakeNamespaceName : public vl::glr::ParsingAstBuilder<CppNamespaceName>
 	{
 	public:
+		MakeNamespaceName& inlineKeyword(const vl::WString& value);
 		MakeNamespaceName& name(const vl::WString& value);
+	};
+
+	class MakeNestedRequirement : public vl::glr::ParsingAstBuilder<CppNestedRequirement>
+	{
+	public:
+		MakeNestedRequirement& constraint(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
 	class MakeNewExpr : public vl::glr::ParsingAstBuilder<CppNewExpr>
 	{
 	public:
-		MakeNewExpr& arrayArguments(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeNewExpr& init(const vl::Ptr<CppVarInit>& value);
 		MakeNewExpr& placementArguments(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeNewExpr& scope(CppOperatorScope value);
 		MakeNewExpr& type(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeNewExpr& typeOpen(const vl::WString& value);
 	};
 
 	class MakeNumericExprLiteral : public vl::glr::ParsingAstBuilder<CppNumericExprLiteral>
@@ -434,6 +567,14 @@ namespace cpp_parser::builder
 		MakePostfixUnaryExpr& operand(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
+	class MakePragmaDeclaration : public vl::glr::ParsingAstBuilder<CppPragmaDeclaration>
+	{
+	public:
+		MakePragmaDeclaration& payload(const vl::Ptr<CppBalancedToken>& value);
+		MakePragmaDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
+		MakePragmaDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
+	};
+
 	class MakePrefixUnaryExpr : public vl::glr::ParsingAstBuilder<CppPrefixUnaryExpr>
 	{
 	public:
@@ -463,12 +604,27 @@ namespace cpp_parser::builder
 		MakeQualifiedName& id(const vl::Ptr<CppIdentifier>& value);
 		MakeQualifiedName& kind(CppQualifiedNameKinds value);
 		MakeQualifiedName& parent(const vl::Ptr<CppQualifiedName>& value);
+		MakeQualifiedName& templateKeyword(const vl::WString& value);
+	};
+
+	class MakeRequiresExpr : public vl::glr::ParsingAstBuilder<CppRequiresExpr>
+	{
+	public:
+		MakeRequiresExpr& open(const vl::WString& value);
+		MakeRequiresExpr& parameters(const vl::Ptr<CppTypeOrExprOrOthers>& value);
+		MakeRequiresExpr& requirements(const vl::Ptr<CppRequirement>& value);
 	};
 
 	class MakeReturnStat : public vl::glr::ParsingAstBuilder<CppReturnStat>
 	{
 	public:
 		MakeReturnStat& expr(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
+	class MakeSimpleRequirement : public vl::glr::ParsingAstBuilder<CppSimpleRequirement>
+	{
+	public:
+		MakeSimpleRequirement& expr(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
 	class MakeSizeofExpr : public vl::glr::ParsingAstBuilder<CppSizeofExpr>
@@ -489,6 +645,7 @@ namespace cpp_parser::builder
 	public:
 		MakeStaticAssertDeclaration& expr(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeStaticAssertDeclaration& message(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeStaticAssertDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeStaticAssertDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -525,6 +682,7 @@ namespace cpp_parser::builder
 	public:
 		MakeTemplateDeclaration& decl(const vl::Ptr<CppDeclaration>& value);
 		MakeTemplateDeclaration& genericHeader(const vl::Ptr<CppGenericHeader>& value);
+		MakeTemplateDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeTemplateDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -560,17 +718,46 @@ namespace cpp_parser::builder
 		MakeTypeOrExprToResolve& candidates(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
+	class MakeTypeRequirement : public vl::glr::ParsingAstBuilder<CppTypeRequirement>
+	{
+	public:
+		MakeTypeRequirement& name(const vl::Ptr<CppQualifiedName>& value);
+	};
+
+	class MakeTypeTraitExpr : public vl::glr::ParsingAstBuilder<CppTypeTraitExpr>
+	{
+	public:
+		MakeTypeTraitExpr& keyword(const vl::WString& value);
+		MakeTypeTraitExpr& types(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
 	class MakeTypedefDeclaration : public vl::glr::ParsingAstBuilder<CppTypedefDeclaration>
 	{
 	public:
 		MakeTypedefDeclaration& decl(const vl::Ptr<CppDeclaration>& value);
+		MakeTypedefDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeTypedefDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
+	};
+
+	class MakeUnalignedType : public vl::glr::ParsingAstBuilder<CppUnalignedType>
+	{
+	public:
+		MakeUnalignedType& type(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
+	class MakeUsingDeclarator : public vl::glr::ParsingAstBuilder<CppUsingDeclarator>
+	{
+	public:
+		MakeUsingDeclarator& name(const vl::Ptr<CppQualifiedName>& value);
+		MakeUsingDeclarator& typenameKeyword(const vl::WString& value);
+		MakeUsingDeclarator& variadic(const vl::WString& value);
 	};
 
 	class MakeUsingNamespaceDeclaration : public vl::glr::ParsingAstBuilder<CppUsingNamespaceDeclaration>
 	{
 	public:
 		MakeUsingNamespaceDeclaration& names(const vl::Ptr<CppNamespaceName>& value);
+		MakeUsingNamespaceDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeUsingNamespaceDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -578,15 +765,17 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeUsingTypeDeclaration& name(const vl::WString& value);
+		MakeUsingTypeDeclaration& nameAttributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeUsingTypeDeclaration& type(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeUsingTypeDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeUsingTypeDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
 	class MakeUsingValueDeclaration : public vl::glr::ParsingAstBuilder<CppUsingValueDeclaration>
 	{
 	public:
-		MakeUsingValueDeclaration& name(const vl::Ptr<CppQualifiedName>& value);
-		MakeUsingValueDeclaration& typenameKeyword(const vl::WString& value);
+		MakeUsingValueDeclaration& items(const vl::Ptr<CppUsingDeclarator>& value);
+		MakeUsingValueDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeUsingValueDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 
@@ -596,10 +785,16 @@ namespace cpp_parser::builder
 		MakeVarBraceInit& arguments(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
-	class MakeVarParanthesisInit : public vl::glr::ParsingAstBuilder<CppVarParanthesisInit>
+	class MakeVarParanthesisInitCommon : public vl::glr::ParsingAstBuilder<CppVarParanthesisInitCommon>
 	{
 	public:
-		MakeVarParanthesisInit& arguments(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeVarParanthesisInitCommon& arguments(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
+	class MakeVarParanthesisInitToResolve : public vl::glr::ParsingAstBuilder<CppVarParanthesisInitToResolve>
+	{
+	public:
+		MakeVarParanthesisInitToResolve& candidates(const vl::Ptr<CppVarParanthesisInit>& value);
 	};
 
 	class MakeVarStatInit : public vl::glr::ParsingAstBuilder<CppVarStatInit>
@@ -613,7 +808,8 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeVarStatInitItem& init(const vl::Ptr<CppVarInit>& value);
-		MakeVarStatInitItem& name(const vl::WString& value);
+		MakeVarStatInitItem& name(const vl::Ptr<CppQualifiedName>& value);
+		MakeVarStatInitItem& variadic(const vl::WString& value);
 	};
 
 	class MakeVarValueInit : public vl::glr::ParsingAstBuilder<CppVarValueInit>
@@ -627,6 +823,7 @@ namespace cpp_parser::builder
 	public:
 		MakeVariablesDeclaration& firstVarPart(const vl::Ptr<CppDeclaratorVariablePart>& value);
 		MakeVariablesDeclaration& type(const vl::Ptr<CppTypeOrExpr>& value);
+		MakeVariablesDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeVariablesDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};
 

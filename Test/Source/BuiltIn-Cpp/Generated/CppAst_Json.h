@@ -25,14 +25,21 @@ namespace cpp_parser
 			, protected virtual CppTypeOnly::IVisitor
 			, protected virtual CppStatement::IVisitor
 			, protected virtual CppIdentifier::IVisitor
+			, protected virtual CppRequirement::IVisitor
 			, protected virtual CppDeclaratorFunctionPart::IVisitor
 			, protected virtual CppDeclarator::IVisitor
 			, protected virtual CppVarInit::IVisitor
+			, protected virtual CppVarParanthesisInit::IVisitor
 			, protected virtual CppDeclaratorVariablePart::IVisitor
 			, protected virtual CppForStatConditionPart::IVisitor
 		{
 		protected:
 			virtual void PrintFields(CppAdvancedType* node);
+			virtual void PrintFields(CppAttribute* node);
+			virtual void PrintFields(CppAttributeSpecifier* node);
+			virtual void PrintFields(CppAttributedStat* node);
+			virtual void PrintFields(CppAttributedType* node);
+			virtual void PrintFields(CppBalancedToken* node);
 			virtual void PrintFields(CppBinaryExpr* node);
 			virtual void PrintFields(CppBlockStat* node);
 			virtual void PrintFields(CppBraceExpr* node);
@@ -44,7 +51,11 @@ namespace cpp_parser
 			virtual void PrintFields(CppClassDeclaration* node);
 			virtual void PrintFields(CppClassInheritance* node);
 			virtual void PrintFields(CppClassMemberPart* node);
+			virtual void PrintFields(CppCompoundRequirement* node);
+			virtual void PrintFields(CppConceptDeclaration* node);
 			virtual void PrintFields(CppConstType* node);
+			virtual void PrintFields(CppConstrainedGenericParameter* node);
+			virtual void PrintFields(CppConstrainedPlaceholder* node);
 			virtual void PrintFields(CppContinueStat* node);
 			virtual void PrintFields(CppDeclStat* node);
 			virtual void PrintFields(CppDeclaration* node);
@@ -62,17 +73,22 @@ namespace cpp_parser
 			virtual void PrintFields(CppDeclaratorVariablePart* node);
 			virtual void PrintFields(CppDeclaratorVariablePartCommon* node);
 			virtual void PrintFields(CppDeclaratorVariablePartToResolve* node);
+			virtual void PrintFields(CppDecltypeDtorIdentifier* node);
 			virtual void PrintFields(CppDefaultStat* node);
 			virtual void PrintFields(CppDeleteExpr* node);
 			virtual void PrintFields(CppDoWhileStat* node);
+			virtual void PrintFields(CppEmptyDeclaration* node);
 			virtual void PrintFields(CppEmptyStat* node);
 			virtual void PrintFields(CppEnumBody* node);
 			virtual void PrintFields(CppEnumDeclaration* node);
 			virtual void PrintFields(CppEnumItem* node);
+			virtual void PrintFields(CppExplicitInstantiationDeclaration* node);
 			virtual void PrintFields(CppExprOnly* node);
 			virtual void PrintFields(CppExprStat* node);
 			virtual void PrintFields(CppExternDeclaration* node);
 			virtual void PrintFields(CppFile* node);
+			virtual void PrintFields(CppFoldExpr* node);
+			virtual void PrintFields(CppFoldOperator* node);
 			virtual void PrintFields(CppForStat* node);
 			virtual void PrintFields(CppForStatConditionPart* node);
 			virtual void PrintFields(CppForStatIterateCondition* node);
@@ -93,6 +109,7 @@ namespace cpp_parser
 			virtual void PrintFields(CppNameIdentifier* node);
 			virtual void PrintFields(CppNamespaceDeclaration* node);
 			virtual void PrintFields(CppNamespaceName* node);
+			virtual void PrintFields(CppNestedRequirement* node);
 			virtual void PrintFields(CppNewExpr* node);
 			virtual void PrintFields(CppNumericExprLiteral* node);
 			virtual void PrintFields(CppOperatorIdentifier* node);
@@ -100,11 +117,15 @@ namespace cpp_parser
 			virtual void PrintFields(CppOrdinaryGenericParameter* node);
 			virtual void PrintFields(CppParenthesisExpr* node);
 			virtual void PrintFields(CppPostfixUnaryExpr* node);
+			virtual void PrintFields(CppPragmaDeclaration* node);
 			virtual void PrintFields(CppPrefixUnaryExpr* node);
 			virtual void PrintFields(CppPrimitiveExprLiteral* node);
 			virtual void PrintFields(CppPrimitiveType* node);
 			virtual void PrintFields(CppQualifiedName* node);
+			virtual void PrintFields(CppRequirement* node);
+			virtual void PrintFields(CppRequiresExpr* node);
 			virtual void PrintFields(CppReturnStat* node);
+			virtual void PrintFields(CppSimpleRequirement* node);
 			virtual void PrintFields(CppSizeofExpr* node);
 			virtual void PrintFields(CppStatement* node);
 			virtual void PrintFields(CppStatementToResolve* node);
@@ -122,13 +143,19 @@ namespace cpp_parser
 			virtual void PrintFields(CppTypeOrExprOrOthers* node);
 			virtual void PrintFields(CppTypeOrExprOrOthersToResolve* node);
 			virtual void PrintFields(CppTypeOrExprToResolve* node);
+			virtual void PrintFields(CppTypeRequirement* node);
+			virtual void PrintFields(CppTypeTraitExpr* node);
 			virtual void PrintFields(CppTypedefDeclaration* node);
+			virtual void PrintFields(CppUnalignedType* node);
+			virtual void PrintFields(CppUsingDeclarator* node);
 			virtual void PrintFields(CppUsingNamespaceDeclaration* node);
 			virtual void PrintFields(CppUsingTypeDeclaration* node);
 			virtual void PrintFields(CppUsingValueDeclaration* node);
 			virtual void PrintFields(CppVarBraceInit* node);
 			virtual void PrintFields(CppVarInit* node);
 			virtual void PrintFields(CppVarParanthesisInit* node);
+			virtual void PrintFields(CppVarParanthesisInitCommon* node);
+			virtual void PrintFields(CppVarParanthesisInitToResolve* node);
 			virtual void PrintFields(CppVarStatInit* node);
 			virtual void PrintFields(CppVarStatInitItem* node);
 			virtual void PrintFields(CppVarValueInit* node);
@@ -144,6 +171,7 @@ namespace cpp_parser
 			void Visit(CppDeclaration* node) override;
 			void Visit(CppTypeOrExpr* node) override;
 			void Visit(CppOrdinaryGenericParameter* node) override;
+			void Visit(CppConstrainedGenericParameter* node) override;
 			void Visit(CppGenericArgument* node) override;
 
 			void Visit(CppDeclarationToResolve* node) override;
@@ -152,9 +180,13 @@ namespace cpp_parser
 			void Visit(CppVariablesDeclaration* node) override;
 			void Visit(CppClassDeclaration* node) override;
 			void Visit(CppEnumDeclaration* node) override;
+			void Visit(CppExplicitInstantiationDeclaration* node) override;
 			void Visit(CppTemplateDeclaration* node) override;
+			void Visit(CppConceptDeclaration* node) override;
 			void Visit(CppStaticAssertDeclaration* node) override;
 			void Visit(CppTypedefDeclaration* node) override;
+			void Visit(CppEmptyDeclaration* node) override;
+			void Visit(CppPragmaDeclaration* node) override;
 			void Visit(CppExternDeclaration* node) override;
 			void Visit(CppNamespaceDeclaration* node) override;
 			void Visit(CppUsingNamespaceDeclaration* node) override;
@@ -172,9 +204,12 @@ namespace cpp_parser
 			void Visit(CppNumericExprLiteral* node) override;
 			void Visit(CppStringLiteral* node) override;
 			void Visit(CppLambdaExpr* node) override;
+			void Visit(CppRequiresExpr* node) override;
+			void Visit(CppFoldExpr* node) override;
 			void Visit(CppParenthesisExpr* node) override;
 			void Visit(CppBraceExpr* node) override;
 			void Visit(CppCastExpr* node) override;
+			void Visit(CppTypeTraitExpr* node) override;
 			void Visit(CppSysFuncExpr* node) override;
 			void Visit(CppSizeofExpr* node) override;
 			void Visit(CppDeleteExpr* node) override;
@@ -189,10 +224,14 @@ namespace cpp_parser
 			void Visit(CppVariadicExpr* node) override;
 
 			void Visit(CppPrimitiveType* node) override;
+			void Visit(CppConstrainedPlaceholder* node) override;
+			void Visit(CppAttributedType* node) override;
 			void Visit(CppConstType* node) override;
+			void Visit(CppUnalignedType* node) override;
 			void Visit(CppVolatileType* node) override;
 
 			void Visit(CppStatementToResolve* node) override;
+			void Visit(CppAttributedStat* node) override;
 			void Visit(CppEmptyStat* node) override;
 			void Visit(CppBlockStat* node) override;
 			void Visit(CppExprStat* node) override;
@@ -215,7 +254,13 @@ namespace cpp_parser
 
 			void Visit(CppNameIdentifier* node) override;
 			void Visit(CppOperatorIdentifier* node) override;
+			void Visit(CppDecltypeDtorIdentifier* node) override;
 			void Visit(CppOperatorTypeIdentifier* node) override;
+
+			void Visit(CppSimpleRequirement* node) override;
+			void Visit(CppTypeRequirement* node) override;
+			void Visit(CppCompoundRequirement* node) override;
+			void Visit(CppNestedRequirement* node) override;
 
 			void Visit(CppDeclaratorFunctionPartToResolve* node) override;
 			void Visit(CppDeclaratorFunctionPartCommon* node) override;
@@ -227,6 +272,9 @@ namespace cpp_parser
 			void Visit(CppVarParanthesisInit* node) override;
 			void Visit(CppVarBraceInit* node) override;
 			void Visit(CppVarStatInit* node) override;
+
+			void Visit(CppVarParanthesisInitToResolve* node) override;
+			void Visit(CppVarParanthesisInitCommon* node) override;
 
 			void Visit(CppDeclaratorVariablePartToResolve* node) override;
 			void Visit(CppDeclaratorVariablePartCommon* node) override;
@@ -240,16 +288,21 @@ namespace cpp_parser
 			void Print(CppTypeOrExprOrOthers* node);
 			void Print(CppStatement* node);
 			void Print(CppIdentifier* node);
+			void Print(CppRequirement* node);
 			void Print(CppDeclaratorFunctionPart* node);
 			void Print(CppDeclarator* node);
 			void Print(CppVarInit* node);
 			void Print(CppDeclaratorVariablePart* node);
 			void Print(CppForStatConditionPart* node);
+			void Print(CppBalancedToken* node);
+			void Print(CppAttribute* node);
+			void Print(CppAttributeSpecifier* node);
 			void Print(CppGenericHeader* node);
 			void Print(CppFile* node);
 			void Print(CppGenericArguments* node);
 			void Print(CppStringLiteralFragment* node);
 			void Print(CppLambdaCapture* node);
+			void Print(CppFoldOperator* node);
 			void Print(CppAdvancedType* node);
 			void Print(CppDeclaratorKeyword* node);
 			void Print(CppFunctionKeyword* node);
@@ -261,6 +314,7 @@ namespace cpp_parser
 			void Print(CppEnumItem* node);
 			void Print(CppEnumBody* node);
 			void Print(CppNamespaceName* node);
+			void Print(CppUsingDeclarator* node);
 			void Print(CppTryStatCatchPart* node);
 		};
 	}
@@ -277,9 +331,11 @@ namespace cpp_parser
 			, protected virtual CppTypeOnly::IVisitor
 			, protected virtual CppStatement::IVisitor
 			, protected virtual CppIdentifier::IVisitor
+			, protected virtual CppRequirement::IVisitor
 			, protected virtual CppDeclaratorFunctionPart::IVisitor
 			, protected virtual CppDeclarator::IVisitor
 			, protected virtual CppVarInit::IVisitor
+			, protected virtual CppVarParanthesisInit::IVisitor
 			, protected virtual CppDeclaratorVariablePart::IVisitor
 			, protected virtual CppForStatConditionPart::IVisitor
 		{
@@ -302,6 +358,11 @@ namespace cpp_parser
 			void ValidateFields(vl::glr::json::JsonObject* json, const vl::WString& typeName);
 
 			virtual void FillFields(CppAdvancedType* node);
+			virtual void FillFields(CppAttribute* node);
+			virtual void FillFields(CppAttributeSpecifier* node);
+			virtual void FillFields(CppAttributedStat* node);
+			virtual void FillFields(CppAttributedType* node);
+			virtual void FillFields(CppBalancedToken* node);
 			virtual void FillFields(CppBinaryExpr* node);
 			virtual void FillFields(CppBlockStat* node);
 			virtual void FillFields(CppBraceExpr* node);
@@ -313,7 +374,11 @@ namespace cpp_parser
 			virtual void FillFields(CppClassDeclaration* node);
 			virtual void FillFields(CppClassInheritance* node);
 			virtual void FillFields(CppClassMemberPart* node);
+			virtual void FillFields(CppCompoundRequirement* node);
+			virtual void FillFields(CppConceptDeclaration* node);
 			virtual void FillFields(CppConstType* node);
+			virtual void FillFields(CppConstrainedGenericParameter* node);
+			virtual void FillFields(CppConstrainedPlaceholder* node);
 			virtual void FillFields(CppContinueStat* node);
 			virtual void FillFields(CppDeclStat* node);
 			virtual void FillFields(CppDeclaration* node);
@@ -331,17 +396,22 @@ namespace cpp_parser
 			virtual void FillFields(CppDeclaratorVariablePart* node);
 			virtual void FillFields(CppDeclaratorVariablePartCommon* node);
 			virtual void FillFields(CppDeclaratorVariablePartToResolve* node);
+			virtual void FillFields(CppDecltypeDtorIdentifier* node);
 			virtual void FillFields(CppDefaultStat* node);
 			virtual void FillFields(CppDeleteExpr* node);
 			virtual void FillFields(CppDoWhileStat* node);
+			virtual void FillFields(CppEmptyDeclaration* node);
 			virtual void FillFields(CppEmptyStat* node);
 			virtual void FillFields(CppEnumBody* node);
 			virtual void FillFields(CppEnumDeclaration* node);
 			virtual void FillFields(CppEnumItem* node);
+			virtual void FillFields(CppExplicitInstantiationDeclaration* node);
 			virtual void FillFields(CppExprOnly* node);
 			virtual void FillFields(CppExprStat* node);
 			virtual void FillFields(CppExternDeclaration* node);
 			virtual void FillFields(CppFile* node);
+			virtual void FillFields(CppFoldExpr* node);
+			virtual void FillFields(CppFoldOperator* node);
 			virtual void FillFields(CppForStat* node);
 			virtual void FillFields(CppForStatConditionPart* node);
 			virtual void FillFields(CppForStatIterateCondition* node);
@@ -362,6 +432,7 @@ namespace cpp_parser
 			virtual void FillFields(CppNameIdentifier* node);
 			virtual void FillFields(CppNamespaceDeclaration* node);
 			virtual void FillFields(CppNamespaceName* node);
+			virtual void FillFields(CppNestedRequirement* node);
 			virtual void FillFields(CppNewExpr* node);
 			virtual void FillFields(CppNumericExprLiteral* node);
 			virtual void FillFields(CppOperatorIdentifier* node);
@@ -369,11 +440,15 @@ namespace cpp_parser
 			virtual void FillFields(CppOrdinaryGenericParameter* node);
 			virtual void FillFields(CppParenthesisExpr* node);
 			virtual void FillFields(CppPostfixUnaryExpr* node);
+			virtual void FillFields(CppPragmaDeclaration* node);
 			virtual void FillFields(CppPrefixUnaryExpr* node);
 			virtual void FillFields(CppPrimitiveExprLiteral* node);
 			virtual void FillFields(CppPrimitiveType* node);
 			virtual void FillFields(CppQualifiedName* node);
+			virtual void FillFields(CppRequirement* node);
+			virtual void FillFields(CppRequiresExpr* node);
 			virtual void FillFields(CppReturnStat* node);
+			virtual void FillFields(CppSimpleRequirement* node);
 			virtual void FillFields(CppSizeofExpr* node);
 			virtual void FillFields(CppStatement* node);
 			virtual void FillFields(CppStatementToResolve* node);
@@ -391,13 +466,19 @@ namespace cpp_parser
 			virtual void FillFields(CppTypeOrExprOrOthers* node);
 			virtual void FillFields(CppTypeOrExprOrOthersToResolve* node);
 			virtual void FillFields(CppTypeOrExprToResolve* node);
+			virtual void FillFields(CppTypeRequirement* node);
+			virtual void FillFields(CppTypeTraitExpr* node);
 			virtual void FillFields(CppTypedefDeclaration* node);
+			virtual void FillFields(CppUnalignedType* node);
+			virtual void FillFields(CppUsingDeclarator* node);
 			virtual void FillFields(CppUsingNamespaceDeclaration* node);
 			virtual void FillFields(CppUsingTypeDeclaration* node);
 			virtual void FillFields(CppUsingValueDeclaration* node);
 			virtual void FillFields(CppVarBraceInit* node);
 			virtual void FillFields(CppVarInit* node);
 			virtual void FillFields(CppVarParanthesisInit* node);
+			virtual void FillFields(CppVarParanthesisInitCommon* node);
+			virtual void FillFields(CppVarParanthesisInitToResolve* node);
 			virtual void FillFields(CppVarStatInit* node);
 			virtual void FillFields(CppVarStatInitItem* node);
 			virtual void FillFields(CppVarValueInit* node);
@@ -413,6 +494,7 @@ namespace cpp_parser
 			void Visit(CppDeclaration* node) override;
 			void Visit(CppTypeOrExpr* node) override;
 			void Visit(CppOrdinaryGenericParameter* node) override;
+			void Visit(CppConstrainedGenericParameter* node) override;
 			void Visit(CppGenericArgument* node) override;
 
 			void Visit(CppDeclarationToResolve* node) override;
@@ -421,9 +503,13 @@ namespace cpp_parser
 			void Visit(CppVariablesDeclaration* node) override;
 			void Visit(CppClassDeclaration* node) override;
 			void Visit(CppEnumDeclaration* node) override;
+			void Visit(CppExplicitInstantiationDeclaration* node) override;
 			void Visit(CppTemplateDeclaration* node) override;
+			void Visit(CppConceptDeclaration* node) override;
 			void Visit(CppStaticAssertDeclaration* node) override;
 			void Visit(CppTypedefDeclaration* node) override;
+			void Visit(CppEmptyDeclaration* node) override;
+			void Visit(CppPragmaDeclaration* node) override;
 			void Visit(CppExternDeclaration* node) override;
 			void Visit(CppNamespaceDeclaration* node) override;
 			void Visit(CppUsingNamespaceDeclaration* node) override;
@@ -441,9 +527,12 @@ namespace cpp_parser
 			void Visit(CppNumericExprLiteral* node) override;
 			void Visit(CppStringLiteral* node) override;
 			void Visit(CppLambdaExpr* node) override;
+			void Visit(CppRequiresExpr* node) override;
+			void Visit(CppFoldExpr* node) override;
 			void Visit(CppParenthesisExpr* node) override;
 			void Visit(CppBraceExpr* node) override;
 			void Visit(CppCastExpr* node) override;
+			void Visit(CppTypeTraitExpr* node) override;
 			void Visit(CppSysFuncExpr* node) override;
 			void Visit(CppSizeofExpr* node) override;
 			void Visit(CppDeleteExpr* node) override;
@@ -458,10 +547,14 @@ namespace cpp_parser
 			void Visit(CppVariadicExpr* node) override;
 
 			void Visit(CppPrimitiveType* node) override;
+			void Visit(CppConstrainedPlaceholder* node) override;
+			void Visit(CppAttributedType* node) override;
 			void Visit(CppConstType* node) override;
+			void Visit(CppUnalignedType* node) override;
 			void Visit(CppVolatileType* node) override;
 
 			void Visit(CppStatementToResolve* node) override;
+			void Visit(CppAttributedStat* node) override;
 			void Visit(CppEmptyStat* node) override;
 			void Visit(CppBlockStat* node) override;
 			void Visit(CppExprStat* node) override;
@@ -484,7 +577,13 @@ namespace cpp_parser
 
 			void Visit(CppNameIdentifier* node) override;
 			void Visit(CppOperatorIdentifier* node) override;
+			void Visit(CppDecltypeDtorIdentifier* node) override;
 			void Visit(CppOperatorTypeIdentifier* node) override;
+
+			void Visit(CppSimpleRequirement* node) override;
+			void Visit(CppTypeRequirement* node) override;
+			void Visit(CppCompoundRequirement* node) override;
+			void Visit(CppNestedRequirement* node) override;
 
 			void Visit(CppDeclaratorFunctionPartToResolve* node) override;
 			void Visit(CppDeclaratorFunctionPartCommon* node) override;
@@ -496,6 +595,9 @@ namespace cpp_parser
 			void Visit(CppVarParanthesisInit* node) override;
 			void Visit(CppVarBraceInit* node) override;
 			void Visit(CppVarStatInit* node) override;
+
+			void Visit(CppVarParanthesisInitToResolve* node) override;
+			void Visit(CppVarParanthesisInitCommon* node) override;
 
 			void Visit(CppDeclaratorVariablePartToResolve* node) override;
 			void Visit(CppDeclaratorVariablePartCommon* node) override;

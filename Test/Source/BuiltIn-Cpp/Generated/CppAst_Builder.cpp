@@ -19,9 +19,125 @@ MakeAdvancedType
 		return *this;
 	}
 
+	MakeAdvancedType& MakeAdvancedType::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeAdvancedType& MakeAdvancedType::kind(CppAdvancedTypeKinds value)
 	{
 		node->kind = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeAttribute
+***********************************************************************/
+
+	MakeAttribute& MakeAttribute::name(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->name = value;
+		return *this;
+	}
+
+	MakeAttribute& MakeAttribute::payload(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->payload = value;
+		return *this;
+	}
+
+	MakeAttribute& MakeAttribute::qualifier(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->qualifier = value;
+		return *this;
+	}
+
+	MakeAttribute& MakeAttribute::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeAttributeSpecifier
+***********************************************************************/
+
+	MakeAttributeSpecifier& MakeAttributeSpecifier::alignment(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->alignment = value;
+		return *this;
+	}
+
+	MakeAttributeSpecifier& MakeAttributeSpecifier::items(const vl::Ptr<CppAttribute>& value)
+	{
+		node->items.Add(value);
+		return *this;
+	}
+
+	MakeAttributeSpecifier& MakeAttributeSpecifier::usingNamespace(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->usingNamespace = value;
+		return *this;
+	}
+
+	MakeAttributeSpecifier& MakeAttributeSpecifier::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeAttributedStat
+***********************************************************************/
+
+	MakeAttributedStat& MakeAttributedStat::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakeAttributedStat& MakeAttributedStat::stat(const vl::Ptr<CppStatement>& value)
+	{
+		node->stat = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeAttributedType
+***********************************************************************/
+
+	MakeAttributedType& MakeAttributedType::attribute(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attribute = value;
+		return *this;
+	}
+
+	MakeAttributedType& MakeAttributedType::type(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->type = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeBalancedToken
+***********************************************************************/
+
+	MakeBalancedToken& MakeBalancedToken::children(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->children.Add(value);
+		return *this;
+	}
+
+	MakeBalancedToken& MakeBalancedToken::first(const vl::WString& value)
+	{
+		node->first.value = value;
+		return *this;
+	}
+
+	MakeBalancedToken& MakeBalancedToken::last(const vl::WString& value)
+	{
+		node->last.value = value;
 		return *this;
 	}
 
@@ -153,6 +269,12 @@ MakeClassBody
 MakeClassDeclaration
 ***********************************************************************/
 
+	MakeClassDeclaration& MakeClassDeclaration::abstractKeyword(const vl::WString& value)
+	{
+		node->abstractKeyword.value = value;
+		return *this;
+	}
+
 	MakeClassDeclaration& MakeClassDeclaration::arguments(const vl::Ptr<CppGenericArguments>& value)
 	{
 		node->arguments = value;
@@ -165,6 +287,12 @@ MakeClassDeclaration
 		return *this;
 	}
 
+	MakeClassDeclaration& MakeClassDeclaration::headAttributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->headAttributes.Add(value);
+		return *this;
+	}
+
 	MakeClassDeclaration& MakeClassDeclaration::kind(CppClassKind value)
 	{
 		node->kind = value;
@@ -174,6 +302,12 @@ MakeClassDeclaration
 	MakeClassDeclaration& MakeClassDeclaration::name(const vl::WString& value)
 	{
 		node->name.value = value;
+		return *this;
+	}
+
+	MakeClassDeclaration& MakeClassDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -190,6 +324,12 @@ MakeClassInheritance
 	MakeClassInheritance& MakeClassInheritance::accessor(CppClassAccessor value)
 	{
 		node->accessor = value;
+		return *this;
+	}
+
+	MakeClassInheritance& MakeClassInheritance::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -222,12 +362,106 @@ MakeClassMemberPart
 	}
 
 /***********************************************************************
+MakeCompoundRequirement
+***********************************************************************/
+
+	MakeCompoundRequirement& MakeCompoundRequirement::constraint(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
+
+	MakeCompoundRequirement& MakeCompoundRequirement::expr(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->expr = value;
+		return *this;
+	}
+
+	MakeCompoundRequirement& MakeCompoundRequirement::noexceptKeyword(const vl::WString& value)
+	{
+		node->noexceptKeyword.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeConceptDeclaration
+***********************************************************************/
+
+	MakeConceptDeclaration& MakeConceptDeclaration::constraint(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
+
+	MakeConceptDeclaration& MakeConceptDeclaration::name(const vl::WString& value)
+	{
+		node->name.value = value;
+		return *this;
+	}
+
+	MakeConceptDeclaration& MakeConceptDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakeConceptDeclaration& MakeConceptDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
+	{
+		node->keywords.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
 MakeConstType
 ***********************************************************************/
 
 	MakeConstType& MakeConstType::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeConstrainedGenericParameter
+***********************************************************************/
+
+	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::constraint(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
+
+	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::id(const vl::Ptr<CppIdentifier>& value)
+	{
+		node->id = value;
+		return *this;
+	}
+
+	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::init(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->init = value;
+		return *this;
+	}
+
+	MakeConstrainedGenericParameter& MakeConstrainedGenericParameter::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeConstrainedPlaceholder
+***********************************************************************/
+
+	MakeConstrainedPlaceholder& MakeConstrainedPlaceholder::constraint(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
+
+	MakeConstrainedPlaceholder& MakeConstrainedPlaceholder::placeholder(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->placeholder = value;
 		return *this;
 	}
 
@@ -244,6 +478,12 @@ MakeDeclStat
 /***********************************************************************
 MakeDeclarationCommon
 ***********************************************************************/
+
+	MakeDeclarationCommon& MakeDeclarationCommon::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
 
 	MakeDeclarationCommon& MakeDeclarationCommon::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
 	{
@@ -268,6 +508,12 @@ MakeDeclaratorArrayPart
 	MakeDeclaratorArrayPart& MakeDeclaratorArrayPart::argument(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->argument = value;
+		return *this;
+	}
+
+	MakeDeclaratorArrayPart& MakeDeclaratorArrayPart::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -323,6 +569,12 @@ MakeDeclaratorCommon
 		return *this;
 	}
 
+	MakeDeclaratorCommon& MakeDeclaratorCommon::nameAttributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->nameAttributes.Add(value);
+		return *this;
+	}
+
 	MakeDeclaratorCommon& MakeDeclaratorCommon::variadic(const vl::WString& value)
 	{
 		node->variadic.value = value;
@@ -332,6 +584,18 @@ MakeDeclaratorCommon
 /***********************************************************************
 MakeDeclaratorFunctionPartCommon
 ***********************************************************************/
+
+	MakeDeclaratorFunctionPartCommon& MakeDeclaratorFunctionPartCommon::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakeDeclaratorFunctionPartCommon& MakeDeclaratorFunctionPartCommon::constraint(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
 
 	MakeDeclaratorFunctionPartCommon& MakeDeclaratorFunctionPartCommon::deferredType(const vl::Ptr<CppTypeOrExpr>& value)
 	{
@@ -371,9 +635,21 @@ MakeDeclaratorFunctionPartToResolve
 MakeDeclaratorKeyword
 ***********************************************************************/
 
+	MakeDeclaratorKeyword& MakeDeclaratorKeyword::explicitCondition(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->explicitCondition = value;
+		return *this;
+	}
+
 	MakeDeclaratorKeyword& MakeDeclaratorKeyword::keyword(const vl::WString& value)
 	{
 		node->keyword.value = value;
+		return *this;
+	}
+
+	MakeDeclaratorKeyword& MakeDeclaratorKeyword::payload(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->payload = value;
 		return *this;
 	}
 
@@ -438,6 +714,16 @@ MakeDeclaratorVariablePartToResolve
 	MakeDeclaratorVariablePartToResolve& MakeDeclaratorVariablePartToResolve::candidates(const vl::Ptr<CppDeclaratorVariablePart>& value)
 	{
 		node->candidates.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
+MakeDecltypeDtorIdentifier
+***********************************************************************/
+
+	MakeDecltypeDtorIdentifier& MakeDecltypeDtorIdentifier::expr(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->expr = value;
 		return *this;
 	}
 
@@ -515,6 +801,12 @@ MakeEnumDeclaration
 		return *this;
 	}
 
+	MakeEnumDeclaration& MakeEnumDeclaration::headAttributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->headAttributes.Add(value);
+		return *this;
+	}
+
 	MakeEnumDeclaration& MakeEnumDeclaration::kind(CppEnumKind value)
 	{
 		node->kind = value;
@@ -533,6 +825,12 @@ MakeEnumDeclaration
 		return *this;
 	}
 
+	MakeEnumDeclaration& MakeEnumDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeEnumDeclaration& MakeEnumDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
 	{
 		node->keywords.Add(value);
@@ -543,6 +841,12 @@ MakeEnumDeclaration
 MakeEnumItem
 ***********************************************************************/
 
+	MakeEnumItem& MakeEnumItem::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeEnumItem& MakeEnumItem::expr(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->expr = value;
@@ -552,6 +856,34 @@ MakeEnumItem
 	MakeEnumItem& MakeEnumItem::name(const vl::WString& value)
 	{
 		node->name.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeExplicitInstantiationDeclaration
+***********************************************************************/
+
+	MakeExplicitInstantiationDeclaration& MakeExplicitInstantiationDeclaration::decl(const vl::Ptr<CppDeclaration>& value)
+	{
+		node->decl = value;
+		return *this;
+	}
+
+	MakeExplicitInstantiationDeclaration& MakeExplicitInstantiationDeclaration::externKeyword(const vl::WString& value)
+	{
+		node->externKeyword.value = value;
+		return *this;
+	}
+
+	MakeExplicitInstantiationDeclaration& MakeExplicitInstantiationDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakeExplicitInstantiationDeclaration& MakeExplicitInstantiationDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
+	{
+		node->keywords.Add(value);
 		return *this;
 	}
 
@@ -575,6 +907,12 @@ MakeExternDeclaration
 		return *this;
 	}
 
+	MakeExternDeclaration& MakeExternDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeExternDeclaration& MakeExternDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
 	{
 		node->keywords.Add(value);
@@ -588,6 +926,50 @@ MakeFile
 	MakeFile& MakeFile::decls(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->decls.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
+MakeFoldExpr
+***********************************************************************/
+
+	MakeFoldExpr& MakeFoldExpr::left(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->left = value;
+		return *this;
+	}
+
+	MakeFoldExpr& MakeFoldExpr::leftOp(const vl::Ptr<CppFoldOperator>& value)
+	{
+		node->leftOp = value;
+		return *this;
+	}
+
+	MakeFoldExpr& MakeFoldExpr::right(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->right = value;
+		return *this;
+	}
+
+	MakeFoldExpr& MakeFoldExpr::rightOp(const vl::Ptr<CppFoldOperator>& value)
+	{
+		node->rightOp = value;
+		return *this;
+	}
+
+	MakeFoldExpr& MakeFoldExpr::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeFoldOperator
+***********************************************************************/
+
+	MakeFoldOperator& MakeFoldOperator::op(CppOperators value)
+	{
+		node->op = value;
 		return *this;
 	}
 
@@ -655,6 +1037,12 @@ MakeFriendTypeDeclaration
 		return *this;
 	}
 
+	MakeFriendTypeDeclaration& MakeFriendTypeDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeFriendTypeDeclaration& MakeFriendTypeDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
 	{
 		node->keywords.Add(value);
@@ -707,6 +1095,12 @@ MakeGenericArguments
 MakeGenericHeader
 ***********************************************************************/
 
+	MakeGenericHeader& MakeGenericHeader::constraint(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->constraint = value;
+		return *this;
+	}
+
 	MakeGenericHeader& MakeGenericHeader::parameters(const vl::Ptr<CppTypeOrExprOrOthers>& value)
 	{
 		node->parameters.Add(value);
@@ -730,6 +1124,12 @@ MakeIfElseStat
 	MakeIfElseStat& MakeIfElseStat::condition(const vl::Ptr<CppTypeOrExprOrOthers>& value)
 	{
 		node->condition = value;
+		return *this;
+	}
+
+	MakeIfElseStat& MakeIfElseStat::constexprKeyword(const vl::WString& value)
+	{
+		node->constexprKeyword.value = value;
 		return *this;
 	}
 
@@ -887,9 +1287,27 @@ MakeNamespaceDeclaration
 		return *this;
 	}
 
+	MakeNamespaceDeclaration& MakeNamespaceDeclaration::headAttributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->headAttributes.Add(value);
+		return *this;
+	}
+
+	MakeNamespaceDeclaration& MakeNamespaceDeclaration::inlineKeyword(const vl::WString& value)
+	{
+		node->inlineKeyword.value = value;
+		return *this;
+	}
+
 	MakeNamespaceDeclaration& MakeNamespaceDeclaration::names(const vl::Ptr<CppNamespaceName>& value)
 	{
 		node->names.Add(value);
+		return *this;
+	}
+
+	MakeNamespaceDeclaration& MakeNamespaceDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -903,6 +1321,12 @@ MakeNamespaceDeclaration
 MakeNamespaceName
 ***********************************************************************/
 
+	MakeNamespaceName& MakeNamespaceName::inlineKeyword(const vl::WString& value)
+	{
+		node->inlineKeyword.value = value;
+		return *this;
+	}
+
 	MakeNamespaceName& MakeNamespaceName::name(const vl::WString& value)
 	{
 		node->name.value = value;
@@ -910,14 +1334,18 @@ MakeNamespaceName
 	}
 
 /***********************************************************************
-MakeNewExpr
+MakeNestedRequirement
 ***********************************************************************/
 
-	MakeNewExpr& MakeNewExpr::arrayArguments(const vl::Ptr<CppTypeOrExpr>& value)
+	MakeNestedRequirement& MakeNestedRequirement::constraint(const vl::Ptr<CppTypeOrExpr>& value)
 	{
-		node->arrayArguments.Add(value);
+		node->constraint = value;
 		return *this;
 	}
+
+/***********************************************************************
+MakeNewExpr
+***********************************************************************/
 
 	MakeNewExpr& MakeNewExpr::init(const vl::Ptr<CppVarInit>& value)
 	{
@@ -940,6 +1368,12 @@ MakeNewExpr
 	MakeNewExpr& MakeNewExpr::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type.Add(value);
+		return *this;
+	}
+
+	MakeNewExpr& MakeNewExpr::typeOpen(const vl::WString& value)
+	{
+		node->typeOpen.value = value;
 		return *this;
 	}
 
@@ -1040,6 +1474,28 @@ MakePostfixUnaryExpr
 	}
 
 /***********************************************************************
+MakePragmaDeclaration
+***********************************************************************/
+
+	MakePragmaDeclaration& MakePragmaDeclaration::payload(const vl::Ptr<CppBalancedToken>& value)
+	{
+		node->payload = value;
+		return *this;
+	}
+
+	MakePragmaDeclaration& MakePragmaDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
+	MakePragmaDeclaration& MakePragmaDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
+	{
+		node->keywords.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
 MakePrefixUnaryExpr
 ***********************************************************************/
 
@@ -1121,11 +1577,49 @@ MakeQualifiedName
 		return *this;
 	}
 
+	MakeQualifiedName& MakeQualifiedName::templateKeyword(const vl::WString& value)
+	{
+		node->templateKeyword.value = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeRequiresExpr
+***********************************************************************/
+
+	MakeRequiresExpr& MakeRequiresExpr::open(const vl::WString& value)
+	{
+		node->open.value = value;
+		return *this;
+	}
+
+	MakeRequiresExpr& MakeRequiresExpr::parameters(const vl::Ptr<CppTypeOrExprOrOthers>& value)
+	{
+		node->parameters.Add(value);
+		return *this;
+	}
+
+	MakeRequiresExpr& MakeRequiresExpr::requirements(const vl::Ptr<CppRequirement>& value)
+	{
+		node->requirements.Add(value);
+		return *this;
+	}
+
 /***********************************************************************
 MakeReturnStat
 ***********************************************************************/
 
 	MakeReturnStat& MakeReturnStat::expr(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->expr = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeSimpleRequirement
+***********************************************************************/
+
+	MakeSimpleRequirement& MakeSimpleRequirement::expr(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->expr = value;
 		return *this;
@@ -1170,6 +1664,12 @@ MakeStaticAssertDeclaration
 	MakeStaticAssertDeclaration& MakeStaticAssertDeclaration::message(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->message = value;
+		return *this;
+	}
+
+	MakeStaticAssertDeclaration& MakeStaticAssertDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -1259,6 +1759,12 @@ MakeTemplateDeclaration
 		return *this;
 	}
 
+	MakeTemplateDeclaration& MakeTemplateDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
+		return *this;
+	}
+
 	MakeTemplateDeclaration& MakeTemplateDeclaration::keywords(const vl::Ptr<CppDeclaratorKeyword>& value)
 	{
 		node->keywords.Add(value);
@@ -1328,12 +1834,44 @@ MakeTypeOrExprToResolve
 	}
 
 /***********************************************************************
+MakeTypeRequirement
+***********************************************************************/
+
+	MakeTypeRequirement& MakeTypeRequirement::name(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->name = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeTypeTraitExpr
+***********************************************************************/
+
+	MakeTypeTraitExpr& MakeTypeTraitExpr::keyword(const vl::WString& value)
+	{
+		node->keyword.value = value;
+		return *this;
+	}
+
+	MakeTypeTraitExpr& MakeTypeTraitExpr::types(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->types.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
 MakeTypedefDeclaration
 ***********************************************************************/
 
 	MakeTypedefDeclaration& MakeTypedefDeclaration::decl(const vl::Ptr<CppDeclaration>& value)
 	{
 		node->decl = value;
+		return *this;
+	}
+
+	MakeTypedefDeclaration& MakeTypedefDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -1344,12 +1882,50 @@ MakeTypedefDeclaration
 	}
 
 /***********************************************************************
+MakeUnalignedType
+***********************************************************************/
+
+	MakeUnalignedType& MakeUnalignedType::type(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->type = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeUsingDeclarator
+***********************************************************************/
+
+	MakeUsingDeclarator& MakeUsingDeclarator::name(const vl::Ptr<CppQualifiedName>& value)
+	{
+		node->name = value;
+		return *this;
+	}
+
+	MakeUsingDeclarator& MakeUsingDeclarator::typenameKeyword(const vl::WString& value)
+	{
+		node->typenameKeyword.value = value;
+		return *this;
+	}
+
+	MakeUsingDeclarator& MakeUsingDeclarator::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
+		return *this;
+	}
+
+/***********************************************************************
 MakeUsingNamespaceDeclaration
 ***********************************************************************/
 
 	MakeUsingNamespaceDeclaration& MakeUsingNamespaceDeclaration::names(const vl::Ptr<CppNamespaceName>& value)
 	{
 		node->names.Add(value);
+		return *this;
+	}
+
+	MakeUsingNamespaceDeclaration& MakeUsingNamespaceDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -1369,9 +1945,21 @@ MakeUsingTypeDeclaration
 		return *this;
 	}
 
+	MakeUsingTypeDeclaration& MakeUsingTypeDeclaration::nameAttributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->nameAttributes.Add(value);
+		return *this;
+	}
+
 	MakeUsingTypeDeclaration& MakeUsingTypeDeclaration::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type = value;
+		return *this;
+	}
+
+	MakeUsingTypeDeclaration& MakeUsingTypeDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -1385,15 +1973,15 @@ MakeUsingTypeDeclaration
 MakeUsingValueDeclaration
 ***********************************************************************/
 
-	MakeUsingValueDeclaration& MakeUsingValueDeclaration::name(const vl::Ptr<CppQualifiedName>& value)
+	MakeUsingValueDeclaration& MakeUsingValueDeclaration::items(const vl::Ptr<CppUsingDeclarator>& value)
 	{
-		node->name = value;
+		node->items.Add(value);
 		return *this;
 	}
 
-	MakeUsingValueDeclaration& MakeUsingValueDeclaration::typenameKeyword(const vl::WString& value)
+	MakeUsingValueDeclaration& MakeUsingValueDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
 	{
-		node->typenameKeyword.value = value;
+		node->attributes.Add(value);
 		return *this;
 	}
 
@@ -1414,12 +2002,22 @@ MakeVarBraceInit
 	}
 
 /***********************************************************************
-MakeVarParanthesisInit
+MakeVarParanthesisInitCommon
 ***********************************************************************/
 
-	MakeVarParanthesisInit& MakeVarParanthesisInit::arguments(const vl::Ptr<CppTypeOrExpr>& value)
+	MakeVarParanthesisInitCommon& MakeVarParanthesisInitCommon::arguments(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->arguments.Add(value);
+		return *this;
+	}
+
+/***********************************************************************
+MakeVarParanthesisInitToResolve
+***********************************************************************/
+
+	MakeVarParanthesisInitToResolve& MakeVarParanthesisInitToResolve::candidates(const vl::Ptr<CppVarParanthesisInit>& value)
+	{
+		node->candidates.Add(value);
 		return *this;
 	}
 
@@ -1449,9 +2047,15 @@ MakeVarStatInitItem
 		return *this;
 	}
 
-	MakeVarStatInitItem& MakeVarStatInitItem::name(const vl::WString& value)
+	MakeVarStatInitItem& MakeVarStatInitItem::name(const vl::Ptr<CppQualifiedName>& value)
 	{
-		node->name.value = value;
+		node->name = value;
+		return *this;
+	}
+
+	MakeVarStatInitItem& MakeVarStatInitItem::variadic(const vl::WString& value)
+	{
+		node->variadic.value = value;
 		return *this;
 	}
 
@@ -1478,6 +2082,12 @@ MakeVariablesDeclaration
 	MakeVariablesDeclaration& MakeVariablesDeclaration::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type = value;
+		return *this;
+	}
+
+	MakeVariablesDeclaration& MakeVariablesDeclaration::attributes(const vl::Ptr<CppAttributeSpecifier>& value)
+	{
+		node->attributes.Add(value);
 		return *this;
 	}
 

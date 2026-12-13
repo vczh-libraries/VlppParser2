@@ -25,6 +25,7 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppDeclaration* node) override;
 		void Visit(CppTypeOrExpr* node) override;
 		void Visit(CppOrdinaryGenericParameter* node) override;
+		void Visit(CppConstrainedGenericParameter* node) override;
 		void Visit(CppGenericArgument* node) override;
 	};
 
@@ -52,9 +53,13 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppVariablesDeclaration* node) override;
 		void Visit(CppClassDeclaration* node) override;
 		void Visit(CppEnumDeclaration* node) override;
+		void Visit(CppExplicitInstantiationDeclaration* node) override;
 		void Visit(CppTemplateDeclaration* node) override;
+		void Visit(CppConceptDeclaration* node) override;
 		void Visit(CppStaticAssertDeclaration* node) override;
 		void Visit(CppTypedefDeclaration* node) override;
+		void Visit(CppEmptyDeclaration* node) override;
+		void Visit(CppPragmaDeclaration* node) override;
 		void Visit(CppExternDeclaration* node) override;
 		void Visit(CppNamespaceDeclaration* node) override;
 		void Visit(CppUsingNamespaceDeclaration* node) override;
@@ -92,9 +97,12 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppNumericExprLiteral* node) override;
 		void Visit(CppStringLiteral* node) override;
 		void Visit(CppLambdaExpr* node) override;
+		void Visit(CppRequiresExpr* node) override;
+		void Visit(CppFoldExpr* node) override;
 		void Visit(CppParenthesisExpr* node) override;
 		void Visit(CppBraceExpr* node) override;
 		void Visit(CppCastExpr* node) override;
+		void Visit(CppTypeTraitExpr* node) override;
 		void Visit(CppSysFuncExpr* node) override;
 		void Visit(CppSizeofExpr* node) override;
 		void Visit(CppDeleteExpr* node) override;
@@ -118,7 +126,10 @@ namespace cpp_parser::empty_visitor
 	public:
 		// Visitor Members -----------------------------------
 		void Visit(CppPrimitiveType* node) override;
+		void Visit(CppConstrainedPlaceholder* node) override;
+		void Visit(CppAttributedType* node) override;
 		void Visit(CppConstType* node) override;
+		void Visit(CppUnalignedType* node) override;
 		void Visit(CppVolatileType* node) override;
 	};
 
@@ -131,6 +142,7 @@ namespace cpp_parser::empty_visitor
 	public:
 		// Visitor Members -----------------------------------
 		void Visit(CppStatementToResolve* node) override;
+		void Visit(CppAttributedStat* node) override;
 		void Visit(CppEmptyStat* node) override;
 		void Visit(CppBlockStat* node) override;
 		void Visit(CppExprStat* node) override;
@@ -162,7 +174,22 @@ namespace cpp_parser::empty_visitor
 		// Visitor Members -----------------------------------
 		void Visit(CppNameIdentifier* node) override;
 		void Visit(CppOperatorIdentifier* node) override;
+		void Visit(CppDecltypeDtorIdentifier* node) override;
 		void Visit(CppOperatorTypeIdentifier* node) override;
+	};
+
+	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
+	class RequirementVisitor : public vl::Object, public CppRequirement::IVisitor
+	{
+	protected:
+		// Dispatch (virtual) --------------------------------
+
+	public:
+		// Visitor Members -----------------------------------
+		void Visit(CppSimpleRequirement* node) override;
+		void Visit(CppTypeRequirement* node) override;
+		void Visit(CppCompoundRequirement* node) override;
+		void Visit(CppNestedRequirement* node) override;
 	};
 
 	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
@@ -194,6 +221,7 @@ namespace cpp_parser::empty_visitor
 	{
 	protected:
 		// Dispatch (virtual) --------------------------------
+		virtual void Dispatch(CppVarParanthesisInit* node) = 0;
 
 	public:
 		// Visitor Members -----------------------------------
@@ -201,6 +229,18 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppVarParanthesisInit* node) override;
 		void Visit(CppVarBraceInit* node) override;
 		void Visit(CppVarStatInit* node) override;
+	};
+
+	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>
+	class VarParanthesisInitVisitor : public vl::Object, public CppVarParanthesisInit::IVisitor
+	{
+	protected:
+		// Dispatch (virtual) --------------------------------
+
+	public:
+		// Visitor Members -----------------------------------
+		void Visit(CppVarParanthesisInitToResolve* node) override;
+		void Visit(CppVarParanthesisInitCommon* node) override;
 	};
 
 	/// <summary>An empty visitor, overriding all abstract methods with empty implementations.</summary>

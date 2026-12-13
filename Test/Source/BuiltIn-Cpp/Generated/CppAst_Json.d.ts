@@ -22,7 +22,7 @@ export type CallKinds = "Parenthesis" | "Brace";
 
 export type PrimitiveTypeKinds = "Neutral" | "Signed" | "Unsigned";
 
-export type AdvancedTypeKinds = "LRef" | "RRef" | "Const" | "Volatile" | "Pointer" | "Pointer32" | "Pointer64" | "Member" | "AlignAs";
+export type AdvancedTypeKinds = "LRef" | "RRef" | "Const" | "Volatile" | "Unaligned" | "Pointer" | "Pointer32" | "Pointer64" | "Member";
 
 export type ClassKind = "Class" | "Struct" | "Union";
 
@@ -30,34 +30,62 @@ export type ClassAccessor = "Default" | "Private" | "Protected" | "Public";
 
 export type EnumKind = "Enum" | "EnumClass";
 
-export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | TemplateDeclaration | StaticAssertDeclaration | TypedefDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | ParenthesisExpr | BraceExpr | CastExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | GenericArgument;
+export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | ConstrainedGenericParameter | GenericArgument;
 
-export type Declaration = DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | TemplateDeclaration | StaticAssertDeclaration | TypedefDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
+export type Declaration = DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
-export type DeclarationCommon = VariablesDeclaration | ClassDeclaration | EnumDeclaration | TemplateDeclaration | StaticAssertDeclaration | TypedefDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
+export type DeclarationCommon = VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
-export type TypeOrExpr = TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | ParenthesisExpr | BraceExpr | CastExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstType | VolatileType | QualifiedName | DeclaratorType;
+export type TypeOrExpr = TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType;
 
-export type ExprOnly = PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | ParenthesisExpr | BraceExpr | CastExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr;
+export type ExprOnly = PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr;
 
-export type TypeOnly = PrimitiveType | ConstType | VolatileType;
+export type TypeOnly = PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType;
 
-export type Statement = StatementToResolve | EmptyStat | BlockStat | ExprStat | DeclStat | BreakStat | ContinueStat | ReturnStat | LabelStat | GotoStat | CaseStat | DefaultStat | __LeaveStat | WhileStat | DoWhileStat | IfElseStat | ForStat | SwitchStat | TryStat | __TryStat;
+export type Statement = StatementToResolve | AttributedStat | EmptyStat | BlockStat | ExprStat | DeclStat | BreakStat | ContinueStat | ReturnStat | LabelStat | GotoStat | CaseStat | DefaultStat | __LeaveStat | WhileStat | DoWhileStat | IfElseStat | ForStat | SwitchStat | TryStat | __TryStat;
 
-export type Identifier = NameIdentifier | OperatorIdentifier | OperatorTypeIdentifier;
+export type Identifier = NameIdentifier | OperatorIdentifier | DecltypeDtorIdentifier | OperatorTypeIdentifier;
+
+export type Requirement = SimpleRequirement | TypeRequirement | CompoundRequirement | NestedRequirement;
 
 export type DeclaratorFunctionPart = DeclaratorFunctionPartToResolve | DeclaratorFunctionPartCommon;
 
 export type Declarator = DeclaratorToResolve | DeclaratorCommon;
 
-export type VarInit = VarValueInit | VarParanthesisInit | VarBraceInit | VarStatInit;
+export type VarInit = VarValueInit | VarParanthesisInitToResolve | VarParanthesisInitCommon | VarBraceInit | VarStatInit;
+
+export type VarParanthesisInit = VarParanthesisInitToResolve | VarParanthesisInitCommon;
 
 export type DeclaratorVariablePart = DeclaratorVariablePartToResolve | DeclaratorVariablePartCommon;
 
 export type ForStatConditionPart = ForStatLoopCondition | ForStatIterateCondition;
 
 export interface DeclarationCommon_Common {
+    attributes: (AttributeSpecifier | null)[];
     keywords: (DeclaratorKeyword | null)[];
+}
+
+export interface BalancedToken {
+    $ast: "BalancedToken";
+    first: string;
+    children: (BalancedToken | null)[];
+    last: string;
+}
+
+export interface Attribute {
+    $ast: "Attribute";
+    qualifier: BalancedToken | null;
+    name: BalancedToken | null;
+    payload: BalancedToken | null;
+    variadic: string;
+}
+
+export interface AttributeSpecifier {
+    $ast: "AttributeSpecifier";
+    usingNamespace: BalancedToken | null;
+    items: (Attribute | null)[];
+    alignment: TypeOrExpr | null;
+    variadic: string;
 }
 
 export interface TypeOrExprOrOthersToResolve {
@@ -89,9 +117,18 @@ export interface OrdinaryGenericParameter {
     init: TypeOrExpr | null;
 }
 
+export interface ConstrainedGenericParameter {
+    $ast: "ConstrainedGenericParameter";
+    constraint: QualifiedName | null;
+    variadic: string;
+    id: Identifier | null;
+    init: TypeOrExpr | null;
+}
+
 export interface GenericHeader {
     $ast: "GenericHeader";
     parameters: (TypeOrExprOrOthers | null)[];
+    constraint: TypeOrExpr | null;
 }
 
 export interface File {
@@ -108,6 +145,11 @@ export interface NameIdentifier {
 export interface OperatorIdentifier {
     $ast: "OperatorIdentifier";
     op: Operators;
+}
+
+export interface DecltypeDtorIdentifier {
+    $ast: "DecltypeDtorIdentifier";
+    expr: TypeOrExpr | null;
 }
 
 export interface OperatorTypeIdentifier {
@@ -131,6 +173,7 @@ export interface QualifiedName {
     kind: QualifiedNameKinds;
     expr: TypeOrExpr | null;
     parent: QualifiedName | null;
+    templateKeyword: string;
     id: Identifier | null;
     arguments: GenericArguments | null;
 }
@@ -173,6 +216,49 @@ export interface LambdaExpr {
     stat: Statement | null;
 }
 
+export interface SimpleRequirement {
+    $ast: "SimpleRequirement";
+    expr: TypeOrExpr | null;
+}
+
+export interface TypeRequirement {
+    $ast: "TypeRequirement";
+    name: QualifiedName | null;
+}
+
+export interface CompoundRequirement {
+    $ast: "CompoundRequirement";
+    expr: TypeOrExpr | null;
+    noexceptKeyword: string;
+    constraint: QualifiedName | null;
+}
+
+export interface NestedRequirement {
+    $ast: "NestedRequirement";
+    constraint: TypeOrExpr | null;
+}
+
+export interface RequiresExpr {
+    $ast: "RequiresExpr";
+    open: string;
+    parameters: (TypeOrExprOrOthers | null)[];
+    requirements: (Requirement | null)[];
+}
+
+export interface FoldOperator {
+    $ast: "FoldOperator";
+    op: Operators;
+}
+
+export interface FoldExpr {
+    $ast: "FoldExpr";
+    left: TypeOrExpr | null;
+    leftOp: FoldOperator | null;
+    variadic: string;
+    rightOp: FoldOperator | null;
+    right: TypeOrExpr | null;
+}
+
 export interface ParenthesisExpr {
     $ast: "ParenthesisExpr";
     expr: TypeOrExpr | null;
@@ -188,6 +274,12 @@ export interface CastExpr {
     keyword: string;
     type: TypeOrExpr | null;
     expr: TypeOrExpr | null;
+}
+
+export interface TypeTraitExpr {
+    $ast: "TypeTraitExpr";
+    keyword: string;
+    types: (TypeOrExpr | null)[];
 }
 
 export interface SysFuncExpr {
@@ -215,7 +307,7 @@ export interface NewExpr {
     scope: OperatorScope;
     type: (TypeOrExpr | null)[];
     placementArguments: (TypeOrExpr | null)[];
-    arrayArguments: (TypeOrExpr | null)[];
+    typeOpen: string;
     init: VarInit | null;
 }
 
@@ -276,8 +368,25 @@ export interface PrimitiveType {
     literal2: string;
 }
 
+export interface ConstrainedPlaceholder {
+    $ast: "ConstrainedPlaceholder";
+    constraint: QualifiedName | null;
+    placeholder: QualifiedName | null;
+}
+
+export interface AttributedType {
+    $ast: "AttributedType";
+    type: TypeOrExpr | null;
+    attribute: AttributeSpecifier | null;
+}
+
 export interface ConstType {
     $ast: "ConstType";
+    type: TypeOrExpr | null;
+}
+
+export interface UnalignedType {
+    $ast: "UnalignedType";
     type: TypeOrExpr | null;
 }
 
@@ -288,6 +397,7 @@ export interface VolatileType {
 
 export interface AdvancedType {
     $ast: "AdvancedType";
+    attributes: (AttributeSpecifier | null)[];
     kind: AdvancedTypeKinds;
     argument: TypeOrExpr | null;
 }
@@ -295,6 +405,8 @@ export interface AdvancedType {
 export interface DeclaratorKeyword {
     $ast: "DeclaratorKeyword";
     keyword: string;
+    payload: BalancedToken | null;
+    explicitCondition: TypeOrExpr | null;
 }
 
 export interface FunctionKeyword {
@@ -313,11 +425,14 @@ export interface DeclaratorFunctionPartCommon {
     parameters: (TypeOrExprOrOthers | null)[];
     variadic: string;
     keywords: (FunctionKeyword | null)[];
+    attributes: (AttributeSpecifier | null)[];
     deferredType: TypeOrExpr | null;
+    constraint: TypeOrExpr | null;
 }
 
 export interface DeclaratorArrayPart {
     $ast: "DeclaratorArrayPart";
+    attributes: (AttributeSpecifier | null)[];
     argument: TypeOrExpr | null;
 }
 
@@ -332,6 +447,7 @@ export interface DeclaratorCommon {
     advancedTypes: (AdvancedType | null)[];
     variadic: string;
     id: Identifier | null;
+    nameAttributes: (AttributeSpecifier | null)[];
     arguments: GenericArguments | null;
     bitfield: TypeOrExpr | null;
     innerDeclarator: Declarator | null;
@@ -351,8 +467,13 @@ export interface VarValueInit {
     expr: TypeOrExpr | null;
 }
 
-export interface VarParanthesisInit {
-    $ast: "VarParanthesisInit";
+export interface VarParanthesisInitToResolve {
+    $ast: "VarParanthesisInitToResolve";
+    candidates: (VarParanthesisInit | null)[];
+}
+
+export interface VarParanthesisInitCommon {
+    $ast: "VarParanthesisInitCommon";
     arguments: (TypeOrExpr | null)[];
 }
 
@@ -363,8 +484,9 @@ export interface VarBraceInit {
 
 export interface VarStatInitItem {
     $ast: "VarStatInitItem";
-    name: string;
+    name: QualifiedName | null;
     init: VarInit | null;
+    variadic: string;
 }
 
 export interface VarStatInit {
@@ -393,6 +515,7 @@ export interface VariablesDeclaration extends DeclarationCommon_Common {
 
 export interface ClassInheritance {
     $ast: "ClassInheritance";
+    attributes: (AttributeSpecifier | null)[];
     accessor: ClassAccessor;
     variadic: string;
     type: TypeOrExpr | null;
@@ -413,14 +536,17 @@ export interface ClassBody {
 
 export interface ClassDeclaration extends DeclarationCommon_Common {
     $ast: "ClassDeclaration";
+    headAttributes: (AttributeSpecifier | null)[];
     kind: ClassKind;
     name: string;
     arguments: GenericArguments | null;
+    abstractKeyword: string;
     body: ClassBody | null;
 }
 
 export interface EnumItem {
     $ast: "EnumItem";
+    attributes: (AttributeSpecifier | null)[];
     name: string;
     expr: TypeOrExpr | null;
 }
@@ -433,16 +559,29 @@ export interface EnumBody {
 
 export interface EnumDeclaration extends DeclarationCommon_Common {
     $ast: "EnumDeclaration";
+    headAttributes: (AttributeSpecifier | null)[];
     kind: EnumKind;
     name: string;
     type: TypeOrExpr | null;
     body: EnumBody | null;
 }
 
+export interface ExplicitInstantiationDeclaration extends DeclarationCommon_Common {
+    $ast: "ExplicitInstantiationDeclaration";
+    externKeyword: string;
+    decl: Declaration | null;
+}
+
 export interface TemplateDeclaration extends DeclarationCommon_Common {
     $ast: "TemplateDeclaration";
     genericHeader: GenericHeader | null;
     decl: Declaration | null;
+}
+
+export interface ConceptDeclaration extends DeclarationCommon_Common {
+    $ast: "ConceptDeclaration";
+    name: string;
+    constraint: TypeOrExpr | null;
 }
 
 export interface StaticAssertDeclaration extends DeclarationCommon_Common {
@@ -456,6 +595,15 @@ export interface TypedefDeclaration extends DeclarationCommon_Common {
     decl: Declaration | null;
 }
 
+export interface EmptyDeclaration extends DeclarationCommon_Common {
+    $ast: "EmptyDeclaration";
+}
+
+export interface PragmaDeclaration extends DeclarationCommon_Common {
+    $ast: "PragmaDeclaration";
+    payload: BalancedToken | null;
+}
+
 export interface ExternDeclaration extends DeclarationCommon_Common {
     $ast: "ExternDeclaration";
     decls: (Declaration | null)[];
@@ -463,11 +611,14 @@ export interface ExternDeclaration extends DeclarationCommon_Common {
 
 export interface NamespaceName {
     $ast: "NamespaceName";
+    inlineKeyword: string;
     name: string;
 }
 
 export interface NamespaceDeclaration extends DeclarationCommon_Common {
     $ast: "NamespaceDeclaration";
+    headAttributes: (AttributeSpecifier | null)[];
+    inlineKeyword: string;
     names: (NamespaceName | null)[];
     decls: (Declaration | null)[];
 }
@@ -477,14 +628,21 @@ export interface UsingNamespaceDeclaration extends DeclarationCommon_Common {
     names: (NamespaceName | null)[];
 }
 
-export interface UsingValueDeclaration extends DeclarationCommon_Common {
-    $ast: "UsingValueDeclaration";
+export interface UsingDeclarator {
+    $ast: "UsingDeclarator";
     typenameKeyword: string;
     name: QualifiedName | null;
+    variadic: string;
+}
+
+export interface UsingValueDeclaration extends DeclarationCommon_Common {
+    $ast: "UsingValueDeclaration";
+    items: (UsingDeclarator | null)[];
 }
 
 export interface UsingTypeDeclaration extends DeclarationCommon_Common {
     $ast: "UsingTypeDeclaration";
+    nameAttributes: (AttributeSpecifier | null)[];
     name: string;
     type: TypeOrExpr | null;
 }
@@ -492,6 +650,12 @@ export interface UsingTypeDeclaration extends DeclarationCommon_Common {
 export interface FriendTypeDeclaration extends DeclarationCommon_Common {
     $ast: "FriendTypeDeclaration";
     type: QualifiedName | null;
+}
+
+export interface AttributedStat {
+    $ast: "AttributedStat";
+    attributes: (AttributeSpecifier | null)[];
+    stat: Statement | null;
 }
 
 export interface EmptyStat {
@@ -566,6 +730,7 @@ export interface DoWhileStat {
 
 export interface IfElseStat {
     $ast: "IfElseStat";
+    constexprKeyword: string;
     varsDecl: VariablesDeclaration | null;
     condition: TypeOrExprOrOthers | null;
     trueStat: Statement | null;

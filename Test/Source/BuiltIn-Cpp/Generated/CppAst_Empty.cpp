@@ -33,6 +33,10 @@ TypeOrExprOrOthersVisitor
 	{
 	}
 
+	void TypeOrExprOrOthersVisitor::Visit(CppConstrainedGenericParameter* node)
+	{
+	}
+
 	void TypeOrExprOrOthersVisitor::Visit(CppGenericArgument* node)
 	{
 	}
@@ -70,7 +74,15 @@ DeclarationCommonVisitor
 	{
 	}
 
+	void DeclarationCommonVisitor::Visit(CppExplicitInstantiationDeclaration* node)
+	{
+	}
+
 	void DeclarationCommonVisitor::Visit(CppTemplateDeclaration* node)
+	{
+	}
+
+	void DeclarationCommonVisitor::Visit(CppConceptDeclaration* node)
 	{
 	}
 
@@ -79,6 +91,14 @@ DeclarationCommonVisitor
 	}
 
 	void DeclarationCommonVisitor::Visit(CppTypedefDeclaration* node)
+	{
+	}
+
+	void DeclarationCommonVisitor::Visit(CppEmptyDeclaration* node)
+	{
+	}
+
+	void DeclarationCommonVisitor::Visit(CppPragmaDeclaration* node)
 	{
 	}
 
@@ -156,6 +176,14 @@ ExprOnlyVisitor
 	{
 	}
 
+	void ExprOnlyVisitor::Visit(CppRequiresExpr* node)
+	{
+	}
+
+	void ExprOnlyVisitor::Visit(CppFoldExpr* node)
+	{
+	}
+
 	void ExprOnlyVisitor::Visit(CppParenthesisExpr* node)
 	{
 	}
@@ -165,6 +193,10 @@ ExprOnlyVisitor
 	}
 
 	void ExprOnlyVisitor::Visit(CppCastExpr* node)
+	{
+	}
+
+	void ExprOnlyVisitor::Visit(CppTypeTraitExpr* node)
 	{
 	}
 
@@ -226,7 +258,19 @@ TypeOnlyVisitor
 	{
 	}
 
+	void TypeOnlyVisitor::Visit(CppConstrainedPlaceholder* node)
+	{
+	}
+
+	void TypeOnlyVisitor::Visit(CppAttributedType* node)
+	{
+	}
+
 	void TypeOnlyVisitor::Visit(CppConstType* node)
+	{
+	}
+
+	void TypeOnlyVisitor::Visit(CppUnalignedType* node)
 	{
 	}
 
@@ -241,6 +285,10 @@ StatementVisitor
 	// Visitor Members -----------------------------------
 
 	void StatementVisitor::Visit(CppStatementToResolve* node)
+	{
+	}
+
+	void StatementVisitor::Visit(CppAttributedStat* node)
 	{
 	}
 
@@ -334,7 +382,33 @@ IdentifierVisitor
 	{
 	}
 
+	void IdentifierVisitor::Visit(CppDecltypeDtorIdentifier* node)
+	{
+	}
+
 	void IdentifierVisitor::Visit(CppOperatorTypeIdentifier* node)
+	{
+	}
+
+/***********************************************************************
+RequirementVisitor
+***********************************************************************/
+
+	// Visitor Members -----------------------------------
+
+	void RequirementVisitor::Visit(CppSimpleRequirement* node)
+	{
+	}
+
+	void RequirementVisitor::Visit(CppTypeRequirement* node)
+	{
+	}
+
+	void RequirementVisitor::Visit(CppCompoundRequirement* node)
+	{
+	}
+
+	void RequirementVisitor::Visit(CppNestedRequirement* node)
 	{
 	}
 
@@ -378,6 +452,7 @@ VarInitVisitor
 
 	void VarInitVisitor::Visit(CppVarParanthesisInit* node)
 	{
+		Dispatch(node);
 	}
 
 	void VarInitVisitor::Visit(CppVarBraceInit* node)
@@ -385,6 +460,20 @@ VarInitVisitor
 	}
 
 	void VarInitVisitor::Visit(CppVarStatInit* node)
+	{
+	}
+
+/***********************************************************************
+VarParanthesisInitVisitor
+***********************************************************************/
+
+	// Visitor Members -----------------------------------
+
+	void VarParanthesisInitVisitor::Visit(CppVarParanthesisInitToResolve* node)
+	{
+	}
+
+	void VarParanthesisInitVisitor::Visit(CppVarParanthesisInitCommon* node)
 	{
 	}
 

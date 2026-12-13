@@ -11,7 +11,57 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppAdvancedType* from, CppAdvancedType* to)
 	{
 		to->argument = CopyNode(from->argument.Obj());
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->kind = from->kind;
+	}
+
+	void AstVisitor::CopyFields(CppAttribute* from, CppAttribute* to)
+	{
+		to->name = CopyNode(from->name.Obj());
+		to->payload = CopyNode(from->payload.Obj());
+		to->qualifier = CopyNode(from->qualifier.Obj());
+		to->variadic = from->variadic;
+	}
+
+	void AstVisitor::CopyFields(CppAttributeSpecifier* from, CppAttributeSpecifier* to)
+	{
+		to->alignment = CopyNode(from->alignment.Obj());
+		for (auto&& listItem : from->items)
+		{
+			to->items.Add(CopyNode(listItem.Obj()));
+		}
+		to->usingNamespace = CopyNode(from->usingNamespace.Obj());
+		to->variadic = from->variadic;
+	}
+
+	void AstVisitor::CopyFields(CppAttributedStat* from, CppAttributedStat* to)
+	{
+		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
+		to->stat = CopyNode(from->stat.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppAttributedType* from, CppAttributedType* to)
+	{
+		CopyFields(static_cast<CppTypeOnly*>(from), static_cast<CppTypeOnly*>(to));
+		to->attribute = CopyNode(from->attribute.Obj());
+		to->type = CopyNode(from->type.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppBalancedToken* from, CppBalancedToken* to)
+	{
+		for (auto&& listItem : from->children)
+		{
+			to->children.Add(CopyNode(listItem.Obj()));
+		}
+		to->first = from->first;
+		to->last = from->last;
 	}
 
 	void AstVisitor::CopyFields(CppBinaryExpr* from, CppBinaryExpr* to)
@@ -87,8 +137,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppClassDeclaration* from, CppClassDeclaration* to)
 	{
 		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
+		to->abstractKeyword = from->abstractKeyword;
 		to->arguments = CopyNode(from->arguments.Obj());
 		to->body = CopyNode(from->body.Obj());
+		for (auto&& listItem : from->headAttributes)
+		{
+			to->headAttributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->kind = from->kind;
 		to->name = from->name;
 	}
@@ -96,6 +151,10 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppClassInheritance* from, CppClassInheritance* to)
 	{
 		to->accessor = from->accessor;
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->type = CopyNode(from->type.Obj());
 		to->variadic = from->variadic;
 	}
@@ -109,10 +168,41 @@ namespace cpp_parser::copy_visitor
 		}
 	}
 
+	void AstVisitor::CopyFields(CppCompoundRequirement* from, CppCompoundRequirement* to)
+	{
+		CopyFields(static_cast<CppRequirement*>(from), static_cast<CppRequirement*>(to));
+		to->constraint = CopyNode(from->constraint.Obj());
+		to->expr = CopyNode(from->expr.Obj());
+		to->noexceptKeyword = from->noexceptKeyword;
+	}
+
+	void AstVisitor::CopyFields(CppConceptDeclaration* from, CppConceptDeclaration* to)
+	{
+		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
+		to->constraint = CopyNode(from->constraint.Obj());
+		to->name = from->name;
+	}
+
 	void AstVisitor::CopyFields(CppConstType* from, CppConstType* to)
 	{
 		CopyFields(static_cast<CppTypeOnly*>(from), static_cast<CppTypeOnly*>(to));
 		to->type = CopyNode(from->type.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppConstrainedGenericParameter* from, CppConstrainedGenericParameter* to)
+	{
+		CopyFields(static_cast<CppTypeOrExprOrOthers*>(from), static_cast<CppTypeOrExprOrOthers*>(to));
+		to->constraint = CopyNode(from->constraint.Obj());
+		to->id = CopyNode(from->id.Obj());
+		to->init = CopyNode(from->init.Obj());
+		to->variadic = from->variadic;
+	}
+
+	void AstVisitor::CopyFields(CppConstrainedPlaceholder* from, CppConstrainedPlaceholder* to)
+	{
+		CopyFields(static_cast<CppTypeOnly*>(from), static_cast<CppTypeOnly*>(to));
+		to->constraint = CopyNode(from->constraint.Obj());
+		to->placeholder = CopyNode(from->placeholder.Obj());
 	}
 
 	void AstVisitor::CopyFields(CppContinueStat* from, CppContinueStat* to)
@@ -134,6 +224,10 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppDeclarationCommon* from, CppDeclarationCommon* to)
 	{
 		CopyFields(static_cast<CppDeclaration*>(from), static_cast<CppDeclaration*>(to));
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
 		for (auto&& listItem : from->keywords)
 		{
 			to->keywords.Add(CopyNode(listItem.Obj()));
@@ -156,6 +250,10 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppDeclaratorArrayPart* from, CppDeclaratorArrayPart* to)
 	{
 		to->argument = CopyNode(from->argument.Obj());
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
 	}
 
 	void AstVisitor::CopyFields(CppDeclaratorCommon* from, CppDeclaratorCommon* to)
@@ -178,6 +276,10 @@ namespace cpp_parser::copy_visitor
 		{
 			to->keywords.Add(CopyNode(listItem.Obj()));
 		}
+		for (auto&& listItem : from->nameAttributes)
+		{
+			to->nameAttributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->variadic = from->variadic;
 	}
 
@@ -188,6 +290,11 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppDeclaratorFunctionPartCommon* from, CppDeclaratorFunctionPartCommon* to)
 	{
 		CopyFields(static_cast<CppDeclaratorFunctionPart*>(from), static_cast<CppDeclaratorFunctionPart*>(to));
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
+		to->constraint = CopyNode(from->constraint.Obj());
 		to->deferredType = CopyNode(from->deferredType.Obj());
 		for (auto&& listItem : from->keywords)
 		{
@@ -211,7 +318,9 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppDeclaratorKeyword* from, CppDeclaratorKeyword* to)
 	{
+		to->explicitCondition = CopyNode(from->explicitCondition.Obj());
 		to->keyword = from->keyword;
+		to->payload = CopyNode(from->payload.Obj());
 	}
 
 	void AstVisitor::CopyFields(CppDeclaratorToResolve* from, CppDeclaratorToResolve* to)
@@ -255,6 +364,12 @@ namespace cpp_parser::copy_visitor
 		}
 	}
 
+	void AstVisitor::CopyFields(CppDecltypeDtorIdentifier* from, CppDecltypeDtorIdentifier* to)
+	{
+		CopyFields(static_cast<CppIdentifier*>(from), static_cast<CppIdentifier*>(to));
+		to->expr = CopyNode(from->expr.Obj());
+	}
+
 	void AstVisitor::CopyFields(CppDefaultStat* from, CppDefaultStat* to)
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
@@ -276,6 +391,11 @@ namespace cpp_parser::copy_visitor
 		to->stat = CopyNode(from->stat.Obj());
 	}
 
+	void AstVisitor::CopyFields(CppEmptyDeclaration* from, CppEmptyDeclaration* to)
+	{
+		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
+	}
+
 	void AstVisitor::CopyFields(CppEmptyStat* from, CppEmptyStat* to)
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
@@ -294,6 +414,10 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
 		to->body = CopyNode(from->body.Obj());
+		for (auto&& listItem : from->headAttributes)
+		{
+			to->headAttributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->kind = from->kind;
 		to->name = from->name;
 		to->type = CopyNode(from->type.Obj());
@@ -301,8 +425,19 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppEnumItem* from, CppEnumItem* to)
 	{
+		for (auto&& listItem : from->attributes)
+		{
+			to->attributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->expr = CopyNode(from->expr.Obj());
 		to->name = from->name;
+	}
+
+	void AstVisitor::CopyFields(CppExplicitInstantiationDeclaration* from, CppExplicitInstantiationDeclaration* to)
+	{
+		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
+		to->decl = CopyNode(from->decl.Obj());
+		to->externKeyword = from->externKeyword;
 	}
 
 	void AstVisitor::CopyFields(CppExprOnly* from, CppExprOnly* to)
@@ -331,6 +466,21 @@ namespace cpp_parser::copy_visitor
 		{
 			to->decls.Add(CopyNode(listItem.Obj()));
 		}
+	}
+
+	void AstVisitor::CopyFields(CppFoldExpr* from, CppFoldExpr* to)
+	{
+		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
+		to->left = CopyNode(from->left.Obj());
+		to->leftOp = CopyNode(from->leftOp.Obj());
+		to->right = CopyNode(from->right.Obj());
+		to->rightOp = CopyNode(from->rightOp.Obj());
+		to->variadic = from->variadic;
+	}
+
+	void AstVisitor::CopyFields(CppFoldOperator* from, CppFoldOperator* to)
+	{
+		to->op = from->op;
 	}
 
 	void AstVisitor::CopyFields(CppForStat* from, CppForStat* to)
@@ -391,6 +541,7 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppGenericHeader* from, CppGenericHeader* to)
 	{
+		to->constraint = CopyNode(from->constraint.Obj());
 		for (auto&& listItem : from->parameters)
 		{
 			to->parameters.Add(CopyNode(listItem.Obj()));
@@ -411,6 +562,7 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
 		to->condition = CopyNode(from->condition.Obj());
+		to->constexprKeyword = from->constexprKeyword;
 		to->falseStat = CopyNode(from->falseStat.Obj());
 		to->trueStat = CopyNode(from->trueStat.Obj());
 		to->varsDecl = CopyNode(from->varsDecl.Obj());
@@ -472,6 +624,11 @@ namespace cpp_parser::copy_visitor
 		{
 			to->decls.Add(CopyNode(listItem.Obj()));
 		}
+		for (auto&& listItem : from->headAttributes)
+		{
+			to->headAttributes.Add(CopyNode(listItem.Obj()));
+		}
+		to->inlineKeyword = from->inlineKeyword;
 		for (auto&& listItem : from->names)
 		{
 			to->names.Add(CopyNode(listItem.Obj()));
@@ -480,16 +637,19 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::CopyFields(CppNamespaceName* from, CppNamespaceName* to)
 	{
+		to->inlineKeyword = from->inlineKeyword;
 		to->name = from->name;
+	}
+
+	void AstVisitor::CopyFields(CppNestedRequirement* from, CppNestedRequirement* to)
+	{
+		CopyFields(static_cast<CppRequirement*>(from), static_cast<CppRequirement*>(to));
+		to->constraint = CopyNode(from->constraint.Obj());
 	}
 
 	void AstVisitor::CopyFields(CppNewExpr* from, CppNewExpr* to)
 	{
 		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
-		for (auto&& listItem : from->arrayArguments)
-		{
-			to->arrayArguments.Add(CopyNode(listItem.Obj()));
-		}
 		to->init = CopyNode(from->init.Obj());
 		for (auto&& listItem : from->placementArguments)
 		{
@@ -500,6 +660,7 @@ namespace cpp_parser::copy_visitor
 		{
 			to->type.Add(CopyNode(listItem.Obj()));
 		}
+		to->typeOpen = from->typeOpen;
 	}
 
 	void AstVisitor::CopyFields(CppNumericExprLiteral* from, CppNumericExprLiteral* to)
@@ -544,6 +705,12 @@ namespace cpp_parser::copy_visitor
 		to->operand = CopyNode(from->operand.Obj());
 	}
 
+	void AstVisitor::CopyFields(CppPragmaDeclaration* from, CppPragmaDeclaration* to)
+	{
+		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
+		to->payload = CopyNode(from->payload.Obj());
+	}
+
 	void AstVisitor::CopyFields(CppPrefixUnaryExpr* from, CppPrefixUnaryExpr* to)
 	{
 		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
@@ -573,11 +740,36 @@ namespace cpp_parser::copy_visitor
 		to->id = CopyNode(from->id.Obj());
 		to->kind = from->kind;
 		to->parent = CopyNode(from->parent.Obj());
+		to->templateKeyword = from->templateKeyword;
+	}
+
+	void AstVisitor::CopyFields(CppRequirement* from, CppRequirement* to)
+	{
+	}
+
+	void AstVisitor::CopyFields(CppRequiresExpr* from, CppRequiresExpr* to)
+	{
+		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
+		to->open = from->open;
+		for (auto&& listItem : from->parameters)
+		{
+			to->parameters.Add(CopyNode(listItem.Obj()));
+		}
+		for (auto&& listItem : from->requirements)
+		{
+			to->requirements.Add(CopyNode(listItem.Obj()));
+		}
 	}
 
 	void AstVisitor::CopyFields(CppReturnStat* from, CppReturnStat* to)
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
+		to->expr = CopyNode(from->expr.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppSimpleRequirement* from, CppSimpleRequirement* to)
+	{
+		CopyFields(static_cast<CppRequirement*>(from), static_cast<CppRequirement*>(to));
 		to->expr = CopyNode(from->expr.Obj());
 	}
 
@@ -699,10 +891,39 @@ namespace cpp_parser::copy_visitor
 		}
 	}
 
+	void AstVisitor::CopyFields(CppTypeRequirement* from, CppTypeRequirement* to)
+	{
+		CopyFields(static_cast<CppRequirement*>(from), static_cast<CppRequirement*>(to));
+		to->name = CopyNode(from->name.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppTypeTraitExpr* from, CppTypeTraitExpr* to)
+	{
+		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
+		to->keyword = from->keyword;
+		for (auto&& listItem : from->types)
+		{
+			to->types.Add(CopyNode(listItem.Obj()));
+		}
+	}
+
 	void AstVisitor::CopyFields(CppTypedefDeclaration* from, CppTypedefDeclaration* to)
 	{
 		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
 		to->decl = CopyNode(from->decl.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppUnalignedType* from, CppUnalignedType* to)
+	{
+		CopyFields(static_cast<CppTypeOnly*>(from), static_cast<CppTypeOnly*>(to));
+		to->type = CopyNode(from->type.Obj());
+	}
+
+	void AstVisitor::CopyFields(CppUsingDeclarator* from, CppUsingDeclarator* to)
+	{
+		to->name = CopyNode(from->name.Obj());
+		to->typenameKeyword = from->typenameKeyword;
+		to->variadic = from->variadic;
 	}
 
 	void AstVisitor::CopyFields(CppUsingNamespaceDeclaration* from, CppUsingNamespaceDeclaration* to)
@@ -718,14 +939,20 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
 		to->name = from->name;
+		for (auto&& listItem : from->nameAttributes)
+		{
+			to->nameAttributes.Add(CopyNode(listItem.Obj()));
+		}
 		to->type = CopyNode(from->type.Obj());
 	}
 
 	void AstVisitor::CopyFields(CppUsingValueDeclaration* from, CppUsingValueDeclaration* to)
 	{
 		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
-		to->name = CopyNode(from->name.Obj());
-		to->typenameKeyword = from->typenameKeyword;
+		for (auto&& listItem : from->items)
+		{
+			to->items.Add(CopyNode(listItem.Obj()));
+		}
 	}
 
 	void AstVisitor::CopyFields(CppVarBraceInit* from, CppVarBraceInit* to)
@@ -744,9 +971,23 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppVarParanthesisInit* from, CppVarParanthesisInit* to)
 	{
 		CopyFields(static_cast<CppVarInit*>(from), static_cast<CppVarInit*>(to));
+	}
+
+	void AstVisitor::CopyFields(CppVarParanthesisInitCommon* from, CppVarParanthesisInitCommon* to)
+	{
+		CopyFields(static_cast<CppVarParanthesisInit*>(from), static_cast<CppVarParanthesisInit*>(to));
 		for (auto&& listItem : from->arguments)
 		{
 			to->arguments.Add(CopyNode(listItem.Obj()));
+		}
+	}
+
+	void AstVisitor::CopyFields(CppVarParanthesisInitToResolve* from, CppVarParanthesisInitToResolve* to)
+	{
+		CopyFields(static_cast<CppVarParanthesisInit*>(from), static_cast<CppVarParanthesisInit*>(to));
+		for (auto&& listItem : from->candidates)
+		{
+			to->candidates.Add(CopyNode(listItem.Obj()));
 		}
 	}
 
@@ -763,7 +1004,8 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::CopyFields(CppVarStatInitItem* from, CppVarStatInitItem* to)
 	{
 		to->init = CopyNode(from->init.Obj());
-		to->name = from->name;
+		to->name = CopyNode(from->name.Obj());
+		to->variadic = from->variadic;
 	}
 
 	void AstVisitor::CopyFields(CppVarValueInit* from, CppVarValueInit* to)
@@ -813,6 +1055,27 @@ namespace cpp_parser::copy_visitor
 		to->tryStat = CopyNode(from->tryStat.Obj());
 	}
 
+	void AstVisitor::Visit(CppBalancedToken* node)
+	{
+		auto newNode = vl::Ptr(new CppBalancedToken);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppAttribute* node)
+	{
+		auto newNode = vl::Ptr(new CppAttribute);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppAttributeSpecifier* node)
+	{
+		auto newNode = vl::Ptr(new CppAttributeSpecifier);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppGenericHeader* node)
 	{
 		auto newNode = vl::Ptr(new CppGenericHeader);
@@ -844,6 +1107,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppLambdaCapture* node)
 	{
 		auto newNode = vl::Ptr(new CppLambdaCapture);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppFoldOperator* node)
+	{
+		auto newNode = vl::Ptr(new CppFoldOperator);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -925,6 +1195,13 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppUsingDeclarator* node)
+	{
+		auto newNode = vl::Ptr(new CppUsingDeclarator);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppTryStatCatchPart* node)
 	{
 		auto newNode = vl::Ptr(new CppTryStatCatchPart);
@@ -952,6 +1229,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppOrdinaryGenericParameter* node)
 	{
 		auto newNode = vl::Ptr(new CppOrdinaryGenericParameter);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppConstrainedGenericParameter* node)
+	{
+		auto newNode = vl::Ptr(new CppConstrainedGenericParameter);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -996,9 +1280,23 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppExplicitInstantiationDeclaration* node)
+	{
+		auto newNode = vl::Ptr(new CppExplicitInstantiationDeclaration);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppTemplateDeclaration* node)
 	{
 		auto newNode = vl::Ptr(new CppTemplateDeclaration);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppConceptDeclaration* node)
+	{
+		auto newNode = vl::Ptr(new CppConceptDeclaration);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1013,6 +1311,20 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppTypedefDeclaration* node)
 	{
 		auto newNode = vl::Ptr(new CppTypedefDeclaration);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppEmptyDeclaration* node)
+	{
+		auto newNode = vl::Ptr(new CppEmptyDeclaration);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppPragmaDeclaration* node)
+	{
+		auto newNode = vl::Ptr(new CppPragmaDeclaration);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1118,6 +1430,20 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppRequiresExpr* node)
+	{
+		auto newNode = vl::Ptr(new CppRequiresExpr);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppFoldExpr* node)
+	{
+		auto newNode = vl::Ptr(new CppFoldExpr);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppParenthesisExpr* node)
 	{
 		auto newNode = vl::Ptr(new CppParenthesisExpr);
@@ -1135,6 +1461,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppCastExpr* node)
 	{
 		auto newNode = vl::Ptr(new CppCastExpr);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppTypeTraitExpr* node)
+	{
+		auto newNode = vl::Ptr(new CppTypeTraitExpr);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1230,9 +1563,30 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppConstrainedPlaceholder* node)
+	{
+		auto newNode = vl::Ptr(new CppConstrainedPlaceholder);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppAttributedType* node)
+	{
+		auto newNode = vl::Ptr(new CppAttributedType);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppConstType* node)
 	{
 		auto newNode = vl::Ptr(new CppConstType);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppUnalignedType* node)
+	{
+		auto newNode = vl::Ptr(new CppUnalignedType);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1247,6 +1601,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppStatementToResolve* node)
 	{
 		auto newNode = vl::Ptr(new CppStatementToResolve);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppAttributedStat* node)
+	{
+		auto newNode = vl::Ptr(new CppAttributedStat);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1398,9 +1759,44 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppDecltypeDtorIdentifier* node)
+	{
+		auto newNode = vl::Ptr(new CppDecltypeDtorIdentifier);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppOperatorTypeIdentifier* node)
 	{
 		auto newNode = vl::Ptr(new CppOperatorTypeIdentifier);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppSimpleRequirement* node)
+	{
+		auto newNode = vl::Ptr(new CppSimpleRequirement);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppTypeRequirement* node)
+	{
+		auto newNode = vl::Ptr(new CppTypeRequirement);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppCompoundRequirement* node)
+	{
+		auto newNode = vl::Ptr(new CppCompoundRequirement);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppNestedRequirement* node)
+	{
+		auto newNode = vl::Ptr(new CppNestedRequirement);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1442,9 +1838,7 @@ namespace cpp_parser::copy_visitor
 
 	void AstVisitor::Visit(CppVarParanthesisInit* node)
 	{
-		auto newNode = vl::Ptr(new CppVarParanthesisInit);
-		CopyFields(node, newNode.Obj());
-		this->result = newNode;
+		node->Accept(static_cast<CppVarParanthesisInit::IVisitor*>(this));
 	}
 
 	void AstVisitor::Visit(CppVarBraceInit* node)
@@ -1457,6 +1851,20 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppVarStatInit* node)
 	{
 		auto newNode = vl::Ptr(new CppVarStatInit);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppVarParanthesisInitToResolve* node)
+	{
+		auto newNode = vl::Ptr(new CppVarParanthesisInitToResolve);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppVarParanthesisInitCommon* node)
+	{
+		auto newNode = vl::Ptr(new CppVarParanthesisInitCommon);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -1513,6 +1921,14 @@ namespace cpp_parser::copy_visitor
 		return this->result.Cast<CppIdentifier>();
 	}
 
+	vl::Ptr<CppRequirement> AstVisitor::CopyNode(CppRequirement* node)
+	{
+		if (!node) return nullptr;
+		node->Accept(static_cast<CppRequirement::IVisitor*>(this));
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppRequirement>();
+	}
+
 	vl::Ptr<CppDeclaratorFunctionPart> AstVisitor::CopyNode(CppDeclaratorFunctionPart* node)
 	{
 		if (!node) return nullptr;
@@ -1553,6 +1969,30 @@ namespace cpp_parser::copy_visitor
 		return this->result.Cast<CppForStatConditionPart>();
 	}
 
+	vl::Ptr<CppBalancedToken> AstVisitor::CopyNode(CppBalancedToken* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppBalancedToken>();
+	}
+
+	vl::Ptr<CppAttribute> AstVisitor::CopyNode(CppAttribute* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppAttribute>();
+	}
+
+	vl::Ptr<CppAttributeSpecifier> AstVisitor::CopyNode(CppAttributeSpecifier* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppAttributeSpecifier>();
+	}
+
 	vl::Ptr<CppGenericHeader> AstVisitor::CopyNode(CppGenericHeader* node)
 	{
 		if (!node) return nullptr;
@@ -1591,6 +2031,14 @@ namespace cpp_parser::copy_visitor
 		Visit(node);
 		this->result->codeRange = node->codeRange;
 		return this->result.Cast<CppLambdaCapture>();
+	}
+
+	vl::Ptr<CppFoldOperator> AstVisitor::CopyNode(CppFoldOperator* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppFoldOperator>();
 	}
 
 	vl::Ptr<CppAdvancedType> AstVisitor::CopyNode(CppAdvancedType* node)
@@ -1681,12 +2129,32 @@ namespace cpp_parser::copy_visitor
 		return this->result.Cast<CppNamespaceName>();
 	}
 
+	vl::Ptr<CppUsingDeclarator> AstVisitor::CopyNode(CppUsingDeclarator* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<CppUsingDeclarator>();
+	}
+
 	vl::Ptr<CppTryStatCatchPart> AstVisitor::CopyNode(CppTryStatCatchPart* node)
 	{
 		if (!node) return nullptr;
 		Visit(node);
 		this->result->codeRange = node->codeRange;
 		return this->result.Cast<CppTryStatCatchPart>();
+	}
+
+	vl::Ptr<CppAttributedStat> AstVisitor::CopyNode(CppAttributedStat* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppAttributedStat>();
+	}
+
+	vl::Ptr<CppAttributedType> AstVisitor::CopyNode(CppAttributedType* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppAttributedType>();
 	}
 
 	vl::Ptr<CppBinaryExpr> AstVisitor::CopyNode(CppBinaryExpr* node)
@@ -1737,10 +2205,34 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppClassDeclaration>();
 	}
 
+	vl::Ptr<CppCompoundRequirement> AstVisitor::CopyNode(CppCompoundRequirement* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppRequirement*>(node)).Cast<CppCompoundRequirement>();
+	}
+
+	vl::Ptr<CppConceptDeclaration> AstVisitor::CopyNode(CppConceptDeclaration* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppConceptDeclaration>();
+	}
+
 	vl::Ptr<CppConstType> AstVisitor::CopyNode(CppConstType* node)
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppConstType>();
+	}
+
+	vl::Ptr<CppConstrainedGenericParameter> AstVisitor::CopyNode(CppConstrainedGenericParameter* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppConstrainedGenericParameter>();
+	}
+
+	vl::Ptr<CppConstrainedPlaceholder> AstVisitor::CopyNode(CppConstrainedPlaceholder* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppConstrainedPlaceholder>();
 	}
 
 	vl::Ptr<CppContinueStat> AstVisitor::CopyNode(CppContinueStat* node)
@@ -1815,6 +2307,12 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppDeclaratorVariablePart*>(node)).Cast<CppDeclaratorVariablePartToResolve>();
 	}
 
+	vl::Ptr<CppDecltypeDtorIdentifier> AstVisitor::CopyNode(CppDecltypeDtorIdentifier* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppIdentifier*>(node)).Cast<CppDecltypeDtorIdentifier>();
+	}
+
 	vl::Ptr<CppDefaultStat> AstVisitor::CopyNode(CppDefaultStat* node)
 	{
 		if (!node) return nullptr;
@@ -1833,6 +2331,12 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppDoWhileStat>();
 	}
 
+	vl::Ptr<CppEmptyDeclaration> AstVisitor::CopyNode(CppEmptyDeclaration* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppEmptyDeclaration>();
+	}
+
 	vl::Ptr<CppEmptyStat> AstVisitor::CopyNode(CppEmptyStat* node)
 	{
 		if (!node) return nullptr;
@@ -1843,6 +2347,12 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppEnumDeclaration>();
+	}
+
+	vl::Ptr<CppExplicitInstantiationDeclaration> AstVisitor::CopyNode(CppExplicitInstantiationDeclaration* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppExplicitInstantiationDeclaration>();
 	}
 
 	vl::Ptr<CppExprOnly> AstVisitor::CopyNode(CppExprOnly* node)
@@ -1861,6 +2371,12 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppExternDeclaration>();
+	}
+
+	vl::Ptr<CppFoldExpr> AstVisitor::CopyNode(CppFoldExpr* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppFoldExpr>();
 	}
 
 	vl::Ptr<CppForStat> AstVisitor::CopyNode(CppForStat* node)
@@ -1941,6 +2457,12 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppNamespaceDeclaration>();
 	}
 
+	vl::Ptr<CppNestedRequirement> AstVisitor::CopyNode(CppNestedRequirement* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppRequirement*>(node)).Cast<CppNestedRequirement>();
+	}
+
 	vl::Ptr<CppNewExpr> AstVisitor::CopyNode(CppNewExpr* node)
 	{
 		if (!node) return nullptr;
@@ -1983,6 +2505,12 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppPostfixUnaryExpr>();
 	}
 
+	vl::Ptr<CppPragmaDeclaration> AstVisitor::CopyNode(CppPragmaDeclaration* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppPragmaDeclaration>();
+	}
+
 	vl::Ptr<CppPrefixUnaryExpr> AstVisitor::CopyNode(CppPrefixUnaryExpr* node)
 	{
 		if (!node) return nullptr;
@@ -2007,10 +2535,22 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppQualifiedName>();
 	}
 
+	vl::Ptr<CppRequiresExpr> AstVisitor::CopyNode(CppRequiresExpr* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppRequiresExpr>();
+	}
+
 	vl::Ptr<CppReturnStat> AstVisitor::CopyNode(CppReturnStat* node)
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppReturnStat>();
+	}
+
+	vl::Ptr<CppSimpleRequirement> AstVisitor::CopyNode(CppSimpleRequirement* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppRequirement*>(node)).Cast<CppSimpleRequirement>();
 	}
 
 	vl::Ptr<CppSizeofExpr> AstVisitor::CopyNode(CppSizeofExpr* node)
@@ -2091,10 +2631,28 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppTypeOrExprToResolve>();
 	}
 
+	vl::Ptr<CppTypeRequirement> AstVisitor::CopyNode(CppTypeRequirement* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppRequirement*>(node)).Cast<CppTypeRequirement>();
+	}
+
+	vl::Ptr<CppTypeTraitExpr> AstVisitor::CopyNode(CppTypeTraitExpr* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppTypeTraitExpr>();
+	}
+
 	vl::Ptr<CppTypedefDeclaration> AstVisitor::CopyNode(CppTypedefDeclaration* node)
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppTypedefDeclaration>();
+	}
+
+	vl::Ptr<CppUnalignedType> AstVisitor::CopyNode(CppUnalignedType* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppUnalignedType>();
 	}
 
 	vl::Ptr<CppUsingNamespaceDeclaration> AstVisitor::CopyNode(CppUsingNamespaceDeclaration* node)
@@ -2125,6 +2683,18 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppVarInit*>(node)).Cast<CppVarParanthesisInit>();
+	}
+
+	vl::Ptr<CppVarParanthesisInitCommon> AstVisitor::CopyNode(CppVarParanthesisInitCommon* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppVarInit*>(node)).Cast<CppVarParanthesisInitCommon>();
+	}
+
+	vl::Ptr<CppVarParanthesisInitToResolve> AstVisitor::CopyNode(CppVarParanthesisInitToResolve* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppVarInit*>(node)).Cast<CppVarParanthesisInitToResolve>();
 	}
 
 	vl::Ptr<CppVarStatInit> AstVisitor::CopyNode(CppVarStatInit* node)

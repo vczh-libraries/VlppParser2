@@ -11,6 +11,11 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(vl::glr::ParsingToken& token) {}
 	void AstVisitor::Traverse(vl::glr::ParsingAstBase* node) {}
 	void AstVisitor::Traverse(CppAdvancedType* node) {}
+	void AstVisitor::Traverse(CppAttribute* node) {}
+	void AstVisitor::Traverse(CppAttributeSpecifier* node) {}
+	void AstVisitor::Traverse(CppAttributedStat* node) {}
+	void AstVisitor::Traverse(CppAttributedType* node) {}
+	void AstVisitor::Traverse(CppBalancedToken* node) {}
 	void AstVisitor::Traverse(CppBinaryExpr* node) {}
 	void AstVisitor::Traverse(CppBlockStat* node) {}
 	void AstVisitor::Traverse(CppBraceExpr* node) {}
@@ -22,7 +27,11 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppClassDeclaration* node) {}
 	void AstVisitor::Traverse(CppClassInheritance* node) {}
 	void AstVisitor::Traverse(CppClassMemberPart* node) {}
+	void AstVisitor::Traverse(CppCompoundRequirement* node) {}
+	void AstVisitor::Traverse(CppConceptDeclaration* node) {}
 	void AstVisitor::Traverse(CppConstType* node) {}
+	void AstVisitor::Traverse(CppConstrainedGenericParameter* node) {}
+	void AstVisitor::Traverse(CppConstrainedPlaceholder* node) {}
 	void AstVisitor::Traverse(CppContinueStat* node) {}
 	void AstVisitor::Traverse(CppDeclStat* node) {}
 	void AstVisitor::Traverse(CppDeclaration* node) {}
@@ -40,17 +49,22 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppDeclaratorVariablePart* node) {}
 	void AstVisitor::Traverse(CppDeclaratorVariablePartCommon* node) {}
 	void AstVisitor::Traverse(CppDeclaratorVariablePartToResolve* node) {}
+	void AstVisitor::Traverse(CppDecltypeDtorIdentifier* node) {}
 	void AstVisitor::Traverse(CppDefaultStat* node) {}
 	void AstVisitor::Traverse(CppDeleteExpr* node) {}
 	void AstVisitor::Traverse(CppDoWhileStat* node) {}
+	void AstVisitor::Traverse(CppEmptyDeclaration* node) {}
 	void AstVisitor::Traverse(CppEmptyStat* node) {}
 	void AstVisitor::Traverse(CppEnumBody* node) {}
 	void AstVisitor::Traverse(CppEnumDeclaration* node) {}
 	void AstVisitor::Traverse(CppEnumItem* node) {}
+	void AstVisitor::Traverse(CppExplicitInstantiationDeclaration* node) {}
 	void AstVisitor::Traverse(CppExprOnly* node) {}
 	void AstVisitor::Traverse(CppExprStat* node) {}
 	void AstVisitor::Traverse(CppExternDeclaration* node) {}
 	void AstVisitor::Traverse(CppFile* node) {}
+	void AstVisitor::Traverse(CppFoldExpr* node) {}
+	void AstVisitor::Traverse(CppFoldOperator* node) {}
 	void AstVisitor::Traverse(CppForStat* node) {}
 	void AstVisitor::Traverse(CppForStatConditionPart* node) {}
 	void AstVisitor::Traverse(CppForStatIterateCondition* node) {}
@@ -71,6 +85,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppNameIdentifier* node) {}
 	void AstVisitor::Traverse(CppNamespaceDeclaration* node) {}
 	void AstVisitor::Traverse(CppNamespaceName* node) {}
+	void AstVisitor::Traverse(CppNestedRequirement* node) {}
 	void AstVisitor::Traverse(CppNewExpr* node) {}
 	void AstVisitor::Traverse(CppNumericExprLiteral* node) {}
 	void AstVisitor::Traverse(CppOperatorIdentifier* node) {}
@@ -78,11 +93,15 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppOrdinaryGenericParameter* node) {}
 	void AstVisitor::Traverse(CppParenthesisExpr* node) {}
 	void AstVisitor::Traverse(CppPostfixUnaryExpr* node) {}
+	void AstVisitor::Traverse(CppPragmaDeclaration* node) {}
 	void AstVisitor::Traverse(CppPrefixUnaryExpr* node) {}
 	void AstVisitor::Traverse(CppPrimitiveExprLiteral* node) {}
 	void AstVisitor::Traverse(CppPrimitiveType* node) {}
 	void AstVisitor::Traverse(CppQualifiedName* node) {}
+	void AstVisitor::Traverse(CppRequirement* node) {}
+	void AstVisitor::Traverse(CppRequiresExpr* node) {}
 	void AstVisitor::Traverse(CppReturnStat* node) {}
+	void AstVisitor::Traverse(CppSimpleRequirement* node) {}
 	void AstVisitor::Traverse(CppSizeofExpr* node) {}
 	void AstVisitor::Traverse(CppStatement* node) {}
 	void AstVisitor::Traverse(CppStatementToResolve* node) {}
@@ -100,13 +119,19 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppTypeOrExprOrOthers* node) {}
 	void AstVisitor::Traverse(CppTypeOrExprOrOthersToResolve* node) {}
 	void AstVisitor::Traverse(CppTypeOrExprToResolve* node) {}
+	void AstVisitor::Traverse(CppTypeRequirement* node) {}
+	void AstVisitor::Traverse(CppTypeTraitExpr* node) {}
 	void AstVisitor::Traverse(CppTypedefDeclaration* node) {}
+	void AstVisitor::Traverse(CppUnalignedType* node) {}
+	void AstVisitor::Traverse(CppUsingDeclarator* node) {}
 	void AstVisitor::Traverse(CppUsingNamespaceDeclaration* node) {}
 	void AstVisitor::Traverse(CppUsingTypeDeclaration* node) {}
 	void AstVisitor::Traverse(CppUsingValueDeclaration* node) {}
 	void AstVisitor::Traverse(CppVarBraceInit* node) {}
 	void AstVisitor::Traverse(CppVarInit* node) {}
 	void AstVisitor::Traverse(CppVarParanthesisInit* node) {}
+	void AstVisitor::Traverse(CppVarParanthesisInitCommon* node) {}
+	void AstVisitor::Traverse(CppVarParanthesisInitToResolve* node) {}
 	void AstVisitor::Traverse(CppVarStatInit* node) {}
 	void AstVisitor::Traverse(CppVarStatInitItem* node) {}
 	void AstVisitor::Traverse(CppVarValueInit* node) {}
@@ -119,6 +144,11 @@ namespace cpp_parser::traverse_visitor
 
 	void AstVisitor::Finishing(vl::glr::ParsingAstBase* node) {}
 	void AstVisitor::Finishing(CppAdvancedType* node) {}
+	void AstVisitor::Finishing(CppAttribute* node) {}
+	void AstVisitor::Finishing(CppAttributeSpecifier* node) {}
+	void AstVisitor::Finishing(CppAttributedStat* node) {}
+	void AstVisitor::Finishing(CppAttributedType* node) {}
+	void AstVisitor::Finishing(CppBalancedToken* node) {}
 	void AstVisitor::Finishing(CppBinaryExpr* node) {}
 	void AstVisitor::Finishing(CppBlockStat* node) {}
 	void AstVisitor::Finishing(CppBraceExpr* node) {}
@@ -130,7 +160,11 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppClassDeclaration* node) {}
 	void AstVisitor::Finishing(CppClassInheritance* node) {}
 	void AstVisitor::Finishing(CppClassMemberPart* node) {}
+	void AstVisitor::Finishing(CppCompoundRequirement* node) {}
+	void AstVisitor::Finishing(CppConceptDeclaration* node) {}
 	void AstVisitor::Finishing(CppConstType* node) {}
+	void AstVisitor::Finishing(CppConstrainedGenericParameter* node) {}
+	void AstVisitor::Finishing(CppConstrainedPlaceholder* node) {}
 	void AstVisitor::Finishing(CppContinueStat* node) {}
 	void AstVisitor::Finishing(CppDeclStat* node) {}
 	void AstVisitor::Finishing(CppDeclaration* node) {}
@@ -148,17 +182,22 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppDeclaratorVariablePart* node) {}
 	void AstVisitor::Finishing(CppDeclaratorVariablePartCommon* node) {}
 	void AstVisitor::Finishing(CppDeclaratorVariablePartToResolve* node) {}
+	void AstVisitor::Finishing(CppDecltypeDtorIdentifier* node) {}
 	void AstVisitor::Finishing(CppDefaultStat* node) {}
 	void AstVisitor::Finishing(CppDeleteExpr* node) {}
 	void AstVisitor::Finishing(CppDoWhileStat* node) {}
+	void AstVisitor::Finishing(CppEmptyDeclaration* node) {}
 	void AstVisitor::Finishing(CppEmptyStat* node) {}
 	void AstVisitor::Finishing(CppEnumBody* node) {}
 	void AstVisitor::Finishing(CppEnumDeclaration* node) {}
 	void AstVisitor::Finishing(CppEnumItem* node) {}
+	void AstVisitor::Finishing(CppExplicitInstantiationDeclaration* node) {}
 	void AstVisitor::Finishing(CppExprOnly* node) {}
 	void AstVisitor::Finishing(CppExprStat* node) {}
 	void AstVisitor::Finishing(CppExternDeclaration* node) {}
 	void AstVisitor::Finishing(CppFile* node) {}
+	void AstVisitor::Finishing(CppFoldExpr* node) {}
+	void AstVisitor::Finishing(CppFoldOperator* node) {}
 	void AstVisitor::Finishing(CppForStat* node) {}
 	void AstVisitor::Finishing(CppForStatConditionPart* node) {}
 	void AstVisitor::Finishing(CppForStatIterateCondition* node) {}
@@ -179,6 +218,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppNameIdentifier* node) {}
 	void AstVisitor::Finishing(CppNamespaceDeclaration* node) {}
 	void AstVisitor::Finishing(CppNamespaceName* node) {}
+	void AstVisitor::Finishing(CppNestedRequirement* node) {}
 	void AstVisitor::Finishing(CppNewExpr* node) {}
 	void AstVisitor::Finishing(CppNumericExprLiteral* node) {}
 	void AstVisitor::Finishing(CppOperatorIdentifier* node) {}
@@ -186,11 +226,15 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppOrdinaryGenericParameter* node) {}
 	void AstVisitor::Finishing(CppParenthesisExpr* node) {}
 	void AstVisitor::Finishing(CppPostfixUnaryExpr* node) {}
+	void AstVisitor::Finishing(CppPragmaDeclaration* node) {}
 	void AstVisitor::Finishing(CppPrefixUnaryExpr* node) {}
 	void AstVisitor::Finishing(CppPrimitiveExprLiteral* node) {}
 	void AstVisitor::Finishing(CppPrimitiveType* node) {}
 	void AstVisitor::Finishing(CppQualifiedName* node) {}
+	void AstVisitor::Finishing(CppRequirement* node) {}
+	void AstVisitor::Finishing(CppRequiresExpr* node) {}
 	void AstVisitor::Finishing(CppReturnStat* node) {}
+	void AstVisitor::Finishing(CppSimpleRequirement* node) {}
 	void AstVisitor::Finishing(CppSizeofExpr* node) {}
 	void AstVisitor::Finishing(CppStatement* node) {}
 	void AstVisitor::Finishing(CppStatementToResolve* node) {}
@@ -208,13 +252,19 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppTypeOrExprOrOthers* node) {}
 	void AstVisitor::Finishing(CppTypeOrExprOrOthersToResolve* node) {}
 	void AstVisitor::Finishing(CppTypeOrExprToResolve* node) {}
+	void AstVisitor::Finishing(CppTypeRequirement* node) {}
+	void AstVisitor::Finishing(CppTypeTraitExpr* node) {}
 	void AstVisitor::Finishing(CppTypedefDeclaration* node) {}
+	void AstVisitor::Finishing(CppUnalignedType* node) {}
+	void AstVisitor::Finishing(CppUsingDeclarator* node) {}
 	void AstVisitor::Finishing(CppUsingNamespaceDeclaration* node) {}
 	void AstVisitor::Finishing(CppUsingTypeDeclaration* node) {}
 	void AstVisitor::Finishing(CppUsingValueDeclaration* node) {}
 	void AstVisitor::Finishing(CppVarBraceInit* node) {}
 	void AstVisitor::Finishing(CppVarInit* node) {}
 	void AstVisitor::Finishing(CppVarParanthesisInit* node) {}
+	void AstVisitor::Finishing(CppVarParanthesisInitCommon* node) {}
+	void AstVisitor::Finishing(CppVarParanthesisInitToResolve* node) {}
 	void AstVisitor::Finishing(CppVarStatInit* node) {}
 	void AstVisitor::Finishing(CppVarStatInitItem* node) {}
 	void AstVisitor::Finishing(CppVarValueInit* node) {}
@@ -266,6 +316,21 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppConstrainedGenericParameter* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppConstrainedGenericParameter*>(node));
+		InspectInto(node->constraint.Obj());
+		InspectInto(node->id.Obj());
+		InspectInto(node->init.Obj());
+		Traverse(node->variadic);
+		Finishing(static_cast<CppConstrainedGenericParameter*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppGenericArgument* node)
 	{
 		if (!node) return;
@@ -311,6 +376,10 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppVariablesDeclaration*>(node));
 		InspectInto(node->firstVarPart.Obj());
 		InspectInto(node->type.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -330,9 +399,18 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclaration*>(node));
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppClassDeclaration*>(node));
+		Traverse(node->abstractKeyword);
 		InspectInto(node->arguments.Obj());
 		InspectInto(node->body.Obj());
+		for (auto&& listItem : node->headAttributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		Traverse(node->name);
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -353,13 +431,46 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppEnumDeclaration*>(node));
 		InspectInto(node->body.Obj());
+		for (auto&& listItem : node->headAttributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		Traverse(node->name);
 		InspectInto(node->type.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppEnumDeclaration*>(node));
+		Finishing(static_cast<CppDeclarationCommon*>(node));
+		Finishing(static_cast<CppDeclaration*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppExplicitInstantiationDeclaration* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppDeclaration*>(node));
+		Traverse(static_cast<CppDeclarationCommon*>(node));
+		Traverse(static_cast<CppExplicitInstantiationDeclaration*>(node));
+		InspectInto(node->decl.Obj());
+		Traverse(node->externKeyword);
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->keywords)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppExplicitInstantiationDeclaration*>(node));
 		Finishing(static_cast<CppDeclarationCommon*>(node));
 		Finishing(static_cast<CppDeclaration*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -376,11 +487,40 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppTemplateDeclaration*>(node));
 		InspectInto(node->decl.Obj());
 		InspectInto(node->genericHeader.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppTemplateDeclaration*>(node));
+		Finishing(static_cast<CppDeclarationCommon*>(node));
+		Finishing(static_cast<CppDeclaration*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppConceptDeclaration* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppDeclaration*>(node));
+		Traverse(static_cast<CppDeclarationCommon*>(node));
+		Traverse(static_cast<CppConceptDeclaration*>(node));
+		InspectInto(node->constraint.Obj());
+		Traverse(node->name);
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->keywords)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppConceptDeclaration*>(node));
 		Finishing(static_cast<CppDeclarationCommon*>(node));
 		Finishing(static_cast<CppDeclaration*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -397,6 +537,10 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppStaticAssertDeclaration*>(node));
 		InspectInto(node->expr.Obj());
 		InspectInto(node->message.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -417,11 +561,62 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppTypedefDeclaration*>(node));
 		InspectInto(node->decl.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppTypedefDeclaration*>(node));
+		Finishing(static_cast<CppDeclarationCommon*>(node));
+		Finishing(static_cast<CppDeclaration*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppEmptyDeclaration* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppDeclaration*>(node));
+		Traverse(static_cast<CppDeclarationCommon*>(node));
+		Traverse(static_cast<CppEmptyDeclaration*>(node));
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->keywords)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppEmptyDeclaration*>(node));
+		Finishing(static_cast<CppDeclarationCommon*>(node));
+		Finishing(static_cast<CppDeclaration*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppPragmaDeclaration* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppDeclaration*>(node));
+		Traverse(static_cast<CppDeclarationCommon*>(node));
+		Traverse(static_cast<CppPragmaDeclaration*>(node));
+		InspectInto(node->payload.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->keywords)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppPragmaDeclaration*>(node));
 		Finishing(static_cast<CppDeclarationCommon*>(node));
 		Finishing(static_cast<CppDeclaration*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -437,6 +632,10 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppExternDeclaration*>(node));
 		for (auto&& listItem : node->decls)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->attributes)
 		{
 			InspectInto(listItem.Obj());
 		}
@@ -463,7 +662,16 @@ namespace cpp_parser::traverse_visitor
 		{
 			InspectInto(listItem.Obj());
 		}
+		for (auto&& listItem : node->headAttributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Traverse(node->inlineKeyword);
 		for (auto&& listItem : node->names)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->attributes)
 		{
 			InspectInto(listItem.Obj());
 		}
@@ -490,6 +698,10 @@ namespace cpp_parser::traverse_visitor
 		{
 			InspectInto(listItem.Obj());
 		}
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -509,8 +721,14 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclaration*>(node));
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppUsingValueDeclaration*>(node));
-		InspectInto(node->name.Obj());
-		Traverse(node->typenameKeyword);
+		for (auto&& listItem : node->items)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -531,7 +749,15 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppUsingTypeDeclaration*>(node));
 		Traverse(node->name);
+		for (auto&& listItem : node->nameAttributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		InspectInto(node->type.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -552,6 +778,10 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclarationCommon*>(node));
 		Traverse(static_cast<CppFriendTypeDeclaration*>(node));
 		InspectInto(node->type.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		for (auto&& listItem : node->keywords)
 		{
 			InspectInto(listItem.Obj());
@@ -601,6 +831,7 @@ namespace cpp_parser::traverse_visitor
 		InspectInto(node->expr.Obj());
 		InspectInto(node->id.Obj());
 		InspectInto(node->parent.Obj());
+		Traverse(node->templateKeyword);
 		Finishing(static_cast<CppQualifiedName*>(node));
 		Finishing(static_cast<CppTypeOrExpr*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -698,6 +929,50 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppRequiresExpr* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppExprOnly*>(node));
+		Traverse(static_cast<CppRequiresExpr*>(node));
+		Traverse(node->open);
+		for (auto&& listItem : node->parameters)
+		{
+			InspectInto(listItem.Obj());
+		}
+		for (auto&& listItem : node->requirements)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppRequiresExpr*>(node));
+		Finishing(static_cast<CppExprOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppFoldExpr* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppExprOnly*>(node));
+		Traverse(static_cast<CppFoldExpr*>(node));
+		InspectInto(node->left.Obj());
+		InspectInto(node->leftOp.Obj());
+		InspectInto(node->right.Obj());
+		InspectInto(node->rightOp.Obj());
+		Traverse(node->variadic);
+		Finishing(static_cast<CppFoldExpr*>(node));
+		Finishing(static_cast<CppExprOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppParenthesisExpr* node)
 	{
 		if (!node) return;
@@ -745,6 +1020,26 @@ namespace cpp_parser::traverse_visitor
 		Traverse(node->keyword);
 		InspectInto(node->type.Obj());
 		Finishing(static_cast<CppCastExpr*>(node));
+		Finishing(static_cast<CppExprOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppTypeTraitExpr* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppExprOnly*>(node));
+		Traverse(static_cast<CppTypeTraitExpr*>(node));
+		Traverse(node->keyword);
+		for (auto&& listItem : node->types)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppTypeTraitExpr*>(node));
 		Finishing(static_cast<CppExprOnly*>(node));
 		Finishing(static_cast<CppTypeOrExpr*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -810,10 +1105,6 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppTypeOrExpr*>(node));
 		Traverse(static_cast<CppExprOnly*>(node));
 		Traverse(static_cast<CppNewExpr*>(node));
-		for (auto&& listItem : node->arrayArguments)
-		{
-			InspectInto(listItem.Obj());
-		}
 		InspectInto(node->init.Obj());
 		for (auto&& listItem : node->placementArguments)
 		{
@@ -823,6 +1114,7 @@ namespace cpp_parser::traverse_visitor
 		{
 			InspectInto(listItem.Obj());
 		}
+		Traverse(node->typeOpen);
 		Finishing(static_cast<CppNewExpr*>(node));
 		Finishing(static_cast<CppExprOnly*>(node));
 		Finishing(static_cast<CppTypeOrExpr*>(node));
@@ -984,6 +1276,40 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppConstrainedPlaceholder* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppTypeOnly*>(node));
+		Traverse(static_cast<CppConstrainedPlaceholder*>(node));
+		InspectInto(node->constraint.Obj());
+		InspectInto(node->placeholder.Obj());
+		Finishing(static_cast<CppConstrainedPlaceholder*>(node));
+		Finishing(static_cast<CppTypeOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppAttributedType* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppTypeOnly*>(node));
+		Traverse(static_cast<CppAttributedType*>(node));
+		InspectInto(node->attribute.Obj());
+		InspectInto(node->type.Obj());
+		Finishing(static_cast<CppAttributedType*>(node));
+		Finishing(static_cast<CppTypeOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppConstType* node)
 	{
 		if (!node) return;
@@ -994,6 +1320,22 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppConstType*>(node));
 		InspectInto(node->type.Obj());
 		Finishing(static_cast<CppConstType*>(node));
+		Finishing(static_cast<CppTypeOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppUnalignedType* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppTypeOnly*>(node));
+		Traverse(static_cast<CppUnalignedType*>(node));
+		InspectInto(node->type.Obj());
+		Finishing(static_cast<CppUnalignedType*>(node));
 		Finishing(static_cast<CppTypeOnly*>(node));
 		Finishing(static_cast<CppTypeOrExpr*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -1027,6 +1369,22 @@ namespace cpp_parser::traverse_visitor
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppStatementToResolve*>(node));
+		Finishing(static_cast<CppStatement*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppAttributedStat* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppStatement*>(node));
+		Traverse(static_cast<CppAttributedStat*>(node));
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		InspectInto(node->stat.Obj());
+		Finishing(static_cast<CppAttributedStat*>(node));
 		Finishing(static_cast<CppStatement*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1209,6 +1567,7 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppStatement*>(node));
 		Traverse(static_cast<CppIfElseStat*>(node));
 		InspectInto(node->condition.Obj());
+		Traverse(node->constexprKeyword);
 		InspectInto(node->falseStat.Obj());
 		InspectInto(node->trueStat.Obj());
 		InspectInto(node->varsDecl.Obj());
@@ -1297,6 +1656,18 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppDecltypeDtorIdentifier* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppIdentifier*>(node));
+		Traverse(static_cast<CppDecltypeDtorIdentifier*>(node));
+		InspectInto(node->expr.Obj());
+		Finishing(static_cast<CppDecltypeDtorIdentifier*>(node));
+		Finishing(static_cast<CppIdentifier*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppOperatorTypeIdentifier* node)
 	{
 		if (!node) return;
@@ -1306,6 +1677,56 @@ namespace cpp_parser::traverse_visitor
 		InspectInto(node->type.Obj());
 		Finishing(static_cast<CppOperatorTypeIdentifier*>(node));
 		Finishing(static_cast<CppIdentifier*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppSimpleRequirement* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppRequirement*>(node));
+		Traverse(static_cast<CppSimpleRequirement*>(node));
+		InspectInto(node->expr.Obj());
+		Finishing(static_cast<CppSimpleRequirement*>(node));
+		Finishing(static_cast<CppRequirement*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppTypeRequirement* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppRequirement*>(node));
+		Traverse(static_cast<CppTypeRequirement*>(node));
+		InspectInto(node->name.Obj());
+		Finishing(static_cast<CppTypeRequirement*>(node));
+		Finishing(static_cast<CppRequirement*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppCompoundRequirement* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppRequirement*>(node));
+		Traverse(static_cast<CppCompoundRequirement*>(node));
+		InspectInto(node->constraint.Obj());
+		InspectInto(node->expr.Obj());
+		Traverse(node->noexceptKeyword);
+		Finishing(static_cast<CppCompoundRequirement*>(node));
+		Finishing(static_cast<CppRequirement*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppNestedRequirement* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppRequirement*>(node));
+		Traverse(static_cast<CppNestedRequirement*>(node));
+		InspectInto(node->constraint.Obj());
+		Finishing(static_cast<CppNestedRequirement*>(node));
+		Finishing(static_cast<CppRequirement*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
@@ -1330,6 +1751,11 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppDeclaratorFunctionPart*>(node));
 		Traverse(static_cast<CppDeclaratorFunctionPartCommon*>(node));
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
+		InspectInto(node->constraint.Obj());
 		InspectInto(node->deferredType.Obj());
 		for (auto&& listItem : node->keywords)
 		{
@@ -1383,6 +1809,10 @@ namespace cpp_parser::traverse_visitor
 		{
 			InspectInto(listItem.Obj());
 		}
+		for (auto&& listItem : node->nameAttributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		Traverse(node->variadic);
 		Finishing(static_cast<CppDeclaratorCommon*>(node));
 		Finishing(static_cast<CppDeclarator*>(node));
@@ -1403,17 +1833,7 @@ namespace cpp_parser::traverse_visitor
 
 	void AstVisitor::Visit(CppVarParanthesisInit* node)
 	{
-		if (!node) return;
-		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
-		Traverse(static_cast<CppVarInit*>(node));
-		Traverse(static_cast<CppVarParanthesisInit*>(node));
-		for (auto&& listItem : node->arguments)
-		{
-			InspectInto(listItem.Obj());
-		}
-		Finishing(static_cast<CppVarParanthesisInit*>(node));
-		Finishing(static_cast<CppVarInit*>(node));
-		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+		node->Accept(static_cast<CppVarParanthesisInit::IVisitor*>(this));
 	}
 
 	void AstVisitor::Visit(CppVarBraceInit* node)
@@ -1443,6 +1863,40 @@ namespace cpp_parser::traverse_visitor
 		}
 		InspectInto(node->stat.Obj());
 		Finishing(static_cast<CppVarStatInit*>(node));
+		Finishing(static_cast<CppVarInit*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppVarParanthesisInitToResolve* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppVarInit*>(node));
+		Traverse(static_cast<CppVarParanthesisInit*>(node));
+		Traverse(static_cast<CppVarParanthesisInitToResolve*>(node));
+		for (auto&& listItem : node->candidates)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppVarParanthesisInitToResolve*>(node));
+		Finishing(static_cast<CppVarParanthesisInit*>(node));
+		Finishing(static_cast<CppVarInit*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppVarParanthesisInitCommon* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppVarInit*>(node));
+		Traverse(static_cast<CppVarParanthesisInit*>(node));
+		Traverse(static_cast<CppVarParanthesisInitCommon*>(node));
+		for (auto&& listItem : node->arguments)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Finishing(static_cast<CppVarParanthesisInitCommon*>(node));
+		Finishing(static_cast<CppVarParanthesisInit*>(node));
 		Finishing(static_cast<CppVarInit*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1521,6 +1975,12 @@ namespace cpp_parser::traverse_visitor
 		node->Accept(static_cast<CppIdentifier::IVisitor*>(this));
 	}
 
+	void AstVisitor::InspectInto(CppRequirement* node)
+	{
+		if (!node) return;
+		node->Accept(static_cast<CppRequirement::IVisitor*>(this));
+	}
+
 	void AstVisitor::InspectInto(CppDeclaratorFunctionPart* node)
 	{
 		if (!node) return;
@@ -1551,11 +2011,56 @@ namespace cpp_parser::traverse_visitor
 		node->Accept(static_cast<CppForStatConditionPart::IVisitor*>(this));
 	}
 
+	void AstVisitor::InspectInto(CppBalancedToken* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppBalancedToken*>(node));
+		for (auto&& listItem : node->children)
+		{
+			InspectInto(listItem.Obj());
+		}
+		Traverse(node->first);
+		Traverse(node->last);
+		Finishing(static_cast<CppBalancedToken*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::InspectInto(CppAttribute* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppAttribute*>(node));
+		InspectInto(node->name.Obj());
+		InspectInto(node->payload.Obj());
+		InspectInto(node->qualifier.Obj());
+		Traverse(node->variadic);
+		Finishing(static_cast<CppAttribute*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::InspectInto(CppAttributeSpecifier* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppAttributeSpecifier*>(node));
+		InspectInto(node->alignment.Obj());
+		for (auto&& listItem : node->items)
+		{
+			InspectInto(listItem.Obj());
+		}
+		InspectInto(node->usingNamespace.Obj());
+		Traverse(node->variadic);
+		Finishing(static_cast<CppAttributeSpecifier*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::InspectInto(CppGenericHeader* node)
 	{
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppGenericHeader*>(node));
+		InspectInto(node->constraint.Obj());
 		for (auto&& listItem : node->parameters)
 		{
 			InspectInto(listItem.Obj());
@@ -1611,12 +2116,25 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::InspectInto(CppFoldOperator* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppFoldOperator*>(node));
+		Finishing(static_cast<CppFoldOperator*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::InspectInto(CppAdvancedType* node)
 	{
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppAdvancedType*>(node));
 		InspectInto(node->argument.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		Finishing(static_cast<CppAdvancedType*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1626,7 +2144,9 @@ namespace cpp_parser::traverse_visitor
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppDeclaratorKeyword*>(node));
+		InspectInto(node->explicitCondition.Obj());
 		Traverse(node->keyword);
+		InspectInto(node->payload.Obj());
 		Finishing(static_cast<CppDeclaratorKeyword*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1651,6 +2171,10 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppDeclaratorArrayPart*>(node));
 		InspectInto(node->argument.Obj());
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		Finishing(static_cast<CppDeclaratorArrayPart*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1661,7 +2185,8 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppVarStatInitItem*>(node));
 		InspectInto(node->init.Obj());
-		Traverse(node->name);
+		InspectInto(node->name.Obj());
+		Traverse(node->variadic);
 		Finishing(static_cast<CppVarStatInitItem*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
@@ -1671,6 +2196,10 @@ namespace cpp_parser::traverse_visitor
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppClassInheritance*>(node));
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		InspectInto(node->type.Obj());
 		Traverse(node->variadic);
 		Finishing(static_cast<CppClassInheritance*>(node));
@@ -1713,6 +2242,10 @@ namespace cpp_parser::traverse_visitor
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppEnumItem*>(node));
+		for (auto&& listItem : node->attributes)
+		{
+			InspectInto(listItem.Obj());
+		}
 		InspectInto(node->expr.Obj());
 		Traverse(node->name);
 		Finishing(static_cast<CppEnumItem*>(node));
@@ -1738,8 +2271,21 @@ namespace cpp_parser::traverse_visitor
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<CppNamespaceName*>(node));
+		Traverse(node->inlineKeyword);
 		Traverse(node->name);
 		Finishing(static_cast<CppNamespaceName*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::InspectInto(CppUsingDeclarator* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppUsingDeclarator*>(node));
+		InspectInto(node->name.Obj());
+		Traverse(node->typenameKeyword);
+		Traverse(node->variadic);
+		Finishing(static_cast<CppUsingDeclarator*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
