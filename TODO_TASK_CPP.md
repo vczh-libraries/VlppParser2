@@ -1,193 +1,249 @@
 # Fixing Recognized Unsupported Syntax
 
-## Historical Template-Ids in Constructor Declarators
+## Ambiguous Nested Template Argument Lists
 
-The [VlppRegex.i experiment](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlppregexi) stops at the `&` in `RegexMatch_<T>(const RegexMatch_<T>&) = delete;` on line 70834, column 39. The missing syntax is the first `<T>`, before the parameter list. Removing just that list from each copy and move constructor on lines 70834, 71122 and 72646 let the original parameter types and assignment operators parse. Cover all six constructors and [both C++17 cases](doc/cpp/Cases_17.md#historical-template-ids-in-constructor-declarators), including the declaration without `= delete`.
+Preserve the competing argument lists in [VlppGlrParserCompiler.i](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlppglrparsercompileri) and [both C++17 cases](doc/cpp/Cases_17.md#ambiguous-nested-template-argument-lists). The parser recognizes line 106500, then AST assembly reports `Type "cpp_parser::CppGenericArguments" is not configured to allow ambiguity.` Both candidates cover columns 10–45, ending just before the final `>`. The comma gives `Array` either two arguments or one argument containing a specialization of `Pair`.
 
-### Grammar
-
-Paths in the diffs are relative to `<VlppParser2 repo>/`. To check the proposal without applying it, concatenate the `diff` blocks in order with LF line endings and pass them to `git apply --cached --check --unidiff-zero -`.
+### Preserve both lists in the AST
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
-@@ -1,1 +1,1 @@
--switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield;
-+switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield, !allow_ctor_template_id;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
-@@ -39,3 +39,3 @@
- @public _ClassMemberDecl
--  ::= {_DeclarationAttribute:attributes} !(allow_unnamed_bitfield; !_CompleteDecl)
-+  ::= {_DeclarationAttribute:attributes} !(allow_unnamed_bitfield, allow_ctor_template_id; !_CompleteDecl)
-   ;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
-@@ -175,3 +175,3 @@
- _UntypedFuncForwardDeclVariablePart
--  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator as DeclaratorVariablePart
-+  ::= !(!allow_ctor_template_id; _DeclaratorUntypedFuncWithoutKeyword:declarator) as DeclaratorVariablePart
-   ;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
-@@ -157,7 +157,11 @@
- // Inline the shared token alternatives. Calling _NameIdentifier here splits the
- // type and expression paths on the first identifier.
--@public _DeclaratorUntypedFuncId
--  ::= _NameToken as NameIdentifier {kind = Normal}
--  ::= !_DtorIdentifier
--  ::= !_OperatorTypeIdentifier
-+_CtorIdentifier
-+  ::= _NameToken as NameIdentifier {kind = Normal}
-+  ;
-+
-+@public _DeclaratorUntypedFuncId
-+  ::= _CtorIdentifier:id [?(allow_ctor_template_id: _GenericArguments:arguments)] as partial Declarator
-+  ::= _DtorIdentifier:id as partial Declarator
-+  ::= _OperatorTypeIdentifier:id as partial Declarator
-   ;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
-@@ -137,3 +137,3 @@
- @public _DeclaratorUntypedFuncWithoutKeyword
--  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId:id {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
-+  ::= [_DeclaratorAKCtorDtor] _DeclaratorUntypedFuncId {_AttributeSpecifier:nameAttributes} _DeclaratorFunctionPart:funcPart as Declarator
-   ;
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt
+@@ -98,1 +98,1 @@
+-@public @sealed class GenericArguments
++@public @sealed @ambiguous class GenericArguments
 ```
 
-The current untyped function rule expects attributes or `(` immediately after the identifier. Making `_DeclaratorUntypedFuncId` a partial `Declarator` lets the ordinary branch fill both `id` and the existing [`arguments` field](Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt). Its sole caller now expands the partial rule directly. The private `_CtorIdentifier` keeps the existing `_NameToken` alternatives inline so the first identifier stays independent of the shared type and expression paths.
+[`_GenericArguments`](Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) already recognizes both readings. In `A<(B < C), D<E>>` the comma belongs to `A`. In `A<B<C, (D < E)>>` it belongs to `B`. An alternative inside a single argument cannot change the length of the enclosing list. Keep the existing expression rules, priorities and `allow_GT` switch. Choosing the comparison requires name lookup.
 
-Use the [existing template argument grammar](Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) before name attributes. The function part still owns parameter references and `= delete`. The destructor and conversion branches fill only `id`. In `operator Box<int>()` the conversion target must own `<int>` exactly once.
+The [AST compiler](Source/ParserGen/CompileAst.cpp) will generate `CppGenericArgumentsCommon` with an `arguments` field and `CppGenericArgumentsToResolve` with a `candidates` list in [CppAst.h](Test/Source/BuiltIn-Cpp/Generated/CppAst.h). Both derive from `CppGenericArguments`. This follows [`VarParanthesisInit`](Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt). Keep the fields on [`QualifiedName`](Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt) and [`Declarator`](Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) typed as `GenericArguments`. Preserve per-argument choices such as `T[N]` inside one ordinary list.
 
-The switch defaults to off at `_File`, keeping `Box<int> (item);` a typed variable declaration at file scope. A class member enables it, including after an access label and through a member template header. The forward-declaration path used by statements forces it off so `f<int>();` inside a method gains no constructor candidate. Class members ending in `;` still go through `_UntypedFuncDeclVariablePart`. Leave the name match against the enclosing class to lookup.
+### Regression input
 
-### Declaration fixture
-
-[The declaration tests](Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp) discover `GenericMember_Decls` inputs automatically. Keep the two deleted assignment operators alongside the constructors to check where each declaration ends.
+[The declaration tests](Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp) discover files in `Generic_Decls` automatically. Include the namespace control, the local declaration, the return expression and the exact declaration from the experiment.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericMember_Decls/ConstructorTemplateIds.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericMember_Decls/ConstructorTemplateIds.txt
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedArgumentLists.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedArgumentLists.txt
 new file mode 100644
 --- /dev/null
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericMember_Decls/ConstructorTemplateIds.txt
-@@ -0,0 +1,24 @@
-+template<typename T>
-+struct Box
-+{
-+    Box<T>(const Box<T>&);
-+    Box<T>(Box<T>&&) = delete;
-+};
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedArgumentLists.txt
+@@ -0,0 +1,9 @@
++A<B<C, D<E>>> x;
 +
-+template<typename T>
-+class RegexMatch_
-+{
-+public:
-+    RegexMatch_<T>(const RegexMatch_<T>&) = delete;
-+    RegexMatch_<T>(RegexMatch_<T>&&) = delete;
-+    RegexMatch_<T>& operator=(const RegexMatch_<T>&) = delete;
-+    RegexMatch_<T>& operator=(RegexMatch_<T>&&) = delete;
-+};
++void f() { A<B<C, D<E>>> x; }
++auto g() { return A<B<C, D<E>>; }
 +
-+template<class T>
-+struct Wrapper
++void build()
 +{
-+    template<class U> Wrapper<T>(U value) {}
-+    operator Box<T>() const;
-+    ~Wrapper() = default;
-+};
++    Array<Pair<Ptr<StateList>, Ptr<EdgeList>>> newStatesAndEdges(rules.map.Count());
++}
 ```
 
-### Traced tests
+### Update tests that expect a single list
 
-Use `traceFile` to measure recognition before replay and check the JSON round trip. Reuse `checkChoice` for `Box<T>(T) {};` because a parenthesized object name followed by a braced initializer can also consume that member. Both readings belong in one declaration. The copy and move cases must each yield one untyped function.
+The existing assertions read `arguments` directly through the old concrete type. Require a concrete list explicitly wherever the list boundaries are known. The helper borrows its elements from the owning node. It must fail on an unexpected ambiguity, even when one candidate would satisfy the assertion.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestCppHelper.h b/Test/UnitTest/BuiltInTest_Cpp/TestCppHelper.h
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestCppHelper.h
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestCppHelper.h
+@@ -54,0 +55,5 @@
++inline const List<Ptr<CppTypeOrExprOrOthers>>& RequireArgumentList(const Ptr<CppGenericArguments>& node)
++{
++	return RequireCppNode<CppGenericArgumentsCommon>(node)->arguments;
++}
++
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestAmbiguity.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestAmbiguity.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestAmbiguity.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestAmbiguity.cpp
+@@ -163,1 +163,1 @@
+-					TEST_ASSERT(name->arguments->arguments.Count() == 2);
++					TEST_ASSERT(RequireArgumentList(name->arguments).Count() == 2);
+@@ -185,1 +185,1 @@
+-		TEST_ASSERT(name->parent->arguments->arguments.Count() == 2);
++		TEST_ASSERT(RequireArgumentList(name->parent->arguments).Count() == 2);
+@@ -187,1 +187,1 @@
+-		auto group = RequireCppNode<CppParenthesisExpr>(shift->arguments->arguments[0]);
++		auto group = RequireCppNode<CppParenthesisExpr>(RequireArgumentList(shift->arguments)[0]);
+@@ -224,1 +224,1 @@
+-				auto arg = RequireCppNode<CppTypeOrExprToResolve>(name->arguments->arguments[0]);
++				auto arg = RequireCppNode<CppTypeOrExprToResolve>(RequireArgumentList(name->arguments)[0]);
+@@ -233,1 +233,1 @@
+-					AssertName(result->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"U" });
++					AssertName(RequireArgumentList(result->arguments)[0], CppQualifiedNameKinds::Context, { L"U" });
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
+@@ -32,1 +32,1 @@
+-				auto array = RequireCppNode<CppTypeOrExprToResolve>(target->arguments->arguments[0]);
++				auto array = RequireCppNode<CppTypeOrExprToResolve>(RequireArgumentList(target->arguments)[0]);
+@@ -263,1 +263,1 @@
+-		TEST_ASSERT(pack->name->arguments->arguments.Count() == 2 && pack->variadic.value == L"...");
++		TEST_ASSERT(RequireArgumentList(pack->name->arguments).Count() == 2 && pack->variadic.value == L"...");
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+@@ -121,1 +121,1 @@
+-			auto argument = AssertName(type->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
++			auto argument = AssertName(RequireArgumentList(type->arguments)[0], CppQualifiedNameKinds::Context, { L"T", L"Rebind" });
+@@ -126,2 +126,3 @@
+-		TEST_ASSERT(type->arguments->arguments.Count() == 2);
+-		for (auto arg : type->arguments->arguments)
++		auto&& args = RequireArgumentList(type->arguments);
++		TEST_ASSERT(args.Count() == 2);
++		for (auto arg : args)
+@@ -291,2 +292,3 @@
+-		TEST_ASSERT(name->arguments && name->arguments->arguments.Count() == 1);
+-		AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Root, { L"U" });
++		auto&& args = RequireArgumentList(name->arguments);
++		TEST_ASSERT(args.Count() == 1);
++		AssertName(args[0], CppQualifiedNameKinds::Root, { L"U" });
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -389,1 +389,2 @@
+-				TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == (vint)ids.size());
++				auto&& args = RequireArgumentList(target->arguments);
++				TEST_ASSERT(args.Count() == (vint)ids.size());
+@@ -393,1 +394,1 @@
+-					AssertName(target->arguments->arguments[index++], CppQualifiedNameKinds::Context, { id });
++					AssertName(args[index++], CppQualifiedNameKinds::Context, { id });
+@@ -698,2 +699,3 @@
+-					TEST_ASSERT(decl->arguments->arguments.Count() == 1);
+-					AssertName(decl->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
++					auto&& args = RequireArgumentList(decl->arguments);
++					TEST_ASSERT(args.Count() == 1);
++					AssertName(args[0], CppQualifiedNameKinds::Context, { L"T" });
+@@ -807,1 +809,1 @@
+-		TEST_ASSERT(box->name->arguments->arguments.Count() == 1 && box->finalKeyword.value == L"final");
++		TEST_ASSERT(RequireArgumentList(box->name->arguments).Count() == 1 && box->finalKeyword.value == L"final");
+@@ -951,1 +953,1 @@
+-			TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == 1);
++			TEST_ASSERT(RequireArgumentList(target->arguments).Count() == 1);
+@@ -954,1 +956,1 @@
+-			TEST_ASSERT(rhs->arguments && rhs->arguments->arguments.Count() == 1);
++			TEST_ASSERT(RequireArgumentList(rhs->arguments).Count() == 1);
+@@ -971,5 +973,7 @@
+-			TEST_ASSERT(name->arguments->arguments.Count() == 1);
+-			auto inner = AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
+-			TEST_ASSERT(inner->arguments->arguments.Count() == 2);
+-			AssertName(inner->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"X" });
+-			AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"Y" });
++			auto&& outerArgs = RequireArgumentList(name->arguments);
++			TEST_ASSERT(outerArgs.Count() == 1);
++			auto inner = AssertName(outerArgs[0], CppQualifiedNameKinds::Context, { L"B" });
++			auto&& innerArgs = RequireArgumentList(inner->arguments);
++			TEST_ASSERT(innerArgs.Count() == 2);
++			AssertName(innerArgs[0], CppQualifiedNameKinds::Context, { L"X" });
++			AssertName(innerArgs[1], CppQualifiedNameKinds::Context, { L"Y" });
+@@ -1087,4 +1091,6 @@
+-		TEST_ASSERT(outer->arguments->arguments.Count() == 1);
+-		auto inner = AssertName(outer->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
+-		TEST_ASSERT(inner->arguments->arguments.Count() == 2);
+-		AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"U" });
++		auto&& outerArgs = RequireArgumentList(outer->arguments);
++		TEST_ASSERT(outerArgs.Count() == 1);
++		auto inner = AssertName(outerArgs[0], CppQualifiedNameKinds::Context, { L"B" });
++		auto&& innerArgs = RequireArgumentList(inner->arguments);
++		TEST_ASSERT(innerArgs.Count() == 2);
++		AssertName(innerArgs[1], CppQualifiedNameKinds::Context, { L"U" });
+@@ -1112,1 +1118,1 @@
+-					AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
++					AssertName(RequireArgumentList(name->arguments)[0], CppQualifiedNameKinds::Context, { L"T" });
+```
+
+### Trace the ambiguous expression and the surrounding statement
+
+Use [`traceExpr` and `traceFile`](Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp) to measure recognition before replay and verify the JSON round trip. The expression may also admit a comparison starting at `A`. Inspect the qualified-name branch for the two lists without assuming candidate order. Both must span exactly `<B<C, D<E>>`. The block introduces a separate statement choice because the last `>` can compare the expression with `x`.
 
 ```diff
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -651,0 +652,5 @@ TEST_FILE
-+		WString historical = L"template<class T> struct Box { Box<T>(T) {}; };";
-+		auto templ = RequireCppNode<CppTemplateDeclaration>(traceFile(L"CtorIdChoice", historical)->decls[0]);
-+		auto part = RequireCppNode<CppClassDeclaration>(templ->decl)->body->memberParts[0];
-+		TEST_ASSERT(part->decls.Count() == 1);
-+		checkChoice(historical, part->decls[0], L"T");
-@@ -675,0 +681,63 @@ TEST_FILE
-+	TEST_CASE(L"Template arguments on in-class constructor declarators")
+@@ -1134,0 +1135,73 @@
++	TEST_CASE(L"Keep the comma with each candidate template argument list")
 +	{
-+		auto check = [&](const wchar_t* label, const WString& input, bool historical)
++		auto outer = [&](const wchar_t* label, const WString& input)
 +		{
-+			auto file = traceFile(label, input);
-+			auto wrapper = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
-+			auto section = RequireCppNode<CppClassDeclaration>(wrapper->decl)->body->memberParts[0];
-+			TEST_ASSERT(section->decls.Count() == 2);
-+			for (vint i = 0; i < 2; i++)
++			auto expr = traceExpr(label, input);
++			if (auto choice = expr.Cast<CppTypeOrExprToResolve>())
 +			{
-+				auto vars = RequireCppNode<CppVariablesDeclaration>(section->decls[i]);
-+				TEST_ASSERT(!vars->type);
-+				auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
-+				TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == L"Box");
-+				if (historical)
-+				{
-+					AssertSource(input, decl->arguments, L"<T>");
-+					TEST_ASSERT(decl->arguments->arguments.Count() == 1);
-+					AssertName(decl->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
-+				}
-+				else
-+				{
-+					TEST_ASSERT(!decl->arguments);
-+				}
-+				auto fn = RequireCppNode<CppDeclaratorFunctionPartCommon>(decl->funcPart);
-+				TEST_ASSERT(fn->parameters.Count() == 1);
-+				AssertSource(input, fn->parameters[0], i == 0 ? L"const Box<T>&" : L"Box<T>&&");
-+				if (i == 0)
-+				{
-+					TEST_ASSERT(fn->keywords.Count() == 0);
-+				}
-+				else
-+				{
-+					TEST_ASSERT(fn->keywords.Count() == 1);
-+					AssertSource(input, fn->keywords[0], L"= delete");
-+				}
++				expr = From(choice->candidates).FindType<CppQualifiedName>().First();
 +			}
++			return AssertName(expr, CppQualifiedNameKinds::Context, { L"A" })->arguments;
 +		};
-+		check(L"CtorIdControl", L"template<class T> struct Box { Box(const Box<T>&); Box(Box<T>&&) = delete; };", false);
-+		check(L"CtorIdTemplate", L"template<class T> struct Box { Box<T>(const Box<T>&); Box<T>(Box<T>&&) = delete; };", true);
++		auto two = outer(L"NestedArgsOuter", L"A<(B < C), D<E>>");
++		auto one = outer(L"NestedArgsInner", L"A<B<C, (D < E)>>");
++		TEST_ASSERT(RequireArgumentList(two).Count() == 2);
++		TEST_ASSERT(RequireArgumentList(one).Count() == 1);
++
++		WString input = L"A<B<C, D<E>>";
++		auto choice = RequireCppNode<CppGenericArgumentsToResolve>(outer(L"NestedArgsChoice", input));
++		TEST_ASSERT(choice->candidates.Count() == 2);
++		AssertSource(input, choice, L"<B<C, D<E>>");
++		bool commaInA = false, commaInB = false;
++		for (auto candidate : choice->candidates)
++		{
++			AssertSource(input, candidate, L"<B<C, D<E>>");
++			auto&& args = RequireArgumentList(candidate);
++			if (args.Count() == 2)
++			{
++				auto less = RequireCppNode<CppBinaryExpr>(args[0]);
++				TEST_ASSERT(less->op == CppOperators::LT);
++				AssertSource(input, less, L"B<C");
++				auto d = AssertName(args[1], CppQualifiedNameKinds::Context, { L"D" });
++				auto&& inner = RequireArgumentList(d->arguments);
++				TEST_ASSERT(inner.Count() == 1);
++				AssertName(inner[0], CppQualifiedNameKinds::Context, { L"E" });
++				commaInA = true;
++			}
++			else
++			{
++				TEST_ASSERT(args.Count() == 1);
++				auto b = AssertName(args[0], CppQualifiedNameKinds::Context, { L"B" });
++				auto&& inner = RequireArgumentList(b->arguments);
++				TEST_ASSERT(inner.Count() == 2);
++				AssertName(inner[0], CppQualifiedNameKinds::Context, { L"C" });
++				auto less = RequireCppNode<CppBinaryExpr>(inner[1]);
++				TEST_ASSERT(less->op == CppOperators::LT);
++				AssertSource(input, less, L"D<E");
++				commaInB = true;
++			}
++		}
++		TEST_ASSERT(commaInA && commaInB);
 +	});
 +
-+	TEST_CASE(L"Keep template arguments on conversion targets, calls and object types")
++	TEST_CASE(L"Keep the declaration alongside a competing template argument list")
 +	{
-+		WString input = L"struct X { operator Box<int>() const; void run() { f<int>(); } }; "
-+			L"Box<int> (item);";
-+		auto file = traceFile(L"CtorIdBoundary", input);
-+		TEST_ASSERT(file->decls.Count() == 2);
-+		auto section = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
-+		TEST_ASSERT(section->decls.Count() == 2);
-+		auto conversion = FirstPart(RequireCppNode<CppVariablesDeclaration>(section->decls[0]));
-+		auto decl = AssertPrefix(conversion->declarator, {});
-+		TEST_ASSERT(!decl->arguments);
-+		AssertSource(input, RequireCppNode<CppOperatorTypeIdentifier>(decl->id)->type, L"Box<int>");
-+		auto run = FirstPart(RequireCppNode<CppVariablesDeclaration>(section->decls[1]));
-+		auto block = RequireCppNode<CppVarStatInit>(run->init)->stat;
-+		TEST_ASSERT(block->statements.Count() == 1);
-+		RequireCppNode<CppCallExpr>(RequireCppNode<CppExprStat>(block->statements[0])->expr);
-+		auto object = RequireCppNode<CppVariablesDeclaration>(file->decls[1]);
-+		AssertSource(input, object->type, L"Box<int>");
-+		AssertSource(input, AssertPrefix(FirstPart(object)->declarator, {})->innerDeclarator, L"item");
++		auto global = traceFile(L"NestedArgsGlobal", L"A<B<C, D<E>>> x;");
++		auto local = traceFile(L"NestedArgsLocal", L"void f() { A<B<C, D<E>>> x; }");
++		auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(local->decls[0]));
++		auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
++		TEST_ASSERT(body->statements.Count() == 1);
++		auto stat = RequireCppNode<CppStatementToResolve>(body->statements[0]);
++		TEST_ASSERT(From(stat->candidates).FindType<CppExprStat>().Count() > 0);
++		auto decl = From(stat->candidates).FindType<CppDeclStat>().First();
++		for (auto node : { global->decls[0], decl->decl })
++		{
++			auto vars = RequireCppNode<CppVariablesDeclaration>(node);
++			auto a = AssertName(vars->type, CppQualifiedNameKinds::Context, { L"A" });
++			auto&& args = RequireArgumentList(a->arguments);
++			TEST_ASSERT(args.Count() == 1);
++			auto b = AssertName(args[0], CppQualifiedNameKinds::Context, { L"B" });
++			TEST_ASSERT(RequireArgumentList(b->arguments).Count() == 2);
++		}
 +	});
 +
 ```
 
 ### Verification
 
-1. Run the [project verification sequence](Project.md#projects-for-verification) with the prescribed rebuilds and TypeScript check. Inspect the generated switch variants. Confirm `_File` and `_DeclNeedSemicolon` retain their entry names and the historical branch appears only where enabled.
-2. Compare `File_CtorIdControl` and `File_CtorIdTemplate` using [`MeasureRecognition`](Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp). Check peak concurrent paths, allocated traces and return stacks, including speculation that disappears before replay. Inspect the two candidates in `File_CtorIdChoice` and the conversion, call and object declaration in `File_CtorIdBoundary`.
-3. Compare unchanged [first-phase traces](Test/ParserLog/BuiltIn-Cpp) with commit `cf60f4fc`. Read the maximum trace ID across each file. The baselines are 95 for `File_CtorControl`, 105 for `File_CtorUnnamedSemi`, 212 for `File_CtorTwoSemis`, 201 for `File_DeductionAndParens` and 972 for `File_ArgumentLocal`. Investigate significant growth before marking the feature fixed.
-4. Rerun the experiment on unmodified `VlppRegex.i` in Release x64. Require exit code 0 before checking the file and project. Preserve Current Progress. On success, update [Syntax Design](doc/cpp/SyntaxDesign.md#untyped-function-shaped-declarators) for the switch and partial rule, and remove the resolved C++17 section and its index entry.
+1. Paths in the diffs are relative to `<VlppParser2 repo>/`. To check the proposed edits against the original index, concatenate the four diff blocks in order with LF line endings and pass them to `git apply --cached --check --unidiff-zero -`. The second patch to `TestTraced.cpp` includes the line offsets from the first.
+2. Begin the [project verification sequence](Project.md#projects-for-verification) with the AST and input changes. When `BuiltInTest_Compiler` regenerates the parser, apply the test changes before the next solution build. Check the generated assembler, visitors and JSON output. Complete the ordered C++ tests with the prescribed rebuilds and finish with the TypeScript check.
+3. Compare the [recognition measurements](Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp) for `Expr_NestedArgsChoice` against `Expr_NestedArgsOuter` and `Expr_NestedArgsInner`, then compare `File_NestedArgsLocal` against `File_NestedArgsGlobal`. Record peak concurrent paths, allocated traces and return stacks. Inspect the instructions and JSON for both list shapes and the separate statement alternatives.
+4. Expect stable recognition for unchanged inputs. Compare the maximum trace ID across each complete [first-phase log](Test/ParserLog/BuiltIn-Cpp) with commit `9a9e143b`. The baselines are 284 for `File_NestedDeclNamespace`, 692 for `File_NestedDeclShallow`, 1251 for `File_NestedDeclLocal`, 2248 for `File_NestedDeclCall` and 973 for `File_ArgumentLocal`. Investigate significant increases separately from expected changes to AST names and field IDs.
+5. Rerun the [experiment](.github/Jobs/job.experiment-cpp.prompt.md#pick-the-first-file) with Current Progress preserved. Require Release x64 `Experiment_Cpp` to return 0 on the unmodified `VlppGlrParserCompiler.i` before checking that file and the VlppParser2 project. On success, document whole-list ambiguity in [Syntax Design](doc/cpp/SyntaxDesign.md#lookup-dependent-choices), point the resolved progress entry there and remove the C++17 gap and its index entry.
 
 ## Additional Instruction
 
