@@ -797,21 +797,39 @@ Check that ordinary `NameIdentifier` nodes have `NameKinds::Normal` and that tok
 
 ## Ambiguity in Variable Template Partial Specializations
 
-[Cases](doc/cpp/Cases_17.md#ambiguity-in-variable-template-partial-specializations) reproduce the failures on lines 92388 and 175484. On the unmodified parser, a nested specialization ends in an invalid trace lookup and an array specialization raises `BuildStepList corrupted with a currentTrace after startIns`. Both controls with `(f<T>)` pass. Test a single lexical distinction shared by these declarations, parameter defaults and mixed comparisons.
+[Cases](doc/cpp/Cases_17.md#ambiguity-in-variable-template-partial-specializations) reproduce the failures on lines 92388 and 175484. On the unmodified parser, a nested specialization ends in an invalid trace lookup and an array specialization raises `BuildStepList corrupted with a currentTrace after startIns`. Both controls with `(f<T>)` pass.
 
 ```diff
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -252 +252 @@ _BExpr5
+@@ -251,2 +251,2 @@ _BExpr5
+-  ::= _BExpr5:left "<" "=" _BExpr4:right as BinaryExpr {op = LE}
 -  ::= _BExpr5:left ">" "=" _BExpr4:right as BinaryExpr {op = GE}
-+  ::= _BExpr5:left ?(allow_GT: ">" "=" _BExpr4:right) as BinaryExpr {op = GE}
-@@ -301 +301 @@ _BExpr_NoComma
++  ::= _BExpr5:left "<=" _BExpr4:right as BinaryExpr {op = LE}
++  ::= _BExpr5:left ">=" _BExpr4:right as BinaryExpr {op = GE}
+@@ -300,2 +300,2 @@ _BExpr_NoComma
+-  ::= _BExpr11:left "<" "<" "=" _BExpr_NoComma:right as BinaryExpr {op = LeftShiftAssign}
 -  ::= _BExpr11:left ">" ">" "=" _BExpr_NoComma:right as BinaryExpr {op = RightShiftAssign}
-+  ::= _BExpr11:left ?(allow_GT: ">" ">" "=" _BExpr_NoComma:right) as BinaryExpr {op = RightShiftAssign}
++  ::= _BExpr11:left "<" "<=" _BExpr_NoComma:right as BinaryExpr {op = LeftShiftAssign}
++  ::= _BExpr11:left ">" ">=" _BExpr_NoComma:right as BinaryExpr {op = RightShiftAssign}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+@@ -41 +41 @@ _BalancedToken
+-  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | EQ:first | NE:first | COMPARE:first
++  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | LE:first | GE:first | EQ:first | NE:first | COMPARE:first
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
+@@ -126,0 +127,2 @@
++LE                      :<=
++GE                      :>=
 ```
 
-The current no-`>` entry still permits a separated `> =` as `>=` and `> > =` as `>>=`. For example, `f<T[N]> = f<T>` can consume `T[N] >= f < T` as one expression and close at the last angle. Apply this hunk together with [mixed comparisons](#mixed-comparisons-in-a-logical-or-expression) before generation. The combined patch gives an adjacent `>=` its own token. Keep `>>` split, read `>>=` as `GT GE` and allow separated operators in ordinary expressions. At template depth a separated equals sign now stays outside the closing angles. This is a narrow change to the [composite punctuator policy](doc/cpp/Cases_Tokenizer.md#composite-punctuators). Measure the gain before updating that policy. Do not disable actual `>=` comparisons in template arguments.
+Add just `<=` (`LE`) and `>=` (`GE`) to the lexer. The old rules could read `T[N]> = f<T` as `T[N] >= f < T` inside a single template argument. With the new rules, `f<T[N]> = f<T>` ends the argument at `GT` and starts the initializer at `ASSIGN`. Likewise `f<C<T, U>> = f<T>` has `GT GT ASSIGN` at the boundary. Without the space, `>>=` gives `GT GE`. Remove the split `"<" "="` and `">" "="` alternatives everywhere. Keep the existing `allow_GT` restrictions on `>` and `>>` and allow real `<=` and `>=` inside arguments.
+
+Apply the [operator-name and fold changes](#mixed-comparisons-in-a-logical-or-expression) before generation. Keep `<<` and `>>` split. Compose `<<=` from `LT LE` and `>>=` from `GT GE`. This also leaves two closing angles before `GE` in `value<C<int>>>=0`. Keep the existing longest match for `<=>`. Update the [composite punctuator policy](doc/cpp/Cases_Tokenizer.md#composite-punctuators) alongside the implementation.
 
 ```diff
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
@@ -836,6 +854,40 @@ diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltI
 +		}
 +	});
 +
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
+@@ -132,0 +133,2 @@
++		case CppTokens::LE:
++		case CppTokens::GE:
+@@ -352,0 +355,27 @@
++
++	TEST_CASE(L"Comparison tokens, shifts and closing template angles")
++	{
++		auto check = [&](const WString& input, std::initializer_list<CppTokens> expected)
++		{
++			List<RegexToken> tokens;
++			cppLexer->Parse(input).ReadToEnd(tokens);
++			TEST_ASSERT(CheckTokens(tokens) == (vint)expected.size());
++			vint i = 0;
++			for (auto kind : expected)
++			{
++				TEST_ASSERT(tokens[i].token == (vint)kind);
++				i++;
++			}
++		};
++		check(L"<=", { CppTokens::LE });
++		check(L">=", { CppTokens::GE });
++		check(L"<=>", { CppTokens::COMPARE });
++		check(L"<<", { CppTokens::LT, CppTokens::LT });
++		check(L">>", { CppTokens::GT, CppTokens::GT });
++		check(L"<<=", { CppTokens::LT, CppTokens::LE });
++		check(L">>=", { CppTokens::GT, CppTokens::GE });
++		check(L">>>=", { CppTokens::GT, CppTokens::GT, CppTokens::GE });
++		check(L"< =", { CppTokens::LT, CppTokens::SPACE, CppTokens::ASSIGN });
++		check(L"> =", { CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN });
++		check(L">> =", { CppTokens::GT, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN });
++	});
 diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericPS_Decls/VariableTemplateInitializers.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericPS_Decls/VariableTemplateInitializers.txt
 new file mode 100644
 --- /dev/null
@@ -850,7 +902,7 @@ new file mode 100644
 +template<class T> constexpr bool handled<Traits<T>> = f<T>;
 ```
 
-Check the full range of the specialization and the distinct `VarValueInit`, including a different name on the right. Preserve any type/index choice inside `T[N]`. The debugger found execution position 351 already past the target 344 before `GetTrace(-1)` in the three-declaration nested example. Save the original trace before changing tokenization. Apply the execution-order repair below to that topology even if the new spelling removes the bad path from these inputs.
+Check the full range of the specialization and the distinct `VarValueInit`, including a different name on the right. Preserve any type/index choice inside `T[N]`. The debugger found execution position 351 already past the target 344 before `GetTrace(-1)` in the three-declaration nested example. Save the original trace before changing tokenization. Verify the execution-order repair on the original trace even if the new tokens eliminate this path.
 
 ## Nested Template-Ids in Initializer Lists and Calls
 
@@ -923,26 +975,87 @@ Check the argument counts for the constructor and call. The qualified initialize
 
 ## Consecutive Defaulted Non-Type Template Parameters
 
-[Cases](doc/cpp/Cases_17.md#consecutive-defaulted-non-type-template-parameters) include the constructor header on line 123094. The numeric default goes on a non-type parameter. A constrained type parameter takes a type default.
+[Cases](doc/cpp/Cases_17.md#consecutive-defaulted-non-type-template-parameters) include the constructor header on line 123094. Parse `A<T> U` once, whether lookup will find a type or a concept named `A`.
 
 ```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt
+@@ -67,8 +66,0 @@ ConstrainedGenericParameter
+-class ConstrainedGenericParameter : TypeOrExprOrOthers
+-{
+-    var constraint : QualifiedName;
+-    var variadic : token;
+-    var id : Identifier;
+-    var init : TypeOrExpr;
+-}
+-
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
-@@ -31 +31 @@ _ConstrainedGenericParameter
+@@ -30,4 +29,0 @@ _ConstrainedGenericParameter
+-_ConstrainedGenericParameter
 -  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
-+  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _Type:init] as ConstrainedGenericParameter
+-  ;
+-
+@@ -37 +32,0 @@ _GenericParameter
+-  ::= !_ConstrainedGenericParameter
 ```
 
-Restrict only the constrained type default. Keep the typed parameter path through `_TypedGenericParameterInit`, including the option with no declarator. The adjacent-angle change also keeps the first default outside `A<U>`. For a shared name default, retain the alternatives needing lookup. Keep the existing `Any T` and `Any... Types` tests.
+Use the existing `_TypedGenericParameter` path for both readings. A single `VariablesDeclaration` stores `A<T>` in `type` and `U` in `firstVarPart.declarator.id`. For `A<T>... Us` the declarator also stores the `variadic` token. For `A<U> = 0` the declarator is absent and the initializer is present. A bare `A<T>` without a declarator or default still returns a `QualifiedName` directly. Leave `class` and `typename` parameters, constrained placeholders such as `Any auto` and compound requirements unchanged.
+
+Keep `_TypedGenericParameterInit` and its `_TypeOrExpr_NoComma_NoGT` entry. The `VarValueInit.expr` field accepts `0`, `int*` and a name such as `T`. Lookup decides whether the parameter denotes a value or a type. Retain any genuine alternatives inside a default without duplicating the whole parameter. The [comparison tokens](#ambiguity-in-variable-template-partial-specializations) keep `=` outside `A<U>`. Update [lookup-dependent choices](doc/cpp/SyntaxDesign.md#lookup-dependent-choices) and regenerate the affected AST and trace baselines when implementing this change.
 
 **Execution-order repair.** The debugger stopped on stack overflow `0xC00000FD`. Successive frames held ambiguity 7 in the three-declaration reproduction. [BuildStepListForAmbiguity](Source/TraceManager/TmRa_BuildExecutionOrder.cpp) walked its own shared prefix and entered the same region through `BuildStepListThroughAmbiguity`. Pass the active region through `BSL_Guidance` even when `CollectNestedAmbiguities` returns no other regions. When scanning `ambiguityBegins`, exclude the active region for that prefix and keep scanning the other links. Carry the path selection into nested walks. Legitimate sibling regions sharing a start must still run. Verify this on the original graph with a small same-start ambiguity test. A depth limit would mask the cycle.
 
 ```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
+@@ -196,2 +196 @@
+-			auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(generic(i)->genericHeader->parameters[0]);
+-			TEST_ASSERT(choice->candidates.Count() == 2);
++			auto param = generic(i)->genericHeader->parameters[0];
+@@ -200,5 +199,2 @@
+-				AssertAmbiguousBranches<CppConstrainedGenericParameter, CppQualifiedName>::AssertCandidates(choice->candidates);
+-			}
+-			else
+-			{
+-				AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
++				AssertName(param, CppQualifiedNameKinds::Context, { L"Any" });
++				continue;
+@@ -206,3 +202,5 @@
+-			auto param = From(choice->candidates).FindType<CppConstrainedGenericParameter>().First();
+-			TEST_ASSERT((param->id != nullptr) == (i <= 2));
+-			TEST_ASSERT((param->variadic.value == L"...") == (i % 2 == 0));
++			auto vars = RequireCppNode<CppVariablesDeclaration>(param);
++			AssertName(vars->type, CppQualifiedNameKinds::Context, { L"Any" });
++			auto decl = AssertPrefix(FirstPart(vars)->declarator, {});
++			TEST_ASSERT((decl->id != nullptr) == (i <= 2));
++			TEST_ASSERT((decl->variadic.value == L"...") == (i % 2 == 0));
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -865,0 +866,19 @@
+@@ -421,3 +421,4 @@
+-		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(first);
+-		TEST_ASSERT(choice->candidates.Count() == 2);
+-		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
++		auto vars = RequireCppNode<CppVariablesDeclaration>(first);
++		AssertName(vars->type, CppQualifiedNameKinds::Context, { L"std", L"regular" });
++		auto declarator = AssertPrefix(FirstPart(vars)->declarator, {});
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(declarator->id)->name.value == L"T");
+@@ -675 +676 @@
+-	TEST_CASE(L"Localize a constrained parameter after an ordinary one")
++	TEST_CASE(L"Keep one declaration for a parameter with a dependent type")
+@@ -682,3 +683,4 @@
+-		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(header->parameters[1]);
+-		TEST_ASSERT(choice->candidates.Count() == 2);
+-		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
++		auto vars = RequireCppNode<CppVariablesDeclaration>(header->parameters[1]);
++		AssertName(vars->type, CppQualifiedNameKinds::Context, { L"T" });
++		auto declarator = AssertPrefix(FirstPart(vars)->declarator, {});
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(declarator->id)->name.value == L"Value");
+@@ -865,0 +868,45 @@
 +	TEST_CASE(L"Adjacent unnamed non-type defaults")
 +	{
 +		traceFile(L"OneDefaultNT", L"template<class T, class U = T, A<U> = 0> void f();");
@@ -956,17 +1069,43 @@ diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltI
 +		for (vint i : { 2, 3 })
 +		{
 +			auto param = RequireCppNode<CppVariablesDeclaration>(header->parameters[i]);
++			AssertSource(code, param->type, i == 2 ? L"A<U>" : L"B<T>");
 +			auto part = FirstPart(param);
 +			TEST_ASSERT(!part->declarator);
 +			AssertSource(code, RequireCppNode<CppVarValueInit>(part->init)->expr, L"0");
 +		}
 +	});
 +
++	TEST_CASE(L"Shared template parameter syntax")
++	{
++		auto check = [&](const wchar_t* label, const WString& input)
++		{
++			auto file = traceFile(label, input);
++			auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
++			TEST_ASSERT(header->parameters.Count() == 2);
++			RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[0]);
++			auto vars = RequireCppNode<CppVariablesDeclaration>(header->parameters[1]);
++			AssertSource(input, vars->type, L"A<T>");
++			auto part = FirstPart(vars);
++			auto decl = AssertPrefix(part->declarator, {});
++			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == L"U");
++			return part;
++		};
++		auto plain = check(L"SharedParameter", L"template<class T, A<T> U> struct X {};");
++		TEST_ASSERT(!plain->init);
++		WString code = L"template<class T, A<T> U = int*> struct X {};";
++		auto typed = check(L"SharedTypeDefault", code);
++		auto expr = RequireCppNode<CppVarValueInit>(typed->init)->expr;
++		AssertSource(code, RequireCppNode<CppDeclaratorType>(expr), L"int*");
++		auto named = check(L"SharedNameDefault", L"template<class T, A<T> U = T> struct X {};");
++		AssertName(RequireCppNode<CppVarValueInit>(named->init)->expr, CppQualifiedNameKinds::Context, { L"T" });
++	});
++
 diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt
 new file mode 100644
 --- /dev/null
 +++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,9 @@
 +template<class T> using A = int;
 +template<class T> using B = int;
 +template<class T, class U = T, A<U> = 0, B<T> = 0> void f();
@@ -975,9 +1114,21 @@ new file mode 100644
 +template<class T, class U, A<U> = 0, B<T> = 0> void noTypeDefault();
 +template<class T> concept Any = true;
 +template<Any T = int> struct Box {};
++template<class T, A<T> U> struct ValueParameter {};
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedTypeDefaults.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedTypeDefaults.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedTypeDefaults.txt
+@@ -0,0 +1,6 @@
++template<class, class> concept A = true;
++template<class T, A<T> U> struct TypeParameter {};
++template<class T, A<T> U = int*> struct TypeDefault {};
++template<class T, A<T> = int*> struct UnnamedDefault {};
++template<class T, A<T>... Us> struct Pack {};
++template<class T, A<T>> struct Bare {};
 ```
 
-Before the fix, the unnamed pair and second-only name overflow. The first-only name, both names and single parameter pass. Removing `= T` alone still overflows. Inspect all four parameters and both default ranges in the new trace.
+The original parser overflows when the first of the two parameters is unnamed. Naming the first or keeping just one parameter succeeds. Removing `= T` alone still overflows. Check the two default ranges and the comma between them. Compare `TemplateRequires` and `ParameterChoice` with their controls. Expect the same declaration shape for `A<T> U` in both fixtures and one parameter node per slot.
 
 ## Local Declarations with Nested Template-Ids
 
@@ -1004,7 +1155,7 @@ The grammar already recognizes the declaration. The entry annotation lets the tr
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -884,0 +885,12 @@
+@@ -912,0 +913,12 @@
 +	TEST_CASE(L"A local declaration and an expression share a fork")
 +	{
 +		traceFile(L"NestedDeclNamespace", L"template<class T, class U> A<B<C<T>, U>> h;");
@@ -1037,53 +1188,47 @@ In the local trace look for the declaration of `h` and the expression reading `(
 
 ## Mixed Comparisons in a Logical OR Expression
 
-[Cases](doc/cpp/Cases_17.md#mixed-comparisons-in-a-logical-or-expression) use four comparisons. The full condition on line 192511 has one more leading comparison. Complete the operator change from [variable templates](#ambiguity-in-variable-template-partial-specializations) here.
+[Cases](doc/cpp/Cases_17.md#mixed-comparisons-in-a-logical-or-expression) use four comparisons. The full condition on line 192511 has one more leading comparison. Complete the [variable template](#ambiguity-in-variable-template-partial-specializations) changes by giving operator names and folds the same spelling as binary operators.
 
 ```diff
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
-@@ -51 +51 @@ _FoldOperator
+@@ -50,2 +50,2 @@ _FoldOperator
+-  ::= "<" "="     as FoldOperator {op = LE}
 -  ::= ">" "="     as FoldOperator {op = GE}
-+  ::= (">=" | ">" "=")     as FoldOperator {op = GE}
-@@ -66 +66 @@ _FoldOperator
++  ::= "<="        as FoldOperator {op = LE}
++  ::= ">="        as FoldOperator {op = GE}
+@@ -65,2 +65,2 @@ _FoldOperator
+-  ::= "<" "<" "=" as FoldOperator {op = LeftShiftAssign}
 -  ::= ">" ">" "=" as FoldOperator {op = RightShiftAssign}
-+  ::= ">" (">=" | ">" "=") as FoldOperator {op = RightShiftAssign}
-@@ -251 +251 @@ _BExpr5
--  ::= _BExpr5:left ?(allow_GT: ">" "=" _BExpr4:right) as BinaryExpr {op = GE}
-+  ::= _BExpr5:left (">=" | ?(allow_GT: ">" "=")) _BExpr4:right as BinaryExpr {op = GE}
-@@ -301 +301 @@ _BExpr_NoComma
--  ::= _BExpr11:left ?(allow_GT: ">" ">" "=" _BExpr_NoComma:right) as BinaryExpr {op = RightShiftAssign}
-+  ::= _BExpr11:left ">" (">=" | ?(allow_GT: ">" "=")) _BExpr_NoComma:right as BinaryExpr {op = RightShiftAssign}
++  ::= "<" "<="    as FoldOperator {op = LeftShiftAssign}
++  ::= ">" ">="    as FoldOperator {op = RightShiftAssign}
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
-@@ -75 +75 @@ _OperatorName
+@@ -70,2 +70 @@ _OperatorName
+-  ::= "<" "=" ">"        as OperatorIdentifier {op = Compare}
+-  ::= "<" "<" "="        as OperatorIdentifier {op = LeftShiftAssign}
++  ::= "<" "<="           as OperatorIdentifier {op = LeftShiftAssign}
+@@ -73 +72 @@ _OperatorName
+-  ::= "<" "="            as OperatorIdentifier {op = LE}
++  ::= "<="               as OperatorIdentifier {op = LE}
+@@ -75 +74 @@ _OperatorName
 -  ::= ">" ">" "="        as OperatorIdentifier {op = RightShiftAssign}
-+  ::= ">" (">=" | ">" "=")        as OperatorIdentifier {op = RightShiftAssign}
-@@ -77 +77 @@ _OperatorName
++  ::= ">" ">="           as OperatorIdentifier {op = RightShiftAssign}
+@@ -77 +76 @@ _OperatorName
 -  ::= ">" "="            as OperatorIdentifier {op = GE}
-+  ::= (">=" | ">" "=")            as OperatorIdentifier {op = GE}
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -41 +41 @@ _BalancedToken
--  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | EQ:first | NE:first | COMPARE:first
-+  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | GE:first | EQ:first | NE:first | COMPARE:first
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-@@ -126,0 +127 @@
-+GE                      :>=
++  ::= ">="               as OperatorIdentifier {op = GE}
 ```
 
-A contiguous `>=` can no longer close a speculative template begun at either earlier `<`. A contiguous `>>=` is still two tokens. The two plain `>` tokens in `A<B<C>>` remain individually available. Keep the spelling in operator names, folds and balanced payloads in sync. The position of `||` in the precedence ladder stays unchanged.
+In `a < b || c < d || a >= b || c >= d`, neither `GE` token can close a speculative template opened at an earlier `<`. Preserve the precedence of `||`. Use `COMPARE` for `operator<=>`. A split shift can still span whitespace. In `value<C<int>>>=0` the final `GT GE` also permits a speculative `>>=`. Check that the comparison survives with both closing angles in its left operand.
 
 ```diff
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -896,0 +897,19 @@
+@@ -924,0 +925,39 @@
 +	TEST_CASE(L"Comparisons and closing angles")
 +	{
 +		traceExpr(L"OrThree", L"a < b || c < d || a >= b");
@@ -1097,51 +1242,53 @@ diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltI
 +			result = node->left;
 +		}
 +		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(result)->op == CppOperators::LT);
-+		traceExpr(L"RightAssign", L"a >>= 1");
-+		traceExpr(L"SplitComparison", L"a > = b");
++		auto check = [&](const wchar_t* label, const WString& input, CppOperators op)
++		{
++			TEST_ASSERT(RequireCppNode<CppBinaryExpr>(traceExpr(label, input))->op == op);
++		};
++		check(L"LessEqual", L"a <= b", CppOperators::LE);
++		check(L"GreaterEqual", L"a >= b", CppOperators::GE);
++		check(L"SplitShift", L"a > > b", CppOperators::RightShift);
++		check(L"LeftAssign", L"a <<= 1", CppOperators::LeftShiftAssign);
++		check(L"RightAssign", L"a >>= 1", CppOperators::RightShiftAssign);
++		WString code = L"value<C<int>>>=0";
++		auto nested = traceExpr(L"NestedComparison", code);
++		auto comparison = nested.Cast<CppBinaryExpr>();
++		if (auto choice = nested.Cast<CppTypeOrExprToResolve>())
++		{
++			for (auto candidate : choice->candidates)
++			{
++				auto binary = candidate.Cast<CppBinaryExpr>();
++				if (binary && binary->op == CppOperators::GE) comparison = binary;
++			}
++		}
++		TEST_ASSERT(comparison && comparison->op == CppOperators::GE);
++		AssertSource(code, comparison->left, L"value<C<int>>");
 +		traceFile(L"ComparisonArgument", L"template<int N> using X = Flag<N >= 0>;");
 +		traceFile(L"ClippingCondition", L"void f() { if (clip.x1 >= clip.x2 || x2 < clip.x1 || y2 < clip.y1 || x1 >= clip.x2 || y1 >= clip.y2) return; }");
 +	});
 +
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-@@ -132,0 +133 @@
-+		case CppTokens::GE:
-@@ -352,0 +354,17 @@
-+
-+	TEST_CASE(L"Adjacent comparisons and separated defaults")
-+	{
-+		WString input = L">= > = >>= >> =";
-+		List<RegexToken> tokens;
-+		cppLexer->Parse(input).ReadToEnd(tokens);
-+		CheckTokens(tokens);
-+		vint i = 0;
-+		for (auto expected : { CppTokens::GE, CppTokens::SPACE, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN,
-+			CppTokens::SPACE, CppTokens::GT, CppTokens::GE, CppTokens::SPACE,
-+			CppTokens::GT, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN })
-+		{
-+			TEST_ASSERT(i < tokens.Count() && tokens[i].token == (vint)expected);
-+			i++;
-+		}
-+		TEST_ASSERT(i == tokens.Count());
-+	});
 diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt
 new file mode 100644
 --- /dev/null
 +++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,13 @@
 +void f(int a, int b, int c, int d)
 +{
 +    if (a < b || c < d || a >= b || c >= d) return;
 +    if (a >= b || c < d || a < b || c >= d || a >= b) return;
++    a <<= 1;
 +    a >>= 1;
 +}
 +template<bool> struct Flag {};
 +template<int N> using Nonnegative = Flag<N >= 0>;
++template<int N> using Nonpositive = Flag<N <= 0>;
++template<class> struct C {};
++template<class> constexpr int value = 1;
++static_assert(value<C<int>>>=0);
 ```
 
-Inspect the left-associated disjunction and both comparison kinds. Run the existing operator-name and fold suite, including `operator>=`, `operator>>=`, `<=>` and `a > > b`. Compare the original split-token design after the runtime repair with the narrow adjacency change. Keep the shared-token version if it gives the same accurate trees and comparable performance. Document any retained token contract change in [Syntax Design](doc/cpp/SyntaxDesign.md) and the tokenizer case file.
+Check the left-associated disjunction, genuine comparisons in template arguments and both shift assignments. Run the existing operator-name and fold cases for `<=`, `>=`, `<<=` and `>>=`, plus the `<=>` and `a > > b` controls. Compare trace counts with the original grammar after the execution-order repair. Record the two new tokens and the shift spelling in [Syntax Design](doc/cpp/SyntaxDesign.md).
 
 ## Ambiguous Classic-For Init-Statements
 
@@ -1170,7 +1317,7 @@ A single nonempty rule returns either a declaration or an expression at their ex
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -915,0 +916,8 @@
+@@ -963,0 +964,8 @@
 +	TEST_CASE(L"Declaration or expression in one for initializer")
 +	{
 +		traceFile(L"LoopAuto", L"void f() { for (auto* p = first; p; ++p) break; }");
@@ -1271,7 +1418,7 @@ A complete pair of `sizeof` parentheses now owns one `_TypeOrExpr`. A plain name
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -923,0 +924,22 @@
+@@ -971,0 +972,22 @@
 +	TEST_CASE(L"Keep sizeof operands local to the if condition")
 +	{
 +		traceFile(L"SizeofBuiltin", L"template<class T> void f() { if (sizeof(int) > 0) {} }");
