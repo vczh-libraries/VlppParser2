@@ -220,3 +220,17 @@ Use the declaration fixture in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input
 - Run all twelve Debug x64 projects in the prescribed order with five intervening rebuilds and check the TypeScript package. Require Release x64 `Experiment_Cpp` to return zero on the unchanged 95,699-line input. It contains both deleted constructors and both deleted assignment operators on each of lines 70834, 71122 and 72646.
 
 On the original grammar at `0c215e97`, both x64 builds succeeded without warnings or errors. Release rejected the original `VlppRegex.i` at the first copy constructor's `&` (70834,39) with exit code 1. Its SHA-256 was `9E98B2B85376EA02A5DAFB030F478279673BF5765C7370E7FF512948FD100D9B`. Debug `BuiltInTest_Cpp` discovered the new fixture and stopped there with a parser error (exit code 3). The fixture starts with the non-deleted copy constructor.
+
+# PROPOSALS
+
+- No.1 Allow template arguments on ordinary constructor names in class members
+
+## No.1 Allow template arguments on ordinary constructor names in class members
+
+The original untyped declarator expects attributes or `(` after its identifier. When it sees `<`, the constructor path ends. The type path can read `Box<T>` but cannot finish the parenthesized declaration with the reference parameter. This explains the diagnostic at `&` several tokens after the missing choice.
+
+Use a default-off grammar switch. Enable the historical form for complete class members, including the declaration under a member template header. Disable it explicitly on the untyped forward path used inside statements. File scope inherits the default. This keeps ordinary calls and parenthesized file-scope declarators out of the constructor path.
+
+Let the name fragment populate the existing declarator directly. Only the ordinary identifier can introduce an argument list. Keep the conversion target and destructor rules responsible for their own spelling and leave decisions about the enclosing class name to lookup. Keep the private constructor name rule separate from the name reduction shared with types and expressions. Check the cost of this choice with the trace corpus.
+
+### CODE CHANGE
