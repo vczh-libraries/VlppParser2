@@ -171,6 +171,32 @@ TEST_FILE
 		}
 	});
 
+	TEST_DECL_PARSER(L"GenericMember_Decls", L"ConstructorTemplateIds.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto members = [&](vint index)
+		{
+			auto templ = RequireCppNode<CppTemplateDeclaration>(file->decls[index]);
+			return RequireCppNode<CppClassDeclaration>(templ->decl)->body->memberParts[0];
+		};
+		auto section = members(1);
+		TEST_ASSERT(section->accessor == CppClassAccessor::Public && section->decls.Count() == 4);
+		AssertSource(lines, section->decls[0], L"RegexMatch_<T>(const RegexMatch_<T>&) = delete;");
+		AssertSource(lines, section->decls[1], L"RegexMatch_<T>(RegexMatch_<T>&&) = delete;");
+		AssertSource(lines, section->decls[2], L"RegexMatch_<T>& operator=(const RegexMatch_<T>&) = delete;");
+		AssertSource(lines, section->decls[3], L"RegexMatch_<T>& operator=(RegexMatch_<T>&&) = delete;");
+
+		auto wrapper = members(2);
+		TEST_ASSERT(wrapper->decls.Count() == 3);
+		auto templ = RequireCppNode<CppTemplateDeclaration>(wrapper->decls[0]);
+		auto ctor = FirstPart(RequireCppNode<CppVariablesDeclaration>(templ->decl));
+		AssertSource(lines, AssertPrefix(ctor->declarator, {})->arguments, L"<T>");
+		AssertSource(lines, RequireCppNode<CppVarStatInit>(ctor->init)->stat, L"{}");
+		auto dtor = AssertPrefix(FirstPart(RequireCppNode<CppVariablesDeclaration>(wrapper->decls[2]))->declarator, {});
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(dtor->id)->kind == CppNameKinds::Dtor);
+		TEST_ASSERT(!dtor->arguments);
+	});
+
 	TEST_DECL_PARSER(L"GenericMember_Decls", L"Explicit.txt")
 	{
 		auto file = parser.Parse_File(lines);

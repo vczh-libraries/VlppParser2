@@ -156,8 +156,12 @@ _FunctionTail
 
 // Inline the shared token alternatives. Calling _NameIdentifier here splits the
 // type and expression paths on the first identifier.
-@public _DeclaratorUntypedFuncId
+_CtorIdentifier
   ::= _NameToken as NameIdentifier {kind = Normal}
-  ::= !_DtorIdentifier
-  ::= !_OperatorTypeIdentifier
+  ;
+
+@public _DeclaratorUntypedFuncId
+  ::= _CtorIdentifier:id [?(allow_ctor_template_id: _GenericArguments:arguments)] as partial Declarator
+  ::= _DtorIdentifier:id as partial Declarator
+  ::= _OperatorTypeIdentifier:id as partial Declarator
   ;

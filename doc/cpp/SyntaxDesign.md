@@ -108,7 +108,7 @@ Priority is appropriate when the token sequence itself decides the preferred str
 
 ## Context specialization
 
-[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares four switches. `allow_GT` controls both relational `>` and right shift. Consecutive closing angles can end two lists in `A<B<T>>`. Parentheses restore the shift in `X<(n >> 1)>`.
+[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares five switches. `allow_GT` controls both relational `>` and right shift. Consecutive closing angles can end two lists in `A<B<T>>`. Parentheses restore the shift in `X<(n >> 1)>`.
 
 - `_Expr_Raw` and `_Expr_NoComma_Raw` expose the shared expression implementation without assigning `allow_GT`; they inherit the caller's switch value.
 - `_Expr`, `_Expr_NoComma`, and `_TypeOrExpr` invoke their raw rules with `allow_GT` enabled.
@@ -120,6 +120,8 @@ Priority is appropriate when the token sequence itself decides the preferred str
 `allow_brace` keeps a leading braced list out of a simple requirement so the compound requirement owns its braces. Ordinary expression entries restore braces. Constraints start from primary expressions and cannot consume a bare function body. Switch rewriting specializes rules before automaton construction.
 
 `allow_unnamed_bitfield` defaults to off. `_ClassMemberDecl` enables it for `_CompleteDecl` both before and after an access label. `_DeclRejectSemicolon` turns it off for file, namespace and linkage declarations and for a declaration wrapped by a template. The [variable rules](#declarationvariabletxt) carry the selected value through the member's entire comma list.
+
+`allow_ctor_template_id` defaults to off so `Box<int> (item);` at file scope declares a typed object. `_ClassMemberDecl` enables [historical constructor template-ids](#untyped-function-shaped-declarators) in default and labeled sections. A member template carries this setting through `_DeclRejectSemicolon`. Inside a method, `_DeclNeedSemicolon` reaches `_UntypedFuncForwardDeclVariablePart`, which explicitly turns the switch off. This leaves `f<int>();` as a call.
 
 ### Comparison and shift tokens
 
@@ -428,22 +430,24 @@ template<typename T>
 struct Box
 {
     Box(T value);
+    Box<T>(const Box<T>&);
+    Box<T>(Box<T>&&) = delete;
 };
 
 Box(int) -> Box<int>;
 ```
 
-These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWithoutKeyword` combines an optional qualified prefix, `_DeclaratorUntypedFuncId`, and `_DeclaratorFunctionPart`.
+These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWithoutKeyword` expands `_DeclaratorUntypedFuncId` as a partial `Declarator` between the optional qualified prefix and the name attributes. `_DeclaratorFunctionPart` owns the parameters and suffixes such as `= delete`.
 
-- A single `_NameToken` covers constructors and the deduction-guide shape. Matching the token alternatives directly keeps prefix merging from expanding the shared type and expression paths at the first identifier of a qualified name.
-- `_DtorIdentifier` covers destructors.
-- `_OperatorTypeIdentifier` covers conversion functions and reuses `_TypeWithoutFuncVar` for the conversion type.
+- The private `_CtorIdentifier` builds `id` from `_NameToken` for constructors and deduction guides. Expanding the token alternatives here keeps the shared type and expression paths together at the first identifier.
+- With `allow_ctor_template_id` enabled, only this ordinary-name branch can also fill `Declarator.arguments` from `_GenericArguments`. In the C++17 copy constructor above, the first `<T>` belongs to the declarator and the second belongs to the parameter type. The indexer retains this spelling after its removal in C++20 ([CWG 2237](https://cplusplus.github.io/CWG/issues/2237.html)). Lookup determines whether the name matches the enclosing class.
+- `_DtorIdentifier` and `_OperatorTypeIdentifier` fill only `id`. In `operator Box<int>() const`, `_TypeWithoutFuncVar` keeps `<int>` on the conversion target.
 
 The ordinary-name branch intentionally accepts a little more than strict C++ would permit in every scope. That bounded over-acceptance keeps one untyped function-shaped declarator path. The syntax AST leaves the ordinary-name form unclassified, and compiler-invalid uses are outside the indexer's responsibility.
 
 [`_UntypedFuncDeclVariablePart`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) accepts a body for a constructor, destructor or conversion function. A forward declaration requires a semicolon instead. Both paths consume any following [separators](#declaration-separators). The body in `VarStatInit.stat` ends at `}`.
 
-In `Owner(T) {};;` the constructor and the typed object with a parenthesized name cover the same source range. A single `DeclarationToResolve` holds both candidates. Consecutive choices stay independent inside one `ClassMemberPart`. A consumer can still consider class template argument deduction for `Box (object){};` when it has lookup information.
+In `Owner(T) {};;` and the in-class `Box<T>(T) {};`, the constructor and the typed object with a parenthesized name cover the same source range. A single `DeclarationToResolve` holds both candidates. Consecutive choices stay independent inside one `ClassMemberPart`. A consumer can still consider class template argument deduction for `Box (object){};` when it has lookup information.
 
 #### Typed function bodies
 
@@ -647,7 +651,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_DeclaratorFunctionPartOptionalParameters` | Lambda-oriented function suffix that may omit the explicit parameter list. |
 | `_DeclaratorArrayPart` | One array suffix. |
 | `_DeclaratorId` | Ordinary or operator-function declarator name. |
-| `_DeclaratorUntypedFuncId` | Ordinary, destructor, or conversion-function identifier for a declaration with no base type. |
+| `_DeclaratorUntypedFuncId` | Partial `Declarator` that fills `id` and, for an ordinary name in a class member, optional template `arguments`. |
 
 ### `DeclaratorConfigurations.txt`
 
@@ -725,7 +729,7 @@ The words “forward” and “complete” mainly describe termination ownership
 | `_DeclNeedSemicolon` | Generated parser entry for a declaration core. The caller consumes the semicolon. |
 | `_DeclSemicolon` | One discarded semicolon with optional preceding attribute specifiers. |
 | `_DeclRejectSemicolon` | Complete file, namespace, linkage or template child declaration with its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
-| `_ClassMemberDecl` | Complete declaration in a default or labeled class section. Allows unnamed bit-fields in the first and subsequent declarator positions. |
+| `_ClassMemberDecl` | Complete declaration in a default or labeled class section. Enables historical constructor template-ids. Allows unnamed bit-fields in the first and subsequent declarator positions. |
 
 These rules depend back on class, enum, namespace, and variable rules, while the bodies route back through `_ClassMemberDecl` or `_DeclRejectSemicolon`. This cycle is intentional and is exactly why the narrow public API boundaries matter.
 

@@ -42,9 +42,6 @@
   - Case No.1
 - Deduction-Guide AST Classification
   - Case No.1
-- Historical Template-Ids in Constructor Declarators
-  - Case No.1
-  - Case No.2
 - Historical Exported Templates
   - Case No.1
 - ~~Historical Auto Storage-Class Specifier [WON'T FIX]~~
@@ -462,36 +459,6 @@ Box(const char*) -> Box<const char*>;
 ```
 
 **Implementation suggestion — Additive:** Add `DeductionGuideDeclaration` in `Syntax/Ast/DeclsFuncVar.txt` and reclassify the already accepted untyped-function-shaped declaration when its function part has the deduction-guide trailing return. Reuse `_DeclaratorUntypedFuncWithoutKeyword`, `_DeclaratorFunctionPart`, and the existing template/name AST unchanged; retain an ambiguity candidate only where the accepted spelling also has another viable untyped declaration interpretation.
-
-## Historical Template-Ids in Constructor Declarators
-
-C++17 allowed an in-class constructor declaration to use a simple-template-id naming the current instantiation. [CWG 2237](https://cplusplus.github.io/CWG/issues/2237.html) removed this spelling in C++20. The indexer still needs to recognize it in older code.
-
-### Case No.1
-
-```C++
-template<typename T>
-struct Box
-{
-    Box<T>(const Box<T>&);
-};
-```
-
-### Case No.2
-
-```C++
-template<typename T>
-struct Box
-{
-    Box<T>(Box<T>&&) = delete;
-};
-```
-
-The parser stops at `&` in the copy constructor and `&&` in the move constructor. Changing only the leading `Box<T>` to `Box` lets both declarations parse.
-
-**Implementation suggestion — Structural**
-
-Extend the ordinary name branch of [`_DeclaratorUntypedFuncWithoutKeyword`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt) to accept [`_GenericArguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) before the name attributes. Preserve the arguments in [`Declarator.arguments`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) as the named declarator already does.
 
 ## Historical Exported Templates
 
