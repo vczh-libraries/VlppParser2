@@ -1,11 +1,11 @@
 ﻿================ EXECUTION STEPS ================
-[0]: 0@0 - 24@3
+[0]: 0@0 - 25@3
 
 ==================== TRACES =====================
 
 +----------------------+
 | [0]: <Start>         |
-| [1707][_File] BEGIN  |
+| [2408][_File] BEGIN  |
 | [AST-INSTRUCTIONS]:  |
 | [SUCCESORS 2-2]: [2] |
 +----------------------+
@@ -14,198 +14,225 @@
  +
  |
 [0]
-++======================================================================================================================================================++
-|| [2]: {DECL_CLASS} class                                                                                                                              ||
-|| [1386][_ClassDecl]< ( "class" @ | "struct" | "union" ) [ ID [ _GenericArguments ] ] _ClassBody >                                                     ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                  ||
-||   + StackBegin()                                                                                                                                     ||
-||   + Token(0)                                                                                                                                         ||
-|| [RETURN STACK]:                                                                                                                                      ||
-||   [6][226][0]: _ClassDecl -> [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                     ||
-||   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
-||   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                              ||
-|| [PREDECESSORS 0-0]: [0]                                                                                                                              ||
-|| [SUCCESORS 9-9]: [9]                                                                                                                                 ||
-++======================================================================================================================================================++
+++================================================================================================================================================++
+|| [2]: {DECL_CLASS} class                                                                                                                        ||
+|| [1740][_ClassDecl]< ( "class" @ | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody >        ||
+|| [AST-INSTRUCTIONS]:                                                                                                                            ||
+||   + StackBegin()                                                                                                                               ||
+||   + Token(0)                                                                                                                                   ||
+|| [RETURN STACK]:                                                                                                                                ||
+||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               ||
+||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
+||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    ||
+||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       ||
+|| [PREDECESSORS 0-0]: [0]                                                                                                                        ||
+|| [SUCCESORS 9-9]: [9]                                                                                                                           ||
+++================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++======================================================================================================================================================++
-|| [9]: {ID} X                                                                                                                                          ||
-|| [1388][_ClassDecl]< ( "class" | "struct" | "union" ) [ ID @ [ _GenericArguments ] ] _ClassBody >                                                     ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                  ||
-||   + EnumItem(0, 1)                                                                                                                                   ||
-||   + Token(6)                                                                                                                                         ||
-|| [RETURN STACK]:                                                                                                                                      ||
-||   [6][226][0]: _ClassDecl -> [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                     ||
-||   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
-||   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                              ||
-|| [PREDECESSORS 2-2]: [2]                                                                                                                              ||
-|| [SUCCESORS 15-15]: [15]                                                                                                                              ||
-++======================================================================================================================================================++
+++================================================================================================================================================++
+|| [9]: {ID} X                                                                                                                                    ||
+|| [1743][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID @ [ _GenericArguments ] [ "abstract" ] ] _ClassBody >        ||
+|| [AST-INSTRUCTIONS]:                                                                                                                            ||
+||   + EnumItem(0, 1)                                                                                                                             ||
+||   + Token(7)                                                                                                                                   ||
+|| [RETURN STACK]:                                                                                                                                ||
+||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               ||
+||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
+||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    ||
+||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       ||
+|| [PREDECESSORS 2-2]: [2]                                                                                                                        ||
+|| [SUCCESORS 15-15]: [15]                                                                                                                        ||
+++================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++==================================================================================================================================================================================++
-|| [15]: {LBRACE} {                                                                                                                                                                 ||
-|| [1379][_ClassBody]< [ _ClassInheritanceFirst ] { _ClassInheritanceSecond } "{" @ [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                                              ||
-||   + StackBegin()                                                                                                                                                                 ||
-||   + Token(2)                                                                                                                                                                     ||
-|| [RETURN STACK]:                                                                                                                                                                  ||
-||   [10][667][9]: _ClassBody -> [1390][_ClassDecl]< ( "class" | "struct" | "union" ) [ ID [ _GenericArguments ] ] _ClassBody @ >                                                   ||
-||   [6][226][0]: _ClassDecl -> [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                 ||
-||   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                             ||
-||   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                          ||
-|| [PREDECESSORS 9-9]: [9]                                                                                                                                                          ||
-|| [SUCCESORS 16-16]: [16]                                                                                                                                                          ||
-++==================================================================================================================================================================================++
+++===============================================================================================================================================================================++
+|| [15]: {LBRACE} {                                                                                                                                                              ||
+|| [1733][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" @ [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                           ||
+||   + StackBegin()                                                                                                                                                              ||
+||   + Token(4)                                                                                                                                                                  ||
+|| [RETURN STACK]:                                                                                                                                                               ||
+||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        ||
+||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              ||
+||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                ||
+||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   ||
+||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      ||
+|| [PREDECESSORS 9-9]: [9]                                                                                                                                                       ||
+|| [SUCCESORS 16-16]: [16]                                                                                                                                                       ||
+++===============================================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++==================================================================================================================================================================================++
-|| [16]: {RBRACE} }                                                                                                                                                                 ||
-|| [1382][_ClassBody]< [ _ClassInheritanceFirst ] { _ClassInheritanceSecond } "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" @ [ _MultiVarsDeclVariablePartSecond ] > ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                                              ||
-||   + Token(5)                                                                                                                                                                     ||
-|| [RETURN STACK]:                                                                                                                                                                  ||
-||   [10][667][9]: _ClassBody -> [1390][_ClassDecl]< ( "class" | "struct" | "union" ) [ ID [ _GenericArguments ] ] _ClassBody @ >                                                   ||
-||   [6][226][0]: _ClassDecl -> [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                 ||
-||   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                             ||
-||   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                          ||
-|| [PREDECESSORS 15-15]: [15]                                                                                                                                                       ||
-|| [SUCCESORS 17-17]: [17]                                                                                                                                                          ||
-++==================================================================================================================================================================================++
+++===============================================================================================================================================================================++
+|| [16]: {RBRACE} }                                                                                                                                                              ||
+|| [1736][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" @ [ _MultiVarsDeclVariablePartSecond ] > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                           ||
+||   + Token(7)                                                                                                                                                                  ||
+|| [RETURN STACK]:                                                                                                                                                               ||
+||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        ||
+||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              ||
+||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                ||
+||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   ||
+||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      ||
+|| [PREDECESSORS 15-15]: [15]                                                                                                                                                    ||
+|| [SUCCESORS 17-17]: [17]                                                                                                                                                       ||
+++===============================================================================================================================================================================++
 |
 +
 |
-+------------------------------------------------------------------------------------------------------------------------------------------------------+
-| [17]: <Ending>                                                                                                                                       |
-| [1390][_ClassDecl]< ( "class" | "struct" | "union" ) [ ID [ _GenericArguments ] ] _ClassBody @ >                                                     |
-| [AST-INSTRUCTIONS]:                                                                                                                                  |
-|   + CreateObject(ClassBody)                                                                                                                          |
-|   + Field(ClassBody::inheritances, 0)                                                                                                                |
-|   + Field(ClassBody::inheritances, 1)                                                                                                                |
-|   + Field(ClassBody::memberParts, 3)                                                                                                                 |
-|   + Field(ClassBody::memberParts, 4)                                                                                                                 |
-|   + Field(ClassBody::firstVarPart, 6)                                                                                                                |
-|   + StackEnd()                                                                                                                                       |
-|   > StackSlot(8)                                                                                                                                     |
-| [RETURN STACK]:                                                                                                                                      |
-|   [6][226][0]: _ClassDecl -> [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                     |
-|   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
-|   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                              |
-| [PREDECESSORS 16-16]: [16]                                                                                                                           |
-| [SUCCESORS 18-18]: [18]                                                                                                                              |
-+------------------------------------------------------------------------------------------------------------------------------------------------------+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+| [17]: <Ending>                                                                                                                                 |
+| [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        |
+| [AST-INSTRUCTIONS]:                                                                                                                            |
+|   + CreateObject(ClassBody)                                                                                                                    |
+|   + Field(ClassBody::inheritances, 1)                                                                                                          |
+|   + Field(ClassBody::inheritances, 3)                                                                                                          |
+|   + Field(ClassBody::memberParts, 5)                                                                                                           |
+|   + Field(ClassBody::memberParts, 6)                                                                                                           |
+|   + Field(ClassBody::firstVarPart, 8)                                                                                                          |
+|   + StackEnd()                                                                                                                                 |
+|   > StackSlot(10)                                                                                                                              |
+| [RETURN STACK]:                                                                                                                                |
+|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               |
+|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
+|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       |
+| [PREDECESSORS 16-16]: [16]                                                                                                                     |
+| [SUCCESORS 18-18]: [18]                                                                                                                        |
++------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+------------------------------------------------------------------------------------------------------------------------------------------------------+
-| [18]: <Ending>                                                                                                                                       |
-| [1494][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                  |
-| [AST-INSTRUCTIONS]:                                                                                                                                  |
-|   + CreateObject(ClassDeclaration)                                                                                                                   |
-|   + Field(ClassDeclaration::kind, 1)                                                                                                                 |
-|   + Field(ClassDeclaration::kind, 3)                                                                                                                 |
-|   + Field(ClassDeclaration::kind, 5)                                                                                                                 |
-|   + Field(ClassDeclaration::name, 6)                                                                                                                 |
-|   + Field(ClassDeclaration::arguments, 7)                                                                                                            |
-|   + Field(ClassDeclaration::body, 8)                                                                                                                 |
-|   + StackEnd()                                                                                                                                       |
-|   > StackBegin()                                                                                                                                     |
-| [RETURN STACK]:                                                                                                                                      |
-|   [5][641][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
-|   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                              |
-| [PREDECESSORS 17-17]: [17]                                                                                                                           |
-| [SUCCESORS 19-19]: [19]                                                                                                                              |
-+------------------------------------------------------------------------------------------------------------------------------------------------------+
++------------------------------------------------------------------------------------------------------------------------------------------------+
+| [18]: <Ending>                                                                                                                                 |
+| [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                            |
+| [AST-INSTRUCTIONS]:                                                                                                                            |
+|   + CreateObject(ClassDeclaration)                                                                                                             |
+|   + Field(ClassDeclaration::kind, 1)                                                                                                           |
+|   + Field(ClassDeclaration::kind, 3)                                                                                                           |
+|   + Field(ClassDeclaration::kind, 5)                                                                                                           |
+|   + Field(ClassDeclaration::headAttributes, 6)                                                                                                 |
+|   + Field(ClassDeclaration::name, 7)                                                                                                           |
+|   + Field(ClassDeclaration::arguments, 8)                                                                                                      |
+|   + Field(ClassDeclaration::abstractKeyword, 9)                                                                                                |
+|   + Field(ClassDeclaration::body, 10)                                                                                                          |
+|   + StackEnd()                                                                                                                                 |
+|   > StackBegin()                                                                                                                               |
+| [RETURN STACK]:                                                                                                                                |
+|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
+|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       |
+| [PREDECESSORS 17-17]: [17]                                                                                                                     |
+| [SUCCESORS 19-19]: [19]                                                                                                                        |
++------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+---------------------------------------------------------------------------------------------------------+
-| [19]: <Ending>                                                                                          |
-| [1589][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]               |
-| [AST-INSTRUCTIONS]:                                                                                     |
-|   + StackEnd()                                                                                          |
-| [RETURN STACK]:                                                                                         |
-|   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
-| [PREDECESSORS 18-18]: [18]                                                                              |
-| [SUCCESORS 20-20]: [20]                                                                                 |
-+---------------------------------------------------------------------------------------------------------+
++-------------------------------------------------------------------------------------------------------------+
+| [19]: <Ending>                                                                                              |
+| [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                          |
+| [AST-INSTRUCTIONS]:                                                                                         |
+|   + StackEnd()                                                                                              |
+| [RETURN STACK]:                                                                                             |
+|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+| [PREDECESSORS 18-18]: [18]                                                                                  |
+| [SUCCESORS 20-20]: [20]                                                                                     |
++-------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+----------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| [20]: <Leftrec>                                                                                                                                                |
-| [1590][_DeclRejectSemicolon] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] _DeclSharedWithoutSemicolon _DeclSharedWithoutSemicolonAcceptKeyword |
-| [AST-INSTRUCTIONS]:                                                                                                                                            |
-|   + StackBegin()                                                                                                                                               |
-| [RETURN STACK]:                                                                                                                                                |
-|   [11][739][19]: _DeclSharedWithoutSemicolon -> [1653][_DeclRejectSemicolon]<! !_DeclSharedWithoutSemicolon @ ";" !>                                           |
-|   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                        |
-| [PREDECESSORS 19-19]: [19]                                                                                                                                     |
-| [SUCCESORS 21-21]: [21]                                                                                                                                        |
-+----------------------------------------------------------------------------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [20]: <Leftrec>                                                                                                                                         |
+| [2195][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] _DeclSharedWithoutSemicolon _DeclSharedWithoutSemicolonAcceptKeyword |
+| [AST-INSTRUCTIONS]:                                                                                                                                     |
+|   + StackBegin()                                                                                                                                        |
+| [RETURN STACK]:                                                                                                                                         |
+|   [14][1458][19]: _DeclSharedWithoutSemicolon -> [2272][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                          |
+|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                             |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                |
+| [PREDECESSORS 19-19]: [19]                                                                                                                              |
+| [SUCCESORS 21-21]: [21]                                                                                                                                 |
++---------------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+---------------------------------------------------------------------------------------------------------+
-| [21]: <Ending>                                                                                          |
-| [1653][_DeclRejectSemicolon]<! !_DeclSharedWithoutSemicolon @ ";" !>                                    |
-| [AST-INSTRUCTIONS]:                                                                                     |
-|   + Field(DeclarationCommon::keywords, 0)                                                               |
-|   + StackEnd()                                                                                          |
-|   > StackBegin()                                                                                        |
-| [RETURN STACK]:                                                                                         |
-|   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
-| [PREDECESSORS 20-20]: [20]                                                                              |
-| [SUCCESORS 22-22]: [22]                                                                                 |
-+---------------------------------------------------------------------------------------------------------+
++-------------------------------------------------------------------------------------------------------------+
+| [21]: <Ending>                                                                                              |
+| [2272][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                               |
+| [AST-INSTRUCTIONS]:                                                                                         |
+|   + Field(DeclarationCommon::keywords, 0)                                                                   |
+|   + StackEnd()                                                                                              |
+|   > StackBegin()                                                                                            |
+| [RETURN STACK]:                                                                                             |
+|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+| [PREDECESSORS 20-20]: [20]                                                                                  |
+| [SUCCESORS 22-22]: [22]                                                                                     |
++-------------------------------------------------------------------------------------------------------------+
 [0]
  |
  +
  |
 [0]
-++=========================================================================================================++
-|| [22]: {SEMICOLON} ;                                                                                     ||
-|| [1652][_DeclRejectSemicolon]<! !_DeclSharedWithoutSemicolon ";" @ !>                                    ||
-|| [AST-INSTRUCTIONS]:                                                                                     ||
-||   + Token(1)                                                                                            ||
-|| [RETURN STACK]:                                                                                         ||
-||   [0][779][0]: _DeclRejectSemicolon -> [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > ||
-|| [PREDECESSORS 21-21]: [21]                                                                              ||
-|| [SUCCESORS 23-23]: [23]                                                                                 ||
-++=========================================================================================================++
+++=============================================================================================================++
+|| [22]: {SEMICOLON} ;                                                                                         ||
+|| [2271][_CompleteDecl]<! !_DeclSharedWithoutSemicolon ";" @ !>                                               ||
+|| [AST-INSTRUCTIONS]:                                                                                         ||
+||   + Token(1)                                                                                                ||
+|| [RETURN STACK]:                                                                                             ||
+||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> ||
+||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    ||
+|| [PREDECESSORS 21-21]: [21]                                                                                  ||
+|| [SUCCESORS 23-23]: [23]                                                                                     ||
+++=============================================================================================================++
+|
++
+|
++----------------------------------------------------------------------------------------------------------+
+| [23]: <Ending>                                                                                           |
+| [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                               |
+| [AST-INSTRUCTIONS]:                                                                                      |
+|   + StackEnd()                                                                                           |
+|   > StackBegin()                                                                                         |
+| [RETURN STACK]:                                                                                          |
+|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+| [PREDECESSORS 22-22]: [22]                                                                               |
+| [SUCCESORS 24-24]: [24]                                                                                  |
++----------------------------------------------------------------------------------------------------------+
 |
 +
 |
 +------------------------------------------------------------------+
-| [23]: <Ending>                                                   |
-| [1709][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+| [24]: <Ending>                                                   |
+| [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
 | [AST-INSTRUCTIONS]:                                              |
+|   + Field(DeclarationCommon::attributes, 0)                      |
 |   + StackEnd()                                                   |
 |   > StackBegin()                                                 |
 |   > StackSlot(0)                                                 |
-| [PREDECESSORS 22-22]: [22]                                       |
-| [SUCCESORS 24-24]: [24]                                          |
+| [PREDECESSORS 23-23]: [23]                                       |
+| [SUCCESORS 25-25]: [25]                                          |
 +------------------------------------------------------------------+
 |
 +
 |
 +----------------------------+
-| [24]: <Ending>             |
-| [1708][_File] END [ENDING] |
+| [25]: <Ending>             |
+| [2409][_File] END [ENDING] |
 | [AST-INSTRUCTIONS]:        |
 |   + CreateObject(File)     |
 |   + Field(File::decls, 0)  |
 |   + Field(File::decls, 1)  |
 |   + StackEnd()             |
-| [PREDECESSORS 23-23]: [23] |
+| [PREDECESSORS 24-24]: [24] |
 +----------------------------+

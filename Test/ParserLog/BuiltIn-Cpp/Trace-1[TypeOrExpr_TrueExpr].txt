@@ -1,11 +1,11 @@
 ﻿================ EXECUTION STEPS ================
-[0]: 0@0 - 4@0
+[0]: 0@0 - 5@0
 
 ==================== TRACES =====================
 
 +----------------------------+
 | [0]: <Start>               |
-| [1704][_TypeOrExpr] BEGIN  |
+| [2405][_TypeOrExpr] BEGIN  |
 | [AST-INSTRUCTIONS]:        |
 | [SUCCESORS 1-1]: [1]       |
 +----------------------------+
@@ -14,54 +14,70 @@
  +
  |
 [0]
-++================================================================================================================++
-|| [1]: {EXPR_TRUE} true                                                                                          ||
-|| [201][_PrimitiveExpr]< "true" @ >                                                                              ||
-|| [AST-INSTRUCTIONS]:                                                                                            ||
-||   + StackBegin()                                                                                               ||
-||   + Token(0)                                                                                                   ||
-|| [RETURN STACK]:                                                                                                ||
-||   [1][87][0]: _PrimitiveExpr -> [2658][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _PrimitiveExpr]    ||
-||   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> ||
-|| [PREDECESSORS 0-0]: [0]                                                                                        ||
-|| [SUCCESORS 2-2]: [2]                                                                                           ||
-++================================================================================================================++
+++====================================================================================================================================================================++
+|| [1]: {EXPR_TRUE} true                                                                                                                                              ||
+|| [2550][_PrimitiveExpr_SWITCH_COMBINED]< "true" @ >                                                                                                                 ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                ||
+||   + StackBegin()                                                                                                                                                   ||
+||   + Token(0)                                                                                                                                                       ||
+|| [RETURN STACK]:                                                                                                                                                    ||
+||   [2][29][0]: _PrimitiveExpr_SWITCH_COMBINED -> [3583][_PrimitiveExpr_SWITCH_1allow_brace]<! !_PrimitiveExpr_SWITCH_COMBINED @ !>                                  ||
+||   [1][1343][0]: _PrimitiveExpr_SWITCH_1allow_brace -> [3758][_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace] BEGIN [pm-cr-rule: _PrimitiveExpr_SWITCH_1allow_brace] ||
+||   [0][1339][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace -> [2407][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace @ !>                         ||
+|| [PREDECESSORS 0-0]: [0]                                                                                                                                            ||
+|| [SUCCESORS 2-2]: [2]                                                                                                                                               ||
+++====================================================================================================================================================================++
 |
 +
 |
-+----------------------------------------------------------------------------------------------------------------+
-| [2]: <Ending>                                                                                                  |
-| [2658][_TypeOrExpr_Raw_SWITCH_1allow_GT] BEGIN [pm-cr-rule: _PrimitiveExpr]                                    |
-| [AST-INSTRUCTIONS]:                                                                                            |
-|   + EnumItem(0, 1)                                                                                             |
-|   + CreateObject(PrimitiveExprLiteral)                                                                         |
-|   + Field(PrimitiveExprLiteral::kind, 1)                                                                       |
-|   + StackEnd()                                                                                                 |
-| [RETURN STACK]:                                                                                                |
-|   [0][81][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT -> [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
-| [PREDECESSORS 1-1]: [1]                                                                                        |
-| [SUCCESORS 3-3]: [3]                                                                                           |
-+----------------------------------------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [2]: <Ending>                                                                                                                                                      |
+| [3583][_PrimitiveExpr_SWITCH_1allow_brace]<! !_PrimitiveExpr_SWITCH_COMBINED @ !>                                                                                  |
+| [AST-INSTRUCTIONS]:                                                                                                                                                |
+|   + EnumItem(0, 1)                                                                                                                                                 |
+|   + CreateObject(PrimitiveExprLiteral)                                                                                                                             |
+|   + Field(PrimitiveExprLiteral::kind, 1)                                                                                                                           |
+|   + StackEnd()                                                                                                                                                     |
+|   > StackBegin()                                                                                                                                                   |
+| [RETURN STACK]:                                                                                                                                                    |
+|   [1][1343][0]: _PrimitiveExpr_SWITCH_1allow_brace -> [3758][_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace] BEGIN [pm-cr-rule: _PrimitiveExpr_SWITCH_1allow_brace] |
+|   [0][1339][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace -> [2407][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace @ !>                         |
+| [PREDECESSORS 1-1]: [1]                                                                                                                                            |
+| [SUCCESORS 3-3]: [3]                                                                                                                                               |
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+--------------------------------------------------------------+
-| [3]: <Ending>                                                |
-| [1706][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT @ !> |
-| [AST-INSTRUCTIONS]:                                          |
-|   + StackBegin()                                             |
-|   + StackEnd()                                               |
-|   > StackBegin()                                             |
-| [PREDECESSORS 2-2]: [2]                                      |
-| [SUCCESORS 4-4]: [4]                                         |
-+--------------------------------------------------------------+
++--------------------------------------------------------------------------------------------------------------------------------------------+
+| [3]: <Ending>                                                                                                                              |
+| [3758][_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace] BEGIN [pm-cr-rule: _PrimitiveExpr_SWITCH_1allow_brace]                               |
+| [AST-INSTRUCTIONS]:                                                                                                                        |
+|   + StackEnd()                                                                                                                             |
+| [RETURN STACK]:                                                                                                                            |
+|   [0][1339][0]: _TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace -> [2407][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace @ !> |
+| [PREDECESSORS 2-2]: [2]                                                                                                                    |
+| [SUCCESORS 4-4]: [4]                                                                                                                       |
++--------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------------------------+
+| [4]: <Ending>                                                             |
+| [2407][_TypeOrExpr]<! !_TypeOrExpr_Raw_SWITCH_1allow_GT_1allow_brace @ !> |
+| [AST-INSTRUCTIONS]:                                                       |
+|   + StackBegin()                                                          |
+|   + StackEnd()                                                            |
+|   > StackBegin()                                                          |
+| [PREDECESSORS 3-3]: [3]                                                   |
+| [SUCCESORS 5-5]: [5]                                                      |
++---------------------------------------------------------------------------+
 |
 +
 |
 +----------------------------------+
-| [4]: <Ending>                    |
-| [1705][_TypeOrExpr] END [ENDING] |
+| [5]: <Ending>                    |
+| [2406][_TypeOrExpr] END [ENDING] |
 | [AST-INSTRUCTIONS]:              |
 |   + StackEnd()                   |
-| [PREDECESSORS 3-3]: [3]          |
+| [PREDECESSORS 4-4]: [4]          |
 +----------------------------------+
