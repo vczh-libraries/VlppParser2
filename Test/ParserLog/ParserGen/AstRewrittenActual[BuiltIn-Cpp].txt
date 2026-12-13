@@ -185,7 +185,16 @@ class GenericArgument : TypeOrExprOrOthers
   var variadic : token;
 }
 
-@public @sealed class GenericArguments
+@public @sealed @ambiguous class GenericArguments
+{
+}
+
+class GenericArgumentsToResolve : GenericArguments
+{
+  var candidates : GenericArguments[];
+}
+
+@public @sealed class GenericArgumentsCommon : GenericArguments
 {
   var arguments : TypeOrExprOrOthers[];
 }
