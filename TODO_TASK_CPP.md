@@ -1,565 +1,1337 @@
 # Fixing Recognized Unsupported Syntax
 
-The [Vlpp.Windows.i experiment](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlppwindowsi) found five independent failures. Keep the original 351,880 lines as the acceptance test. Fix tokenization first because it can hide earlier declaration errors.
+The [VlppOS.i experiment](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlpposi) found ten syntax gaps, five failures during execution ordering and two AST assembly failures. The unmodified Release x64 parser first stops at `final` on line 48783. Acceptance requires parsing the original 193,945 lines with no edits.
 
-All patch paths are relative to `<VlppParser2 repo>/`. Apply the `diff` blocks in order. To check the combined patch without editing the checkout, concatenate their contents with LF line endings and use `git apply --cached --check --unidiff-zero -`. Keep the literal form feeds in the first patch.
+Treat these changes as one proposal. Paths in the diffs are relative to `<VlppParser2 repo>/`. Later hunks use the text produced by earlier hunks. Concatenate the `diff` blocks in order with LF line endings and use `git apply --cached --check --unidiff-zero -` to check them against the index without changing it. The patches cover grammar, AST definitions and tests. The execution-order changes also need the algorithms and checks described under [nested arguments](#nested-template-ids-in-initializer-lists-and-calls), [parameter defaults](#consecutive-defaulted-non-type-template-parameters) and [local declarations](#local-declarations-with-nested-template-ids).
 
-## Form Feed as Whitespace
+Before changing recognition, save the failing examples and their successful controls. Capture the surviving branch and merge structure with the current grammar. Fix and test the independent replay defects against that structure so a smaller grammar cannot hide them. The five late failures occur after recognition succeeds. Measure both stages separately.
 
-[Tokenizer case 1](doc/cpp/Cases_Tokenizer.md#form-feed-as-whitespace) places U+000C alone between two declarations. The Windows file has eleven such rows, starting at 57769.
+[TestDecls.cpp](Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp) discovers the proposed declaration files automatically. Each item adds focused traces in [TestTraced.cpp](Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp). Compare peak concurrent paths, allocated traces and return stacks from `MeasureRecognition` with the matching control and existing tests. Inspect the final candidates, replay instructions, source ranges and JSON round trips as well. A small result tree can hide substantial failed speculation.
 
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-@@ -198 +198 @@
--discard SPACE			:/s+
-+discard SPACE			:[ /t/r/n]+
-```
+## Qualified Class Heads and Class Final
 
-[VlppRegex](Import/VlppRegex.cpp) expands `/s` to space, tab, CR and LF. It has no `/f` escape. The byte just before `]` in the new `SPACE` rule is **0C**. The lexer discards the entire run as one token. Only the two line breaks advance the row. Keep this change local to the C++ lexer.
+[Cases](doc/cpp/Cases_17.md#qualified-class-heads-and-class-final) combine the class specifier from line 48783 with the qualified head from line 163351. Start with the common name representation.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/FormFeed.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/FormFeed.txt
-new file mode 100644
---- /dev/null
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/FormFeed.txt
-@@ -0,0 +1,3 @@
-+int a;
-+
-+int b;
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-@@ -344,0 +345,10 @@
-+	TEST_CASE(L"Form feed is part of a whitespace run")
-+	{
-+		WString input = L"int a;\n\f\nint b;\n";
-+		List<RegexToken> tokens;
-+		cppLexer->Parse(input).ReadToEnd(tokens);
-+		TEST_ASSERT(CheckTokens(tokens) == 10);
-+		TEST_ASSERT(tokens[4].token == (vint)CppTokens::SPACE && tokens[4].length == 3);
-+		TEST_ASSERT(tokens[5].rowStart == 2 && tokens[5].columnStart == 0);
-+	});
-+
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-@@ -468,0 +469,8 @@
-+	TEST_DECL_PARSER(L"Decls", L"FormFeed.txt")
-+	{
-+		auto file = ParseCppFile(parser, lines);
-+		TEST_ASSERT(file && file->decls.Count() == 2);
-+		TEST_ASSERT(file->decls[1]->codeRange.start.row == 2);
-+		AssertSource(lines, file->decls[1], L"int b;");
-+	});
-+
-```
-
-The file test checks that the second declaration starts on physical line 3. In the lexer test use LF explicitly to reproduce the exact bytes in the case document, including the final newline.
-
-## Translation-Phase Line Splicing Requires a Scanner
-
-The two continuations in `HRESULT_FROM_SETUPAPI` start at rows 135464 and 135465. Put the complete conditional on 135464 and leave 135465 and 135466 empty. Row 135467 must keep its original position. The [six tokenizer cases](doc/cpp/Cases_Tokenizer.md#translation-phase-line-splicing-requires-a-scanner) also exercise token boundaries, comments, raw strings, doubled backslashes and trailing spaces.
-
-### Join the physical lines
-
-Call the same preparatory step in the experiment and the new file test. The experiment already reads physical lines with `ReadAllLinesByBom`. Keep the existing token-aware directive handling after the join.
-
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/CppFile.h b/Test/Source/BuiltIn-Cpp/CppFile.h
---- a/Test/Source/BuiltIn-Cpp/CppFile.h
-+++ b/Test/Source/BuiltIn-Cpp/CppFile.h
-@@ -31,0 +32,60 @@
-+	inline vl::WString PreprocessCppFile(Parser& parser, vl::collections::List<vl::WString>& lines)
-+	{
-+		auto spliceAt = [](const vl::WString& line) -> vl::vint
-+		{
-+			auto end = line.Length();
-+			while (end > 0)
-+			{
-+				auto c = line[end - 1];
-+				if (c != L' ' && c != L'\t' && c != L'\v' && c != L'\f') break;
-+				end--;
-+			}
-+			return end > 0 && line[end - 1] == L'\\' ? end - 1 : -1;
-+		};
-+
-+		// A continuation always needs a following physical row.
-+		auto last = lines.Count() - 2;
-+		while (last >= 0 && spliceAt(lines[last]) == -1) last--;
-+		if (last < 0) return CommentDirectives(parser, lines);
-+
-+		vl::regex::RegexProc proc;
-+		proc.colorizeProc = [](void*, vl::vint, vl::vint, vl::vint) {};
-+		auto scanner = parser.Lexer().Colorize(proc);
-+		vl::vint first = 0;
-+		for (vl::vint row = 0; row <= last + 1; row++)
-+		{
-+			auto&& line = lines[row];
-+			auto cut = row <= last ? spliceAt(line) : -1;
-+			if (cut != -1)
-+			{
-+				scanner.Colorize(line.Buffer(), cut);
-+				// Look one character ahead to settle an opener ending just before the slash.
-+				auto probe = scanner;
-+				probe.Pass(L'\\');
-+				auto search = probe.GetInternalState().delimiterSearch;
-+				if (!search || search.Value().tokenId != (vl::vint)CppTokens::RAWSTRING)
-+				{
-+					line = line.Left(cut);
-+					continue;
-+				}
-+				scanner.Colorize(line.Buffer() + cut, line.Length() - cut);
-+			}
-+			else
-+			{
-+				scanner.Colorize(line.Buffer(), line.Length());
-+			}
-+			scanner.Pass(L'\n');
-+
-+			if (first < row)
-+			{
-+				lines[first] = vl::stream::GenerateToStream([&](vl::stream::StreamWriter& writer)
-+				{
-+					for (auto i = first; i <= row; i++) writer.WriteString(lines[i]);
-+				});
-+				for (auto i = first + 1; i <= row; i++) lines[i] = vl::WString();
-+			}
-+			first = row + 1;
-+		}
-+		return CommentDirectives(parser, lines);
-+	}
-+
-diff --git a/Test/UnitTest/Experiment_Cpp/Main.cpp b/Test/UnitTest/Experiment_Cpp/Main.cpp
---- a/Test/UnitTest/Experiment_Cpp/Main.cpp
-+++ b/Test/UnitTest/Experiment_Cpp/Main.cpp
-@@ -25 +25 @@
--	auto input = cpp_parser::CommentDirectives(parser, lines);
-+	auto input = cpp_parser::PreprocessCppFile(parser, lines);
-```
-
-A run of **N** continuations ends at the first complete row. Strip only the last backslash and any horizontal whitespace after it from each continued row. Write all **N + 1** pieces once, in order, with no inserted separator. Store the result at `first` and clear the next **N** slots. The first row keeps its number, and later rows keep theirs. Positions inside the join refer to the new first row.
-
-The backward check skips the extra scanner pass when there are no continuations and excludes a last row without a successor. The [incremental lexer](.github/KnowledgeBase/KB_VlppRegex_IncrementalLexing.md) carries state across pieces. Only the copy sees the candidate backslash during the probe. An active `RAWSTRING` delimiter search keeps the backslash and newline as literal content. Otherwise the scanner sees the next piece immediately, so a continued `//` comment covers it. A continued directive becomes one line before `CommentDirectives` looks for a leading hash. Keep macro expansion in MSVC.
-
-### Recognize the spelling left by case 4
-
-Only the second backslash participates in the join. Preserve the remaining `\u0061` spelling as one identifier. The existing ASCII-only rule would reject the result.
-
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
-@@ -197 +197,2 @@
--ID						:[a-zA-Z_][a-zA-Z0-9_]*
-+$CPP_UCN4				:/\u[0-9a-fA-F]{4}
-+ID						:([a-zA-Z_]|{$CPP_UCN4})([a-zA-Z0-9_]|{$CPP_UCN4})*
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
-@@ -245,5 +245,14 @@
--				TEST_ASSERT((L'a' <= reading[0] && reading[0] <= L'z') || (L'A' <= reading[0] && reading[0] <= L'Z') || reading[0] == L'_');
--				for (vint i = 1; i < token.length; i++)
--				{
--					TEST_ASSERT((L'0' <= reading[i] && reading[i] <= L'9') || (L'a' <= reading[i] && reading[i] <= L'z') || (L'A' <= reading[i] && reading[i] <= L'Z') || reading[i] == L'_');
--				}
-+				for (vint i = 0; i < token.length; i++)
-+				{
-+					if (reading[i] == L'\\')
-+					{
-+						TEST_ASSERT(i + 5 < token.length && reading[i + 1] == L'u');
-+						for (vint j = 2; j <= 5; j++) TEST_ASSERT(wcschr(L"0123456789ABCDEFabcdef", reading[i + j]));
-+						i += 5;
-+					}
-+					else
-+					{
-+						auto c = reading[i];
-+						TEST_ASSERT((i > 0 && L'0' <= c && c <= L'9') || (L'a' <= c && c <= L'z') || (L'A' <= c && c <= L'Z') || c == L'_');
-+					}
-+				}
-@@ -375,0 +385,2 @@
-+		check(CppTokens::ID, L"\\u0061");
-+		check(CppTokens::ID, L"prefix\\u0061_2");
-```
-
-The fragment matches a literal backslash, a lowercase `u` and four hexadecimal digits at either identifier position. Leave code point validation, normalization and the other [Unicode identifier cases](doc/cpp/Cases_Tokenizer.md#unicode-identifiers-and-universal-character-names) open. A standalone backslash must still produce a lexical error.
-
-### Verify the physical rows and parsed declarations
-
-Keep this input directly under `Input`. The automatic declaration sweep sends unprocessed text to the parser. Read this fixture as a line list so the test follows the experiment path.
-
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/LineSplicing.txt b/Test/Source/BuiltIn-Cpp/Input/LineSplicing.txt
-new file mode 100644
---- /dev/null
-+++ b/Test/Source/BuiltIn-Cpp/Input/LineSplicing.txt
-@@ -0,0 +1,17 @@
-+int fo\
-+o = 1;
-+const char* text = "ab\
-+cd";
-+int first; // the comment continues \
-+int stillCommented;
-+int second;
-+const char* raw = R"(a\
-+b)";
-+int \\
-+u0061 = 0;
-+int result = test \
-+    ? left \
-+    : right;
-+#define IGNORED \
-+    int alsoHidden;
-+int tail;
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-@@ -476,0 +477,48 @@
-+	TEST_CASE(L"Preprocess continued lines before directives and tokenization")
-+	{
-+		auto& parser = GetCppParser();
-+		List<WString> lines;
-+		auto path = FilePath(GetTestParserInputPath(L"BuiltIn-Cpp")) / L"Input" / L"LineSplicing.txt";
-+		TEST_ASSERT(File(path).ReadAllLinesByBom(lines));
-+		auto count = lines.Count();
-+		auto input = PreprocessCppFile(parser, lines);
-+		TEST_ASSERT(lines.Count() == count);
-+		TEST_ASSERT(lines[0] == L"int foo = 1;");
-+		TEST_ASSERT(lines[2] == L"const char* text = \"abcd\";");
-+		TEST_ASSERT(lines[4] == L"int first; // the comment continues int stillCommented;");
-+		TEST_ASSERT(lines[7] == L"const char* raw = R\"(a\\" && lines[8] == L"b)\";");
-+		TEST_ASSERT(lines[9] == L"int \\u0061 = 0;");
-+		TEST_ASSERT(lines[11] == L"int result = test     ? left     : right;");
-+		TEST_ASSERT(lines[14] == L"//#define IGNORED     int alsoHidden;");
-+		for (vint i : { 1, 3, 5, 10, 12, 13, 15 }) TEST_ASSERT(lines[i].Length() == 0);
-+
-+		auto file = ParseCppFile(parser, input);
-+		TEST_ASSERT(file && file->decls.Count() == 8);
-+		AssertSource(input, file->decls[3], L"int second;");
-+		TEST_ASSERT(file->decls[3]->codeRange.start.row == 6);
-+		AssertSource(input, file->decls[4], L"const char* raw = R\"(a\\\r\nb)\";");
-+		AssertSource(input, file->decls[5], L"int \\u0061 = 0;");
-+		TEST_ASSERT(file->decls[6]->codeRange.start.row == 11 && file->decls[6]->codeRange.end.row == 11);
-+		AssertSource(input, file->decls[7], L"int tail;");
-+		TEST_ASSERT(file->decls[7]->codeRange.start.row == 16);
-+	});
-+
-+	TEST_CASE(L"Only remove a final backslash with a successor")
-+	{
-+		auto& parser = GetCppParser();
-+		stream::StringReader reader(u8tow(u8"int white\\   \nspace = 0;\n"));
-+		List<WString> lines;
-+		while (!reader.IsEnd()) lines.Add(reader.ReadLine());
-+		auto file = ParseCppFile(parser, PreprocessCppFile(parser, lines));
-+		TEST_ASSERT(file && file->decls.Count() == 1);
-+		TEST_ASSERT(lines[0] == L"int whitespace = 0;" && lines[1].Length() == 0);
-+
-+		lines.Clear();
-+		for (auto line : { L"a\\\t", L"b\\  ", L"c", L"d\\", L"", L"e\\ x ", L"f\\  " }) lines.Add(line);
-+		PreprocessCppFile(parser, lines);
-+		TEST_ASSERT(lines.Count() == 7 && lines[0] == L"abc");
-+		TEST_ASSERT(lines[1].Length() == 0 && lines[2].Length() == 0);
-+		TEST_ASSERT(lines[3] == L"d" && lines[4].Length() == 0);
-+		TEST_ASSERT(lines[5] == L"e\\ x " && lines[6] == L"f\\  ");
-+	});
-+
-```
-
-The escaped UTF-8 literal preserves the exact three spaces and LF bytes of case 6 even when an editor trims trailing whitespace. Keep case 5's existing end-of-input behavior. No extra list entry is needed for a missing final newline.
-
-## MSVC Pragmas in Class Heads
-
-The [SDK example](doc/cpp/Cases_MSVC.md#msvc-pragmas-in-class-heads) occurs on lines 51509, 54016 and 54100. Preserve the three warning pragmas around `__declspec(no_init_all)` and the initial alignment specifier.
-
-```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
+@@ -46,2 +46,2 @@ ClassDeclaration
+-    var name : token;
+-    var arguments : GenericArguments;
++    var name : QualifiedName;
++    var finalKeyword : token;
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
-@@ -39,2 +39,7 @@
--_ClassHead
--  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _MSVC_Declspec:headKeywords} as partial ClassDeclaration
-+_ClassHeadKeyword
-+  ::= !_MSVC_Declspec
-+  ::= "__pragma":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
-+  ;
-+
-+_ClassHead
-+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _ClassHeadKeyword:headKeywords} as partial ClassDeclaration
+@@ -49 +49 @@ _ClassDecl
+-  ::= _ClassHead [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
++  ::= _ClassHead [_QualifiedTypeName:name ["abstract":abstractKeyword] ["final":finalKeyword]]
+@@ -54 +54 @@ _ClassForwardDecl
+-  ::= _ClassHead ID:name [_GenericArguments:arguments] as ClassDeclaration
++  ::= _ClassHead _QualifiedTypeName:name as ClassDeclaration
 ```
 
-The shared class head covers definitions and forward declarations. Each keyword already has a spelling and a balanced payload in [DeclaratorKeyword](Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt). The new alternative starts with a distinct token and stores both kinds in source order. Keep ordinary declaration and statement pragmas in their existing rules.
+The last name component now owns its template arguments. Its `parent` chain keeps the qualifier. An anonymous definition has no name, and a forward declaration cannot consume a class specifier. The declaration kind, head attributes, extension keywords and body stay on `ClassDeclaration`.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcClassHeads.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcClassHeads.txt
---- a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcClassHeads.txt
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcClassHeads.txt
-@@ -4,0 +5,5 @@
-+typedef struct __declspec(align(16))
-+    __pragma(warning(push)) __pragma(warning(disable:4845))
-+    __declspec(no_init_all) __pragma(warning(pop))
-+    Context { int value; } Context;
-+union __pragma(warning(push)) [[nodiscard]] __pragma(warning(pop)) Forward;
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-@@ -259 +259 @@
--		TEST_ASSERT(file->decls.Count() == 4);
-+		TEST_ASSERT(file->decls.Count() == 6);
-@@ -284,0 +285,14 @@
-+
-+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[4]);
-+		auto context = RequireCppNode<CppClassDeclaration>(alias->decl);
-+		TEST_ASSERT(context->name.value == L"Context" && context->body->firstVarPart);
-+		TEST_ASSERT(context->keywords.Count() == 0 && context->headKeywords.Count() == 5);
-+		AssertSource(lines, context->headKeywords[0], L"__declspec(align(16))");
-+		AssertSource(lines, context->headKeywords[1], L"__pragma(warning(push))");
-+		AssertSource(lines, context->headKeywords[2], L"__pragma(warning(disable:4845))");
-+		AssertSource(lines, context->headKeywords[3], L"__declspec(no_init_all)");
-+		AssertSource(lines, context->headKeywords[4], L"__pragma(warning(pop))");
-+		auto head = RequireCppNode<CppClassDeclaration>(file->decls[5]);
-+		TEST_ASSERT(!head->body && head->headKeywords.Count() == 2 && head->headAttributes.Count() == 1);
-+		TEST_ASSERT(head->headKeywords[0]->codeRange.end.index < head->headAttributes[0]->codeRange.start.index);
-+		TEST_ASSERT(head->headAttributes[0]->codeRange.end.index < head->headKeywords[1]->codeRange.start.index);
+@@ -151 +151 @@
+-				TEST_ASSERT(cls->name.value == (i <= 2 ? L"Box" : L"ObjectString"));
++				TEST_ASSERT(RequireCppNode<CppNameIdentifier>(cls->name->id)->name.value == (i <= 2 ? L"Box" : L"ObjectString"));
+@@ -264 +264 @@
+-		TEST_ASSERT(lockit->kind == CppClassKind::Class && lockit->name.value == L"_Lockit" && lockit->body);
++		TEST_ASSERT(lockit->kind == CppClassKind::Class && RequireCppNode<CppNameIdentifier>(lockit->name->id)->name.value == L"_Lockit" && lockit->body);
+@@ -269 +269 @@
+-		TEST_ASSERT(record->kind == CppClassKind::Struct && record->name.value == L"Record");
++		TEST_ASSERT(record->kind == CppClassKind::Struct && RequireCppNode<CppNameIdentifier>(record->name->id)->name.value == L"Record");
+@@ -279 +279 @@
+-		TEST_ASSERT(forward->kind == CppClassKind::Union && forward->name.value == L"U" && !forward->body);
++		TEST_ASSERT(forward->kind == CppClassKind::Union && RequireCppNode<CppNameIdentifier>(forward->name->id)->name.value == L"U" && !forward->body);
+@@ -283 +283 @@
+-		TEST_ASSERT(prefix->name.value == L"Prefix" && prefix->headKeywords.Count() == 0 && prefix->keywords.Count() == 1);
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(prefix->name->id)->name.value == L"Prefix" && prefix->headKeywords.Count() == 0 && prefix->keywords.Count() == 1);
+@@ -288 +288 @@
+-		TEST_ASSERT(context->name.value == L"Context" && context->body->firstVarPart);
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(context->name->id)->name.value == L"Context" && context->body->firstVarPart);
 diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 --- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
 +++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -460,0 +461,10 @@
-+	TEST_CASE(L"Keep warning pragmas in the class head")
+@@ -456 +456 @@
+-		TEST_ASSERT(cls->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(cls->name->id)->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
+@@ -725,0 +726,10 @@
++	});
++
++	TEST_CASE(L"Class head names and final")
 +	{
-+		traceFile(L"HeadSpecifiers", L"typedef struct __declspec(align(16)) __declspec(no_init_all) C {} C;");
-+		auto file = traceFile(L"HeadPragmas", L"typedef struct __declspec(align(16)) __pragma(warning(push)) "
-+			L"__pragma(warning(disable:4845)) __declspec(no_init_all) __pragma(warning(pop)) C {} C;");
-+		TEST_ASSERT(file->decls.Count() == 1);
-+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[0]);
-+		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(alias->decl)->headKeywords.Count() == 5);
++		traceFile(L"NestedClassHead", L"struct Outer::Inner {};");
++		auto file = traceFile(L"NestedClassFinal", L"struct Outer::Inner final {};");
++		auto cls = RequireCppNode<CppClassDeclaration>(file->decls[0]);
++		AssertName(cls->name, CppQualifiedNameKinds::Context, { L"Outer", L"Inner" });
++		TEST_ASSERT(cls->body && cls->finalKeyword.value == L"final");
++		traceFile(L"PartialClassFinal", L"template<class T> struct Box<T*> final {};");
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedClassHeads.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedClassHeads.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/QualifiedClassHeads.txt
+@@ -0,0 +1,8 @@
++struct Outer { struct Inner; };
++struct Outer::Inner final {};
++struct Plain final { int data; };
++template<class T> struct Box;
++template<class T> struct Box<T*> final {};
++class PlainBase {};
++class SocketHttpClient { class Impl; };
++class SocketHttpClient::Impl : public PlainBase {};
+```
+
+Recheck the existing MSVC heads and explicit instantiations after migrating the name field. With the contextual names below, `struct S final {};` can also resemble a variable of elaborated type. Inspect the empty-body trace for that competing reading. Use the class definition when the complete class head ends with `final` before `{` or `:`. If the generated parser returns a `DeclarationToResolve` here, isolate the elaborated-type plus bare declarator route and exclude it only at that boundary. Apply the same check to `class Console abstract {};` in `MsvcDeclarations.txt`. Preserve the variable reading of `struct S final = {};` and the ordinary name in `struct final {};`.
+
+## Defaulted Functions After a Trailing Requires-Clause
+
+[Cases](doc/cpp/Cases_20.md#defaulted-functions-after-a-trailing-requires-clause) include a constrained default constructor. Lines 98188 and 118397–118405 also require the destructor and assignment forms. Use one tail after the ordinary parameter and qualifier sequence.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+@@ -110,0 +111,8 @@ _FunctionSuffixKeyword
++_FunctionSuffixKeyword
++  ::= "override":keyword as FunctionKeyword
++  ::= "final":keyword as FunctionKeyword
++  ::= "=" '0':keyword as FunctionKeyword
++  ::= "=" "delete":keyword as FunctionKeyword
++  ::= "=" "default":keyword as FunctionKeyword
++  ;
++
+@@ -118,2 +125,0 @@ _FunctionKeyword
+-  ::= "override":keyword as FunctionKeyword
+-  ::= "final":keyword as FunctionKeyword
+@@ -123,3 +129 @@ _FunctionKeyword
+-  ::= "=" '0':keyword as FunctionKeyword
+-  ::= "=" "delete":keyword as FunctionKeyword
+-  ::= "=" "default":keyword as FunctionKeyword
++  ::= !_FunctionSuffixKeyword
+@@ -127,0 +132,5 @@ _FunctionTail
++_FunctionTail
++  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
++  ::= "requires" _ConstraintExpr:constraint {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
++  ;
++
+@@ -129 +138 @@ _DeclaratorFunctionPart
+-  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
++  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
+@@ -134,2 +143,2 @@ _DeclaratorFunctionPartOptionalParameters
+-  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+-  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
++  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
++  ::= _FunctionTail as DeclaratorFunctionPart
+```
+
+Only `->` or `requires` opens the new suffix position. This prevents two routes for plain `= default`. Keep the existing ordered keyword array and its source ranges. The earlier position remains available to the deliberately permissive anonymous-declarator and lambda fixtures. Test the [trailing-return cases](doc/cpp/Cases_17.md#function-suffixes-after-a-trailing-return-type) through the same path.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -737,0 +738,8 @@
++	TEST_CASE(L"Default and delete after the declarator")
++	{
++		traceFile(L"ConstraintOnly", L"struct S { S() requires C<T>; };");
++		traceFile(L"DefaultOnly", L"struct S { S() = default; };");
++		traceFile(L"ConstrainedDefault", L"struct S { S() requires C<T> = default; };");
++		traceFile(L"ReturnConstrainedDefault", L"auto operator=(T) -> S& requires C<T> = default;");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedDefault.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedDefault.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/ConstrainedDefault.txt
+@@ -0,0 +1,15 @@
++template<class T> struct Wrapper
++{
++    Wrapper() requires (sizeof(T) > 1) = default;
++    Wrapper(const Wrapper&) requires Copyable<T> = default;
++    ~Wrapper() requires Destructible<T> = default;
++    Wrapper& operator=(const Wrapper&) requires A<T> && B<T> && C<T> = default;
++    auto operator=(Wrapper&&) -> Wrapper& requires Movable<T> = default;
++};
++struct Interface
++{
++    virtual auto first() -> int = 0;
++    virtual auto second() -> int override;
++    auto removed() -> int = delete;
++    auto operator=(const Interface&) -> Interface& = default;
++};
+```
+
+Check `constraint`, `deferredType` and the final keyword separately. The constraint must end before `=`. Preserve the comparison operator test that checks the range of `= default`. Check the pure-specifier against the existing variable-initializer alternative.
+
+## Trailing Commas in Braced Initializer Lists
+
+[Cases](doc/cpp/Cases_17.md#trailing-commas-in-braced-initializer-lists) exercise copy initialization, direct initialization and a temporary. Include the braced return on lines 106447–106450. Use one list for all three paths.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+@@ -143 +143 @@ BraceExpr
+-class BraceExpr : ExprOnly
++@public @sealed @ambiguous class BraceExpr : ExprOnly
+@@ -232,0 +233 @@ CallExpr
++    var braces : BraceExpr;
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
+@@ -21 +21 @@ VarBraceInit
+-    var arguments : TypeOrExpr[];
++    var braces : BraceExpr;
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -72,0 +73,4 @@ _BracedInitList
++@public _BracedInitList
++  ::= "{" [_Expr_Argument:arguments {"," _Expr_Argument:arguments} [","]] "}" as BraceExpr
++  ;
++
+@@ -90 +94 @@ _PrimitiveExpr
+-  ::= ?(allow_brace: "{" {_Expr_Argument:arguments ; ","} "}")            as BraceExpr
++  ::= ?(allow_brace: !_BracedInitList)
+@@ -128 +132 @@ _PostfixUnaryExpr
+-  ::= _TypeBeforeDeclarator:operand "{" {_Expr_Argument:arguments ; ","} "}" as CallExpr {kind = Brace}
++  ::= _TypeBeforeDeclarator:operand _BracedInitList:braces as CallExpr {kind = Brace}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
+@@ -14 +14 @@ _VarBraceInit
+-  ::= "{" {_Expr_Argument:arguments ; ","} "}" as VarBraceInit
++  ::= _BracedInitList:braces as VarBraceInit
+```
+
+The comma lives inside the optional nonempty list. Empty braces still work. A braced construction or variable initializer references the list directly. The ambiguity-enabled list can represent two different partitions of its arguments, just as `VarParanthesisInit` already does. Ordinary call parentheses retain their existing `arguments`.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -745,0 +746,9 @@
++	TEST_CASE(L"Commas in brace lists")
++	{
++		traceExpr(L"PointPlain", L"Point{1, 2}");
++		auto call = RequireCppNode<CppCallExpr>(traceExpr(L"PointComma", L"Point{1, 2,}"));
++		auto list = RequireCppNode<CppBraceExprCommon>(call->braces);
++		TEST_ASSERT(list->arguments.Count() == 2);
++		AssertSource(L"Point{1, 2,}", list, L"{1, 2,}");
++	});
++
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp
+@@ -177 +177 @@
+-		TEST_ASSERT(RequireCppNode<CppVarBraceInit>(global->init)->arguments.Count() == 2);
++		TEST_ASSERT(RequireCppNode<CppBraceExprCommon>(RequireCppNode<CppVarBraceInit>(global->init)->braces)->arguments.Count() == 2);
+@@ -307 +307,9 @@
+-			TEST_ASSERT(call->arguments.Count() == 1);
++			if (kind == CppCallKinds::Brace)
++			{
++				TEST_ASSERT(RequireCppNode<CppBraceExprCommon>(call->braces)->arguments.Count() == 1);
++				TEST_ASSERT(call->arguments.Count() == 0);
++			}
++			else
++			{
++				TEST_ASSERT(!call->braces && call->arguments.Count() == 1);
++			}
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/TrailingBraceCommas.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/TrailingBraceCommas.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/TrailingBraceCommas.txt
+@@ -0,0 +1,7 @@
++int values[] = {1, 2, 3,};
++struct Point { int x; int y; };
++Point point{1, 2,};
++Point origin{};
++Point make() { return {1, 2,}; }
++Point* allocate() { return new Point{1, 2,}; }
++auto nested = Point{1, 2,};
+```
+
+Check that `{,}`, `{1,,}` and `f(1,)` still fail with `CheckRecognition` outside the trace handlers. Include the existing variadic-element, placement-new, placeholder and compound-requirement tests.
+
+## Static Lambdas
+
+[Cases](doc/cpp/Cases_23.md#static-lambdas) cover both parameter forms and the generic lambda. Line 110344 has the explicit parameter list.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+@@ -126,0 +127 @@ _FunctionKeyword
++  ::= "static":keyword as FunctionKeyword
+```
+
+Both lambda header paths already consume `_FunctionKeyword`. This also permits a misplaced `static` in unvalidated function suffixes. The compiler has already checked those inputs.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -754,0 +755,13 @@
++	TEST_CASE(L"Static specifiers in lambda headers")
++	{
++		traceExpr(L"LambdaPlain", L"[]() {}");
++		for (auto node : { traceExpr(L"StaticWithParameters", L"[]() static {}"),
++			traceExpr(L"StaticNoParameters", L"[] static {}"),
++			traceExpr(L"StaticGeneric", L"[]<class T>(T t) static { return t; }") })
++		{
++			auto lambda = RequireCppNode<CppLambdaExpr>(node);
++			auto header = RequireCppNode<CppDeclaratorFunctionPartCommon>(lambda->functionHeader);
++			TEST_ASSERT(header->keywords[0]->keyword.value == L"static");
++		}
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StaticLambdas.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StaticLambdas.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StaticLambdas.txt
+@@ -0,0 +1,4 @@
++auto a = []() static {};
++auto b = [] static {};
++auto c = []<class T>(T value) static { return value; };
++auto d = [](const auto& a, const auto& b) static { return a < b; };
+```
+
+Compare the explicit and omitted parameter traces. Ensure that an ordinary `static int f();` still has one declaration keyword.
+
+## MSVC Pragmas at the End of a Block
+
+[Cases](doc/cpp/Cases_MSVC.md#msvc-pragmas-at-the-end-of-a-block) place the pop after the semicolon and immediately before `}`, as on lines 126093 and 126391.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
+@@ -18,0 +19 @@
++    var trailingPragmas : StatementPragma[];
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+@@ -15 +15 @@ _BlockStat
+-  ::= "{" { _Stat:statements } "}" as BlockStat
++  ::= "{" {_Stat:statements} {_MSVC_StatementPragma:trailingPragmas} "}" as BlockStat
+```
+
+Only the block can finish a pragma sequence without another statement. Before a semicolon the existing statement owns it. Before another statement the attribute wrapper owns it. Neither case needs an artificial empty statement.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -767,0 +768,10 @@
++	TEST_CASE(L"Pragma ownership at a closing brace")
++	{
++		traceFile(L"PragmaNext", L"void f() { ++x; __pragma(warning(pop)) ++y; }");
++		auto file = traceFile(L"PragmaEnd", L"void f() { ++x; __pragma(warning(pop)) }");
++		auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[0]));
++		auto body = RequireCppNode<CppVarStatInit>(part->init)->stat;
++		TEST_ASSERT(body->statements.Count() == 1 && body->trailingPragmas.Count() == 1);
++		TEST_ASSERT(RequireCppNode<CppExprStat>(body->statements[0])->trailingPragmas.Count() == 0);
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcBlockEnd.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcBlockEnd.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcBlockEnd.txt
+@@ -0,0 +1,8 @@
++void increment(int& value)
++{
++    __pragma(warning(push))
++    ++value;
++    __pragma(warning(pop))
++}
++void empty() { __pragma(warning(push)) __pragma(warning(pop)) }
++void next(int& x) { ++x; __pragma(warning(pop)) ++x; }
+```
+
+Compare with the existing `BarrierBefore`, `BarrierAfter` and `BarrierRepeated` traces. Inspect how soon a following statement eliminates the possible block-tail path.
+
+## Structured Bindings
+
+[Cases](doc/cpp/Cases_17.md#structured-bindings) include the copy, lvalue, rvalue and range forms. Lines 141756 and 151426 also require leading `const` and more than two names.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt
+@@ -43,0 +44,8 @@ StructuredBindingDeclaration
++@public @sealed class StructuredBindingDeclaration : Declaration
++{
++    var type : TypeOrExpr;
++    var reference : token;
++    var bindings : Identifier[];
++    var init : VarInit;
++}
++
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
+@@ -98,0 +99,9 @@ _BindingHead
++_BindingHead
++  ::= _TypeBeforeDeclarator_Else:type ["&":reference | "&&":reference]
++      "[" _NameIdentifier:bindings {"," _NameIdentifier:bindings} "]" as partial StructuredBindingDeclaration
++  ;
++
++_BindingDeclaration
++  ::= _BindingHead _VarInit:init as StructuredBindingDeclaration
++  ;
++
+@@ -99,0 +109 @@ _ExprOrVarCondition
++  ::= {_DeclaratorKeyword:keywords} !_BindingDeclaration
+@@ -106,0 +117 @@ _ForEachParameter
++  ::= _BindingHead as StructuredBindingDeclaration
+@@ -140,0 +152 @@ _MultiVarsDeclWithoutKeyword
++  ::= !_BindingDeclaration
+@@ -185,0 +198 @@ _MultiVarsOrFuncDeclWithoutKeyword
++  ::= !_BindingDeclaration ";" {_DeclSemicolon}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt
+@@ -93 +93 @@ IfElseStat
+-    var varsDecl : VariablesDeclaration;
++    var varsDecl : Declaration;
+@@ -112 +112 @@ ForStatIterateCondition
+-    var decl : VariablesDeclaration;
++    var decl : Declaration;
+```
+
+The head keeps a nonempty, ordered identifier list. A range consumes the head alone and leaves the colon to `_ForStatConditionPart`. All other uses require `_VarInit`. The forward path into `_DeclNeedSemicolon` already passes through `_MultiVarsDeclWithoutKeyword`. The shared keyword loop also covers [static and thread-local bindings](doc/cpp/Cases_20.md#static-and-thread-local-structured-bindings). Using the existing non-name type view admits a few invalid types but keeps cv-qualifiers and placeholder syntax in one place.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -777,0 +778,12 @@
++	TEST_CASE(L"Structured bindings and declarators")
++	{
++		traceFile(L"BindingArray", L"int values[2] = {1, 2};");
++		auto file = traceFile(L"BindingConst", L"const auto& [x, y] = pair;");
++		auto decl = RequireCppNode<CppStructuredBindingDeclaration>(file->decls[0]);
++		TEST_ASSERT(decl->reference.value == L"&" && decl->bindings.Count() == 2);
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->bindings[1])->name.value == L"y");
++		RequireCppNode<CppVarValueInit>(decl->init);
++		traceFile(L"BindingRange", L"void f() { for (auto [x, y] : pairs) {} }");
++		traceFile(L"BindingLambda", L"auto f = [x, y] {};");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StructuredBindings.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StructuredBindings.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StructuredBindings.txt
+@@ -0,0 +1,19 @@
++struct Pair { int first; int second; };
++Pair pair{};
++auto [a, b] = pair;
++auto& [c, d] = pair;
++auto&& [e, f](Pair{});
++const auto [g, h]{pair};
++static auto [pg, ph] = pair;
++thread_local auto [tg, th] = pair;
++void iterate()
++{
++    Pair pairs[1]{};
++    for (auto [x, y] : pairs) {}
++    for (const auto& [x, y] : pairs) {}
++    const auto [next, valid] = decode();
++    auto [p, n, capacity] = release();
++    static auto [s, t] = pair;
++    thread_local auto [u, v] = pair;
++    if (auto [i, j] = pair; i) {}
++}
+```
+
+Check file, block, selection and range ownership. A range has a null initializer. Reject `auto [] = pair;` and `auto [x, y];`. An array requires a preceding declarator name. A lambda capture follows an initializer boundary. Neither should add binding candidates to the result.
+
+## User-Defined Literal Tokens
+
+[Cases](doc/cpp/Cases_Tokenizer.md#user-defined-literal-tokens) cover numeric and character tokens plus ordinary, raw and concatenated strings. Keep the standard-library suffixes on lines 142858–142867.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+@@ -32,0 +33 @@
++    var suffix : Identifier;
+@@ -44,0 +46 @@
++    var suffix : Identifier;
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -7,2 +7,2 @@ _StringLiteralFragment
+-  ::= STRING:literal as StringLiteralFragment {kind = String}
+-  ::= RAWSTRING:literal as StringLiteralFragment {kind = String}
++  ::= STRING:literal [_NameIdentifier:suffix]    as StringLiteralFragment {kind = String}
++  ::= RAWSTRING:literal [_NameIdentifier:suffix] as StringLiteralFragment {kind = String}
+@@ -83,6 +83,6 @@ _PrimitiveExpr
+-  ::= INT:literal                                                         as NumericExprLiteral {kind = Integer}
+-  ::= HEX:literal                                                         as NumericExprLiteral {kind = Hex}
+-  ::= BIN:literal                                                         as NumericExprLiteral {kind = Binary}
+-  ::= FLOAT:literal                                                       as NumericExprLiteral {kind = Float}
+-  ::= FLOATHEX:literal                                                    as NumericExprLiteral {kind = FloatHex}
+-  ::= CHAR:literal                                                        as NumericExprLiteral {kind = Char}
++  ::= INT:literal [_NameIdentifier:suffix]                                  as NumericExprLiteral {kind = Integer}
++  ::= HEX:literal [_NameIdentifier:suffix]                                  as NumericExprLiteral {kind = Hex}
++  ::= BIN:literal [_NameIdentifier:suffix]                                  as NumericExprLiteral {kind = Binary}
++  ::= FLOAT:literal [_NameIdentifier:suffix]                                as NumericExprLiteral {kind = Float}
++  ::= FLOATHEX:literal [_NameIdentifier:suffix]                             as NumericExprLiteral {kind = FloatHex}
++  ::= CHAR:literal [_NameIdentifier:suffix]                                 as NumericExprLiteral {kind = Char}
+```
+
+Use the existing name rule directly after each literal. Retain the original token, its kind, and each suffix position without allocating a wrapper for an unsuffixed literal. This deliberately accepts whitespace before the suffix. Keep built-in numeric postfixes in the lexer and leave `operator "" _tag` in the operator-name grammar.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -789,0 +790,12 @@
++	TEST_CASE(L"User-defined suffixes stay on each fragment")
++	{
++		traceExpr(L"LiteralPlain", L"\"0b\"");
++		auto sv = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralView", L"\"0b\"sv"));
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(sv->fragments[0]->suffix)->name.value == L"sv");
++		auto both = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralPair", L"\"A\"_tag \"B\"_tag"));
++		TEST_ASSERT(both->fragments.Count() == 2 && both->fragments[0]->suffix && both->fragments[1]->suffix);
++		auto number = RequireCppNode<CppNumericExprLiteral>(traceExpr(L"LiteralInteger", L"42_tag"));
++		TEST_ASSERT(number->literal.value == L"42");
++		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(number->suffix)->name.value == L"_tag");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/LiteralSuffixes.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/LiteralSuffixes.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/LiteralSuffixes.txt
+@@ -0,0 +1,14 @@
++using namespace std::literals;
++auto integer = 42_tag;
++auto hex = 0xff_tag;
++auto binary = 0b11_tag;
++auto floating = 1.25_tag;
++auto hexFloat = 0x1.0p2_tag;
++auto character = 'x'_tag;
++auto string = "x"_tag;
++auto raw = R"(x)"_tag;
++auto value = "text"s;
++auto prefix = "0b"sv;
++auto suffixOnLast = "A" "B"_tag;
++auto suffixOnFirst = "A"_tag "B";
++auto repeatedSuffix = "A"_tag "B"_tag;
+```
+
+Test the suffix on the first, last and both fragments. Check that `42ULL` stays a single built-in literal and that the ordinary raw-string call trace retains five arguments. The lexer remains responsible for distinguishing any suffix already absorbed into a numeric token.
+
+## Designated Initializers
+
+[Cases](doc/cpp/Cases_20.md#designated-initializers) require `.x = 1`, `.x{1}` and `.y = {2}`. Line 192462 nests designators under `.character`.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt
+@@ -144,0 +145,7 @@ DesignatedInitializer
++class DesignatedInitializer : ExprOnly
++{
++    var name : Identifier;
++    var assign : token;
++    var value : TypeOrExpr;
++}
++
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -72,0 +73,5 @@ _InitializerClause
++_InitializerClause
++  ::= !_Expr_Argument
++  ::= "." _NameIdentifier:name ("=":assign _Expr_NoComma:value | _BracedInitList:value) as DesignatedInitializer
++  ;
++
+@@ -74 +79 @@ _BracedInitList
+-  ::= "{" [_Expr_Argument:arguments {"," _Expr_Argument:arguments} [","]] "}" as BraceExpr
++  ::= "{" [_InitializerClause:arguments {"," _InitializerClause:arguments} [","]] "}" as BraceExpr
+```
+
+The initial dot distinguishes a designator before any expression work. The optional assignment token distinguishes direct braces from an equals-initializer. Recursion goes through the same braced list. A comma in the outer list stays outside the value. Ordinary calls still consume `_Expr_Argument`.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -801,0 +802,15 @@
++	TEST_CASE(L"Designators in braced lists")
++	{
++		traceExpr(L"DesignatorsPlain", L"Point{1, 2}");
++		auto node = traceExpr(L"DesignatorsMixed", L"Point{.x{1}, .y = {2},}");
++		auto list = RequireCppNode<CppBraceExprCommon>(RequireCppNode<CppCallExpr>(node)->braces);
++		TEST_ASSERT(list->arguments.Count() == 2);
++		for (auto&& [element, i] : indexed(list->arguments))
++		{
++			auto item = RequireCppNode<CppDesignatedInitializer>(element);
++			TEST_ASSERT(item->assign.value.Length() == i);
++			RequireCppNode<CppBraceExprCommon>(item->value);
++		}
++		traceFile(L"DesignatorsNested", L"Cell c{.character = {.c = ch, .style = opt.style},};");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/DesignatedInitializers.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/DesignatedInitializers.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/DesignatedInitializers.txt
+@@ -0,0 +1,6 @@
++struct Point { int x; int y; };
++Point direct{.x = 1, .y = 2};
++auto a = Point{.x = 1, .y = 2};
++auto b = Point{.x{1}, .y = {2},};
++Point make() { return {.x = 1, .y = 2}; }
++Cell cell{.character = { .c = code, .style = options.style },};
+```
+
+Check both designator names and full element ranges. Test member access in `options.style` and a negative `f(.x = 1)`. Mixing positional and designated items remains a bounded extension for compiler-validated input.
+
+## Virtual Base Specifiers
+
+[Cases](doc/cpp/Cases_17.md#virtual-base-specifiers) require both orders. Lines 146739 and 147779 fail at `public`. On line 48785 the existing `_Type` consumes `virtual` as a declarator keyword.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsClass.txt
+@@ -23,0 +24 @@ ClassInheritance
++    var virtualKeyword : token;
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
+@@ -4,0 +5,6 @@ _BaseAccess
++_BaseAccess
++  ::= "private" as partial ClassInheritance {accessor = Private}
++  ::= "protected" as partial ClassInheritance {accessor = Protected}
++  ::= "public" as partial ClassInheritance {accessor = Public}
++  ;
++
+@@ -6,4 +12,3 @@ _ClassInheritance
+-  ::= {_AttributeSpecifier:attributes}             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
+-  ::= {_AttributeSpecifier:attributes} "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
+-  ::= {_AttributeSpecifier:attributes} "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
+-  ::= {_AttributeSpecifier:attributes} "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
++  ::= {_AttributeSpecifier:attributes}
++      ["virtual":virtualKeyword [_BaseAccess] | _BaseAccess ["virtual":virtualKeyword]]
++      _QualifiedTypeName:type ["...":variadic] as ClassInheritance {accessor ?= Default}
+```
+
+The first token selects one order. The weak default applies only if no access was written. A base is a qualified class name or a `decltype` spelling. Using `_QualifiedTypeName` here removes the second path that would absorb `virtual` into the type. Keep attributes and pack expansion on the base.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -816,0 +817,12 @@
++	TEST_CASE(L"Base access and virtuality")
++	{
++		traceFile(L"BasePlain", L"struct D : public B {};");
++		for (auto file : { traceFile(L"VirtualFirst", L"struct D : virtual public B {};"),
++			traceFile(L"AccessFirst", L"struct D : public virtual B {};") })
++		{
++			auto base = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->inheritances[0];
++			TEST_ASSERT(base->accessor == CppClassAccessor::Public && base->virtualKeyword.value == L"virtual");
++			AssertName(base->type, CppQualifiedNameKinds::Context, { L"B" });
++		}
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/VirtualBases.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/VirtualBases.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/VirtualBases.txt
+@@ -0,0 +1,5 @@
++struct Base {};
++struct First : virtual public Base {};
++struct Second : public virtual Base {};
++struct Third : virtual Base {};
++template<class... T> struct More : private virtual Base, virtual protected T... {};
+```
+
+Check bare, access-only, virtual-only and both two-token orders. Inspect `[[attr]] virtual protected Base<T>...` and a `decltype` base. Neither order should construct a `DeclaratorType` solely for `virtual`.
+
+## Over-Reserved Identifiers
+
+[Cases](doc/cpp/Cases_Tokenizer.md#over-reserved-identifiers) cover names in declarations and expressions. Line 193629 enters `_DeclaratorId`, while the comparison and switch on lines 193630 and 193795 enter `_Identifier` through a qualified name. Extend both paths.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt
+@@ -154 +154 @@ _DeclaratorId
+-  ::= ID:name as NameIdentifier {kind = Normal}
++  ::= _NameToken as NameIdentifier {kind = Normal}
+@@ -157 +157,2 @@
+-// Sharing _NameIdentifier here splits the type and expression paths at the first ID.
++// Inline the shared token alternatives. Calling _NameIdentifier here splits the
++// type and expression paths on the first identifier.
+@@ -159 +160 @@ _DeclaratorUntypedFuncId
+-  ::= ID:name as NameIdentifier {kind = Normal}
++  ::= _NameToken as NameIdentifier {kind = Normal}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+@@ -55,2 +55,2 @@ _OtherStats
+-  ::= ID:label ":" _Stat:stat as LabelStat
+-  ::= "goto" ID:label ";" as GotoStat
++  ::= (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ":" _Stat:stat as LabelStat
++  ::= "goto" (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ";" as GotoStat
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
+@@ -4,0 +5,4 @@ _NameToken
++@public _NameToken
++  ::= (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) as partial NameIdentifier
++  ;
++
+@@ -6 +10 @@ _NameIdentifier
+-  ::= ID:name                       as NameIdentifier {kind = Normal}
++  ::= _NameToken as NameIdentifier {kind = Normal}
+@@ -10 +14 @@ _DtorIdentifier
+-  ::= "~" ID:name                   as NameIdentifier {kind = Dtor}
++  ::= "~" _NameToken                   as NameIdentifier {kind = Dtor}
+@@ -15,5 +19,5 @@ _TypeIdentifier
+-  ::= "enum" ID:name                as NameIdentifier {kind = Enum}
+-  ::= "enum" "class" ID:name        as NameIdentifier {kind = EnumClass}
+-  ::= "class" ID:name               as NameIdentifier {kind = Class}
+-  ::= "struct" ID:name              as NameIdentifier {kind = Struct}
+-  ::= "union" ID:name               as NameIdentifier {kind = Union}
++  ::= "enum" _NameToken                as NameIdentifier {kind = Enum}
++  ::= "enum" "class" _NameToken        as NameIdentifier {kind = EnumClass}
++  ::= "class" _NameToken               as NameIdentifier {kind = Class}
++  ::= "struct" _NameToken              as NameIdentifier {kind = Struct}
++  ::= "union" _NameToken               as NameIdentifier {kind = Union}
+@@ -33 +37 @@ _OperatorName
+-  ::= '""' ID:name       as NameIdentifier {kind = UserDefinedLiteral}
++  ::= '""' _NameToken       as NameIdentifier {kind = UserDefinedLiteral}
+@@ -82 +86 @@ _Identifier
+-  ::= ID:name as NameIdentifier {kind = Normal}
++  ::= _NameToken as NameIdentifier {kind = Normal}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+@@ -76 +76 @@ _ConceptDecl
+-  ::= "concept" ID:name "=" _Expr_NoComma:constraint as ConceptDeclaration
++  ::= "concept" (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) "=" _Expr_NoComma:constraint as ConceptDeclaration
+@@ -110 +110 @@ _NsName
+-  ::= ["inline":inlineKeyword] ID:name as NamespaceName
++  ::= ["inline":inlineKeyword] (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) as NamespaceName
+@@ -135 +135 @@ _UsingTypeDecl
+-  ::= "using" ID:name {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
++  ::= "using" (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) {_AttributeSpecifier:nameAttributes} "=" _Type:type as UsingTypeDeclaration
+@@ -151 +151 @@ _EnumItem
+-  ::= ID:name {_AttributeSpecifier:attributes} ["=" _Expr_NoComma:expr] as EnumItem
++  ::= (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) {_AttributeSpecifier:attributes} ["=" _Expr_NoComma:expr] as EnumItem
+@@ -159,2 +159,2 @@ _EnumDecl
+-  ::= "enum" {_AttributeSpecifier:headAttributes} [ID:name] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
+-  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
++  ::= "enum" {_AttributeSpecifier:headAttributes} [(ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name)] [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = Enum}
++  ::= "enum" "class" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] _EnumBody:body as EnumDeclaration {kind = EnumClass}
+@@ -164,2 +164,2 @@ _EnumForwardDecl
+-  ::= "enum" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = Enum}
+-  ::= "enum" "class" {_AttributeSpecifier:headAttributes} ID:name [":" _Type:type] as EnumDeclaration {kind = EnumClass}
++  ::= "enum" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] as EnumDeclaration {kind = Enum}
++  ::= "enum" "class" {_AttributeSpecifier:headAttributes} (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) [":" _Type:type] as EnumDeclaration {kind = EnumClass}
+```
+
+The partial rule in `QualifiedName.txt` expands into the existing name-building clauses, including destructor and elaborated-type names. It avoids a new shared reduction at the first identifier. Token-valued fields on unrelated AST classes need inline choices because they cannot accept a `NameIdentifier` object. The lexer keeps the three dedicated tokens. `module`, `import`, `pre` and `post` remain `ID`. Exclude true keywords such as `auto` from the name alternatives.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -828,0 +829,9 @@
++	TEST_CASE(L"Names and contextual specifiers")
++	{
++		traceFile(L"LocalOrdinaryName", L"void f() { auto x = a[i]; switch (x) {} }");
++		traceFile(L"LocalFinalName", L"void f() { auto final = a[i]; switch (final) {} }");
++		AssertName(traceExpr(L"MemberFinal", L"ns::final"), CppQualifiedNameKinds::Context, { L"ns", L"final" });
++		traceFile(L"VirtSpecifiers", L"struct C final : B { void final() override final; };");
++		traceFile(L"ElaboratedFinal", L"struct S final = {};");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ContextualIdentifiers.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ContextualIdentifiers.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ContextualIdentifiers.txt
+@@ -0,0 +1,26 @@
++int abstract;
++int final;
++int override;
++int module;
++int import;
++int pre;
++int post;
++struct S { void final(); int override; };
++struct Base { virtual void f(); };
++struct Derived final : public Base { void f() override final; };
++class Managed abstract {};
++namespace names { int final; }
++void visit() {
++    auto final = inputBytes[end];
++    if (final == 'u') ++names::final;
++    switch (final) {}
++}
++struct Other { int abstract; };
++namespace objects { struct Other final = {}; }
++namespace extra
++{
++    struct final {};
++    enum class override { abstract };
++    using abstract = int;
++    void labels() { goto final; final: return; }
++}
+```
+
+Check that ordinary `NameIdentifier` nodes have `NameKinds::Normal` and that token fields retain the original spelling. Compare the paired recognition counts. Preserve the class and function specifiers as tokens in their own positions. Compare with the existing ambiguous type/expression, declarator, constraint and operator traces before accepting the extra alternatives.
+
+## Ambiguity in Variable Template Partial Specializations
+
+[Cases](doc/cpp/Cases_17.md#ambiguity-in-variable-template-partial-specializations) reproduce the failures on lines 92388 and 175484. On the unmodified parser, a nested specialization ends in an invalid trace lookup and an array specialization raises `BuildStepList corrupted with a currentTrace after startIns`. Both controls with `(f<T>)` pass. Test a single lexical distinction shared by these declarations, parameter defaults and mixed comparisons.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -252 +252 @@ _BExpr5
+-  ::= _BExpr5:left ">" "=" _BExpr4:right as BinaryExpr {op = GE}
++  ::= _BExpr5:left ?(allow_GT: ">" "=" _BExpr4:right) as BinaryExpr {op = GE}
+@@ -301 +301 @@ _BExpr_NoComma
+-  ::= _BExpr11:left ">" ">" "=" _BExpr_NoComma:right as BinaryExpr {op = RightShiftAssign}
++  ::= _BExpr11:left ?(allow_GT: ">" ">" "=" _BExpr_NoComma:right) as BinaryExpr {op = RightShiftAssign}
+```
+
+The current no-`>` entry still permits a separated `> =` as `>=` and `> > =` as `>>=`. For example, `f<T[N]> = f<T>` can consume `T[N] >= f < T` as one expression and close at the last angle. Apply this hunk together with [mixed comparisons](#mixed-comparisons-in-a-logical-or-expression) before generation. The combined patch gives an adjacent `>=` its own token. Keep `>>` split, read `>>=` as `GT GE` and allow separated operators in ordinary expressions. At template depth a separated equals sign now stays outside the closing angles. This is a narrow change to the [composite punctuator policy](doc/cpp/Cases_Tokenizer.md#composite-punctuators). Measure the gain before updating that policy. Do not disable actual `>=` comparisons in template arguments.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -837,0 +838,18 @@
++	TEST_CASE(L"Variable template arguments end before the initializer")
++	{
++		traceFile(L"NestedPartialControl", L"template<class T, class U> constexpr bool f<C<T, U>> = (f<T>);");
++		traceFile(L"ArrayPartialControl", L"template<class T, int N> constexpr bool f<T[N]> = (f<T>);");
++		for (auto file : {
++			traceFile(L"NestedPartialValue", L"template<class T, class U> constexpr bool f<C<T, U>> = f<T>;"),
++			traceFile(L"ArrayPartialValue", L"template<class T, int N> constexpr bool f<T[N]> = f<T>;") })
++		{
++			auto decl = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->decl;
++			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(decl));
++			auto target = RequireCppNode<CppDeclaratorCommon>(part->declarator);
++			TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == 1);
++			auto init = RequireCppNode<CppVarValueInit>(part->init);
++			auto rhs = AssertName(init->expr, CppQualifiedNameKinds::Context, { L"f" });
++			TEST_ASSERT(rhs->arguments && rhs->arguments->arguments.Count() == 1);
++		}
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericPS_Decls/VariableTemplateInitializers.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericPS_Decls/VariableTemplateInitializers.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/GenericPS_Decls/VariableTemplateInitializers.txt
+@@ -0,0 +1,7 @@
++template<class> constexpr bool f = true;
++template<class T, class U> struct C {};
++template<class T, class U> constexpr bool f<C<T, U>> = f<T>;
++template<class T, int N> constexpr bool f<T[N]> = f<T>;
++template<class T> constexpr bool handled = true;
++template<class T> struct Traits {};
++template<class T> constexpr bool handled<Traits<T>> = f<T>;
+```
+
+Check the full range of the specialization and the distinct `VarValueInit`, including a different name on the right. Preserve any type/index choice inside `T[N]`. The debugger found execution position 351 already past the target 344 before `GetTrace(-1)` in the three-declaration nested example. Save the original trace before changing tokenization. Apply the execution-order repair below to that topology even if the new spelling removes the bad path from these inputs.
+
+## Nested Template-Ids in Initializer Lists and Calls
+
+[Cases](doc/cpp/Cases_17.md#nested-template-ids-in-initializer-lists-and-calls) reproduce the delegating constructor, single argument and qualified value at lines 98213, 104533 and 160493. Give a bare braced list initializer precedence. Keep typed `T{...}` construction at postfix precedence.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -99 +98,0 @@ _PrimitiveExpr
+-  ::= ?(allow_brace: !_BracedInitList)
+@@ -126,2 +125,2 @@ _ConstraintAnd
+-  ::= !(!allow_brace; !_QualifiedName_PrimitiveExpr)
+-  ::= _ConstraintAnd:left "&&" !(!allow_brace; _QualifiedName_PrimitiveExpr:right) as BinaryExpr {op = And}
++  ::= !_QualifiedName_PrimitiveExpr
++  ::= _ConstraintAnd:left "&&" _QualifiedName_PrimitiveExpr:right as BinaryExpr {op = And}
+@@ -290,0 +290 @@ _BExpr_NoComma
++  ::= ?(allow_brace: !_BracedInitList)
+```
+
+A bare `{}` can initialize an object or an argument. It cannot serve as the right operand of `U >> {}`. Moving this alternative to the assignment-expression entry prevents the latter path while retaining `x = {}`, `return {}`, `f({})` and braced pack expansions. Keep `allow_brace` on simple requirements. Constraints now reach primary expressions without bare lists, so remove their unused switch settings. The qualified-value case has a real alternative where the comma separates two outer items and `Y >> ::value` ends the second.
+
+**Execution-order repair.** In [TmRa_BuildExecutionOrder.cpp](Source/TraceManager/TmRa_BuildExecutionOrder.cpp), the qualified-value reproduction reaches position 209 while walking to merge 196. A topological index can rule out reachability but cannot prove it. Reproduce this before the grammar edits and repair the shared [branch walk](doc/AmbiguityAndAstExecution.md#nested-ambiguities).
+
+1. At a fork with multiple exits, mark the incoming arms of the active merge by walking predecessors back to the owning branch. Follow the compressed straight segments. Cache the eligible fork edges per active region, only when an overlapping fork needs them. Include same-range merges via `overridedAmbiguity`.
+2. Apply the selection both to the initial successor loop in `BuildStepListForAmbiguity` and to the raw-fork loop in `BuildStepLeafsForAmbiguityBranch`. An exit that bypasses the inner merge must be enumerated once by the enclosing choice, with its own copy of the shared prefix. Carry the selected path to the negative-end calculation instead of following `successors.first` across a fork.
+3. Preserve the range checks. A missing candidate, early return at the end of a trace or skipped exception would leave an invalid replay. Test with a small parser where one inner fork has two paths to its merge and one escape to the outer merge. Verify both inner candidates and the escape.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -855,0 +856,10 @@
++	TEST_CASE(L"Nested template arguments and outer separators")
++	{
++		traceFile(L"DelegatingControl", L"S() : S{(A<B<X, Y>>{}), 0} {}");
++		traceFile(L"DelegatingNested", L"S() : S{A<B<X, Y>>{}, 0} {}");
++		traceExpr(L"ConsumeTwo", L"consume(A<B<X>>{})");
++		traceExpr(L"ConsumeThree", L"consume(A<B<C<X>>>{})");
++		traceFile(L"QualifiedElementControl", L"void f() { int v{(A<B<X, Y>>::value)}; }");
++		traceFile(L"QualifiedElement", L"void f() { int v{A<B<X, Y>>::value}; }");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedInitializerArguments.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedInitializerArguments.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/NestedInitializerArguments.txt
+@@ -0,0 +1,18 @@
++template<class> struct A { static constexpr int value = 1; };
++template<class, class> struct B {};
++template<class> struct C {};
++template<class> struct D {};
++template<class T> void consume(T);
++
++template<class X, class Y>
++struct S
++{
++    S(A<B<X, Y>>, int);
++    S() : S{A<B<X, Y>>{}, 0} {}
++};
++
++template<class X, class Y> void send()
++{
++    consume(A<D<C<X>>>{});
++    int v{A<B<X, Y>>::value};
++}
+```
+
+Check the argument counts for the constructor and call. The qualified initializer must retain a one-element reading with both template arguments. Preserve an alternative list partition when it survives. Also run the existing `CtorComma`, `ArgumentLocal` and `ArgumentLambda` traces.
+
+## Consecutive Defaulted Non-Type Template Parameters
+
+[Cases](doc/cpp/Cases_17.md#consecutive-defaulted-non-type-template-parameters) include the constructor header on line 123094. The numeric default goes on a non-type parameter. A constrained type parameter takes a type default.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt
+@@ -31 +31 @@ _ConstrainedGenericParameter
+-  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
++  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _Type:init] as ConstrainedGenericParameter
+```
+
+Restrict only the constrained type default. Keep the typed parameter path through `_TypedGenericParameterInit`, including the option with no declarator. The adjacent-angle change also keeps the first default outside `A<U>`. For a shared name default, retain the alternatives needing lookup. Keep the existing `Any T` and `Any... Types` tests.
+
+**Execution-order repair.** The debugger stopped on stack overflow `0xC00000FD`. Successive frames held ambiguity 7 in the three-declaration reproduction. [BuildStepListForAmbiguity](Source/TraceManager/TmRa_BuildExecutionOrder.cpp) walked its own shared prefix and entered the same region through `BuildStepListThroughAmbiguity`. Pass the active region through `BSL_Guidance` even when `CollectNestedAmbiguities` returns no other regions. When scanning `ambiguityBegins`, exclude the active region for that prefix and keep scanning the other links. Carry the path selection into nested walks. Legitimate sibling regions sharing a start must still run. Verify this on the original graph with a small same-start ambiguity test. A depth limit would mask the cycle.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -865,0 +866,19 @@
++	TEST_CASE(L"Adjacent unnamed non-type defaults")
++	{
++		traceFile(L"OneDefaultNT", L"template<class T, class U = T, A<U> = 0> void f();");
++		traceFile(L"NamedDefaultNT", L"template<class T, class U = T, A<U> a = 0, B<T> b = 0> void f();");
++		traceFile(L"FirstNamedNT", L"template<class T, class U = T, A<U> a = 0, B<T> = 0> void f();");
++		traceFile(L"SecondNamedNT", L"template<class T, class U = T, A<U> = 0, B<T> b = 0> void f();");
++		WString code = L"template<class T, class U = T, A<U> = 0, B<T> = 0> void f();";
++		auto file = traceFile(L"UnnamedDefaultNT", code);
++		auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
++		TEST_ASSERT(header->parameters.Count() == 4);
++		for (vint i : { 2, 3 })
++		{
++			auto param = RequireCppNode<CppVariablesDeclaration>(header->parameters[i]);
++			auto part = FirstPart(param);
++			TEST_ASSERT(!part->declarator);
++			AssertSource(code, RequireCppNode<CppVarValueInit>(part->init)->expr, L"0");
++		}
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/DefaultedNonTypes.txt
+@@ -0,0 +1,8 @@
++template<class T> using A = int;
++template<class T> using B = int;
++template<class T, class U = T, A<U> = 0, B<T> = 0> void f();
++template<class T, class U = T, A<U> a = 0, B<T> = 0> void firstNamed();
++template<class T, class U = T, A<U> = 0, B<T> b = 0> void secondNamed();
++template<class T, class U, A<U> = 0, B<T> = 0> void noTypeDefault();
++template<class T> concept Any = true;
++template<Any T = int> struct Box {};
+```
+
+Before the fix, the unnamed pair and second-only name overflow. The first-only name, both names and single parameter pass. Removing `= T` alone still overflows. Inspect all four parameters and both default ranges in the new trace.
+
+## Local Declarations with Nested Template-Ids
+
+[Cases](doc/cpp/Cases_17.md#local-declarations-with-nested-template-ids) isolate the duplicate branch key at lines 143864–143866 even when the initializer is removed. Compare a declaration with the same tokens in statement context.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
+@@ -29 +29 @@ _DeclNeedSemicolon
+-@public _DeclNeedSemicolon
++@public @parser _DeclNeedSemicolon
+diff --git a/Source/TraceManager/TraceManager.h b/Source/TraceManager/TraceManager.h
+--- a/Source/TraceManager/TraceManager.h
++++ b/Source/TraceManager/TraceManager.h
+@@ -704 +704 @@
+-					collections::Dictionary<Trace*, TraceAmbiguity*>	branchTraces;		// branchTrace to TraceAmbiguities
++					collections::Group<Trace*, TraceAmbiguity*>		branchTraces;		// Regions sharing a fork have distinct merge boundaries.
+```
+
+The grammar already recognizes the declaration. The entry annotation lets the traced test measure it independently of `_ExprStat`. The runtime change removes the one-region-per-fork assumption in [CollectNestedAmbiguities](Source/TraceManager/TmRa_BuildExecutionOrder.cpp). Its existing `Add` and `Keys().Contains` calls work on a group. Keep the ordered list of regions and each region’s successor choices distinct. Deduplicate only repeated references to the same region. For two regions sharing a fork, use the active merge and the selected successor to decide nesting as described above. Changing the container alone cannot prove correct replay.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -884,0 +885,12 @@
++	TEST_CASE(L"A local declaration and an expression share a fork")
++	{
++		traceFile(L"NestedDeclNamespace", L"template<class T, class U> A<B<C<T>, U>> h;");
++		traceFile(L"NestedDeclShallow", L"void f() { A<B<T, U>> h; }");
++		auto& parser = GetCppParser();
++		WString core = L"A<B<C<T>, U>> h";
++		TEST_ASSERT(parser.MeasureRecognition(ParserStates::_DeclNeedSemicolon, core, L"Decl_NestedOnly"));
++		runParser.operator()<CppDeclaration>(L"Decl", L"NestedOnly", [&]() { return parser.Parse_DeclNeedSemicolon(core); });
++		traceFile(L"NestedDeclLocal", L"void f() { A<B<C<T>, U>> h; }");
++		traceFile(L"NestedDeclCall", L"void f() { A<B<C<T>, U>> k(C<T>{}, value); }");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/LocalNestedType.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/LocalNestedType.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/LocalNestedType.txt
+@@ -0,0 +1,9 @@
++template<class> struct A {};
++template<class, class> struct B {};
++template<class> struct C {};
++template<class T, class U> A<B<C<T>, U>> global;
++template<class T, class U> void f()
++{
++    A<B<C<T>, U>> h;
++    A<B<C<T>, U>> k(C<T>{}, value);
++}
+```
+
+In the local trace look for the declaration of `h` and the expression reading `((A < B) < C<T>), (U >> h)`. Both are possible before lookup. Confirm that the one-argument outer and two-argument inner lists and the original braced constructor argument survive. In the small runtime test, use one fork and two distinct merge points and assert both results.
+
+## Mixed Comparisons in a Logical OR Expression
+
+[Cases](doc/cpp/Cases_17.md#mixed-comparisons-in-a-logical-or-expression) use four comparisons. The full condition on line 192511 has one more leading comparison. Complete the operator change from [variable templates](#ambiguity-in-variable-template-partial-specializations) here.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -51 +51 @@ _FoldOperator
+-  ::= ">" "="     as FoldOperator {op = GE}
++  ::= (">=" | ">" "=")     as FoldOperator {op = GE}
+@@ -66 +66 @@ _FoldOperator
+-  ::= ">" ">" "=" as FoldOperator {op = RightShiftAssign}
++  ::= ">" (">=" | ">" "=") as FoldOperator {op = RightShiftAssign}
+@@ -251 +251 @@ _BExpr5
+-  ::= _BExpr5:left ?(allow_GT: ">" "=" _BExpr4:right) as BinaryExpr {op = GE}
++  ::= _BExpr5:left (">=" | ?(allow_GT: ">" "=")) _BExpr4:right as BinaryExpr {op = GE}
+@@ -301 +301 @@ _BExpr_NoComma
+-  ::= _BExpr11:left ?(allow_GT: ">" ">" "=" _BExpr_NoComma:right) as BinaryExpr {op = RightShiftAssign}
++  ::= _BExpr11:left ">" (">=" | ?(allow_GT: ">" "=")) _BExpr_NoComma:right as BinaryExpr {op = RightShiftAssign}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt
+@@ -75 +75 @@ _OperatorName
+-  ::= ">" ">" "="        as OperatorIdentifier {op = RightShiftAssign}
++  ::= ">" (">=" | ">" "=")        as OperatorIdentifier {op = RightShiftAssign}
+@@ -77 +77 @@ _OperatorName
+-  ::= ">" "="            as OperatorIdentifier {op = GE}
++  ::= (">=" | ">" "=")            as OperatorIdentifier {op = GE}
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
+@@ -41 +41 @@ _BalancedToken
+-  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | EQ:first | NE:first | COMPARE:first
++  ::= (VARIADIC:first | SCOPE:first | LT:first | GT:first | GE:first | EQ:first | NE:first | COMPARE:first
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt
+@@ -126,0 +127 @@
++GE                      :>=
+```
+
+A contiguous `>=` can no longer close a speculative template begun at either earlier `<`. A contiguous `>>=` is still two tokens. The two plain `>` tokens in `A<B<C>>` remain individually available. Keep the spelling in operator names, folds and balanced payloads in sync. The position of `||` in the precedence ladder stays unchanged.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -896,0 +897,19 @@
++	TEST_CASE(L"Comparisons and closing angles")
++	{
++		traceExpr(L"OrThree", L"a < b || c < d || a >= b");
++		traceExpr(L"OrGroup", L"(a < b) || c < d || a >= b || c >= d");
++		auto result = traceExpr(L"OrFour", L"a < b || c < d || a >= b || c >= d");
++		for (auto op : { CppOperators::GE, CppOperators::GE, CppOperators::LT })
++		{
++			auto node = RequireCppNode<CppBinaryExpr>(result);
++			TEST_ASSERT(node->op == CppOperators::Or);
++			TEST_ASSERT(RequireCppNode<CppBinaryExpr>(node->right)->op == op);
++			result = node->left;
++		}
++		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(result)->op == CppOperators::LT);
++		traceExpr(L"RightAssign", L"a >>= 1");
++		traceExpr(L"SplitComparison", L"a > = b");
++		traceFile(L"ComparisonArgument", L"template<int N> using X = Flag<N >= 0>;");
++		traceFile(L"ClippingCondition", L"void f() { if (clip.x1 >= clip.x2 || x2 < clip.x1 || y2 < clip.y1 || x1 >= clip.x2 || y1 >= clip.y2) return; }");
++	});
++
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestLexer.cpp
+@@ -132,0 +133 @@
++		case CppTokens::GE:
+@@ -352,0 +354,17 @@
++
++	TEST_CASE(L"Adjacent comparisons and separated defaults")
++	{
++		WString input = L">= > = >>= >> =";
++		List<RegexToken> tokens;
++		cppLexer->Parse(input).ReadToEnd(tokens);
++		CheckTokens(tokens);
++		vint i = 0;
++		for (auto expected : { CppTokens::GE, CppTokens::SPACE, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN,
++			CppTokens::SPACE, CppTokens::GT, CppTokens::GE, CppTokens::SPACE,
++			CppTokens::GT, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN })
++		{
++			TEST_ASSERT(i < tokens.Count() && tokens[i].token == (vint)expected);
++			i++;
++		}
++		TEST_ASSERT(i == tokens.Count());
++	});
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MixedComparisons.txt
+@@ -0,0 +1,8 @@
++void f(int a, int b, int c, int d)
++{
++    if (a < b || c < d || a >= b || c >= d) return;
++    if (a >= b || c < d || a < b || c >= d || a >= b) return;
++    a >>= 1;
++}
++template<bool> struct Flag {};
++template<int N> using Nonnegative = Flag<N >= 0>;
+```
+
+Inspect the left-associated disjunction and both comparison kinds. Run the existing operator-name and fold suite, including `operator>=`, `operator>>=`, `<=>` and `a > > b`. Compare the original split-token design after the runtime repair with the narrow adjacency change. Keep the shared-token version if it gives the same accurate trees and comparable performance. Document any retained token contract change in [Syntax Design](doc/cpp/SyntaxDesign.md) and the tokenizer case file.
+
+## Ambiguous Classic-For Init-Statements
+
+[Cases](doc/cpp/Cases_17.md#ambiguous-classic-for-init-statements) cover four pointer, seven reference and three template-id occurrences. The current branches construct competing `ForStatLoopCondition` objects even when only the tokens before the first semicolon differ.
+
+```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt
+@@ -38,0 +39,5 @@ _ForInit
++_ForInit : TypeOrExprOrOthers
++  ::= !_Expr
++  ::= !_MultiVarsDecl
++  ;
++
+@@ -40,3 +45 @@ _ForStatConditionPart
+-  ::= ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+-  ::= _Expr:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+-  ::= _MultiVarsDecl:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
++  ::= [_ForInit:varsDecl] ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+```
+
+A single nonempty rule returns either a declaration or an expression at their existing ambiguity-enabled common base. The caller owns the optional, both semicolons, the condition and the increment. Store a `TypeOrExprOrOthersToResolve` in `varsDecl`. The range alternative and the surrounding `ForStat` stay unchanged. This preserves overloaded-operator and dependent-name possibilities without a lookup heuristic.
+
+```diff
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -915,0 +916,8 @@
++	TEST_CASE(L"Declaration or expression in one for initializer")
++	{
++		traceFile(L"LoopAuto", L"void f() { for (auto* p = first; p; ++p) break; }");
++		traceFile(L"LoopPointer", L"void f() { for (T* p = first; p; ++p) break; }");
++		traceFile(L"LoopReference", L"void f() { for (T& y = x; ; ) break; }");
++		traceFile(L"LoopTemplate", L"void f() { for (Count<T> i = 0; i < 2; ++i) {} }");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ClassicForInit.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ClassicForInit.txt
+new file mode 100644
+--- /dev/null
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/ClassicForInit.txt
+@@ -0,0 +1,11 @@
++template<class T> using Count = int;
++template<class T> void walk(T* first, T& x)
++{
++    for (T* p = first; p; ++p) break;
++    for (T& y = x; ; ) break;
++    for (Count<T> i = 0; i < 2; ++i) {}
++    for (auto* p = first; p; ++p) break;
++    for (int i = 0, j = 1; i < j; ++i) {}
++    for (i = 0; i < 2; ++i) {}
++    for (;;) break;
++}
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestStatements.cpp
+@@ -4,0 +5,16 @@
++	TEST_CASE(L"Only the classic for initializer needs lookup")
++	{
++		for (WString init : { L"T* p = first", L"T& y = x", L"Count<T> i = 0" })
++		{
++			auto code = L"for (" + init + L"; keep; next) break;";
++			auto loop = RequireCppNode<CppForStat>(GetCppParser().Parse_Stat(code));
++			auto header = RequireCppNode<CppForStatLoopCondition>(loop->conditionPart);
++			auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(header->varsDecl);
++			AssertAmbiguousBranches<CppVariablesDeclaration, CppBinaryExpr>::AssertCandidates(choice->candidates);
++			for (auto candidate : choice->candidates) AssertSource(code, candidate, init);
++			AssertSource(code, header->condition, L"keep");
++			AssertSource(code, header->sideEffect, L"next");
++			RequireCppNode<CppBreakStat>(loop->stat);
++		}
 +	});
 +
 ```
 
-Compare both traces with `ClassHeadPlain` and `ClassHeadImport`. Each added group should contribute its own balanced tokens and one head entry without creating a sibling declaration or a second interpretation.
+Inspect the alternatives for `T* p = first` and `T& y = x`. The expression branches assign to a product and a bitwise AND respectively. For `Count<T> i = 0` the expression branch compares twice before assignment. Verify a single condition, increment and body, and a null initializer in `for (;;)`. Keep the existing range-for and selection tests.
 
-## Unnamed Bit-Fields
+## Function Bodies with Ambiguous Sizeof Conditions
 
-Lines 69887 and 69889 contain `int :7;` and `int :16;`. The [C++17 case](doc/cpp/Cases_17.md#unnamed-bit-fields) also requires `unsigned : 0;` and `unsigned : 3;`. Limit the new alternative to member declarations.
+[Cases](doc/cpp/Cases_17.md#function-bodies-with-ambiguous-sizeof-conditions) reproduce lines 106672 and 117623. The direct `if` with no `else` fails at `VarStatInit.stat`. The debugger showed two blocks containing the same comparison. One `SizeofExpr.argument` was a `QualifiedName` and the other a `ParenthesisExpr`.
 
 ```diff
+diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+--- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
++++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt
+@@ -95 +95 @@ _PrimitiveExpr
+-  ::= "(" _Expr:expr ")"                                                  as ParenthesisExpr
++  ::= ?(allow_group: "(" _Expr:expr ")")                                 as ParenthesisExpr
+@@ -125,2 +125,2 @@ _ConstraintAnd
+-  ::= !_QualifiedName_PrimitiveExpr
+-  ::= _ConstraintAnd:left "&&" _QualifiedName_PrimitiveExpr:right as BinaryExpr {op = And}
++  ::= !(allow_group; !_QualifiedName_PrimitiveExpr)
++  ::= _ConstraintAnd:left "&&" !(allow_group; _QualifiedName_PrimitiveExpr:right) as BinaryExpr {op = And}
+@@ -138,6 +138,6 @@ _PostfixUnaryExpr
+-  ::= _PostfixUnaryExpr:left "." _AccessName:right as BinaryExpr {op = Member}
+-  ::= _PostfixUnaryExpr:left "->" _AccessName:right as BinaryExpr {op = Pointer}
+-  ::= _PostfixUnaryExpr:operand "++" as PostfixUnaryExpr {op = Increase}
+-  ::= _PostfixUnaryExpr:operand "--" as PostfixUnaryExpr {op = Decrease}
+-  ::= _PostfixUnaryExpr:operand "[" _Expr:index "]" as IndexExpr
+-  ::= _PostfixUnaryExpr:operand "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
++  ::= !(allow_group; _PostfixUnaryExpr:left) "." _AccessName:right as BinaryExpr {op = Member}
++  ::= !(allow_group; _PostfixUnaryExpr:left) "->" _AccessName:right as BinaryExpr {op = Pointer}
++  ::= !(allow_group; _PostfixUnaryExpr:operand) "++" as PostfixUnaryExpr {op = Increase}
++  ::= !(allow_group; _PostfixUnaryExpr:operand) "--" as PostfixUnaryExpr {op = Decrease}
++  ::= !(allow_group; _PostfixUnaryExpr:operand) "[" _Expr:index "]" as IndexExpr
++  ::= !(allow_group; _PostfixUnaryExpr:operand) "(" {_Expr_Argument:arguments ; ","} ")" as CallExpr {kind = Parenthesis}
+@@ -183 +183 @@ _SizeofExpr
+-  ::= _SizeOfPrefix _PostfixUnaryExpr:argument as SizeofExpr
++  ::= _SizeOfPrefix !(!allow_group; _PostfixUnaryExpr:argument) as SizeofExpr
+@@ -185 +185 @@ _SizeofExpr
+-  ::= _SizeOfPrefix "(" _Type:argument ")" as SizeofExpr
++  ::= _SizeOfPrefix "(" _TypeOrExpr:argument ")" as SizeofExpr
+@@ -208 +208 @@ _PrefixUnaryExpr
+-  ::= !_PostfixUnaryExpr
++  ::= !(allow_group; !_PostfixUnaryExpr)
 diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
 --- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
 +++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt
 @@ -1 +1 @@
--switch allow_GT, allow_global, allow_brace;
-+switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield;
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt
-@@ -13 +13 @@
--  ::= _DeclRejectSemicolon:decls {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Default}
-+  ::= _ClassMemberDecl:decls {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Default}
-@@ -17,3 +17,3 @@
--  ::= "private"   ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
--  ::= "protected" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
--  ::= "public"    ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
-+  ::= "private"   ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Private}
-+  ::= "protected" ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Protected}
-+  ::= "public"    ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Public}
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt
-@@ -36 +36,5 @@
--  ::= {_DeclarationAttribute:attributes} !_CompleteDecl
-+  ::= {_DeclarationAttribute:attributes} !(!allow_unnamed_bitfield; !_CompleteDecl)
-+  ;
-+
-+@public _ClassMemberDecl
-+  ::= {_DeclarationAttribute:attributes} !(allow_unnamed_bitfield; !_CompleteDecl)
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt
-@@ -43 +43 @@
--  ::= _DeclaratorId:id [_GenericArguments:arguments] {_AttributeSpecifier:nameAttributes} [":" _Expr:bitfield] as partial Declarator
-+  ::= _DeclaratorId:id [_GenericArguments:arguments] {_AttributeSpecifier:nameAttributes} [":" _Expr_NoComma:bitfield] as partial Declarator
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt
-@@ -51,0 +52,4 @@
-+_UnnamedBitField
-+  ::= ":" _Expr_NoComma:bitfield as Declarator
-+  ;
-+
-@@ -53,0 +58 @@
-+  ::= ?(allow_unnamed_bitfield: _UnnamedBitField:declarator) as DeclaratorVariablePart
-@@ -128 +133,5 @@
--  ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond:nextVarPart]
-+  ::= !(!allow_unnamed_bitfield; !_MultiVarsDeclVariablePartSecond_Raw)
-+  ;
-+
-+_MultiVarsDeclVariablePartSecond_Raw
-+  ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart]
-@@ -166,2 +175,2 @@
--  ::= _DeclaratorRequiredName:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart]
--      ";" {_DeclSemicolon} as DeclaratorVariablePart
-+  ::= (_DeclaratorRequiredName:declarator [_VarInit:init] | ?(allow_unnamed_bitfield: _UnnamedBitField:declarator))
-+      ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+-switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield;
++switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield, allow_group;
 ```
 
-[Declarator](Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) already stores the identifier and width separately. A colon with a mandatory width builds the same node with an absent `id`. Keep `_DeclaratorRequiredName` intact. The switch selects the class-only path at generation time. Both the first field and the comma chain inherit that choice. Other callers of `_MultiVarsDeclVariablePartSecond` keep their required names.
-
-Use `_Expr_NoComma` for both widths so `unsigned x : 1, : 2, y : 3;` has one list structure. Parentheses still allow nested comma expressions. Keep initializers on the named path and the terminator on the existing declaration rule.
+A complete pair of `sizeof` parentheses now owns one `_TypeOrExpr`. A plain name has one spelling with its role deferred. Genuinely different type and expression trees can still be represented inside the operand. Exclude a standalone group only at the top of the competing postfix path. Re-enable grouping on its left operand so `sizeof (p)[i]` still takes the subscript. Ordinary unary expressions and constraints restore the default. Leave `BlockStat`, the body field and nearest-`else` priority intact.
 
 ```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/BitFields.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/BitFields.txt
+diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+--- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
++++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
+@@ -923,0 +924,22 @@
++	TEST_CASE(L"Keep sizeof operands local to the if condition")
++	{
++		traceFile(L"SizeofBuiltin", L"template<class T> void f() { if (sizeof(int) > 0) {} }");
++		traceFile(L"SizeofElse", L"template<class T> void f() { if (sizeof(T) > 0) {} else {} }");
++		traceFile(L"SizeofParens", L"template<class T> void f() { if ((sizeof(T) > 0)) {} }");
++		WString code = L"template<class T> void f() { if (sizeof(T) > 0) {} }";
++		auto file = traceFile(L"SizeofBare", code);
++		auto top = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
++		auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(top->decl));
++		auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
++		TEST_ASSERT(body->statements.Count() == 1);
++		auto branch = RequireCppNode<CppIfElseStat>(body->statements[0]);
++		auto cond = RequireCppNode<CppBinaryExpr>(branch->condition);
++		auto size = RequireCppNode<CppSizeofExpr>(cond->left);
++		AssertName(size->argument, CppQualifiedNameKinds::Context, { L"T" });
++		AssertSource(code, size, L"sizeof(T)");
++		traceFile(L"SizeofConstexpr", L"template<class T> void f() { if constexpr (sizeof(T) < sizeof(unsigned int)) {} }");
++		traceExpr(L"SizeofIndex", L"sizeof (p)[i]");
++		traceExpr(L"SizeofMember", L"sizeof (x).member");
++		traceExpr(L"SizeofCall", L"sizeof (fn)(x)");
++	});
++
+diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/SizeofConditions.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/SizeofConditions.txt
 new file mode 100644
 --- /dev/null
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Members_Decls/BitFields.txt
-@@ -0,0 +1,10 @@
-+struct Bits
++++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/SizeofConditions.txt
+@@ -0,0 +1,24 @@
++template<class T> void f() { if (sizeof(T) > 0) {} }
++template<class T, class U> void convert()
 +{
-+    unsigned : 0;
-+    unsigned : 3;
-+    int :7;
-+    int :16;
-+public:
-+    unsigned x : 1, : 2, y : 3;
-+    unsigned : 4, z : 5;
-+};
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-@@ -439,0 +440,34 @@
-+	TEST_DECL_PARSER(L"Members_Decls", L"BitFields.txt")
-+	{
-+		auto file = parser.Parse_File(lines);
-+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
-+		TEST_ASSERT(body->memberParts.Count() == 2);
-+		auto fields = [&](vint section, vint i)
-+		{
-+			return FirstPart(RequireCppNode<CppVariablesDeclaration>(body->memberParts[section]->decls[i]));
-+		};
-+		auto check = [&](Ptr<CppDeclaratorVariablePartCommon> part, const wchar_t* width, bool named)
-+		{
-+			auto decl = RequireCppNode<CppDeclaratorCommon>(part->declarator);
-+			TEST_ASSERT((decl->id != nullptr) == named);
-+			AssertSource(lines, decl->bitfield, width);
-+			return part->nextVarPart;
-+		};
-+		TEST_ASSERT(body->memberParts[0]->decls.Count() == 4);
-+		check(fields(0, 0), L"0", false);
-+		check(fields(0, 1), L"3", false);
-+		check(fields(0, 2), L"7", false);
-+		check(fields(0, 3), L"16", false);
-+		TEST_ASSERT(body->memberParts[1]->decls.Count() == 2);
-+		auto middle = check(fields(1, 0), L"1", true);
-+		auto last = check(RequireCppNode<CppDeclaratorVariablePartCommon>(middle), L"2", false);
-+		TEST_ASSERT(!check(RequireCppNode<CppDeclaratorVariablePartCommon>(last), L"3", true));
-+		auto tail = check(fields(1, 1), L"4", false);
-+		TEST_ASSERT(!check(RequireCppNode<CppDeclaratorVariablePartCommon>(tail), L"5", true));
-+
-+		for (WString input : { L"int :7;", L"int a, :7;", L"void f() { int :7; }", L"typedef int :7;", L"struct X { int :; };" })
-+		{
-+			CheckRecognition(parser, false, [&]() { return parser.Parse_File(input); });
-+		}
-+	});
-+
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -485,0 +486,10 @@
-+	TEST_CASE(L"Compare bit-field lists inside a class")
-+	{
-+		traceFile(L"NamedFields", L"struct B { unsigned a : 1, b : 2, c : 3; };");
-+		auto file = traceFile(L"PaddingFields", L"struct B { unsigned a : 1, : 2, c : 3; unsigned : 0; };");
-+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
-+		TEST_ASSERT(body->memberParts[0]->decls.Count() == 2);
-+		traceFile(L"PaddingAfterAccess", L"struct B { public: int :7; int value; int :16; };");
-+		traceFile(L"MemberColons", L"struct B : Base { B() : value(1) {} int value; };");
-+	});
-+
++    if constexpr (sizeof(T) > sizeof(U)) { return; }
++}
++template<class T> void ceil()
++{
++    if constexpr (sizeof(T) < sizeof(unsigned int)) {}
++}
++template<class T> void control()
++{
++    if (sizeof(T) > 0) {} else {}
++    if ((sizeof(T) > 0)) {}
++    if (sizeof(int) > 0) {}
++}
++void postfix() {
++    sizeof (x).member;
++    sizeof (p)[i];
++    sizeof (fn)(x);
++    sizeof (n)++;
++    sizeof (*p);
++    sizeof ((a + b));
++    sizeof (int) * p;
++}
 ```
 
-Check for competing comma-expression paths in the two list traces. The access label, base clause and constructor initializer must retain their original roles. Compare the existing constructor traces as well because the member entry changed.
+Check that `sizeof (int) * p` is multiplication, `sizeof (fn)(x)` contains a call and both forms of `sizeof...` keep their pack token. Verify `sizeof(int())` and `sizeof(int(a))` retain the distinctions in [the operand cases](doc/cpp/Cases_Improvement.md#type-id-and-expression-ambiguity). Review the generated switch variants and compare the existing `SizeofA`, nested-if and constraint traces for unexpected growth.
 
-## MSVC Declaration Specifiers After Typedef
+### Combined verification
 
-At line 246180, `__declspec(dllimport)` precedes the return type of `PFN_CERT_IS_WEAK_HASH`. Use the [smaller Callback example](doc/cpp/Cases_MSVC.md#msvc-declaration-specifiers-after-typedef) to check the function pointer separately.
-
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
---- a/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-+++ b/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt
-@@ -88,3 +88 @@
--  ::= !_MultiTypedefVarsDeclWithoutKeyword
--  ::= !_ClassDecl
--  ::= !_EnumDecl
-+  ::= {_MSVC_Declspec:keywords} (!_MultiTypedefVarsDeclWithoutKeyword | !_ClassDecl | !_EnumDecl)
-```
-
-The specifiers after `typedef` attach to the declaration in `TypedefDeclaration.decl`. Specifiers before `typedef` stay on the wrapper. Each alternative reuses one declaration with the inherited `keywords` field. Keep the existing name requirement and let the inner pointer declarator handle `__stdcall`.
-
-```diff
-diff --git a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclarations.txt b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclarations.txt
---- a/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclarations.txt
-+++ b/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/MsvcDeclarations.txt
-@@ -14,0 +15,4 @@
-+
-+typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);
-+__declspec(dllimport) typedef BOOL (__stdcall *Before)(DWORD flags);
-+typedef __declspec(deprecated) __declspec(align(8)) int Aligned;
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp
-@@ -353 +353 @@
--		TEST_ASSERT(file->decls.Count() == 10);
-+		TEST_ASSERT(file->decls.Count() == 13);
-@@ -373,0 +374,24 @@
-+
-+		auto after = RequireCppNode<CppTypedefDeclaration>(file->decls[10]);
-+		auto vars = RequireCppNode<CppVariablesDeclaration>(after->decl);
-+		TEST_ASSERT(after->keywords.Count() == 0 && vars->keywords.Count() == 1);
-+		AssertSource(lines, vars->keywords[0], L"__declspec(dllimport)");
-+		AssertSource(lines, vars->type, L"BOOL");
-+		auto outer = RequireCppNode<CppDeclaratorCommon>(FirstPart(vars)->declarator);
-+		auto inner = AssertPrefix(outer->innerDeclarator, { CppAdvancedTypeKinds::Pointer });
-+		AssertSource(lines, inner->id, L"Callback");
-+		TEST_ASSERT(inner->keywords.Count() == 1);
-+		AssertSource(lines, inner->keywords[0], L"__stdcall");
-+		auto fn = RequireCppNode<CppDeclaratorFunctionPartCommon>(outer->funcPart);
-+		TEST_ASSERT(fn->parameters.Count() == 1);
-+		AssertSource(lines, fn->parameters[0], L"DWORD flags");
-+
-+		auto before = RequireCppNode<CppTypedefDeclaration>(file->decls[11]);
-+		TEST_ASSERT(before->keywords.Count() == 1);
-+		AssertSource(lines, before->keywords[0], L"__declspec(dllimport)");
-+		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(before->decl)->keywords.Count() == 0);
-+		auto repeated = RequireCppNode<CppTypedefDeclaration>(file->decls[12]);
-+		auto aligned = RequireCppNode<CppVariablesDeclaration>(repeated->decl);
-+		TEST_ASSERT(aligned->keywords.Count() == 2);
-+		AssertSource(lines, aligned->keywords[0]->payload, L"(deprecated)");
-+		AssertSource(lines, aligned->keywords[1]->payload, L"(align(8))");
-diff --git a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
---- a/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-+++ b/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp
-@@ -519,0 +520,10 @@
-+	TEST_CASE(L"Compare specifier positions on a callback typedef")
-+	{
-+		traceFile(L"TypedefBefore", L"__declspec(dllimport) typedef BOOL (__stdcall *Callback)(DWORD flags);");
-+		auto file = traceFile(L"TypedefAfter", L"typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);");
-+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[0]);
-+		auto vars = RequireCppNode<CppVariablesDeclaration>(alias->decl);
-+		TEST_ASSERT(alias->keywords.Count() == 0 && vars->keywords.Count() == 1);
-+		FirstPart(vars);
-+	});
-+
-```
-
-The two callback traces should have the same pointer and parameter structure. Check that the new repetition does not create an additional path for a plain typedef or treat the calling convention as a declaration prefix.
-
-### Verify the five changes together
-
-1. Follow the [ordered verification projects and rebuilds](Project.md#projects-for-verification). Regenerate with `BuiltInTest_Compiler` and rebuild before running the updated C++ fixtures. Leave generated files to the generator. Finish the [TypeScript checks](Project.md#verifying-generated-dts-files).
-2. Compare recognition counts, intermediate trace IDs, replay and JSON round trips for each pair above and the existing controls. Investigate substantial growth even when only one AST survives.
-3. Run the [experiment](.github/Jobs/job.experiment-cpp.prompt.md#pick-the-first-file) on the unchanged `Vlpp.Windows.i` in Release x64. Confirm the two splices leave the row count unchanged, all eleven form feeds tokenize, and the parser reaches the end. Preserve the existing progress and one-file limit.
-4. After verification, update [SyntaxDesign.md](doc/cpp/SyntaxDesign.md) for line preparation, keyword attachment, the member switch and width parsing. Remove each resolved case and its index entry as directed below. Keep the broader Unicode case accurate, update the comment-splicing note, and retain a valid [MSVC documentation link](doc/cpp/Index.md#cross-version-work).
+- Regenerate through the [project verification sequence](Project.md#projects-for-verification). Run the listed projects in order, rebuilding at the prescribed points, then prepare and build the TypeScript checks. Keep manually edited files, generated artifacts, AST output and logs in their designated commits.
+- Compare the baseline and new traces for unchanged syntax. Check the case files and the original spellings in [Current Progress](.github/Jobs/job.experiment-cpp.prompt.md#current-progress-vlpposi). Verify that repeated runs give stable outputs. Update [Syntax Design](doc/cpp/SyntaxDesign.md) and the [execution-order documentation](doc/AmbiguityAndAstExecution.md) for the accepted changes.
+- Run the first unchecked input, `VlppOS.i`, in Release x64. Leave it unchecked until the unmodified file succeeds. Preserve the progress history and apply the status rules below.
 
 ## Additional Instruction
 
