@@ -184,7 +184,7 @@ Lines 438277 and 447221 of the original `GacUI.Windows.i` matched the fixture ex
 
 # PROPOSALS
 
-- No.1 Attach a nonempty specifier list to the operand of a leading qualifier
+- No.1 Attach a nonempty specifier list to the operand of a leading qualifier [CONFIRMED]
 
 ## No.1 Attach a nonempty specifier list to the operand of a leading qualifier
 
@@ -195,3 +195,85 @@ Keep the ordinary type operands. Add one private helper for each ending after `c
 Use `_TypeBeforeDeclarator_EndingWithQName` for a name and `_ShortTypeElse` for the other ending. This preserves the choice of global qualification on the following declarator. Only the outer trailing-qualifier rule can consume a final `volatile`. Check for duplicated work on the shared payload and for any extra paths on existing inputs.
 
 ### CODE CHANGE
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt`, added `_DeclspecQName` and `_DeclspecElse`. Paired each with the previous plain operand in all three alternatives of `_LeadingCVQName` and `_LeadingCVElse`. `BuiltInTest_Compiler` regenerated `CppParser.h` and `CppParser.cpp` under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Generated`. The lexer, AST schema and public entry rules stayed unchanged.
+
+Added the declaration fixture in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Input/Declarations/Decls` and the supplied base and traced tests in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp` and `TestTraced.cpp`. Documented both attachment points and the shared specifier rule in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`. Removed the resolved case from `<VlppParser2 repo>/doc/cpp/Cases_MSVC.md` and linked the fixed entry in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md` to the design guide.
+
+### CONFIRMED
+
+Release x64 `Experiment_Cpp` returned 0 on all 594,375 lines of the original `GacUI.Windows.i`, including both previously failing declarations. The SHA-256 matched the failing input before and after parsing. Regenerating all 25 experiment inputs preserved every file name and SHA-256.
+
+#### Attachment and recognition
+
+The base tests in `TestTypeExpr.cpp` accepted names and built-ins under all three leading qualifiers in their respective rules. Trailing `volatile` matched only the second ending. Both base rules rejected a bare prefix and a missing operand.
+
+Each traced input yielded one `VariablesDeclaration` with a separate declarator named `value`, no `ToResolve` node and an exact JSON round trip. Before `const`, the keyword list contains `extern` and `__declspec(selectany)`, and the qualifier directly wraps `Default`. After `const`, only `extern` remains on the declaration. The qualifier wraps one `DeclaratorType` holding the keyword list and the base. Its declarator is null.
+
+`CppTestParser::MeasureRecognition` in `TestTypeExpr.cpp` sampled both allocation pools before replay. Retained counts are distinct trace and return stack IDs in the first-phase logs under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
+
+| Input | Peak paths | Allocated traces | Retained traces | Allocated stacks | Retained stacks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `File_DeclspecBeforeConst` | 16 | 73 | 39 | 58 | 25 |
+| `File_DeclspecAfterConst` | 15 | 57 | 37 | 45 | 23 |
+| `File_DeclspecAfterConstInt` | 10 | 76 | 47 | 49 | 26 |
+
+Moving the specifier inside the qualifier used one fewer peak path, 16 fewer allocated traces and 13 fewer allocated stacks. In the control, trace 33 closes the payload, the prefix finishes at 38 and `const` starts the type at 39. After `const`, trace 18 closes the payload and trace 20 returns to `_DeclspecQName`. The name starts at 24 and completes the helper at 30. In both cases the first declarator disables initial global scope. Only the name-ending route reaches `value` at 59 and 43 respectively.
+
+For the built-in case, CDB at the end of `TraceManager::Input` in `<VlppParser2 repo>/Source/TraceManager/TmInput.cpp` showed two possible endings during recognition. There were two concurrent paths at each `__declspec` token and at each opening parenthesis, including the inner one. Reductions at each outer closing parenthesis reached six paths. Both endings explore the payload speculatively, but the second specifier starts with the same two paths as the first. No extra branch accumulates across the list.
+
+Only `_DeclspecElse` survives in the built-in log. Traces 19, 22 and 27 consume `(16)` once on that path. Traces 33 and 49 close the two outer payloads. The instructions create one ordered keyword list for `(align(16))` and `(selectany)`. Trace 52 selects `int`, 53 returns to `_ShortTypeElse` and the declarator at 62 permits initial global scope. Each of the three logs has a single execution range.
+
+#### Existing traces
+
+Compared every trace header in all 200 original first-phase logs with `786eee87`. Each log retained its maximum trace ID, distinct trace count and distinct return stack count. The sum of the maxima stayed at 37,868. All 199 previous JSON trees were unchanged.
+
+| First-phase log | Original maximum | New maximum |
+| --- | ---: | ---: |
+| `File_BindingConst` | 54 | 54 |
+| `File_CtorIdControl` | 333 | 333 |
+| `File_ClassHeadImport` | 48 | 48 |
+| `File_TypedefAfter` | 80 | 80 |
+| `Type_TrailingConst` | 32 | 32 |
+
+The two helpers change generated state numbers throughout the trace listings. The only changes to existing instruction listings were one extra `Field(ConstType::type, 2)` in each of `File_BindingConst`, `File_CtorIdControl` and `File_CtorIdTemplate`. The two operand alternatives populate different slots. The field instruction in `<VlppParser2 repo>/Source/AstBase.cpp` skips a missing slot, so only the selected operand is assigned.
+
+#### Verification
+
+All 3,175 Debug x64 tests passed in the required order. The solution was rebuilt after each of the five generators. All builds completed with zero warnings and errors. The test logs showed no skipped files or memory leaks.
+
+| Project | Passed |
+| --- | ---: |
+| `ParserTest_AstGen` | 3/3 |
+| `ParserTest_AstParserGen` | 44/44 |
+| `ParserTest_LexerAndParser` | 5/5 |
+| `ParserTest_ParserGen` | 152/152 |
+| `ParserTest_ParserGen_Compiler` | 180/180 |
+| `BuiltInTest_Compiler` | 56/56 |
+| `ParserTest_LexerAndParser_Generated` | 29/29 |
+| `ParserTest_ParserGen_Generated` | 477/477 |
+| `BuiltInTest_Json` | 142/142 |
+| `BuiltInTest_Xml` | 25/25 |
+| `BuiltInTest_Workflow` | 861/861 |
+| `BuiltInTest_Cpp` | 1,201/1,201 |
+
+The Release x64 solution build and all 1,201 Release `BuiltInTest_Cpp` tests passed. All 725 C++ log files had identical SHA-256 hashes in Debug and Release. All 210 recognition measurements matched.
+
+In `<VlppParser2 repo>/Test/TypeScript`, `prepare.ps1` and `npm run build` passed for JSON, XML and Workflow. An additional strict in-memory TypeScript check assigned all 202 C++ JSON trees to the corresponding generated types with zero diagnostics.
+
+#### Experiment progress
+
+Release x64 `Experiment_Cpp` accepted the complete `MsvcDeclspecAfterCV.txt` fixture and four previously unchecked files in order. The original inputs retained their hashes.
+
+| Input | Lines | Exit code |
+| --- | ---: | ---: |
+| `GacUI.Windows.i` | 594,375 | 0 |
+| `GacUICompiler.i` | 206,823 | 0 |
+| `GacUIReflection.i` | 171,259 | 0 |
+| `Test.RemotingHelpers.i` | 133,777 | 0 |
+
+The first new failure was an unrecognized token at line 184466, column 160 of `TuiSkin.i`. Its UTF-8 bytes have no byte-order mark. The call to `vl::filesystem::File::ReadAllLinesByBom` in `<VlppParser2 repo>/Test/UnitTest/Experiment_Cpp/Main.cpp` reaches `vl::stream::BomDecoder::Setup` in `<VlppParser2 repo>/Import/VlppOS.cpp`. The fallback uses the Windows thread code page in `<VlppParser2 repo>/Import/VlppOS.Windows.cpp`.
+
+In CDB, a reduced input containing the first triangle and the bullet had already lost both closing quotes after the read. Removing either glyph alone in the full file moved the error to line 185730, column 125. Removing all 12 glyphs gave exit 0. Adding only the three UTF-8 BOM bytes also gave exit 0 on all 196,280 lines with the glyphs intact. Restoring the original bytes reproduced exit 1 at the original location and SHA-256 `BF1178265E7F35414B5CC7BA6491035C182BE06B808FC3762DAD5B8C25F08C01`.
+
+Recorded the existing source decoding gap from `<VlppParser2 repo>/doc/cpp/Cases_Tokenizer.md` in the experiment progress. Left `TuiSkin.i` unchecked and stopped before `TuiSkinReflection.i` as requested. No reader, lexer or grammar change was made for this separate issue.
