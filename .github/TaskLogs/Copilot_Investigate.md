@@ -230,3 +230,15 @@ The three LF-normalized patches in `<VlppParser2 repo>/TODO_TASK_CPP.md` passed 
 Both baseline x64 builds completed with zero warnings and errors. Debug `BuiltInTest_Cpp` found the new file and exited 3 during parsing. Release `Experiment_Cpp` returned 1 on the semicolon at line 104263, column 55 of the original `GacUI.i` (348,107 lines, SHA-256 `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`). Lines 104263 and 122532 match the two fixture declarations.
 
 In isolated Release runs, the relative class, struct and union declarations plus both functions passed together. Each of the following failed separately at its semicolon with exit 1 — `friend int`, `friend typename T::Nested`, `friend typename T::template Rebind<int>`, each of the two GacUI declarations and `friend union ::U`. The two-parameter template stopped on the leading `::` of `class ::Box<int>`. Restored the complete fixture after these checks.
+
+# PROPOSALS
+
+- No.1 Preserve scope on the first class-key name and reuse the primitive type rule
+
+## No.1 Preserve scope on the first class-key name and reuse the primitive type rule
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`, the class key currently requires a name immediately. A later scope operator extends an existing name, so that recursion cannot express an initial global qualifier. Share the three key assignments in a partial rule. The first identifier consumes either a name or `::` and a name. Set the scope on the corresponding first qualified-name node. Reuse the existing member recursion and template arguments. Allow the same rooted start in the restricted parameter rule, where bare `class T` must still declare a type parameter.
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt`, a complete friend type can currently only be a qualified name. The ordinary function path can read a fundamental or dependent return type but still needs a declarator. Add the disjoint `_PrimitiveType` entry from `Types.txt` to the friend type rule and use the common `TypeOrExpr` field. This admits both built-ins and the existing qualified form after `typename`. Including the full type-id grammar would duplicate named types and introduce abstract declarators. Leave semicolon ownership, declaration keywords and template wrapping in the existing declaration rules.
+
+### CODE CHANGE
