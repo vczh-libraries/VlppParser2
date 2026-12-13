@@ -1804,7 +1804,7 @@ M 0 2->117 [1:0,120:-0] >120
 
 # PROPOSALS
 
-- No.1 Route replay by reachable merges and factor the C++ grammar
+- No.1 Route replay by reachable merges and factor the C++ grammar [CONFIRMED]
 
 ## No.1 Route replay by reachable merges and factor the C++ grammar
 
@@ -1814,3 +1814,187 @@ Then use the supplied grammar and AST changes as one proposal. Reserve compariso
 
 ### CODE CHANGE
 
+Replace the single nested chain in <VlppParser2 repo>/Source/TraceManager/TmRa_BuildExecutionOrder.cpp and its private guidance records in TraceManager.h with a region walk. Mark compressed segments backwards from the destination, cache them on demand for overlapping forks, and partition the enclosing paths at nested merges. Keep the linear instruction and step tree contracts and the range checks. Retain distinct same-start regions and the merge history of each range. Exercise the unchanged C++ tables first and add focused parser regressions. Apply the supplied grammar, AST and test hunks after this check, adjust them for the observed candidates, regenerate and update the owning design and gap documents.
+
+The first replay run removed the old five order failures on the reduced inputs. The longer clipping condition exposes an extra overlap. Merges 570 and 636 report a range ending at 865, beyond merge 851 at the same fork. That last merge resolves a more local object from 16 to 855 and covers all incoming arms. Select the local range so its single common parent is built once. Validate the generated instruction stream with a temporary untyped slot receiver as well as the old generated assembler. The old schema cannot wrap competing generic argument lists, headers or braced initializers.
+
+Before changing the grammar, the second run passed 1,114/1,114 tests with all original fork and merge records unchanged. Every ambiguous probe reached the end of slot replay. The nested partial had two GenericArguments and two declarator choices, the qualified element and delegating call each had three inner alternatives and two list partitions, and the two unnamed defaults had two GenericHeader candidates. The local statement had four candidates. The full clipping condition resolved groups of two and five. The old typed assembler still rejected the unsupported list/header, loop and block alternatives as expected. All previous C++ JSON and instruction listings were unchanged.
+
+In the independent GenericAmbiguity parser, `f(a<b>(c),d>(e))` has merges 58 and 118 at fork 6. The shorter region resolves a call and a comparison. The escape places the comma inside the template list. In `f(a<b<c>(d),e>(f))` two starts at 6 end at 130 and 249, with another merge at 266. Keep the assertions in <VlppParser2 repo>/Test/UnitTest/ParserTest_ParserGen_Generated/TestParser_Generated.cpp and remove the temporary graph probes.
+
+The independent two C++ parser regressions passed. The existing Feature_BO BO_1 case exposed a third kind of overlap. CDB showed merge 4 choosing the end of a different arm at 7. Only merge 11 gathers all three alternatives. Require the reporting merge to dominate the proposed end segment before treating it as an independent nested choice. This also recognizes the earlier non-dominating merges in the clipping case. Continue to enumerate their paths under the common choice.
+
+The proposed allow_group switch moved the recursive postfix clauses into a combined rule that calls the enabled variant. The variant calls the combined rule back, so compact NFA construction correctly reports indirect left recursion. Instead use a single parenthesized expression rule, available to the prefix and constraint entries and as the left operand of a postfix operation. The sizeof postfix entry excludes a lone group. Keep direct left recursion and avoid an extra switch family.
+
+The first generated Release parser recognizes the entire input and reaches an incompatible VarStatInit.stat. Locate the surviving alternatives during assembly and reduce that case. Bare braces cannot follow a relational operator any more, so move the three A<B>{...} controls from the ambiguous list into the ordinary expression list. In the generic parser, Generic_Ambiguous4 shows a call followed immediately by a second merge of the very same result slot. Flatten this intermediate merge when there are no instructions between the two ends, retaining all four peer candidates and the genuine nested choice on the last arm. Verify against the independently maintained baseline.
+
+The independent parser now passes 477 tests. The existing Console assertion confirms the extra elaborated-variable candidate. Split class-key names at the beginning of a declaration from ordinary qualified bases. For a variable immediately after a class-key name, handle an undecorated final or abstract identifier separately. It still accepts assignment, parentheses, suffixes and comma tails. Reserve immediate braces or a base colon for the definition. Share the ordinary declarator suffixes and the function-definition and comma-tail rules. Check this at both declaration entries and measure the cost on unchanged examples.
+
+Add explicit checks outside the trace handlers for the rejected comma, designator and binding forms. Check the expression tree at the left of each loop assignment and the empty initializer. Exercise sizeof postfix operands, packs, the ambiguous function type and the cast with a named argument. Inspect nested list partitions, default ranges, contextual names and the original spellings in the traced fixtures.
+
+The large input failed at the end of memcpy_s on line 25524. The first ambiguous call in a block reduced as part of two copies of the block. In the small example with bad(), the Stat field return 677 had separate stack records 70 and 122, pushed from 44 and 50. The added pragma tail shares an initial rule with a statement prefix, so prefix merging also moved other statement continuations. Give the tail a distinct entry, as with the two declaration attribute positions. The Count<T> loop had the same effect from the shared range and classic header prefixes. The ForInit return 1249 came from 98 and 38, whereas both pointer readings returned through stack 32 from 38. Use separate header entry rules beginning with the opening tokens. Keep the condition fields and their ranges inside the parentheses and the statement in a single continuation. This lets the initializer and statement finish before their parents without changing return-stack sharing globally.
+
+The adjusted stack records now merge at token 13 in Count<T> i = 0 and at the statement semicolon in the block probes. Both declaration entries select ClassDeclaration on the empty heads. Function_ResolveWithTypeAlias.txt uses G((U){}). Retain the existing explicit C-style cast with a brace operand as a dedicated alternative after the cast type. Keep the ordinary binary operand grammar free of bare lists. Remove the temporary receiver and token diagnostics.
+
+The original declaration corpus passes again. Replace the obsolete positive trace T*{a} with T*U{a}, which really can multiply a constructed value. Keep T*{a} as a rejection. Add direct assertions on the discovered constrained function, constrained default and binding fixtures.
+
+Release x64 parsed the original 193,945 lines with exit code zero. The focused SharedParameter output still wraps class T in a choice between Class and OrdinaryGenericParameter. Keep a plain class-key plus identifier in the keyword parameter route when it has no declarator. An elaborated class with a declarator, template arguments, a qualification, or a struct or union key still works as a type. Move elaborated classes to the type-only view and share the ordinary name base again. The first comparison showed 2,078 allocated traces for ArgumentLambda against 1,546, so measure this factoring before accepting it.
+
+UsingTypes.txt also needs elaborated names on friend declarations. Keep the shared qualified-name entry for friend and expression consumers and expose elaborated names explicitly to the type entry. Preserve one route in the type-or-expression union. Add paired traces for literal suffixes, class specifier boundaries, designator ranges and base packs.
+
+All 1,177 tests now pass with trace text temporarily disabled. However, placing separate class identifier rules on the primary name path took ClassHeadPlain from 11/27/17 to 35/51/69 and comparisons with calls grew. Combine the three class keys into one direct name rule on that path and limit the exceptional class parameter view to generic headers. Keep one shared name entry for types and expressions. Strengthen the traced AST and range checks for the two list partitions and sizeof.
+
+Combining the class keys cuts ClassHeadPlain to 17/33/23. The remaining increases affect ordinary calls and comparisons. The parenthesized rule is reachable by two paths from the prefix entry, which can trigger cross-rule prefix expansion even for unrelated tokens. Inline the standalone group there, retaining the shared operand form for postfix operators and constraints, and compare the same 106 accepted controls. Also assert the precise declaration, relational, comma and shift readings of the nested local name.
+
+Inlining the group duplicated work and raised CompareParens to 2,004 traces. Discard that variant. Specialize only the direct postfix recursion with allow_group. In the ordinary variant the standalone group is a base. In the sizeof variant a parenthesized operand can start the first suffix. Leave the recursive call in its own variant so it cannot induce indirect left recursion.
+
+The switch variant generated without recursion but used 29,461 traces across the controls. The single shared parenthesis rule was cheaper at 29,040. Restore it. The old CompareLeft return stack reduced a name into PostfixUnaryExpr, while the revised one lifted that choice through the entire precedence ladder to BExpr_NoComma. Separate assignment expressions from the initial brace check and restore braces after the entry token. A simple requirement can contain x = {} while its initial brace still starts a compound requirement.
+
+The extra assignment wrapper increased work, so remove it. Test the direct-recursion switch with the standalone group in PrimitiveExpr as in the original design. This keeps all ordinary postfix bases together and the separate parenthesis entry is used only for a required postfix continuation after sizeof.
+
+The ordinary group in PrimitiveExpr did not restore the old prefix. Return to the smaller shared group. The initial-brace switch was also propagated through every recursive assignment, leaving the simple expression base in a separate combined variant. Test keeping that switch at the full-expression entry. Share a switch-independent assignment ladder between comma-free and full expressions and permit the list after an assignment operator.
+
+Remove the two unused allow_brace settings at comma-free API entries reported by PushedSwitchIsNotTested. The switch still guards the start of a simple requirement.
+
+The shared assignment ladder brings the 106 controls to 27,004 traces and 17,497 stack records from 26,735 and 17,341. ArgumentLambda now needs 1,476 traces and CompareParens 555, both below baseline. Keep that arrangement. Compare the common ordinary-name entry on its own with the current combined class-key entry, now that the class-key productions have been simplified. Check specialization targets, right-hand names and array alternatives in the discovered partial-specialization file.
+
+The final factoring uses 26,841 traces and 17,200 stack records with a maximum peak of 246 over the original controls. Keep it. In the replay review, skip the active record before inspecting its end, consume only the remaining prefix when a nested region starts in the same fork successor, and reuse each shared step on its last visit. The previous post-increment compared a zero-based visit number to a one-based copy count and always allocated an unnecessary last copy. Retain the range and missing-branch checks. Restore the regular trace and instruction handlers before full verification.
+
+The final changes add 18 declaration inputs, 85 traced inputs, negative tests and two small independent replay tests. Updated <VlppParser2 repo>/doc/AmbiguityAndAstExecution.md and <VlppParser2 repo>/doc/cpp/SyntaxDesign.md with the accepted execution and AST contracts. Removed resolved examples from the gap lists and kept the historical reproductions under Current Progress in <VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md.
+
+### CONFIRMED
+
+Release x64 accepted the original 193,945 lines of `VlppOS.i` and returned 0. SHA-256 before and after was `7003F4D93A699200B34F6CFE0EA5345C840EDA5998C062B28C53151858092C52`. The original run failed at line 48,783, column 30. All ten recognition gaps, five execution-order failures and two assembly failures have passing coverage. Marked the 17 headings fixed and checked only this input. No new unsupported syntax or unresolved parser generator crash was observed.
+
+#### Replay and AST checks
+
+The saved graphs separate recognition from execution. With the original C++ grammar, the repaired walk reproduced the same forks and merges and completed slot replay, including the paths that disappear with the new tokens. Backward marking selects the exits reaching each merge. The enclosing walk takes the remaining exits once, with their shared prefix. Carrying the active region through the prefix removes self-entry while allowing siblings. The independent short and long argument tests check two outer choices, the inner calls and comparisons, and the source boundaries of each. A reporting merge can resolve its own object only when it dominates that object's end. The unchanged external parser baselines cover adjacent peer merges as well as nested choices.
+
+The regenerated parser keeps one qualified class name, including its template arguments, and retains contextual identifiers. The tests check each binding, literal suffix, designator, base specifier, lambda and constrained default, including rejected delimiters and ownership of the last pragma. Comparison tokens separate the specialization from its initializer. The delegating constructor has two arguments and the nested call has one. The qualified initializer keeps the one-element template reading and the two-element comparison and shift reading. Both default ranges and their separator survive. The local statement retains the declaration of `h` and the comma expression with its shift. For a classic loop, the pointer, reference and template-id alternatives share the remaining header and body. A complete `sizeof` group owns the operand once. Subscript, member and call continuations, packs, ambiguous function types and casts still have their own tests.
+
+Of the 101 pre-existing C++ JSON files, 60 changed. Comparing parsed trees after accounting for schema fields, braced lists, qualified class names and candidate order leaves five files where duplicate parameter readings collapsed and one changed multiplication input. The old `T*{a}` is covered as a rejection. Its positive replacement `T*U{a}` multiplies by a constructed value. The external parsers retained all 424 JSON baselines and instruction listings. Changes to their last trace phase reflect replay step allocation and slicing. Removed stale second and third phase logs for cases now finished in the first phase.
+
+#### Recognition cost
+
+Each cell gives peak concurrent paths, allocated traces and return-stack records in that order. The original graph capture above includes the partial counts for stopped inputs. Only complete recognitions enter the cost totals. The two additional original probes, FirstFinal and ThreePart, exercise the exact first failure and the combined declarations. Their spellings are covered by the full input and declaration cases. The following 71 pairs use identical source text on both sides.
+
+| Group and probe | Original | Final |
+| --- | ---: | ---: |
+| 1. NestedClassHead | stopped | 19/53/28 |
+| 1. NestedClassFinal | stopped | 19/68/44 |
+| 1. PartialClassFinal | stopped | 36/157/156 |
+| 2. ConstraintOnly | 14/77/64 | 17/80/60 |
+| 2. DefaultOnly | 11/54/36 | 17/61/43 |
+| 2. ConstrainedDefault | stopped | 17/84/61 |
+| 2. ReturnConstrainedDefault | stopped | 36/166/116 |
+| 3. PointPlain | 22/75/65 | 22/77/66 |
+| 3. PointComma | stopped | 22/79/66 |
+| 4. LambdaPlain | 24/33/25 | 23/32/24 |
+| 4. StaticWithParameters | stopped | 23/35/25 |
+| 4. StaticNoParameters | stopped | 23/30/23 |
+| 4. StaticGeneric | stopped | 24/105/85 |
+| 5. PragmaNext | 36/114/82 | 36/128/90 |
+| 5. PragmaEnd | stopped | 36/115/81 |
+| 6. BindingArray | 22/117/101 | 22/103/86 |
+| 6. BindingConst | stopped | 26/55/44 |
+| 6. BindingRange | stopped | 25/119/140 |
+| 6. BindingLambda | 25/60/46 | 24/59/45 |
+| 7. LiteralPlain | 23/24/21 | 22/23/20 |
+| 7. LiteralView | stopped | 23/26/21 |
+| 7. LiteralPair | stopped | 23/32/23 |
+| 7. LiteralInteger | stopped | 22/25/20 |
+| 8. DesignatorsPlain | 22/75/65 | 22/77/66 |
+| 8. DesignatorsMixed | stopped | 22/98/76 |
+| 8. DesignatorsNested | stopped | 27/113/84 |
+| 9. BasePlain | 11/36/23 | 17/41/28 |
+| 9. VirtualFirst | stopped | 17/42/28 |
+| 9. AccessFirst | 14/46/31 | 17/42/28 |
+| 10. LocalOrdinaryName | 27/148/139 | 28/150/143 |
+| 10. LocalFinalName | stopped | 28/150/143 |
+| 10. MemberFinal | stopped | 23/34/26 |
+| 10. VirtSpecifiers | stopped | 18/119/120 |
+| 10. ElaboratedFinal | stopped | 18/52/42 |
+| 11. NestedPartialControl | 364/1454/1319 | 64/403/358 |
+| 11. NestedPartialValue | 254/966/621 | 64/335/269 |
+| 11. ArrayPartialControl | 156/787/745 | 96/435/467 |
+| 11. ArrayPartialValue | 106/575/463 | 96/367/378 |
+| 12. DelegatingControl | 126/644/573 | 126/551/438 |
+| 12. DelegatingNested | 63/432/301 | 64/337/214 |
+| 12. ConsumeTwo | 70/315/201 | 65/252/142 |
+| 12. ConsumeThree | 142/650/424 | 133/522/290 |
+| 12. QualifiedElementControl | 126/681/659 | 126/628/542 |
+| 12. QualifiedElement | 69/436/362 | 69/410/315 |
+| 13. OneDefaultNT | 70/243/159 | 19/136/101 |
+| 13. NamedDefaultNT | 20/258/211 | 19/182/135 |
+| 13. FirstNamedNT | 70/316/225 | 19/174/129 |
+| 13. SecondNamedNT | 90/482/425 | 19/174/129 |
+| 13. UnnamedDefaultNT | 238/718/497 | 19/166/123 |
+| 14. NestedDeclNamespace | 72/293/253 | 68/284/217 |
+| 14. NestedDeclShallow | 143/744/582 | 144/692/473 |
+| 14. NestedDeclLocal | 284/1364/1010 | 266/1251/792 |
+| 14. NestedDeclCall | 284/2516/1742 | 266/2248/1378 |
+| 15. OrThree | 141/513/287 | 99/328/237 |
+| 15. OrGroup | 91/529/356 | 49/314/275 |
+| 15. OrFour | 183/934/507 | 99/472/349 |
+| 15. ComparisonArgument | 25/115/76 | 23/98/70 |
+| 15. ClippingCondition | 200/1302/746 | 112/777/564 |
+| 15. NestedComparison | 65/230/161 | 63/197/138 |
+| 16. LoopAuto | 29/172/142 | 30/179/151 |
+| 16. LoopPointer | 55/282/236 | 56/236/198 |
+| 16. LoopReference | 54/171/126 | 56/179/137 |
+| 16. LoopTemplate | 55/393/314 | 50/315/252 |
+| 17. SizeofBuiltin | 23/130/137 | 22/134/137 |
+| 17. SizeofBare | 46/225/202 | 37/165/146 |
+| 17. SizeofElse | 46/230/214 | 37/176/153 |
+| 17. SizeofParens | 74/292/202 | 74/234/180 |
+| 17. SizeofConstexpr | 48/264/278 | 37/186/176 |
+| 17. SizeofIndex | 37/119/101 | 37/116/81 |
+| 17. SizeofMember | 37/101/84 | 37/98/64 |
+| 17. SizeofCall | 37/119/101 | 37/116/81 |
+
+The 49 pairs that previously finished recognition went from 20,854 to 14,740 traces and 15,740 to 10,978 stack records. Their maximum peak fell from 364 to 266. The remaining 22 now finish recognition and assembly. These totals include the successful controls alongside the original late failures.
+
+Across 106 previously accepted measurements from the existing suite, the maximum peak went from 248 to 246, traces from 26,735 to 26,841 (+0.40%) and stack records from 17,341 to 17,200 (−0.81%). All previous rejection results stayed the same in this comparison. Selected unchanged inputs follow.
+
+| Existing control | Original | Final |
+| --- | ---: | ---: |
+| `File_ClassHeadPlain` | 11/27/17 | 17/33/23 |
+| `File_BarrierPlain` | 48/122/95 | 51/125/99 |
+| `File_BarrierBefore` | 28/108/78 | 29/124/88 |
+| `File_BarrierAfter` | 48/152/111 | 51/155/115 |
+| `File_BarrierRepeated` | 28/157/104 | 29/192/124 |
+| `File_TemplateRequiresControl` | 42/716/605 | 42/693/520 |
+| `File_TemplateRequires` | 42/746/617 | 42/703/524 |
+| `File_ParameterControl` | 25/84/66 | 25/84/67 |
+| `File_ParameterChoice` | 25/97/73 | 25/87/70 |
+| `File_CtorComma` | 61/269/198 | 60/259/184 |
+| `File_ArgumentLocal` | 248/1027/786 | 246/973/717 |
+| `File_ArgumentLambda` | 248/1546/1238 | 246/1476/1097 |
+| `Expr_CompareParens` | 95/588/531 | 94/555/466 |
+| `32 x int* p;` | 9/833/544 | 9/833/544 |
+| `32 x T const ::C::*m;` | 9/1377/928 | 9/1505/1120 |
+
+Class heads pay for qualified and contextual names. A leading pragma can now also begin the block tail, which adds a short-lived path per pragma. The repeated barrier case adds one peak path, 35 traces and 20 stack records. The repeated qualified member pointer adds four traces and six stack records per declaration at 8, 16 and 32 repetitions with a constant peak of nine. The larger call, template and comparison cases all shrink. The single execution range of SizeofA ends at trace 16, previously 17. The extra work stays localized and the largest examples improve, so no item was deferred for performance.
+
+#### Verification
+
+The x64 Debug solution and all five prescribed generator rebuilds succeeded. The ordered run passed 3,153 of 3,153 cases, with no reported skips or leaks.
+
+| Project | Passed |
+| --- | ---: |
+| `ParserTest_AstGen` | 3/3 |
+| `ParserTest_AstParserGen` | 44/44 |
+| `ParserTest_LexerAndParser` | 5/5 |
+| `ParserTest_ParserGen` | 152/152 |
+| `ParserTest_ParserGen_Compiler` | 180/180 |
+| `BuiltInTest_Compiler` | 56/56 |
+| `ParserTest_LexerAndParser_Generated` | 29/29 |
+| `ParserTest_ParserGen_Generated` | 477/477 |
+| `BuiltInTest_Json` | 142/142 |
+| `BuiltInTest_Xml` | 25/25 |
+| `BuiltInTest_Workflow` | 861/861 |
+| `BuiltInTest_Cpp` | 1179/1179 |
+
+The TypeScript package root is <VlppParser2 repo>/Test/TypeScript. Ran `prepare.ps1` and `npm run build` there successfully. A separate strict TypeScript check assigned the 186 C++ JSON trees to their generated declarations and reported zero diagnostics.
+
+A Release incremental link hit MSVC C1001 and LNK1000. Rebuilding the affected intermediates resolved this without a source workaround. The x64 Release solution built with zero warnings and errors. Repeated the generated-parser and C++ tests in Release, passing 477/477 and 1,179/1,179. Recognition measurements agreed exactly between Debug and Release. SHA-256 comparisons matched for all 186 C++ outputs and instruction files, 187 first-phase traces, 56 traces in each later phase, and all 1,436 corresponding external parser files. Repeated the built-in compiler tests in Release (56/56) and rebuilt. All 19 C++ generated files and the rewritten grammar and AST logs were byte-identical. No test output baseline under <VlppParser2 repo>/Test/Source changed.
