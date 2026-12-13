@@ -454,3 +454,15 @@ Run the four declaration fixtures as separate inputs to the original Release x64
 The five concatenated diffs passed `git apply --cached --check --unidiff-zero -`. The original Debug x64 suite passed 1,055 cases with 70 first-phase logs and 45 recognition measurements. Release x64 stopped on `__declspec` at 22911:20 in the original file (SHA-256 `08AB803A171344A636D7BCF2533A995A1BDE4DAE99F76715698E73ADA1A2C03A`). Each new declaration fixture also failed independently. The class head, linkage and statement cases stopped at the first `__declspec`, `[` and `__pragma` respectively. The constructor fixture failed in replay because `cpp_parser::CppClassMemberPart` cannot hold alternatives.
 
 A temporary recognition probe in <VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestAmbiguity.cpp also rejected each pragma position alone. It accepted the named and unnamed semicolon forms at 24/92/72 and 23/99/69 (peak concurrent paths, trace allocations, return-stack allocations). The qualified constructor cost 24/190/119, the pair 46/337/250 and the deduction example 23/214/150. The probe was removed after measurement.
+
+# PROPOSALS
+
+- No.1 Keep specifiers, pragmas and the following empty declaration on their local AST owners
+
+## No.1 Keep specifiers, pragmas and the following empty declaration on their local AST owners
+
+Share the balanced specifier rule across prefix and class-head positions. Give the linkage string to a complete linkage declaration and route its unbraced child through the ordinary declaration entry. A leading sequence of pragmas and attributes should wrap one statement. Each simple statement candidate keeps its trailing pragmas and terminator.
+
+The untyped body and the empty declaration currently form two sibling entries while a typed object consumes the same span in one. Prefer taking just the next bare semicolon into a separate empty node on the untyped part. The common span should permit two candidates within one declaration. Check the typed branch survives and the second semicolon remains independent. Compare the proposed syntax with the baseline before deciding whether these rules need further factoring.
+
+### CODE CHANGE
