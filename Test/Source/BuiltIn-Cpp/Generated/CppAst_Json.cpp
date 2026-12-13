@@ -7551,7 +7551,7 @@ namespace cpp_parser
 				}
 				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
 				{
-					auto ast = ReadJson(jsonObject).Cast<CppQualifiedName>();
+					auto ast = ReadJson(jsonObject).Cast<CppTypeOrExpr>();
 					if (!ast) throw vl::Exception(L"AST JSON field \"type\" contains an incompatible AST type.");
 					node->type = ast;
 				}

@@ -673,7 +673,7 @@ export interface UsingTypeDeclaration extends DeclarationCommon_Common {
 
 export interface FriendTypeDeclaration extends DeclarationCommon_Common {
     $ast: "FriendTypeDeclaration";
-    type: QualifiedName | null;
+    type: TypeOrExpr | null;
 }
 
 export interface AttributedStat {

@@ -1492,7 +1492,7 @@ namespace cpp_parser
 	class CppFriendTypeDeclaration : public CppDeclarationCommon, vl::reflection::Description<CppFriendTypeDeclaration>
 	{
 	public:
-		vl::Ptr<CppQualifiedName> type;
+		vl::Ptr<CppTypeOrExpr> type;
 
 		void Accept(CppDeclarationCommon::IVisitor* visitor) override;
 	};

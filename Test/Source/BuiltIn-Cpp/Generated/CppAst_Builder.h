@@ -410,7 +410,7 @@ namespace cpp_parser::builder
 	class MakeFriendTypeDeclaration : public vl::glr::ParsingAstBuilder<CppFriendTypeDeclaration>
 	{
 	public:
-		MakeFriendTypeDeclaration& type(const vl::Ptr<CppQualifiedName>& value);
+		MakeFriendTypeDeclaration& type(const vl::Ptr<CppTypeOrExpr>& value);
 		MakeFriendTypeDeclaration& attributes(const vl::Ptr<CppAttributeSpecifier>& value);
 		MakeFriendTypeDeclaration& keywords(const vl::Ptr<CppDeclaratorKeyword>& value);
 	};

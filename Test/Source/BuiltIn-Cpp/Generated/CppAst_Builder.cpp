@@ -1089,7 +1089,7 @@ MakeForStatLoopCondition
 MakeFriendTypeDeclaration
 ***********************************************************************/
 
-	MakeFriendTypeDeclaration& MakeFriendTypeDeclaration::type(const vl::Ptr<CppQualifiedName>& value)
+	MakeFriendTypeDeclaration& MakeFriendTypeDeclaration::type(const vl::Ptr<CppTypeOrExpr>& value)
 	{
 		node->type = value;
 		return *this;
