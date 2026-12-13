@@ -592,7 +592,7 @@ The eleven patch blocks passed the combined cached check. The original Release x
 
 # PROPOSALS
 
-- No.1 Prepare physical source lines and specialize the existing declaration rules
+- No.1 Prepare physical source lines and specialize the existing declaration rules [CONFIRMED]
 
 ## No.1 Prepare physical source lines and specialize the existing declaration rules
 
@@ -601,3 +601,58 @@ Keep the change within BuiltIn-Cpp. The lexer needs a literal form feed and a fi
 Use the existing balanced payload and declarator AST. Distinguish class-head keywords from ordinary declaration keywords by their position. Give only class members a switch enabling a required width without a name. Let the shared expression ladder stop at an unparenthesized comma so the list owns each field. Attach repeated specifiers after typedef to its wrapped declaration. Compare recognition and replay with the unmodified controls to catch any extra costs of specializing these paths.
 
 ### CODE CHANGE
+
+Apply the eleven supplied diffs in order under <VlppParser2 repo>/Test/Source/BuiltIn-Cpp and <VlppParser2 repo>/Test/UnitTest. Replace the temporary rejection probes with the new positive and negative fixture assertions and paired traces. Keep the plain callback control, check a standalone backslash explicitly and verify the actual full-file row mapping and lexer spans with temporary diagnostics. Regenerate through the compiler project. Update the design guide, case indexes and experiment checklist after verification.
+
+The retained changes match the eleven supplied blocks plus the plain callback trace, checks for a lone backslash, a truncated escape and end of input, and a raw string whose first body character is a backslash. The last case also verifies that a hash stays inside the raw string and that splicing resumes after its closing delimiter. The temporary baseline and full-file diagnostics were removed. The generator updated the C++ lexer and parser tables and parser header. The AST schema and the generic parser runtime stayed unchanged.
+
+### CONFIRMED
+
+#### Recognition and replay
+
+The before and after columns give peak simultaneous paths, allocated traces and allocated return stacks. Surviving counts are distinct trace IDs in the first phase. The final column counts replay ambiguity resolutions. The rejected inputs stopped at different prefixes, so their original allocations cover only those prefixes.
+
+| File trace | Before | After | Surviving before | Surviving after | Resolutions after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ClassHeadPlain | 11/26/15 | 11/27/17 | 14 | 15 | 0 |
+| ClassHeadImport | 6/37/23 | 8/40/27 | 22 | 24 | 0 |
+| HeadSpecifiers | 19/59/41 | 21/64/49 | 47 | 52 | 0 |
+| HeadPragmas | rejected 3/18/19 | 21/113/75 | — | 101 | 0 |
+| NamedFields | 37/210/168 | 29/148/129 | 117 | 117 | 0 |
+| PaddingFields | rejected 27/59/53 | 29/170/142 | — | 143 | 0 |
+| PaddingAfterAccess | rejected 11/21/18 | 22/116/87 | — | 97 | 0 |
+| MemberColons | 22/112/83 | 22/114/86 | 87 | 89 | 0 |
+| TypedefPlain | 12/72/43 | 12/73/45 | 49 | 50 | 0 |
+| TypedefBefore | 11/72/47 | 11/73/48 | 58 | 59 | 0 |
+| TypedefAfter | rejected 1/2/4 | 12/81/49 | — | 58 | 0 |
+| CtorNamedSemi | 24/91/71 | 24/93/75 | 46 | 48 | 0 |
+| CtorUnnamedSemi | 23/97/68 | 23/99/72 | 69 | 71 | 1 |
+| CtorNullSemi | 24/167/103 | 24/170/107 | 113 | 117 | 2 |
+| CtorTwoSemis | 23/202/150 | 23/205/156 | 149 | 152 | 2 |
+| DeductionAndParens | 23/183/128 | 23/187/133 | 134 | 139 | 2 |
+| CtorControl | 24/88/70 | 24/90/74 | 44 | 46 | 0 |
+| CtorUnnamed | 23/87/67 | 23/89/71 | 39 | 41 | 0 |
+| CtorComma | 61/268/197 | 61/269/198 | 211 | 212 | 1 |
+| CtorParens | 85/362/314 | 85/363/315 | 228 | 229 | 1 |
+| CtorTwo | 24/86/71 | 24/87/72 | 78 | 79 | 0 |
+
+- The plain class keeps its token trace IDs, including the name at 9 and semicolon at 22. In the import case the closing parenthesis stays at 14. The return through `_ClassHeadKeyword` shifts the name from 20 to 22. The two-specifier head and the head with three added pragmas have the same peak and each leaves twelve allocated traces outside the surviving graph. The pragmas start at 19, 34 and 62. Replay creates five keyword nodes with balanced payloads in one class inside one typedef, with no sibling pragma declaration.
+- In the named list, the two comma IDs move from 58 and 125 to 55 and 92. The identifiers following them move from 91 and 160 to 60 and 97. The number of discarded traces drops from 93 to 31. In the mixed list the first comma at 55 leads straight to the unnamed colon at 56. The next comma at 81 leads to the final name at 86. Replay builds the three linked parts and a separate zero-width field. Neither list has a comma operator or a resolution instruction. After `public:`, the label colon is 17 and the widths start with colons at 22 and 75. The base and constructor colons remain at 15 and 39 and replay builds one `ClassInheritance` and one `VarStatInitItem`.
+- The unnamed constructor retains its two semicolon paths at 72 and 79, and the qualified constructor retains 120 and 127. The constructor controls keep their peaks and resolutions. The extra member branch changes the slot for a following declarator and adds a field assignment for the alternative slot. The old trees are identical after replay.
+- The plain and prefix callbacks keep their original token trace IDs through the semicolon at 68. The inner calling convention and pointer are at 19 and 22 in the prefix case and 17 and 20 after `typedef`. The prefix form has 59 surviving traces. The second form has 58 and allocates eight more traces overall. Comparing the three JSON trees after removing just the moved specifier gives exact equality. The tests also check the parameter range, repeated specifiers and the absence of an extra declaration reading.
+
+#### Performance decision
+
+Keep all five fixes. Across the 102 previously accepted recognition measurements, total trace allocations moved from 26,278 to 26,255 and return stacks from 16,760 to 16,988. The largest peak increase is two paths and the largest trace increase is five allocations. The repeated plain pointer and member pointer inputs cost one extra return stack per declaration while keeping the same peak and trace count at 8, 16 and 32 repetitions. The extra paths in the short class-head controls remain bounded. New pragmas add 49 allocations and 49 surviving traces. The named bit-field list removes 62 allocations.
+
+For the 98 baseline first-phase logs, 47 keep exactly the same sequence of IDs and transition kinds. The sum of surviving node counts changes from 8,707 to 8,792. Eleven replay listings change slot or field instructions. All 97 prior JSON trees and all their resolution counts are unchanged. With LF endings, the 184 existing trace files grow from 243.3 MB to 279.4 MB (14.8%). The longer specialized rule names widen the repeated stack and state labels in the formatted logs. For example, `ArgumentLambda` goes from 1,545 to 1,546 allocations while its third-phase text grows from 16.3 MB to 19.8 MB. The performance decision uses recognition counts separately from trace formatting and I/O.
+
+#### Final verification
+
+All twelve Debug x64 projects ran in order. The solution rebuilt after the five generator stages. The first eleven projects passed 1,972 cases and `BuiltInTest_Cpp` passed 1,113, for 3,085 total. No files were skipped and no memory leaks were reported. TypeScript preparation and `npm run build` passed. A separate strict in-memory type check of all 101 C++ trace JSON results, including 63 file roots, passed against the generated schema.
+
+The temporary Release x64 file probe counted 622,638 lexer tokens including discarded tokens, with all eleven form feeds inside `SPACE` and no lexical errors. The reader supplies one final empty slot after the last line ending, so its 351,881 slots represent 351,880 physical lines. The list kept the same length. The exact 368 characters at line 135464 matched the three original pieces minus the two backslashes. Lines 135465 and 135466 were empty, line 135467 was unchanged and the next line marker remained at 135469.
+
+After removing the probe, an incremental Release link reported LNK4209 for two test objects. A clean Release x64 rebuild of the C++ test project and a subsequent solution build each finished with zero warnings and errors. The final Release run passed 1,113 cases, with all 109 measurements, 102 first-phase trace sequences and 101 replay and JSON results matching Debug. All 390 C++ log files were byte-identical across the Release runs.
+
+Both Release x64 experiment runs after the fix returned 0 on the original Windows file. The SHA-256 and line count still match the baseline. Only this file was exercised. The experiment checklist now marks it and the Vlpp group complete, preserves the progress examples and marks all five features fixed. The syntax guide describes the new behavior and the resolved cases have left the gap lists. The remaining Unicode forms are still open. No parser-generator crash or additional unsupported syntax was observed.
