@@ -99,170 +99,34 @@ The "Current Progress" section is for recording recognized unsupported syntax in
 
 ## Current Progress: Vlpp.i
 
-The first run stopped at line 29, column 1 on a directive. The 30 entries marked `[FIXED]` retain the examples and line numbers from that run. Their regression tests now pass. [Syntax Design](../../doc/cpp/SyntaxDesign.md#file-input-attachments-and-lookup) describes the updated file entry and AST contracts.
-
-The last four entries use the regenerated 44,113-line file with MSVC line markers. Release x64 stops at line 22911, column 20. Reducing only these four forms on 18 lines of a working copy lets the entire file parse and produce an AST. The original remains unchecked.
-
-### Preprocessing Requires a Separate Component [FIXED]
-
-- Line 29 is `#pragma once`. MSVC preserved the directive, and the file parser stopped at `#`.
-- Line 3490 is `#pragma pack(push, 8)`.
-
-### Inline MSVC Pragmas [FIXED]
-
-- Line 3716 places `__pragma(pack(push, 8))` before `extern "C"`.
-- Line 4022 places `__pragma(pack(pop))` after the closing brace.
-
-### Unaligned Type Qualifiers [FIXED]
-
-- Line 3868 declares the parameter `__unaligned _CountofType (&_Array)[_SizeOfArray]`.
-
-### MSVC Declaration Specifiers [FIXED]
-
-- Line 4010 begins with `__declspec(noreturn)`.
-- Line 4389 combines `__declspec(dllimport) __declspec(noreturn)`.
-
-### Standard Attributes [FIXED]
-
-- Line 15633 places `[[msvc::no_specializations(...)]]` between `struct` and `integral_constant`.
-- Line 15643 places `[[nodiscard]]` before a member function.
-
-### Fold Expressions [FIXED]
-
-- Line 15779 uses `(is_same_v<_Ty, _Types> || ...)`.
-- Line 19796 uses `(_Classify_category<_Types> | ... | _Comparison_category_strong)`.
-
-### Requires Expressions [FIXED]
-
-- Line 17575 tests a dependent type with `requires { typename _Conditional_type<const _Ty1&, const _Ty2&>; }`.
-- Line 19401 gives the expression parameters in `requires(_Ty& __x, _Ty& __y)`.
-
-### Concepts, Constraints, and Constrained Placeholders [FIXED]
-
-- Line 17575 attaches a requires-clause to a template. Replacing only its inner requires-expression with `true` exposed the separate rejection of `requires true`.
-- Line 30079 puts `requires (!is_const_v<_Ty>)` after `noexcept` on a member function.
-
-### Dependent Template Names as Template Arguments [FIXED]
-
-- Line 17707 passes `_Add_qualifiers<_Ty1>::template _Apply` and its `_Ty2` counterpart as template arguments.
-
-### If-Constexpr Statements [FIXED]
-
-- Line 17975 uses `if constexpr` to dispatch an invocation. Line 17977 continues with `else if constexpr`.
-
-### Compiler Intrinsics with Type Operands [FIXED]
-
-- Line 19280 passes `const volatile _Derived*` and `const volatile _Base*` to `__is_convertible_to`.
-
-### Inline Namespaces [FIXED]
-
-- Line 19395 opens `inline namespace _Cpos`.
-
-### Three-Way Comparison Operator Declarations [FIXED]
-
-- Line 19606 declares `friend constexpr partial_ordering operator<=>`. The parser stops at the operator name.
-
-### Consteval Declarations and Lambdas [FIXED]
-
-- Line 19909 declares the immediate member function `static consteval _Choice_t<_St> _Choose() noexcept`.
-
-### Conditional Explicit Specifiers [FIXED]
-
-- Lines 20614–20615 put `explicit(!conjunction_v<...>)` before the `pair` constructor.
-
-### Digit Separators in Numeric Literals [FIXED]
-
-- Line 28347 initializes `__std_atomic_wait_no_timeout` with `0xFFFF'FFFF`. The lexer splits the literal at the apostrophe.
-
-### Alignment Specifiers [FIXED]
-
-- Line 28592 declares `alignas(_Ty) unsigned char _Storage[sizeof(_Ty)];`.
-- Line 28701 puts `alignas(sizeof(_Ty))` before `mutable`.
-
-### Empty Translation Units and Empty Declarations [FIXED]
-
-- Lines 29938–29939 are consecutive empty member declarations inside `_Atomic_integral_facade`. The first bare semicolon stops the parser.
-
-### Unqualified Conversion-Function and Pseudo-Destructor Names [FIXED]
-
-- Line 32163 explicitly destroys a dependent object with `object.~T();`. The parser stops at the tilde.
-
-### Abstract Class Heads [FIXED]
-
-- Line 33278 declares `class ArrayBase abstract : public EnumerableBase<T>`.
-- Line 40034 declares `class Console abstract` immediately before its body.
-
-### Complete Mem-Initializer-Ids and Pack Expansion [FIXED]
-
-- Line 33620 calls `ListBase<T>(std::move(container))` in a constructor initializer.
-- Line 37203 expands the base initializer `TupleElement<Is, TArgs>(std::forward<UArgs&&>(xs)) ...`.
-- Line 40364 has a second base initializer named `TConsumerRedirection<typename TReader::ConsumerType>`.
-
-### Using-Declarator Lists and Pack Expansion [FIXED]
-
-- Line 37704 expands `using TCallbacks::operator()...;`.
-- Line 37875 expands the member name in `using VariantElement<Is, TElements>::IndexOf...;`.
-
-### Explicit Template Instantiations [FIXED]
-
-- Line 38718 declares `extern template class ObjectString<char>;`.
-- Line 40707 declares an extern instantiation of the function template `_utftoutf<wchar_t, char8_t>`.
-- Line 42129 defines `template class ObjectString<char>;`.
-
-### Complete New-Expression Type Syntax [FIXED]
-
-- Line 42008 uses the fundamental type `wchar_t` in `new wchar_t[bufferLength + 1]`.
-
-### Nested Template-Ids in Qualified Names [FIXED]
-
-- Line 16726 initializes a variable with `_Is_memfunptr<remove_cv_t<_Ty>>::_Bool_type::value`.
-- Line 16786 uses `_Is_member_object_pointer<remove_cv_t<_Ty>>::value`. Both expressions reach ambiguity resolution before the exception. Using a single template-id allows the corresponding isolated expressions to produce an AST.
-- Line 17559 uses `typename _Select<is_array_v<_Ty1>>::template _Apply<...>::type`. In this type alias the resolver reports inconsistent trace ordering. Flattening the first template argument lets the isolated alias parse.
-
-### Commas After Enumerator Initializers [FIXED]
-
-- Line 19552 contains `equal = 0, equivalent = equal`.
-- Lines 19788–19791 initialize four adjacent enumerators in `_Comparison_category`. The debugger located the ambiguity at the first separator. The isolated declaration with four uninitialized enumerators and the same trailing comma succeeds.
-
-### Three-Way Comparison Between Template Calls [FIXED]
-
-- Line 19855 compares `::std:: forward<_Ty1>(_Left) <=> ::std:: forward<_Ty2>(_Right)` in a return statement. Parenthesizing each complete call lets the isolated comparison produce an AST.
-
-### Local Declarations with a Function Type as a Template Argument [FIXED]
-
-- Line 39333 declares a local `Func<Ptr<U>(T)> f`. It still fails in isolation without the lambda initializer. A local alias for `Ptr<U>` lets the declaration parse.
-
-### Constructors with One Unnamed Parameter of a Named Type [FIXED]
-
-- Line 32683 defines `ComPtr(std::nullptr_t) {}`. Of the 17 members in its `public` section, this constructor alone reproduces the class-member ambiguity. Giving the parameter a name lets it parse.
-
-### Template Argument Commas in Constructor Member Initializers [FIXED]
-
-- Line 39256 initializes `enumeratorPrototype(new ContainerEnumerator<T, TContainer>(container))`. The debugger shows candidates with one and two initializer arguments. An extra pair of parentheses around the allocation gives a single argument and allows the file to parse.
+Release x64 stopped at line 22911, column 20. After temporary edits to 18 lines, `Experiment_Cpp` parsed all 44,113 lines and exited with code 0. The original file was restored and remains unchecked.
 
 ### MSVC Class-Head Declaration Specifiers
 
 Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-class-head-declaration-specifiers).
 
-- Line 22911 places `__declspec(dllimport)` between `class` and `_Lockit`.
+- Line 22911 declares `extern "C++" class __declspec(dllimport) _Lockit`. The parser stops at `__declspec` between the class key and the name.
 
 ### Attributes After a Linkage String
 
 Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#attributes-after-a-linkage-string).
 
-- Line 24220 has `extern "C++" [[nodiscard]]` on `uncaught_exceptions`.
-- Line 24892 has `extern "C++" [[noreturn]]` on `__ExceptionPtrRethrow`.
-- Line 25144 repeats the first form on `get_new_handler`.
+Four declarations place an attribute immediately after `extern "C++"`. The parser stops at the first `[` for both attributes.
+
+- Line 24220 uses `[[nodiscard]]` on `uncaught_exceptions`.
+- Line 24892 uses `[[noreturn]]` on `__ExceptionPtrRethrow`.
 
 ### MSVC Pragmas Within Statements
 
 Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-pragmas-within-statements).
 
-- Lines 28672 and 28680 wrap `_ReadWriteBarrier()` in `__pragma(warning(push))`, a warning disable and `__pragma(warning(pop))`.
-- Line 28946 continues with a volatile store after the decorated call.
+Twelve calls to `_ReadWriteBarrier()` have warning pragmas on both sides. Keeping just the leading pragmas or just the trailing pragma reproduces the failure on line 28672.
+
+- Line 28672 has `__pragma(warning(push)) __pragma(warning(disable : 4996))` before the call and `__pragma(warning(pop))` before the semicolon.
+- Line 29185 places the same sequence inside `if (_Order != memory_order_relaxed)`.
 
 ### A Semicolon After a Constructor Body
 
 Described in [doc/cpp/Cases_Improvement.md](../../doc/cpp/Cases_Improvement.md#a-semicolon-after-a-constructor-body).
 
-- Line 32601 defines `Ptr(std::nullptr_t) {};`. The two candidates for the public section starting at line 32595 contain 20 and 21 declarations. Removing the semicolon in the working copy lets replay finish.
+- Line 32601 defines `Ptr(std::nullptr_t) {};`. After the preceding edits, AST replay reports an ambiguity in `cpp_parser::CppClassMemberPart`. Either removing the final semicolon or naming the parameter while keeping the semicolon lets the whole file parse.
