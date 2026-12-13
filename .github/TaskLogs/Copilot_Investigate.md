@@ -223,7 +223,7 @@ On the original grammar at `0c215e97`, both x64 builds succeeded without warning
 
 # PROPOSALS
 
-- No.1 Allow template arguments on ordinary constructor names in class members
+- No.1 Allow template arguments on ordinary constructor names in class members [CONFIRMED]
 
 ## No.1 Allow template arguments on ordinary constructor names in class members
 
@@ -234,3 +234,72 @@ Use a default-off grammar switch. Enable the historical form for complete class 
 Let the name fragment populate the existing declarator directly. Only the ordinary identifier can introduce an argument list. Keep the conversion target and destructor rules responsible for their own spelling and leave decisions about the enclosing class name to lookup. Keep the private constructor name rule separate from the name reduction shared with types and expressions. Check the cost of this choice with the trace corpus.
 
 ### CODE CHANGE
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax` apply the five grammar hunks above.
+
+- Declare `!allow_ctor_template_id` in `API.txt`, enable it at `_ClassMemberDecl` in `Declarations.txt` and clear it at `_UntypedFuncForwardDeclVariablePart` in `DeclarationVariable.txt`.
+- In `DeclaratorComponents.txt`, build a normal identifier with `_CtorIdentifier`. Make `_DeclaratorUntypedFuncId` a partial `Declarator`. Bind the optional `_GenericArguments` to `arguments` on the ordinary branch alone.
+- In `DeclaratorConfigurations.txt`, expand the partial rule before name attributes and the function part. Reuse the existing AST and regenerate the parser through `BuiltInTest_Compiler`.
+- The automatic fixture runner checks that the file parses. Add assertions in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp` for the four declaration ranges after `public:`, the member template's constructor arguments and the destructor identifier. These check the positions that a successful whole-file parse alone cannot verify.
+- Regenerated the parser and trace baselines. Updated `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`, removed the two resolved cases and their index entry from `<VlppParser2 repo>/doc/cpp/Cases_17.md`, and preserved the experiment history in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`.
+
+### CONFIRMED
+
+Release x64 `Experiment_Cpp` returned 0 on the same 95,699-line file that failed at (70834,39). Its SHA-256 still matches the original. The file retains all six deleted constructors and their adjacent assignment operators. Marked the feature fixed and checked the file and project.
+
+#### Grammar and AST
+
+The switch rewrite preserves both generated entries, `_File` and `_DeclNeedSemicolon`. The disabled identifier variant only assigns `id`. The enabled variant can also assign `arguments` following `_CtorIdentifier`. Both use a shared fragment for destructor and conversion identifiers. The file and statement paths use the disabled variant. A class member uses the enabled variant, including through a template header where unnamed bit-fields are independently turned off.
+
+Each copy and move declaration produced one untyped function. The ordinary control has no declarator arguments. The historical names have a single argument `T`. Both pairs preserve the const lvalue reference and the rvalue reference, with `= delete` only on the move constructor. The fixture also verifies the four separate ranges in the public section, the body of the member template and the absence of arguments on the destructor.
+
+`File_CtorIdChoice` produced one declaration with two candidates. The typed object owns `Box<T>`, the inner name `T` and a braced initializer. The constructor owns `<T>`, parameter `T` and a block. The instruction log resolves this choice once at the semicolon. In `File_CtorIdBoundary`, the conversion target owns `Box<int>`, the method contains one call of `f<int>` and the file-scope object has type `Box<int>` and inner name `item`. All four trees round-tripped through JSON.
+
+#### Recognition cost
+
+`MeasureRecognition` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp` counts allocations before replay. The retained columns count distinct trace headers and return-stack IDs in the successful first-phase graphs.
+
+| File case | Peak paths | Allocated traces | Retained traces | Allocated stacks | Retained stacks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `CtorIdControl` | 48 | 332 | 110 | 290 | 72 |
+| `CtorIdTemplate` | 48 | 382 | 130 | 334 | 86 |
+| `CtorIdChoice` | 23 | 160 | 107 | 131 | 69 |
+| `CtorIdBoundary` | 43 | 276 | 141 | 237 | 97 |
+
+The two extra argument lists add 50 traces and 44 return-stack records. Of these, 20 traces and 14 stack records occur in the final graph. The other 30 of each show the extra speculative work. Peak concurrency stays at 48.
+
+Scanned all trace headers in each first-phase file under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`. For the 187 existing inputs the sum of maximum IDs rose from 32,616 to 32,708 (0.28%). Of those maxima, 113 stayed unchanged and 74 increased by one to four. All increases were in file parses.
+
+| Case | `cf60f4fc` | Updated |
+| --- | ---: | ---: |
+| `File_CtorControl` | 95 | 95 |
+| `File_CtorUnnamedSemi` | 105 | 106 |
+| `File_CtorTwoSemis` | 212 | 216 |
+| `File_DeductionAndParens` | 201 | 203 |
+| `File_ArgumentLocal` | 972 | 973 |
+| `File_LinkagePlain` | 48 | 50 |
+
+Specializing two independent switches introduces shared clauses for the typed paths of `_MultiVarsOrFuncDeclWithoutKeyword`. The four extra reductions in `File_CtorTwoSemis` correspond to the two fields and the two typed object alternatives. The largest relative increase, two steps in `File_LinkagePlain`, comes from one such reduction and one at `_CompleteDecl`. The existing JSON trees are unchanged. The 24 changed instruction listings only differ in stack slots and declarator field bindings. The measurements support keeping the change.
+
+#### Verification
+
+All 12 Debug x64 projects passed in the prescribed order with the five generator rebuilds. The initial C++ run passed 1,183 cases. After adding the direct fixture checks, rebuilt and reran the C++ project in Debug and Release. The final counts total 3,159 cases. The logs showed no skips or Debug memory leaks.
+
+| Project | Passed |
+| --- | ---: |
+| `ParserTest_AstGen` | 3/3 |
+| `ParserTest_AstParserGen` | 44/44 |
+| `ParserTest_LexerAndParser` | 5/5 |
+| `ParserTest_ParserGen` | 152/152 |
+| `ParserTest_ParserGen_Compiler` | 180/180 |
+| `BuiltInTest_Compiler` | 56/56 |
+| `ParserTest_LexerAndParser_Generated` | 29/29 |
+| `ParserTest_ParserGen_Generated` | 477/477 |
+| `BuiltInTest_Json` | 142/142 |
+| `BuiltInTest_Xml` | 25/25 |
+| `BuiltInTest_Workflow` | 861/861 |
+| `BuiltInTest_Cpp` | 1,185/1,185 |
+
+The Release x64 build also completed with zero warnings and errors. SHA-256 comparisons matched across runs for all 190 C++ JSON files, 190 instruction files, 191 first-phase traces and 57 traces in each later phase. All 186 previous JSON files are unchanged from `cf60f4fc`. The generated changes are confined to the C++ parser pair and the rewritten syntax and trace logs.
+
+Ran `prepare.ps1` and `npm run build` in `<VlppParser2 repo>/Test/TypeScript`. The package covers JSON, XML and Workflow. A separate in-memory strict TypeScript check assigned all 190 C++ JSON outputs to their generated AST types and reported zero diagnostics.
