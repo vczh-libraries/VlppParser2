@@ -4,6 +4,7 @@
 
 class AttributedStat : Statement
 {
+    var pragmas : StatementPragma[];
     var attributes : AttributeSpecifier[];
     var stat : Statement;
 }
@@ -17,14 +18,21 @@ class EmptyStat : Statement
     var statements : Statement[];
 }
 
+class StatementPragma
+{
+    var payload : BalancedToken;
+}
+
 class ExprStat : Statement
 {
     var expr : TypeOrExpr;
+    var trailingPragmas : StatementPragma[];
 }
 
 class DeclStat : Statement
 {
     var decl : Declaration;
+    var trailingPragmas : StatementPragma[];
 }
 
 class BreakStat : Statement

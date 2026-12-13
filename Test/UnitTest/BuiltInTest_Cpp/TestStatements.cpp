@@ -27,6 +27,67 @@ TEST_FILE
 		TEST_ASSERT(RequireCppNode<CppIfElseStat>(chain->falseStat)->constexprKeyword.value == L"constexpr");
 	});
 
+	TEST_DECL_PARSER(L"Decls", L"MsvcStatementPragmas.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 2);
+		auto store = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[1]));
+		auto block = RequireCppNode<CppVarStatInit>(store->init)->stat;
+		TEST_ASSERT(block->statements.Count() == 2);
+		auto prefix = RequireCppNode<CppAttributedStat>(block->statements[0]);
+		TEST_ASSERT(prefix->pragmas.Count() == 2 && prefix->attributes.Count() == 0);
+		AssertSource(lines, prefix->pragmas[0]->payload, L"(warning(push))");
+		AssertSource(lines, prefix->pragmas[1]->payload, L"(warning(disable : 4996))");
+		auto choice = RequireCppNode<CppStatementToResolve>(prefix->stat);
+		auto expr = From(choice->candidates).FindType<CppExprStat>().First();
+		AssertSource(lines, RequireCppNode<CppCallExpr>(expr->expr), L"_ReadWriteBarrier()");
+		TEST_ASSERT(expr->trailingPragmas.Count() == 1);
+		AssertSource(lines, expr->trailingPragmas[0]->payload, L"(warning(pop))");
+		AssertSource(lines, expr, L"_ReadWriteBarrier() __pragma(warning(pop));");
+		auto next = RequireCppNode<CppExprStat>(block->statements[1]);
+		TEST_ASSERT(next->trailingPragmas.Count() == 0);
+		AssertSource(lines, RequireCppNode<CppCallExpr>(next->expr)->operand, L"__iso_volatile_store32");
+	});
+
+	TEST_CASE(L"Statement pragmas stay inside an unbraced branch")
+	{
+		auto& parser = GetCppParser();
+		WString input = L"if (ok) __pragma(warning(push)) f(1) __pragma(warning(pop)); else g();";
+		auto branch = RequireCppNode<CppIfElseStat>(parser.Parse_Stat(input));
+		auto prefix = RequireCppNode<CppAttributedStat>(branch->trueStat);
+		TEST_ASSERT(prefix->pragmas.Count() == 1);
+		AssertSource(input, prefix, L"__pragma(warning(push)) f(1) __pragma(warning(pop));");
+		auto expr = RequireCppNode<CppExprStat>(prefix->stat);
+		AssertSource(input, expr->expr, L"f(1)");
+		TEST_ASSERT(expr->trailingPragmas.Count() == 1);
+		AssertSource(input, branch->falseStat, L"g();");
+		for (auto invalid : { L"__pragma(warning(push) f(1);", L"f(1) __pragma(warning(pop);" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_Stat(invalid); });
+		}
+	});
+
+	TEST_CASE(L"Mixed statement prefixes wrap both local readings")
+	{
+		auto& parser = GetCppParser();
+		WString input = L"[[first]] __pragma(warning(push)) [[second]] A<B>C __pragma(warning(pop));";
+		auto prefix = RequireCppNode<CppAttributedStat>(parser.Parse_Stat(input));
+		TEST_ASSERT(prefix->attributes.Count() == 2 && prefix->pragmas.Count() == 1);
+		auto push = prefix->pragmas[0];
+		TEST_ASSERT(prefix->attributes[0]->codeRange.end.index < push->codeRange.start.index);
+		TEST_ASSERT(push->codeRange.end.index < prefix->attributes[1]->codeRange.start.index);
+		auto choice = RequireCppNode<CppStatementToResolve>(prefix->stat);
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppExprStat, CppDeclStat>::AssertCandidates(choice->candidates);
+		auto expr = From(choice->candidates).FindType<CppExprStat>().First();
+		auto decl = From(choice->candidates).FindType<CppDeclStat>().First();
+		TEST_ASSERT(expr->trailingPragmas.Count() == 1 && decl->trailingPragmas.Count() == 1);
+		AssertSource(input, expr->expr, L"A<B>C");
+		AssertSource(input, decl->decl, L"A<B>C");
+		AssertSource(input, expr->trailingPragmas[0], L"__pragma(warning(pop))");
+		AssertSource(input, decl->trailingPragmas[0], L"__pragma(warning(pop))");
+	});
+
 	TEST_CASE(L"Global qualifiers after statement-specific bases")
 	{
 		auto& parser = GetCppParser();

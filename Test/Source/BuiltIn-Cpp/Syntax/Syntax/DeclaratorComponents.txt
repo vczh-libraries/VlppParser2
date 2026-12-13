@@ -34,7 +34,11 @@ _AdvancedTypeMember
   ;
 
 @public _DeclarationKeywordWithoutFriend
-  ::= "extern":keyword [STRING] as DeclaratorKeyword
+  ::= "extern":keyword as DeclaratorKeyword
+  ::= !_MSVC_Declspec
+  ;
+
+@public _MSVC_Declspec
   ::= "__declspec":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
   ;
 

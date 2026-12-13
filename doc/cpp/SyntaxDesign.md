@@ -125,9 +125,25 @@ On Windows, [`Preprocess.ps1`](../../.github/Jobs/Experiment/Cpp/Preprocess.ps1)
 
 [`CppFile.h`](../../Test/Source/BuiltIn-Cpp/CppFile.h) provides the file entry for the experiment and the fixture runner. The experiment reads preprocessed lines, comments out a leading hash after optional spaces or tabs and rejoins the lines. Lexer tokens distinguish directive markers from the contents of comments and raw strings. The line numbers are physical rows of the preprocessed input. The file entry rejects lexical errors before constructing an empty `CppFile` for zero tokens. The generated `_File` entry still takes at least one declaration.
 
-Each semicolon at file, namespace or class scope creates its own `EmptyDeclaration`. A block uses `EmptyStat`. Leading specifiers attach to the complete declaration or to an `AttributedStat` that wraps a statement. A decorated declaration statement therefore has one owner for its leading attributes even when its child is ambiguous. Class, enum and namespace heads, bases, enumerators, aliases, parameters, types, pointers, names, arrays and function suffixes retain their own attachments. The declaration list and each specifier's items preserve source order. Alignment uses the same attachment points and keeps its type-or-expression operand and optional pack marker.
+A standalone `;` at file, namespace or class scope creates an `EmptyDeclaration`. Two such semicolons create two nodes. An [untyped function body](#untyped-function-shaped-declarators) can own the first node. A block uses `EmptyStat`.
 
-Attributes, `__declspec` and declaration-level `__pragma` share balanced token trees. Each group records its opening and closing token and ordered children. Leaf rules cover each retained token kind except paired delimiters. Keep them synchronized with the lexer. Use a node's source range to recover whitespace and comments. The lexer also accepts digit separators between digit groups in integer and floating literals, including exponents.
+Leading attributes attach to a complete declaration or to an `AttributedStat` that wraps a complete statement. A decorated declaration statement therefore has one owner for its leading attributes even when its child is ambiguous. Class, enum and namespace heads, bases, enumerators, aliases, parameters, types, pointers, names, arrays and function suffixes retain their own attachments. The declaration list and each specifier's items preserve source order. Alignment uses the same attachment points and keeps its type-or-expression operand and optional pack marker.
+
+Attributes, `__declspec` and both declaration and statement forms of `__pragma` share balanced token trees. Each group records its opening and closing token and ordered children. Leaf rules cover each retained token kind except paired delimiters. Keep them synchronized with the lexer. Use a node's source range to recover whitespace and comments. The lexer also accepts digit separators between digit groups in integer and floating literals, including exponents.
+
+### Class heads and linkage
+
+Definitions and forward declarations share the partial `_ClassHead` in [DeclarationClasses.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt). The class key starts a new attachment position. In `__declspec(dllexport) class C`, the specifier belongs to `Declaration.keywords`. In `class __declspec(dllexport) C`, it belongs to `ClassDeclaration.headKeywords`. Only `_MSVC_Declspec` and `_AttributeSpecifier` can repeat in this position. To recover their interleaving, merge `headKeywords` and `headAttributes` by source range.
+
+`_ExternDeclRejectSemicolon` owns the linkage string in both forms of [ExternDeclaration](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt). `ExternDeclaration.language` keeps the quoted spelling, and `openBrace` distinguishes a block from an unbraced declaration even when the block has one child. In `extern "C++" [[nodiscard]] int f();`, `_DeclRejectSemicolon` parses the complete child, including its attribute and terminator. The wrapper consumes no further semicolon. Plain `extern int value;` keeps its declaration keyword and `extern template` uses the explicit instantiation rule.
+
+### Pragmas within statements
+
+A nonempty sequence of attributes and `__pragma` groups builds one [`AttributedStat`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt). Its `stat` child includes the entire controlled statement, so `if (ok) __pragma(warning(push)) f(1); else g();` keeps the call in the true branch. Merge the `attributes` and `pragmas` lists by source range to recover their relative order. Each `StatementPragma.payload` holds the balanced parentheses.
+
+`_ExprStat` attaches pragmas immediately before the semicolon to `ExprStat.trailingPragmas` or `DeclStat.trailingPragmas`. When both readings survive, each candidate owns its trailing pragmas and terminator. The shared prefix wraps the `StatementToResolve` once. A declaration-level `__pragma` remains a separate `PragmaDeclaration`.
+
+### Lookup-dependent choices
 
 Bare names enter a type-or-expression union once through the expression ladder. Explicit types and decorated names still enter through the type path. A constraint on a template parameter competes with the existing typed parameter inside the parameter slot. The template owns its header and a concept definition is its child. A function's trailing constraint belongs to its suffix. `RequiresExpr.open` distinguishes an absent parameter list from `()`. Simple, type, compound and nested requirements keep separate nodes.
 
@@ -366,6 +382,10 @@ These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWitho
 
 The ordinary-name branch intentionally accepts a little more than strict C++ would permit in every scope. That bounded over-acceptance keeps one untyped function-shaped declarator path. The syntax AST leaves the ordinary-name form unclassified, and compiler-invalid uses are outside the indexer's responsibility.
 
+After a constructor, destructor or conversion-function body, `_UntypedFuncDeclVariablePart` prefers to take one immediately following bare `;` through `+[_EmptyDecl:followingEmpty]`. The [`followingEmpty` field](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt) holds an `EmptyDeclaration` with its own range. `VarStatInit.stat` ends at `}`, and a second `;` remains a sibling. Forward declarations consume their usual terminator. Typed definitions and brace initializers retain their own rules.
+
+For `Owner(T) {};`, the untyped body with its following empty declaration and the typed object with a parenthesized name and brace initializer now cover the same span. `DeclarationToResolve` keeps both candidates in one declaration slot. Consecutive choices stay independent inside one `ClassMemberPart`. The preference decides only who owns `;`. A consumer can still consider class template argument deduction for `Box (object){};` when it has lookup information.
+
 #### Member pointers combine qualification, pointer, and nesting
 
 ```C++
@@ -408,7 +428,7 @@ struct Owner
 };
 ```
 
-`_DeclarationKeywordWithoutFriend` accepts `extern` and an optional linkage string; `_DeclarationKeyword` adds `friend`; `_DeclaratorKeyword` then combines those declaration-wide words with storage, function, and calling-convention words. Declaration routers use the narrower views where class/enum forwarding or friend declarations need different routing, while typed variable/function paths use `_DeclaratorKeyword` before the base type.
+`_DeclarationKeywordWithoutFriend` accepts plain `extern` and `_MSVC_Declspec`. `_DeclarationKeyword` adds `friend`. `_DeclaratorKeyword` combines those declaration-wide words with storage, function, and calling-convention words. Declaration routers use the narrower views where class/enum forwarding or friend declarations need different routing, while typed variable/function paths use `_DeclaratorKeyword` before the base type.
 
 The declarator prefix also admits `_DeclaratorKeyword`, so the current grammar accepts keyword orders such as `int static *method();` and records keywords at the syntactic level where they occur. It does not normalize one strict standard decl-specifier sequence. This is the implemented bounded over-acceptance: the same declarator combinators handle every position, while compiler-invalid arrangements are left for the compiler that validates input before the indexer sees it.
 
@@ -537,7 +557,8 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_DeclarationKeywordWithoutFriend` | Declaration keyword subset valid where `friend` is excluded; currently includes `extern` and optional language linkage. |
+| `_MSVC_Declspec` | `__declspec` with its balanced payload, shared between declaration prefixes and class heads. |
+| `_DeclarationKeywordWithoutFriend` | Plain `extern` or `_MSVC_Declspec`. |
 | `_DeclarationKeyword` | Adds `friend` to the declaration-keyword subset. |
 | `_DeclaratorKeyword` | Storage, function, calling-convention, and extension keywords accepted around a declarator. |
 | `_DeclaratorAKFirst` | Partial `Declarator` fragment accepted by the current grammar as the first prefix component. |
@@ -604,7 +625,7 @@ The words “forward” and “complete” mainly describe termination ownership
 | --- | --- |
 | `_StaticAssertDecl` | `static_assert` declaration without its outer semicolon. |
 | `_TypedefDecl` | `typedef` around a compatible variable, class, or enum declaration. |
-| `_ExternDeclRejectSemicolon` | Linkage block containing complete declarations. |
+| `_ExternDeclRejectSemicolon` | Linkage block with an optional language or a language string followed by one complete declaration. |
 | `_NsDecl` | Unnamed, ordinary, or nested namespace definition. |
 | `_UsingNsDecl` | Using-directive. |
 | `_UsingValueDecl` | Ordered targets, each with its own optional `typename` and expansion marker. |
@@ -623,6 +644,7 @@ The words “forward” and “complete” mainly describe termination ownership
 | Public rule | Responsibility |
 | --- | --- |
 | `_DeclNeedSemicolon` | Declaration core whose caller must consume `;`; used by declaration statements and recursively by templates. |
+| `_EmptyDecl` | One bare semicolon as an `EmptyDeclaration`, shared with the untyped body rule. |
 | `_DeclRejectSemicolon` | Complete file, class or namespace declaration including its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
 
 These rules depend back on class, enum, namespace, and variable rules, while those boxes recursively call `_DeclRejectSemicolon` for bodies. This cycle is intentional and is exactly why the narrow public API boundaries matter.

@@ -447,6 +447,116 @@ TEST_FILE
 		return runParser.operator()<CppTypeOrExpr>(L"Expr", label, [&]() { return parser.Parse_Expr(input); });
 	};
 
+	TEST_CASE(L"Class head specifiers")
+	{
+		traceFile(L"ClassHeadPlain", L"class _Lockit {};");
+		WString input = L"class __declspec(dllimport) _Lockit {};";
+		auto file = traceFile(L"ClassHeadImport", input);
+		auto cls = RequireCppNode<CppClassDeclaration>(file->decls[0]);
+		TEST_ASSERT(cls->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
+		TEST_ASSERT(cls->keywords.Count() == 0 && cls->headAttributes.Count() == 0);
+		AssertSource(input, cls->headKeywords[0]->payload, L"(dllimport)");
+	});
+
+	TEST_CASE(L"Linkage owns one complete declaration")
+	{
+		traceFile(L"LinkagePlain", L"extern \"C++\" int f();");
+		WString input = L"extern \"C++\" [[nodiscard]] int f();";
+		auto file = traceFile(L"LinkageAttribute", input);
+		auto linkage = RequireCppNode<CppExternDeclaration>(file->decls[0]);
+		TEST_ASSERT(linkage->language.value == L"\"C++\"" && linkage->openBrace.value.Length() == 0);
+		TEST_ASSERT(linkage->attributes.Count() == 0 && linkage->decls.Count() == 1);
+		auto child = RequireCppNode<CppVariablesDeclaration>(linkage->decls[0]);
+		TEST_ASSERT(child->attributes.Count() == 1);
+		AssertSource(input, child->attributes[0], L"[[nodiscard]]");
+		traceFile(L"LinkageBlock", L"extern \"C++\" { [[nodiscard]] int f(); }");
+		traceFile(L"LinkageClass", L"extern \"C++\" class __declspec(dllimport) _Lockit {};");
+	});
+
+	TEST_CASE(L"Pragmas at the two edges of a statement")
+	{
+		traceFile(L"BarrierPlain", L"void f() { _ReadWriteBarrier(); }");
+		traceFile(L"BarrierBefore", L"void f() { __pragma(warning(push)) _ReadWriteBarrier(); }");
+		traceFile(L"BarrierAfter", L"void f() { _ReadWriteBarrier() __pragma(warning(pop)); }");
+		traceFile(L"BarrierRepeated", L"void f() { __pragma(warning(push)) __pragma(warning(disable : 4996)) _ReadWriteBarrier() __pragma(warning(pop)); }");
+		WString input = L"void f() { __pragma(warning(push)) _ReadWriteBarrier() __pragma(warning(pop)); }";
+		auto file = traceFile(L"BarrierBoth", input);
+		auto function = RequireCppNode<CppVariablesDeclaration>(file->decls[0]);
+		auto block = RequireCppNode<CppVarStatInit>(FirstPart(function)->init)->stat;
+		TEST_ASSERT(block->statements.Count() == 1);
+		auto prefix = RequireCppNode<CppAttributedStat>(block->statements[0]);
+		TEST_ASSERT(prefix->pragmas.Count() == 1);
+		AssertSource(input, prefix->pragmas[0]->payload, L"(warning(push))");
+		auto choice = RequireCppNode<CppStatementToResolve>(prefix->stat);
+		AssertAmbiguousBranches<CppExprStat, CppDeclStat>::AssertCandidates(choice->candidates);
+		auto expr = From(choice->candidates).FindType<CppExprStat>().First();
+		auto decl = From(choice->candidates).FindType<CppDeclStat>().First();
+		AssertSource(input, RequireCppNode<CppCallExpr>(expr->expr), L"_ReadWriteBarrier()");
+		TEST_ASSERT(expr->trailingPragmas.Count() == 1 && decl->trailingPragmas.Count() == 1);
+		AssertSource(input, expr->trailingPragmas[0], L"__pragma(warning(pop))");
+		AssertSource(input, decl->trailingPragmas[0], L"__pragma(warning(pop))");
+	});
+
+	TEST_CASE(L"Keep the constructor and object alternatives in one declaration")
+	{
+		auto checkChoice = [](const WString& input, Ptr<CppDeclaration> decl, const WString& name)
+		{
+			auto choice = RequireCppNode<CppDeclarationToResolve>(decl);
+			TEST_ASSERT(choice->candidates.Count() == 2);
+			vint bodies = 0;
+			for (auto candidate : choice->candidates)
+			{
+				auto vars = RequireCppNode<CppVariablesDeclaration>(candidate);
+				auto part = FirstPart(vars);
+				auto declarator = AssertPrefix(part->declarator, {});
+				if (vars->type)
+				{
+					TEST_ASSERT(!part->followingEmpty);
+					AssertSource(input, declarator->innerDeclarator, name);
+					RequireCppNode<CppVarBraceInit>(part->init);
+				}
+				else
+				{
+					auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(declarator->funcPart);
+					TEST_ASSERT(suffix->parameters.Count() == 1);
+					AssertSource(input, suffix->parameters[0], name);
+					AssertSource(input, RequireCppNode<CppVarStatInit>(part->init)->stat, L"{}");
+					AssertSource(input, part->followingEmpty, L";");
+					bodies++;
+				}
+			}
+			TEST_ASSERT(bodies == 1);
+		};
+		traceFile(L"CtorNamedSemi", L"struct Owner { public: Owner(T n) {}; };");
+		WString owner = L"struct Owner { public: Owner(T) {}; };";
+		auto file = traceFile(L"CtorUnnamedSemi", owner);
+		auto section = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
+		TEST_ASSERT(section->decls.Count() == 1);
+		checkChoice(owner, section->decls[0], L"T");
+		WString ptr = L"template<class T> class Ptr { public: Ptr(std::nullptr_t) {}; int next; };";
+		auto wrapper = RequireCppNode<CppTemplateDeclaration>(traceFile(L"CtorNullSemi", ptr)->decls[0]);
+		section = RequireCppNode<CppClassDeclaration>(wrapper->decl)->body->memberParts[0];
+		TEST_ASSERT(section->decls.Count() == 2);
+		checkChoice(ptr, section->decls[0], L"std::nullptr_t");
+		AssertSource(ptr, section->decls[1], L"int next;");
+		WString pair = L"struct Pair { int before; Pair(A) {}; Pair(B) {}; int after; };";
+		auto both = traceFile(L"CtorTwoSemis", pair);
+		auto members = RequireCppNode<CppClassDeclaration>(both->decls[0])->body->memberParts[0];
+		TEST_ASSERT(members->decls.Count() == 4);
+		checkChoice(pair, members->decls[1], L"A");
+		checkChoice(pair, members->decls[2], L"B");
+		WString box = L"template<class T> struct Box {}; Box() -> Box<int>; Box (object){}; Box direct{};";
+		auto objects = traceFile(L"DeductionAndParens", box);
+		TEST_ASSERT(objects->decls.Count() == 4);
+		auto guide = FirstPart(RequireCppNode<CppVariablesDeclaration>(objects->decls[1]));
+		auto suffix = RequireCppNode<CppDeclaratorFunctionPartCommon>(AssertPrefix(guide->declarator, {})->funcPart);
+		AssertSource(box, suffix->deferredType, L"Box<int>");
+		checkChoice(box, objects->decls[2], L"object");
+		auto direct = RequireCppNode<CppVariablesDeclaration>(objects->decls[3]);
+		AssertSource(box, direct->type, L"Box");
+		RequireCppNode<CppVarBraceInit>(FirstPart(direct)->init);
+	});
+
 	TEST_CASE(L"Localize a constrained parameter after an ordinary one")
 	{
 		auto control = traceFile(L"ParameterControl", L"template<typename T, int Value> auto Id = Value;");

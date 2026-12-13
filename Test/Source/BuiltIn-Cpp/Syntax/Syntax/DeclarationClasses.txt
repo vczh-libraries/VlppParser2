@@ -36,11 +36,15 @@ _ClassDeclPrefix
   ::= "union"  as partial ClassDeclaration {kind = Union}
   ;
 
+_ClassHead
+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _MSVC_Declspec:headKeywords} as partial ClassDeclaration
+  ;
+
 @public _ClassDecl
-  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
+  ::= _ClassHead [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
       _ClassBody:body as ClassDeclaration
   ;
 
 @public _ClassForwardDecl
-  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes} ID:name [_GenericArguments:arguments] as ClassDeclaration
+  ::= _ClassHead ID:name [_GenericArguments:arguments] as ClassDeclaration
   ;

@@ -68,6 +68,80 @@ TEST_FILE
 		}
 	});
 
+	TEST_DECL_PARSER(L"Members_Decls", L"ConstructorSemicolons.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 9);
+		auto section = [&](vint index, CppClassAccessor access, vint count)
+		{
+			auto decl = file->decls[index];
+			if (auto wrapper = decl.Cast<CppTemplateDeclaration>()) decl = wrapper->decl;
+			auto body = RequireCppNode<CppClassDeclaration>(decl)->body;
+			TEST_ASSERT(body->memberParts.Count() == 1);
+			auto part = body->memberParts[0];
+			TEST_ASSERT(part->accessor == access && part->decls.Count() == count);
+			return part;
+		};
+		auto checkSpan = [&](Ptr<CppDeclaration> decl, const WString& text)
+		{
+			auto choice = RequireCppNode<CppDeclarationToResolve>(decl);
+			TEST_ASSERT(choice->candidates.Count() == 2);
+			AssertSource(lines, choice, text);
+			for (auto candidate : choice->candidates) AssertSource(lines, candidate, text);
+		};
+		auto owner = section(0, CppClassAccessor::Public, 1);
+		checkSpan(owner->decls[0], L"Owner(T) {};");
+		auto ptr = section(1, CppClassAccessor::Public, 3);
+		AssertSource(lines, ptr->decls[0], L"Ptr() = default;");
+		checkSpan(ptr->decls[1], L"Ptr(std::nullptr_t) {};");
+		AssertSource(lines, ptr->decls[2], L"int next;");
+
+		auto named = section(2, CppClassAccessor::Default, 2);
+		auto ctor = FirstPart(RequireCppNode<CppVariablesDeclaration>(named->decls[0]));
+		AssertSource(lines, RequireCppNode<CppVarStatInit>(ctor->init)->stat, L"{}");
+		AssertSource(lines, ctor->followingEmpty, L";");
+		auto sibling = RequireCppNode<CppEmptyDeclaration>(named->decls[1]);
+		AssertSource(lines, sibling, L";");
+		TEST_ASSERT(ctor->followingEmpty->codeRange.end.index + 1 == sibling->codeRange.start.index);
+
+		auto pair = section(3, CppClassAccessor::Default, 4);
+		AssertSource(lines, pair->decls[0], L"int before;");
+		checkSpan(pair->decls[1], L"Pair(A) {};");
+		checkSpan(pair->decls[2], L"Pair(B) {};");
+		AssertSource(lines, pair->decls[3], L"int after;");
+		auto data = section(4, CppClassAccessor::Default, 1);
+		auto object = FirstPart(RequireCppNode<CppVariablesDeclaration>(data->decls[0]));
+		RequireCppNode<CppVarBraceInit>(object->init);
+		AssertSource(lines, AssertPrefix(object->declarator, {})->innerDeclarator, L"member");
+		TEST_ASSERT(!object->followingEmpty);
+		checkSpan(file->decls[7], L"Box (object){};");
+	});
+
+	TEST_CASE(L"Only untyped bodies can own the next empty declaration")
+	{
+		WString input = L"struct X { X(); X(int n) {}; ~X() {}; operator int() const { return 1; }; void f() { return; }; }; ;;";
+		auto file = GetCppParser().Parse_File(input);
+		TEST_ASSERT(file->decls.Count() == 3);
+		for (vint i : { 1, 2 }) AssertSource(input, RequireCppNode<CppEmptyDeclaration>(file->decls[i]), L";");
+		auto members = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
+		TEST_ASSERT(members->decls.Count() == 6);
+		for (vint i = 0; i < 5; i++)
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(members->decls[i]);
+			auto part = FirstPart(vars);
+			TEST_ASSERT((part->followingEmpty != nullptr) == (i >= 1 && i <= 3));
+			if (part->followingEmpty)
+			{
+				TEST_ASSERT(!vars->type);
+				auto body = RequireCppNode<CppVarStatInit>(part->init)->stat;
+				AssertSource(input, body, i == 3 ? L"{ return 1; }" : L"{}");
+				AssertSource(input, part->followingEmpty, L";");
+				TEST_ASSERT(body->codeRange.end.index + 1 == part->followingEmpty->codeRange.start.index);
+			}
+		}
+		AssertSource(input, RequireCppNode<CppEmptyDeclaration>(members->decls[5]), L";");
+	});
+
 	TEST_CASE(L"Resolve a comma at the whole initializer list")
 	{
 		auto parse = [](const WString& args)

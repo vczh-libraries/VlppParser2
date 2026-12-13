@@ -2,9 +2,13 @@
 // Statements
 //////////////////////////////////////////////////////////////////
 
+_MSVC_StatementPragma
+  ::= "__pragma" _ParenthesizedTokens:payload as StatementPragma
+  ;
+
 _ExprStat
-  ::= _Expr:expr ";" as ExprStat
-  ::= _DeclNeedSemicolon:decl ";" as DeclStat
+  ::= _Expr:expr {_MSVC_StatementPragma:trailingPragmas} ";" as ExprStat
+  ::= _DeclNeedSemicolon:decl {_MSVC_StatementPragma:trailingPragmas} ";" as DeclStat
   ;
 
 @public _BlockStat
@@ -58,9 +62,14 @@ _OtherStats
   ::= "switch" "(" _ExprOrVarCondition:condition ")" _Stat:stat as SwitchStat
   ;
 
+_StatementPrefix
+  ::= _AttributeSpecifier:attributes as partial AttributedStat
+  ::= _MSVC_StatementPragma:pragmas as partial AttributedStat
+  ;
+
 @parser _Stat
   ::= !_StatementCore
-  ::= _AttributeSpecifier:attributes {_AttributeSpecifier:attributes} _StatementCore:stat as AttributedStat
+  ::= _StatementPrefix {_StatementPrefix} _StatementCore:stat as AttributedStat
   ;
 
 _StatementCore

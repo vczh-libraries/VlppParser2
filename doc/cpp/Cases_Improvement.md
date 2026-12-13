@@ -2,7 +2,7 @@
 
 ## Feature and Case Index
 
-- A Semicolon After a Constructor Body
+- A Semicolon After an Empty Typed Function Body
   - Case No.1
 - Qualified-Name Normalization
   - Case No.1 — Whitespace Around Scope Operators
@@ -53,14 +53,14 @@ Implementation notes use two categories:
 
 Both categories may use bounded practical over-acceptance: accept a small, documented invalid superset when that choice substantially improves orthogonality and cannot misinterpret compiler-verified valid input.
 
-## A Semicolon After a Constructor Body
+## A Semicolon After an Empty Typed Function Body
 
-`Owner(T) {};` admits a constructor definition followed by an empty declaration and a typed declaration with a parenthesized name and braced initializer. These readings disagree on the number of declarations. Recognition succeeds but replay tries to resolve the whole `ClassMemberPart`, which cannot hold alternatives. Removing the final semicolon leaves just the constructor.
+A typed function declarator can take `{}` through either the brace initializer rule or the body rule in [DeclarationVariable.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt). With a following semicolon, the first reading consumes the entire member. The second leaves a sibling empty declaration. Replay tries to resolve the enclosing `ClassMemberPart`, which cannot hold alternatives. A body containing `return;` rules out the initializer and leaves the empty declaration as a sibling.
 
 ### Case No.1
 
 ```cpp
-struct Owner { public: Owner(T) {}; };
+struct X { void f() {}; };
 ```
 
 ## Expected Outcomes

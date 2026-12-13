@@ -90,7 +90,8 @@ _TypedefCompatibleDecl
 //////////////////////////////////////////////////////////////////
 
 @public _ExternDeclRejectSemicolon
-  ::= "extern" [STRING] "{" {_DeclRejectSemicolon:decls} "}" as ExternDeclaration
+  ::= "extern" [STRING:language] "{":openBrace {_DeclRejectSemicolon:decls} "}" as ExternDeclaration
+  ::= "extern" STRING:language _DeclRejectSemicolon:decls as ExternDeclaration
   ;
   
 //////////////////////////////////////////////////////////////////

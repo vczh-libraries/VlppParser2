@@ -168,7 +168,8 @@ _MultiVarsOrTypedFuncDeclVariablePart
   ;
 
 _UntypedFuncDeclVariablePart
-  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") as DeclaratorVariablePart
+  ::= _DeclaratorUntypedFuncWithoutKeyword:declarator
+      (_VarStatInit:init +[_EmptyDecl:followingEmpty] | ";") as DeclaratorVariablePart
   ;
 
 _MultiVarsOrFuncDeclWithoutKeyword

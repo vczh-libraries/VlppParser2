@@ -2,8 +2,6 @@
 
 ## Feature and Case Index
 
-- Attributes After a Linkage String
-  - Case No.1
 - Complete Decl-Specifier Ordering and Fundamental Type Sequences
   - Case No.1
   - Case No.2
@@ -80,16 +78,6 @@ Implementation notes use two categories:
 - **Implementation suggestion — Structural:** the construct overlaps an existing category, so its canonical AST and rule family should be generalized for all consumers instead of patching one use site.
 
 Apply the [C++ Syntax Implementation Philosophy](Philosophy.md) in its stated priority order: accept historical versions where possible, keep shared grammar concepts orthogonal, tolerate bounded invalid supersets, and preserve ambiguity that would require lookup, but do not add unnecessary ambiguity. A section marked **[WON'T FIX]** records a real standard spelling that is deliberately excluded by a higher-priority principle.
-
-## Attributes After a Linkage String
-
-An unbraced linkage specification can introduce a declaration with leading attributes. The grammar currently handles attributes preceding the entire declaration. It rejects the opening bracket after the language string.
-
-### Case No.1
-
-```cpp
-extern "C++" [[nodiscard]] int f();
-```
 
 ## Complete Decl-Specifier Ordering and Fundamental Type Sequences
 

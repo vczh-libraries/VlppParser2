@@ -1,19 +1,16 @@
 #include "TestCppHelper.h"
 
-namespace
+static Ptr<CppDeclaratorVariablePartCommon> FunctionPart(Ptr<CppVariablesDeclaration> vars)
 {
-	Ptr<CppDeclaratorVariablePartCommon> FunctionPart(Ptr<CppVariablesDeclaration> vars)
+	if (auto choice = vars->firstVarPart.Cast<CppDeclaratorVariablePartToResolve>())
 	{
-		if (auto choice = vars->firstVarPart.Cast<CppDeclaratorVariablePartToResolve>())
+		for (auto candidate : choice->candidates)
 		{
-			for (auto candidate : choice->candidates)
-			{
-				auto part = RequireCppNode<CppDeclaratorVariablePartCommon>(candidate);
-				if (RequireCppNode<CppDeclaratorCommon>(part->declarator)->funcPart) return part;
-			}
+			auto part = RequireCppNode<CppDeclaratorVariablePartCommon>(candidate);
+			if (RequireCppNode<CppDeclaratorCommon>(part->declarator)->funcPart) return part;
 		}
-		return FirstPart(vars);
 	}
+	return FirstPart(vars);
 }
 
 TEST_FILE
@@ -254,6 +251,86 @@ TEST_FILE
 		TEST_ASSERT(part->decls.Count() == 1);
 		auto vars = RequireCppNode<CppVariablesDeclaration>(part->decls[0]);
 		RequireCppNode<CppVarBraceInit>(FirstPart(vars)->init);
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"MsvcClassHeads.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 4);
+		auto linkage = RequireCppNode<CppExternDeclaration>(file->decls[0]);
+		TEST_ASSERT(linkage->language.value == L"\"C++\"" && linkage->openBrace.value.Length() == 0);
+		TEST_ASSERT(linkage->decls.Count() == 1);
+		auto lockit = RequireCppNode<CppClassDeclaration>(linkage->decls[0]);
+		TEST_ASSERT(lockit->kind == CppClassKind::Class && lockit->name.value == L"_Lockit" && lockit->body);
+		TEST_ASSERT(lockit->keywords.Count() == 0 && lockit->headKeywords.Count() == 1);
+		AssertSource(lines, lockit->headKeywords[0], L"__declspec(dllimport)");
+
+		auto record = RequireCppNode<CppClassDeclaration>(file->decls[1]);
+		TEST_ASSERT(record->kind == CppClassKind::Struct && record->name.value == L"Record");
+		TEST_ASSERT(record->headKeywords.Count() == 2 && record->headAttributes.Count() == 1);
+		auto attr = record->headAttributes[0];
+		AssertSource(lines, record->headKeywords[0]->payload, L"(align(16))");
+		AssertSource(lines, attr, L"[[nodiscard]]");
+		AssertSource(lines, record->headKeywords[1]->payload, L"(dllexport)");
+		TEST_ASSERT(record->headKeywords[0]->codeRange.end.index < attr->codeRange.start.index);
+		TEST_ASSERT(attr->codeRange.end.index < record->headKeywords[1]->codeRange.start.index);
+
+		auto forward = RequireCppNode<CppClassDeclaration>(file->decls[2]);
+		TEST_ASSERT(forward->kind == CppClassKind::Union && forward->name.value == L"U" && !forward->body);
+		TEST_ASSERT(forward->headKeywords.Count() == 1);
+		AssertSource(lines, forward->headKeywords[0]->payload, L"(dllexport)");
+		auto prefix = RequireCppNode<CppClassDeclaration>(file->decls[3]);
+		TEST_ASSERT(prefix->name.value == L"Prefix" && prefix->headKeywords.Count() == 0 && prefix->keywords.Count() == 1);
+		AssertSource(lines, prefix->keywords[0], L"__declspec(dllexport)");
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"LinkageAttributes.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 8);
+		for (vint i = 0; i < 7; i++)
+		{
+			auto linkage = RequireCppNode<CppExternDeclaration>(file->decls[i]);
+			TEST_ASSERT(linkage->language.value == (i < 5 ? L"\"C++\"" : L"\"C\""));
+			TEST_ASSERT(linkage->openBrace.value == (i == 6 ? L"{" : L""));
+			TEST_ASSERT(linkage->attributes.Count() == 0 && linkage->decls.Count() == 1);
+			auto function = RequireCppNode<CppVariablesDeclaration>(linkage->decls[0]);
+			TEST_ASSERT(function->keywords.Count() == 0 && function->attributes.Count() == (i == 5 ? 2 : 1));
+			if (i == 5)
+			{
+				AssertSource(lines, function->attributes[0], L"[[first]]");
+				AssertSource(lines, function->attributes[1], L"[[second]]");
+				AssertSource(lines, function, L"[[first]] [[second]] int g();");
+			}
+			else
+			{
+				AssertSource(lines, function->attributes[0], i == 2 || i == 4 ? L"[[noreturn]]" : L"[[nodiscard]]");
+			}
+			if (i >= 1 && i <= 4)
+			{
+				auto declarator = AssertPrefix(FunctionPart(function)->declarator, {});
+				TEST_ASSERT(declarator->keywords.Count() == 1 && declarator->funcPart);
+				AssertSource(lines, declarator->keywords[0], L"__cdecl");
+			}
+			if (i == 6) AssertSource(lines, function, L"[[nodiscard]] int h();");
+		}
+		auto value = RequireCppNode<CppVariablesDeclaration>(file->decls[7]);
+		TEST_ASSERT(value->keywords.Count() == 1 && value->keywords[0]->keyword.value == L"extern");
+		AssertSource(lines, FirstPart(value)->declarator, L"value");
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"ExternC.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 4);
+		for (auto [decl, index] : indexed(file->decls))
+		{
+			auto linkage = RequireCppNode<CppExternDeclaration>(decl);
+			TEST_ASSERT(linkage->language.value == L"\"C\"");
+			TEST_ASSERT(linkage->openBrace.value == (index % 2 == 0 ? L"" : L"{"));
+			TEST_ASSERT(linkage->decls.Count() == (index % 2 == 0 ? 1 : 2));
+			for (auto child : linkage->decls) RequireCppNode<CppVariablesDeclaration>(child);
+		}
 	});
 
 	TEST_DECL_PARSER(L"Decls", L"MsvcDeclarations.txt")

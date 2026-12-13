@@ -29,7 +29,7 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
 If `Preprocess.ps1` created any new files, update them in this list.
 
 - [ ] **Vlpp** Project
-  - [ ] Vlpp.i
+  - [x] Vlpp.i
   - [ ] Vlpp.Linux.i
   - [ ] Vlpp.Windows.i
 - [ ] **VlppOS** Project
@@ -99,34 +99,40 @@ The "Current Progress" section is for recording recognized unsupported syntax in
 
 ## Current Progress: Vlpp.i
 
-Release x64 stopped at line 22911, column 20. After temporary edits to 18 lines, `Experiment_Cpp` parsed all 44,113 lines and exited with code 0. The original file was restored and remains unchecked.
+Release x64 parsed the original 44,113 lines and returned exit code 0. All 18 previously edited lines are intact.
 
-### MSVC Class-Head Declaration Specifiers
+### MSVC Class-Head Declaration Specifiers [FIXED]
 
-Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-class-head-declaration-specifiers).
+Described in [Class heads and linkage](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
 
-- Line 22911 declares `extern "C++" class __declspec(dllimport) _Lockit`. The parser stops at `__declspec` between the class key and the name.
+- Line 22911 declares `extern "C++" class __declspec(dllimport) _Lockit`. The class head owns the import specifier.
 
-### Attributes After a Linkage String
+### Attributes After a Linkage String [FIXED]
 
-Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#attributes-after-a-linkage-string).
+Described in [Class heads and linkage](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
 
-Four declarations place an attribute immediately after `extern "C++"`. The parser stops at the first `[` for both attributes.
+Four declarations place an attribute immediately after `extern "C++"`. The child declaration owns the attribute.
 
 - Line 24220 uses `[[nodiscard]]` on `uncaught_exceptions`.
 - Line 24892 uses `[[noreturn]]` on `__ExceptionPtrRethrow`.
 
-### MSVC Pragmas Within Statements
+### MSVC Pragmas Within Statements [FIXED]
 
-Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-pragmas-within-statements).
+Described in [Pragmas within statements](../../doc/cpp/SyntaxDesign.md#pragmas-within-statements).
 
-Twelve calls to `_ReadWriteBarrier()` have warning pragmas on both sides. Keeping just the leading pragmas or just the trailing pragma reproduces the failure on line 28672.
+Twelve calls to `_ReadWriteBarrier()` have warning pragmas on both sides.
 
 - Line 28672 has `__pragma(warning(push)) __pragma(warning(disable : 4996))` before the call and `__pragma(warning(pop))` before the semicolon.
 - Line 29185 places the same sequence inside `if (_Order != memory_order_relaxed)`.
 
-### A Semicolon After a Constructor Body
+### A Semicolon After a Constructor Body [FIXED]
 
-Described in [doc/cpp/Cases_Improvement.md](../../doc/cpp/Cases_Improvement.md#a-semicolon-after-a-constructor-body).
+Described in [Untyped function-shaped declarators](../../doc/cpp/SyntaxDesign.md#untyped-function-shaped-declarators).
 
-- Line 32601 defines `Ptr(std::nullptr_t) {};`. After the preceding edits, AST replay reports an ambiguity in `cpp_parser::CppClassMemberPart`. Either removing the final semicolon or naming the parameter while keeping the semicolon lets the whole file parse.
+- Line 32601 defines `Ptr(std::nullptr_t) {};`. Both the constructor and object readings fit in a single declaration slot. The constructor reading keeps the following empty declaration.
+
+### A Semicolon After an Empty Typed Function Body
+
+Described in [doc/cpp/Cases_Improvement.md](../../doc/cpp/Cases_Improvement.md#a-semicolon-after-an-empty-typed-function-body).
+
+A separate regression control, `struct X { void f() {}; };`, fails during AST replay in both the original and updated parsers. The typed declaration accepts `{}` as either a brace initializer or a function body. Only the body reading leaves a sibling empty declaration. This case occurs outside the accepted `Vlpp.i` input.
