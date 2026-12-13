@@ -50,4 +50,10 @@ for (int x:0) for(;;) for(0;1;2) for(int i=0,j=0;1;2);
 if constexpr (v) f(); else if constexpr (w) g();
 if constexpr (int x = 1; x) return x;
 [[fallthrough]];
+__pragma(warning(push)) _ReadWriteBarrier();
+_ReadWriteBarrier() __pragma(warning(pop));
+__pragma(warning(push)) __pragma(warning(disable : 4996)) _ReadWriteBarrier() __pragma(warning(pop));
+if (_Order != memory_order_relaxed) { __pragma(warning(push)) __pragma(warning(disable : 4996)) _ReadWriteBarrier() __pragma(warning(pop)); }
+if (ok) __pragma(warning(push)) f(1) __pragma(warning(pop)); else g();
+[[maybe_unused]] __pragma(warning(push)) int value __pragma(warning(pop));
 [[maybe_unused]] int value;

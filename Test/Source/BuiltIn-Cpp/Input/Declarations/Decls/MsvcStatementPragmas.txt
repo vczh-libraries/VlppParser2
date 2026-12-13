@@ -1,0 +1,4 @@
+void f() { __pragma(warning(push)) _ReadWriteBarrier() __pragma(warning(pop)); }
+void store() {
+    __pragma(warning(push)) __pragma(warning(disable : 4996)) _ReadWriteBarrier() __pragma(warning(pop)); __iso_volatile_store32((reinterpret_cast<int*>(&_Spinlock)), (0));
+}
