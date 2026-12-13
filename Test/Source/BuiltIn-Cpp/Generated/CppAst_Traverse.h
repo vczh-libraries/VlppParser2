@@ -76,7 +76,6 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppDefaultStat* node);
 		virtual void Traverse(CppDeleteExpr* node);
 		virtual void Traverse(CppDoWhileStat* node);
-		virtual void Traverse(CppEmptyDeclaration* node);
 		virtual void Traverse(CppEmptyStat* node);
 		virtual void Traverse(CppEnumBody* node);
 		virtual void Traverse(CppEnumDeclaration* node);
@@ -211,7 +210,6 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppDefaultStat* node);
 		virtual void Finishing(CppDeleteExpr* node);
 		virtual void Finishing(CppDoWhileStat* node);
-		virtual void Finishing(CppEmptyDeclaration* node);
 		virtual void Finishing(CppEmptyStat* node);
 		virtual void Finishing(CppEnumBody* node);
 		virtual void Finishing(CppEnumDeclaration* node);
@@ -320,7 +318,6 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppConceptDeclaration* node) override;
 		void Visit(CppStaticAssertDeclaration* node) override;
 		void Visit(CppTypedefDeclaration* node) override;
-		void Visit(CppEmptyDeclaration* node) override;
 		void Visit(CppPragmaDeclaration* node) override;
 		void Visit(CppExternDeclaration* node) override;
 		void Visit(CppNamespaceDeclaration* node) override;

@@ -58,7 +58,6 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppConceptDeclaration* node) override;
 		void Visit(CppStaticAssertDeclaration* node) override;
 		void Visit(CppTypedefDeclaration* node) override;
-		void Visit(CppEmptyDeclaration* node) override;
 		void Visit(CppPragmaDeclaration* node) override;
 		void Visit(CppExternDeclaration* node) override;
 		void Visit(CppNamespaceDeclaration* node) override;

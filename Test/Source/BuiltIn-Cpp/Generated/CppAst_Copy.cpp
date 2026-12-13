@@ -363,7 +363,6 @@ namespace cpp_parser::copy_visitor
 	{
 		CopyFields(static_cast<CppDeclaratorVariablePart*>(from), static_cast<CppDeclaratorVariablePart*>(to));
 		to->declarator = CopyNode(from->declarator.Obj());
-		to->followingEmpty = CopyNode(from->followingEmpty.Obj());
 		to->init = CopyNode(from->init.Obj());
 		to->nextVarPart = CopyNode(from->nextVarPart.Obj());
 	}
@@ -402,11 +401,6 @@ namespace cpp_parser::copy_visitor
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
 		to->condition = CopyNode(from->condition.Obj());
 		to->stat = CopyNode(from->stat.Obj());
-	}
-
-	void AstVisitor::CopyFields(CppEmptyDeclaration* from, CppEmptyDeclaration* to)
-	{
-		CopyFields(static_cast<CppDeclarationCommon*>(from), static_cast<CppDeclarationCommon*>(to));
 	}
 
 	void AstVisitor::CopyFields(CppEmptyStat* from, CppEmptyStat* to)
@@ -1342,13 +1336,6 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppTypedefDeclaration* node)
 	{
 		auto newNode = vl::Ptr(new CppTypedefDeclaration);
-		CopyFields(node, newNode.Obj());
-		this->result = newNode;
-	}
-
-	void AstVisitor::Visit(CppEmptyDeclaration* node)
-	{
-		auto newNode = vl::Ptr(new CppEmptyDeclaration);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -2368,12 +2355,6 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppDoWhileStat>();
-	}
-
-	vl::Ptr<CppEmptyDeclaration> AstVisitor::CopyNode(CppEmptyDeclaration* node)
-	{
-		if (!node) return nullptr;
-		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppEmptyDeclaration>();
 	}
 
 	vl::Ptr<CppEmptyStat> AstVisitor::CopyNode(CppEmptyStat* node)

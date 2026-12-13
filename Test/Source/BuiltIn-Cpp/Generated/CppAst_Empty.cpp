@@ -94,10 +94,6 @@ DeclarationCommonVisitor
 	{
 	}
 
-	void DeclarationCommonVisitor::Visit(CppEmptyDeclaration* node)
-	{
-	}
-
 	void DeclarationCommonVisitor::Visit(CppPragmaDeclaration* node)
 	{
 	}

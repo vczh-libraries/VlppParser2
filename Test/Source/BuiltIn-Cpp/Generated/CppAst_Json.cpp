@@ -833,9 +833,6 @@ namespace cpp_parser
 			BeginField(vl::WString::Unmanaged(L"declarator"));
 			Print(node->declarator.Obj());
 			EndField();
-			BeginField(vl::WString::Unmanaged(L"followingEmpty"));
-			Print(node->followingEmpty.Obj());
-			EndField();
 			BeginField(vl::WString::Unmanaged(L"init"));
 			Print(node->init.Obj());
 			EndField();
@@ -908,9 +905,6 @@ namespace cpp_parser
 			BeginField(vl::WString::Unmanaged(L"stat"));
 			Print(node->stat.Obj());
 			EndField();
-		}
-		void AstVisitor::PrintFields(CppEmptyDeclaration* node)
-		{
 		}
 		void AstVisitor::PrintFields(CppEmptyStat* node)
 		{
@@ -2818,22 +2812,6 @@ namespace cpp_parser
 			PrintFields(static_cast<CppDeclaration*>(node));
 			PrintFields(static_cast<CppDeclarationCommon*>(node));
 			PrintFields(static_cast<CppTypedefDeclaration*>(node));
-			EndObject();
-		}
-
-		void AstVisitor::Visit(CppEmptyDeclaration* node)
-		{
-			if (!node)
-			{
-				WriteNull();
-				return;
-			}
-			BeginObject();
-			WriteType(vl::WString::Unmanaged(L"EmptyDeclaration"), node);
-			PrintFields(static_cast<CppTypeOrExprOrOthers*>(node));
-			PrintFields(static_cast<CppDeclaration*>(node));
-			PrintFields(static_cast<CppDeclarationCommon*>(node));
-			PrintFields(static_cast<CppEmptyDeclaration*>(node));
 			EndObject();
 		}
 
@@ -4877,7 +4855,6 @@ namespace cpp_parser
 					fieldFound = fieldFound || name == L"declarator";
 					fieldFound = fieldFound || name == L"init";
 					fieldFound = fieldFound || name == L"nextVarPart";
-					fieldFound = fieldFound || name == L"followingEmpty";
 				}
 				else if (typeName == L"VariablesDeclaration")
 				{
@@ -4970,11 +4947,6 @@ namespace cpp_parser
 					fieldFound = fieldFound || name == L"attributes";
 					fieldFound = fieldFound || name == L"keywords";
 					fieldFound = fieldFound || name == L"decl";
-				}
-				else if (typeName == L"EmptyDeclaration")
-				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
 				}
 				else if (typeName == L"PragmaDeclaration")
 				{
@@ -6706,20 +6678,6 @@ namespace cpp_parser
 				}
 				else throw vl::Exception(L"AST JSON field \"nextVarPart\" must be an object or null.");
 			}
-			if (auto value = FindField(vl::WString::Unmanaged(L"followingEmpty")))
-			{
-				if (IsNull(value))
-				{
-					node->followingEmpty = nullptr;
-				}
-				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
-				{
-					auto ast = ReadJson(jsonObject).Cast<CppEmptyDeclaration>();
-					if (!ast) throw vl::Exception(L"AST JSON field \"followingEmpty\" contains an incompatible AST type.");
-					node->followingEmpty = ast;
-				}
-				else throw vl::Exception(L"AST JSON field \"followingEmpty\" must be an object or null.");
-			}
 		}
 
 		void AstVisitor::FillFields(CppDeclaratorVariablePartToResolve* node)
@@ -6852,11 +6810,6 @@ namespace cpp_parser
 				}
 				else throw vl::Exception(L"AST JSON field \"stat\" must be an object or null.");
 			}
-		}
-
-		void AstVisitor::FillFields(CppEmptyDeclaration* node)
-		{
-			FillFields(static_cast<CppDeclarationCommon*>(node));
 		}
 
 		void AstVisitor::FillFields(CppEmptyStat* node)
@@ -9615,11 +9568,6 @@ namespace cpp_parser
 			FillFields(node);
 		}
 
-		void AstVisitor::Visit(CppEmptyDeclaration* node)
-		{
-			FillFields(node);
-		}
-
 		void AstVisitor::Visit(CppPragmaDeclaration* node)
 		{
 			FillFields(node);
@@ -10697,14 +10645,6 @@ namespace cpp_parser
 			if (typeName == L"TypedefDeclaration")
 			{
 				auto node = vl::Ptr(new CppTypedefDeclaration);
-				JsonObjectScope scope(jsonObjects, json);
-				static_cast<CppTypeOrExprOrOthers*>(node.Obj())->Accept(static_cast<CppTypeOrExprOrOthers::IVisitor*>(this));
-				ValidateFields(json, typeName);
-				return node;
-			}
-			if (typeName == L"EmptyDeclaration")
-			{
-				auto node = vl::Ptr(new CppEmptyDeclaration);
 				JsonObjectScope scope(jsonObjects, json);
 				static_cast<CppTypeOrExprOrOthers*>(node.Obj())->Accept(static_cast<CppTypeOrExprOrOthers::IVisitor*>(this));
 				ValidateFields(json, typeName);

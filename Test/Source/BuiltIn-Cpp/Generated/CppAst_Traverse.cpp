@@ -53,7 +53,6 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppDefaultStat* node) {}
 	void AstVisitor::Traverse(CppDeleteExpr* node) {}
 	void AstVisitor::Traverse(CppDoWhileStat* node) {}
-	void AstVisitor::Traverse(CppEmptyDeclaration* node) {}
 	void AstVisitor::Traverse(CppEmptyStat* node) {}
 	void AstVisitor::Traverse(CppEnumBody* node) {}
 	void AstVisitor::Traverse(CppEnumDeclaration* node) {}
@@ -187,7 +186,6 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppDefaultStat* node) {}
 	void AstVisitor::Finishing(CppDeleteExpr* node) {}
 	void AstVisitor::Finishing(CppDoWhileStat* node) {}
-	void AstVisitor::Finishing(CppEmptyDeclaration* node) {}
 	void AstVisitor::Finishing(CppEmptyStat* node) {}
 	void AstVisitor::Finishing(CppEnumBody* node) {}
 	void AstVisitor::Finishing(CppEnumDeclaration* node) {}
@@ -576,29 +574,6 @@ namespace cpp_parser::traverse_visitor
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<CppTypedefDeclaration*>(node));
-		Finishing(static_cast<CppDeclarationCommon*>(node));
-		Finishing(static_cast<CppDeclaration*>(node));
-		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
-		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
-	}
-
-	void AstVisitor::Visit(CppEmptyDeclaration* node)
-	{
-		if (!node) return;
-		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
-		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
-		Traverse(static_cast<CppDeclaration*>(node));
-		Traverse(static_cast<CppDeclarationCommon*>(node));
-		Traverse(static_cast<CppEmptyDeclaration*>(node));
-		for (auto&& listItem : node->attributes)
-		{
-			InspectInto(listItem.Obj());
-		}
-		for (auto&& listItem : node->keywords)
-		{
-			InspectInto(listItem.Obj());
-		}
-		Finishing(static_cast<CppEmptyDeclaration*>(node));
 		Finishing(static_cast<CppDeclarationCommon*>(node));
 		Finishing(static_cast<CppDeclaration*>(node));
 		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
@@ -1943,7 +1918,6 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppDeclaratorVariablePart*>(node));
 		Traverse(static_cast<CppDeclaratorVariablePartCommon*>(node));
 		InspectInto(node->declarator.Obj());
-		InspectInto(node->followingEmpty.Obj());
 		InspectInto(node->init.Obj());
 		InspectInto(node->nextVarPart.Obj());
 		Finishing(static_cast<CppDeclaratorVariablePartCommon*>(node));

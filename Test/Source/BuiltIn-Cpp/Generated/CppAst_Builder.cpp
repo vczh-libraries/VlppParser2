@@ -713,12 +713,6 @@ MakeDeclaratorVariablePartCommon
 		return *this;
 	}
 
-	MakeDeclaratorVariablePartCommon& MakeDeclaratorVariablePartCommon::followingEmpty(const vl::Ptr<CppEmptyDeclaration>& value)
-	{
-		node->followingEmpty = value;
-		return *this;
-	}
-
 	MakeDeclaratorVariablePartCommon& MakeDeclaratorVariablePartCommon::init(const vl::Ptr<CppVarInit>& value)
 	{
 		node->init = value;

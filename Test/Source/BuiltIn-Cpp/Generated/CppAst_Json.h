@@ -77,7 +77,6 @@ namespace cpp_parser
 			virtual void PrintFields(CppDefaultStat* node);
 			virtual void PrintFields(CppDeleteExpr* node);
 			virtual void PrintFields(CppDoWhileStat* node);
-			virtual void PrintFields(CppEmptyDeclaration* node);
 			virtual void PrintFields(CppEmptyStat* node);
 			virtual void PrintFields(CppEnumBody* node);
 			virtual void PrintFields(CppEnumDeclaration* node);
@@ -186,7 +185,6 @@ namespace cpp_parser
 			void Visit(CppConceptDeclaration* node) override;
 			void Visit(CppStaticAssertDeclaration* node) override;
 			void Visit(CppTypedefDeclaration* node) override;
-			void Visit(CppEmptyDeclaration* node) override;
 			void Visit(CppPragmaDeclaration* node) override;
 			void Visit(CppExternDeclaration* node) override;
 			void Visit(CppNamespaceDeclaration* node) override;
@@ -402,7 +400,6 @@ namespace cpp_parser
 			virtual void FillFields(CppDefaultStat* node);
 			virtual void FillFields(CppDeleteExpr* node);
 			virtual void FillFields(CppDoWhileStat* node);
-			virtual void FillFields(CppEmptyDeclaration* node);
 			virtual void FillFields(CppEmptyStat* node);
 			virtual void FillFields(CppEnumBody* node);
 			virtual void FillFields(CppEnumDeclaration* node);
@@ -511,7 +508,6 @@ namespace cpp_parser
 			void Visit(CppConceptDeclaration* node) override;
 			void Visit(CppStaticAssertDeclaration* node) override;
 			void Visit(CppTypedefDeclaration* node) override;
-			void Visit(CppEmptyDeclaration* node) override;
 			void Visit(CppPragmaDeclaration* node) override;
 			void Visit(CppExternDeclaration* node) override;
 			void Visit(CppNamespaceDeclaration* node) override;

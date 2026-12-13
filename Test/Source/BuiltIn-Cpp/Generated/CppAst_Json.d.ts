@@ -30,11 +30,11 @@ export type ClassAccessor = "Default" | "Private" | "Protected" | "Public";
 
 export type EnumKind = "Enum" | "EnumClass";
 
-export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | ConstrainedGenericParameter | GenericArgument;
+export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | ConstrainedGenericParameter | GenericArgument;
 
-export type Declaration = DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
+export type Declaration = DeclarationToResolve | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
-export type DeclarationCommon = VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | EmptyDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
+export type DeclarationCommon = VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
 export type TypeOrExpr = TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | BraceExpr | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType;
 
@@ -505,7 +505,6 @@ export interface DeclaratorVariablePartCommon {
     declarator: Declarator | null;
     init: VarInit | null;
     nextVarPart: DeclaratorVariablePart | null;
-    followingEmpty: EmptyDeclaration | null;
 }
 
 export interface VariablesDeclaration extends DeclarationCommon_Common {
@@ -595,10 +594,6 @@ export interface StaticAssertDeclaration extends DeclarationCommon_Common {
 export interface TypedefDeclaration extends DeclarationCommon_Common {
     $ast: "TypedefDeclaration";
     decl: Declaration | null;
-}
-
-export interface EmptyDeclaration extends DeclarationCommon_Common {
-    $ast: "EmptyDeclaration";
 }
 
 export interface PragmaDeclaration extends DeclarationCommon_Common {

@@ -74,7 +74,6 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppDefaultStat* from, CppDefaultStat* to);
 		void CopyFields(CppDeleteExpr* from, CppDeleteExpr* to);
 		void CopyFields(CppDoWhileStat* from, CppDoWhileStat* to);
-		void CopyFields(CppEmptyDeclaration* from, CppEmptyDeclaration* to);
 		void CopyFields(CppEmptyStat* from, CppEmptyStat* to);
 		void CopyFields(CppEnumBody* from, CppEnumBody* to);
 		void CopyFields(CppEnumDeclaration* from, CppEnumDeclaration* to);
@@ -207,7 +206,6 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppConceptDeclaration* node) override;
 		void Visit(CppStaticAssertDeclaration* node) override;
 		void Visit(CppTypedefDeclaration* node) override;
-		void Visit(CppEmptyDeclaration* node) override;
 		void Visit(CppPragmaDeclaration* node) override;
 		void Visit(CppExternDeclaration* node) override;
 		void Visit(CppNamespaceDeclaration* node) override;
@@ -369,7 +367,6 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppDefaultStat> CopyNode(CppDefaultStat* node);
 		vl::Ptr<CppDeleteExpr> CopyNode(CppDeleteExpr* node);
 		vl::Ptr<CppDoWhileStat> CopyNode(CppDoWhileStat* node);
-		vl::Ptr<CppEmptyDeclaration> CopyNode(CppEmptyDeclaration* node);
 		vl::Ptr<CppEmptyStat> CopyNode(CppEmptyStat* node);
 		vl::Ptr<CppEnumDeclaration> CopyNode(CppEnumDeclaration* node);
 		vl::Ptr<CppExplicitInstantiationDeclaration> CopyNode(CppExplicitInstantiationDeclaration* node);

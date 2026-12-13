@@ -265,7 +265,6 @@ namespace cpp_parser::builder
 	{
 	public:
 		MakeDeclaratorVariablePartCommon& declarator(const vl::Ptr<CppDeclarator>& value);
-		MakeDeclaratorVariablePartCommon& followingEmpty(const vl::Ptr<CppEmptyDeclaration>& value);
 		MakeDeclaratorVariablePartCommon& init(const vl::Ptr<CppVarInit>& value);
 		MakeDeclaratorVariablePartCommon& nextVarPart(const vl::Ptr<CppDeclaratorVariablePart>& value);
 	};

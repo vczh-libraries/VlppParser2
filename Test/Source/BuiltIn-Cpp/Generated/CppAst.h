@@ -54,7 +54,6 @@ namespace cpp_parser
 	class CppDefaultStat;
 	class CppDeleteExpr;
 	class CppDoWhileStat;
-	class CppEmptyDeclaration;
 	class CppEmptyStat;
 	class CppEnumBody;
 	class CppEnumDeclaration;
@@ -421,7 +420,6 @@ namespace cpp_parser
 			virtual void Visit(CppConceptDeclaration* node) = 0;
 			virtual void Visit(CppStaticAssertDeclaration* node) = 0;
 			virtual void Visit(CppTypedefDeclaration* node) = 0;
-			virtual void Visit(CppEmptyDeclaration* node) = 0;
 			virtual void Visit(CppPragmaDeclaration* node) = 0;
 			virtual void Visit(CppExternDeclaration* node) = 0;
 			virtual void Visit(CppNamespaceDeclaration* node) = 0;
@@ -1231,7 +1229,6 @@ namespace cpp_parser
 		vl::Ptr<CppDeclarator> declarator;
 		vl::Ptr<CppVarInit> init;
 		vl::Ptr<CppDeclaratorVariablePart> nextVarPart;
-		vl::Ptr<CppEmptyDeclaration> followingEmpty;
 
 		void Accept(CppDeclaratorVariablePart::IVisitor* visitor) override;
 	};
@@ -1350,13 +1347,6 @@ namespace cpp_parser
 	{
 	public:
 		vl::Ptr<CppDeclaration> decl;
-
-		void Accept(CppDeclarationCommon::IVisitor* visitor) override;
-	};
-
-	class CppEmptyDeclaration : public CppDeclarationCommon, vl::reflection::Description<CppEmptyDeclaration>
-	{
-	public:
 
 		void Accept(CppDeclarationCommon::IVisitor* visitor) override;
 	};
@@ -1789,7 +1779,6 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppConceptDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppStaticAssertDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppTypedefDeclaration)
-	DECL_TYPE_INFO(cpp_parser::CppEmptyDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppPragmaDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppExternDeclaration)
 	DECL_TYPE_INFO(cpp_parser::CppNamespaceName)
@@ -1911,11 +1900,6 @@ namespace vl::reflection::description
 		}
 
 		void Visit(cpp_parser::CppTypedefDeclaration* node) override
-		{
-			INVOKE_INTERFACE_PROXY(Visit, node);
-		}
-
-		void Visit(cpp_parser::CppEmptyDeclaration* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}

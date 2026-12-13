@@ -94,8 +94,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::Ptr(new cpp_parser::CppDeleteExpr);
 		case CppClasses::DoWhileStat:
 			return vl::Ptr(new cpp_parser::CppDoWhileStat);
-		case CppClasses::EmptyDeclaration:
-			return vl::Ptr(new cpp_parser::CppEmptyDeclaration);
 		case CppClasses::EmptyStat:
 			return vl::Ptr(new cpp_parser::CppEmptyStat);
 		case CppClasses::EnumBody:
@@ -406,8 +404,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorType::type, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_declarator:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::declarator, object, field, value, cppFieldName);
-		case CppFields::DeclaratorVariablePartCommon_followingEmpty:
-			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::followingEmpty, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_init:
 			return vl::glr::AssemblerSetObjectField(&cpp_parser::CppDeclaratorVariablePartCommon::init, object, field, value, cppFieldName);
 		case CppFields::DeclaratorVariablePartCommon_nextVarPart:
@@ -859,7 +855,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"DefaultStat",
 			L"DeleteExpr",
 			L"DoWhileStat",
-			L"EmptyDeclaration",
 			L"EmptyStat",
 			L"EnumBody",
 			L"EnumDeclaration",
@@ -950,7 +945,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 132 ? results[index] : nullptr;
+		return 0 <= index && index < 131 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppTypeName(CppClasses type)
@@ -999,7 +994,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppDefaultStat",
 			L"cpp_parser::CppDeleteExpr",
 			L"cpp_parser::CppDoWhileStat",
-			L"cpp_parser::CppEmptyDeclaration",
 			L"cpp_parser::CppEmptyStat",
 			L"cpp_parser::CppEnumBody",
 			L"cpp_parser::CppEnumDeclaration",
@@ -1090,7 +1084,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat",
 		};
 		vl::vint index = (vl::vint)type;
-		return 0 <= index && index < 132 ? results[index] : nullptr;
+		return 0 <= index && index < 131 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppFieldName(CppFields field)
@@ -1188,7 +1182,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"DeclaratorType::keywords",
 			L"DeclaratorType::type",
 			L"DeclaratorVariablePartCommon::declarator",
-			L"DeclaratorVariablePartCommon::followingEmpty",
 			L"DeclaratorVariablePartCommon::init",
 			L"DeclaratorVariablePartCommon::nextVarPart",
 			L"DeclaratorVariablePartToResolve::candidates",
@@ -1361,7 +1354,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 263 ? results[index] : nullptr;
+		return 0 <= index && index < 262 ? results[index] : nullptr;
 	}
 
 	const wchar_t* CppCppFieldName(CppFields field)
@@ -1459,7 +1452,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::CppDeclaratorType::keywords",
 			L"cpp_parser::CppDeclaratorType::type",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::declarator",
-			L"cpp_parser::CppDeclaratorVariablePartCommon::followingEmpty",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::init",
 			L"cpp_parser::CppDeclaratorVariablePartCommon::nextVarPart",
 			L"cpp_parser::CppDeclaratorVariablePartToResolve::candidates",
@@ -1632,7 +1624,7 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"cpp_parser::Cpp__TryStat::tryStat",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 263 ? results[index] : nullptr;
+		return 0 <= index && index < 262 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> CppAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)
@@ -1704,8 +1696,6 @@ CppAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDeleteExpr, cpp_parser::CppTypeOrExprToResolve>(type, candidates, cppTypeName);
 		case CppClasses::DoWhileStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppDoWhileStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
-		case CppClasses::EmptyDeclaration:
-			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppEmptyDeclaration, cpp_parser::CppDeclarationToResolve>(type, candidates, cppTypeName);
 		case CppClasses::EmptyStat:
 			return vl::glr::AssemblerResolveAmbiguity<cpp_parser::CppEmptyStat, cpp_parser::CppStatementToResolve>(type, candidates, cppTypeName);
 		case CppClasses::EnumDeclaration:
