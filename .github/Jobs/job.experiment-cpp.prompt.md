@@ -30,7 +30,7 @@ If `Preprocess.ps1` created any new files, update them in this list.
 
 - [ ] **Vlpp** Project
   - [x] Vlpp.i
-  - [ ] Vlpp.Linux.i
+  - [x] Vlpp.Linux.i
   - [ ] Vlpp.Windows.i
 - [ ] **VlppOS** Project
   - [ ] VlppOS.i
@@ -129,10 +129,10 @@ Twelve calls to `_ReadWriteBarrier()` have warning pragmas on both sides.
 
 Described in [Untyped function-shaped declarators](../../doc/cpp/SyntaxDesign.md#untyped-function-shaped-declarators).
 
-- Line 32601 defines `Ptr(std::nullptr_t) {};`. Both the constructor and object readings fit in a single declaration slot. The constructor reading keeps the following empty declaration.
+- Line 32601 defines `Ptr(std::nullptr_t) {};`. The constructor and object readings consume the same separator run and occupy one declaration slot. The body ends at `}`.
 
-### A Semicolon After an Empty Typed Function Body
+### A Semicolon After an Empty Typed Function Body [FIXED]
 
-Described in [doc/cpp/Cases_Improvement.md](../../doc/cpp/Cases_Improvement.md#a-semicolon-after-an-empty-typed-function-body).
+Described in [Typed function bodies](../../doc/cpp/SyntaxDesign.md#typed-function-bodies).
 
-A separate regression control, `struct X { void f() {}; };`, fails during AST replay in both the original and updated parsers. The typed declaration accepts `{}` as either a brace initializer or a function body. Only the body reading leaves a sibling empty declaration. This case occurs outside the accepted `Vlpp.i` input.
+The separate regression control `struct X { void f() {}; };` now replays as one member. Its declarator part retains both the brace initializer and the function body with matching outer ranges. The body ends at `}`. This case occurs outside the accepted `Vlpp.i` input.

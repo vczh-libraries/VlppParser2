@@ -123,9 +123,19 @@ Priority is appropriate when the token sequence itself decides the preferred str
 
 On Windows, [`Preprocess.ps1`](../../.github/Jobs/Experiment/Cpp/Preprocess.ps1) loads the Visual Studio environment and runs MSVC with `/P` to retain line markers. It adds each repository's `Release/IncludeOnly` directory in dependency order. For example, when preprocessing VlppOS, the first `Vlpp.h` comes from `<Vlpp repo>/Release/IncludeOnly` and includes headers under `<Vlpp repo>/Source`. The preprocessor handles includes, macros and conditionals before the experiment reads a file.
 
-[`CppFile.h`](../../Test/Source/BuiltIn-Cpp/CppFile.h) provides the file entry for the experiment and the fixture runner. The experiment reads preprocessed lines, comments out a leading hash after optional spaces or tabs and rejoins the lines. Lexer tokens distinguish directive markers from the contents of comments and raw strings. The line numbers are physical rows of the preprocessed input. The file entry rejects lexical errors before constructing an empty `CppFile` for zero tokens. The generated `_File` entry still takes at least one declaration.
+[`CppFile.h`](../../Test/Source/BuiltIn-Cpp/CppFile.h) provides the file entry for the experiment and the fixture runner. The experiment reads preprocessed lines, comments out a leading hash after optional spaces or tabs and rejoins the lines. Lexer tokens distinguish directive markers from the contents of comments and raw strings. The line numbers are physical rows of the preprocessed input. The file entry rejects lexical errors before constructing an empty `CppFile` for zero tokens. The generated `_File` rule needs at least one token. It can start with a declaration or a nonempty run of separators, so a file containing only separators has an empty `decls` list.
 
-A standalone `;` at file, namespace or class scope creates an `EmptyDeclaration`. Two such semicolons create two nodes. An [untyped function body](#untyped-function-shaped-declarators) can own the first node. A block uses `EmptyStat`.
+### Declaration separators
+
+A declaration list discards bare semicolons and standalone markers such as `[[indexer::marker]];`. In [Declarations.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Declarations.txt), `_DeclSemicolon` takes zero or more attribute specifiers followed by one required semicolon. Each iteration consumes input. Replay discards both the unassigned specifiers and the returned `BalancedToken`.
+
+A leading run can appear at file scope, inside the opening brace of a class, namespace or linkage block, or just after an access label. A run by itself creates no default member section. An explicit access label still creates its section, even when empty. After a declaration, the run belongs to that declaration's range. Declarations requiring a terminator consume a literal `;` first. This keeps the attribute in `int n [[a]];` on the declarator. A body or pragma can take a run immediately. A template or unbraced linkage delegates the entire run to its child.
+
+In `int n; [[a]] int m;` the separator path fails at the second `int`, and `[[a]]` belongs to `m`. [DeclarationOthers.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) shares the partial `_AttributeSpecifierBody` between two entry rules. Keeping `_DeclarationAttribute` distinct from `_AttributeSpecifier` prevents the generator from merging their prefixes across adjacent list loops. Otherwise the constructor and object paths for the first member after `public:` can stay separate until the entire section closes.
+
+Blocks use `_DeclNeedSemicolon` and statement rules. In `{ int n;;; }` the first semicolon terminates the declaration statement and the other two produce `EmptyStat` nodes. An attributed empty statement such as `[[fallthrough]];` also survives.
+
+### Attribute attachment
 
 Leading attributes attach to a complete declaration or to an `AttributedStat` that wraps a complete statement. A decorated declaration statement therefore has one owner for its leading attributes even when its child is ambiguous. Class, enum and namespace heads, bases, enumerators, aliases, parameters, types, pointers, names, arrays and function suffixes retain their own attachments. The declaration list and each specifier's items preserve source order. Alignment uses the same attachment points and keeps its type-or-expression operand and optional pack marker.
 
@@ -135,7 +145,7 @@ Attributes, `__declspec` and both declaration and statement forms of `__pragma` 
 
 Definitions and forward declarations share the partial `_ClassHead` in [DeclarationClasses.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt). The class key starts a new attachment position. In `__declspec(dllexport) class C`, the specifier belongs to `Declaration.keywords`. In `class __declspec(dllexport) C`, it belongs to `ClassDeclaration.headKeywords`. Only `_MSVC_Declspec` and `_AttributeSpecifier` can repeat in this position. To recover their interleaving, merge `headKeywords` and `headAttributes` by source range.
 
-`_ExternDeclRejectSemicolon` owns the linkage string in both forms of [ExternDeclaration](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt). `ExternDeclaration.language` keeps the quoted spelling, and `openBrace` distinguishes a block from an unbraced declaration even when the block has one child. In `extern "C++" [[nodiscard]] int f();`, `_DeclRejectSemicolon` parses the complete child, including its attribute and terminator. The wrapper consumes no further semicolon. Plain `extern int value;` keeps its declaration keyword and `extern template` uses the explicit instantiation rule.
+`_ExternDeclRejectSemicolon` owns the linkage string in both forms of [ExternDeclaration](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt). `ExternDeclaration.language` keeps the quoted spelling, and `openBrace` distinguishes a block from an unbraced declaration even when the block has one child. In `extern "C++" [[nodiscard]] int f();`, `_DeclRejectSemicolon` parses the complete child, including its attribute and terminator. The wrapper consumes no further semicolon. In `extern "C" ;` the separator stands in for the child and the list stays empty. A braced linkage accepts separators both inside the opening brace and after the closing brace. Plain `extern int value;` keeps its declaration keyword and `extern template` uses the explicit instantiation rule.
 
 ### Pragmas within statements
 
@@ -382,9 +392,13 @@ These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWitho
 
 The ordinary-name branch intentionally accepts a little more than strict C++ would permit in every scope. That bounded over-acceptance keeps one untyped function-shaped declarator path. The syntax AST leaves the ordinary-name form unclassified, and compiler-invalid uses are outside the indexer's responsibility.
 
-After a constructor, destructor or conversion-function body, `_UntypedFuncDeclVariablePart` prefers to take one immediately following bare `;` through `+[_EmptyDecl:followingEmpty]`. The [`followingEmpty` field](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt) holds an `EmptyDeclaration` with its own range. `VarStatInit.stat` ends at `}`, and a second `;` remains a sibling. Forward declarations consume their usual terminator. Typed definitions and brace initializers retain their own rules.
+[`_UntypedFuncDeclVariablePart`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) accepts a body for a constructor, destructor or conversion function. A forward declaration requires a semicolon instead. Both paths consume any following [separators](#declaration-separators). The body in `VarStatInit.stat` ends at `}`.
 
-For `Owner(T) {};`, the untyped body with its following empty declaration and the typed object with a parenthesized name and brace initializer now cover the same span. `DeclarationToResolve` keeps both candidates in one declaration slot. Consecutive choices stay independent inside one `ClassMemberPart`. The preference decides only who owns `;`. A consumer can still consider class template argument deduction for `Box (object){};` when it has lookup information.
+In `Owner(T) {};;` the constructor and the typed object with a parenthesized name cover the same source range. A single `DeclarationToResolve` holds both candidates. Consecutive choices stay independent inside one `ClassMemberPart`. A consumer can still consider class template argument deduction for `Box (object){};` when it has lookup information.
+
+#### Typed function bodies
+
+In `void f() {};;`, both readings share the type and occupy one member slot. The brace initializer requires the first semicolon and consumes the rest as separators. The function body consumes both as separators. The two candidates of [`DeclaratorVariablePartToResolve`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt) span `f() {};;`. Their `VarBraceInit` and `VarStatInit.stat` ranges each cover only `{}`. Without a semicolon the initializer path cannot finish. A body containing `return;` also leaves only the function reading.
 
 #### Member pointers combine qualification, pointer, and nesting
 
@@ -478,7 +492,7 @@ The following catalog is the cross-file API of the current syntax. Private helpe
 | `_TypeOrExpr_NoComma_NoGT` | Template-list view of the comma-free type-or-expression union with `>` disabled. |
 | `_TypeOrExpr` | Canonical ambiguity union of a full expression and a type. Also a generated parser entry. |
 
-The private `_File` rule is a generated parser entry that assembles one or more complete declarations.
+The private `_File` entry accepts a nonempty sequence of [declarations and separators](#declaration-separators). Only declarations enter `File.decls`.
 
 ### `QualifiedName.txt`
 
@@ -604,7 +618,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_MultiVarsDeclVariablePartSecond` | Recursive comma tail after a shared base type; also used after class and enum definitions. |
 | `_MultiVarsDecl` | Optionally keyword-prefixed variable declaration core that leaves its semicolon to the caller. |
 | `_MultiVarsOrFuncForwardDecl` | Variable/function declaration core that still needs the caller's semicolon. |
-| `_MultiVarsOrFuncDecl` | Complete variable/function declaration that consumes a semicolon or function/constructor body. |
+| `_MultiVarsOrFuncDecl` | Complete variable or function declaration including its terminator or body and trailing separators. |
 
 The words “forward” and “complete” mainly describe termination ownership here; they are not a complete semantic classification of C++ declarations.
 
@@ -625,13 +639,14 @@ The words “forward” and “complete” mainly describe termination ownership
 | --- | --- |
 | `_StaticAssertDecl` | `static_assert` declaration without its outer semicolon. |
 | `_TypedefDecl` | `typedef` around a compatible variable, class, or enum declaration. |
-| `_ExternDeclRejectSemicolon` | Linkage block with an optional language or a language string followed by one complete declaration. |
+| `_ExternDeclRejectSemicolon` | Linkage block with an optional language or a language string followed by one complete declaration or a separator run. |
 | `_NsDecl` | Unnamed, ordinary, or nested namespace definition. |
 | `_UsingNsDecl` | Using-directive. |
 | `_UsingValueDecl` | Ordered targets, each with its own optional `typename` and expansion marker. |
 | `_ConceptDecl` | A concept name and its constraint under a template declaration. |
 | `_ParenthesizedTokens` | Balanced payload shared by pragmas, attributes and declaration specifiers. |
 | `_AttributeSpecifier` | One bracketed specifier with optional using namespace or one alignment specifier. |
+| `_DeclarationAttribute` | The same specifier at the start of a complete declaration, with a separate [entry for prefix merging](#declaration-separators). |
 | `_UsingTypeDecl` | Type-alias declaration. |
 | `_FriendTypeDecl` | Friend type declaration. |
 | `_EnumDecl` | Scoped/unscoped enum definition and optional following declarators. |
@@ -644,7 +659,7 @@ The words “forward” and “complete” mainly describe termination ownership
 | Public rule | Responsibility |
 | --- | --- |
 | `_DeclNeedSemicolon` | Declaration core whose caller must consume `;`; used by declaration statements and recursively by templates. |
-| `_EmptyDecl` | One bare semicolon as an `EmptyDeclaration`, shared with the untyped body rule. |
+| `_DeclSemicolon` | One discarded semicolon with optional preceding attribute specifiers. |
 | `_DeclRejectSemicolon` | Complete file, class or namespace declaration including its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
 
 These rules depend back on class, enum, namespace, and variable rules, while those boxes recursively call `_DeclRejectSemicolon` for bodies. This cycle is intentional and is exactly why the narrow public API boundaries matter.

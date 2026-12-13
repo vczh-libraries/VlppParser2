@@ -33,17 +33,16 @@ _DeclSharedWithoutSemicolon
   ;
 
 @public _DeclRejectSemicolon
-  ::= {_AttributeSpecifier:attributes} !_CompleteDecl
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl
   ;
 
-@public _EmptyDecl
-  ::= ";" as EmptyDeclaration
+@public _DeclSemicolon
+  ::= {_AttributeSpecifier} ";":first as BalancedToken
   ;
 
 _CompleteDecl
-  ::= !_DeclSharedWithoutSemicolon ";"
-  ::= !_EmptyDecl
-  ::= "__pragma" _ParenthesizedTokens:payload as PragmaDeclaration
+  ::= !_DeclSharedWithoutSemicolon ";" {_DeclSemicolon}
+  ::= "__pragma" _ParenthesizedTokens:payload {_DeclSemicolon} as PragmaDeclaration
   ::= !_ExternDeclRejectSemicolon
   ::= !_MultiVarsOrFuncDecl
   ::= !_NsDecl

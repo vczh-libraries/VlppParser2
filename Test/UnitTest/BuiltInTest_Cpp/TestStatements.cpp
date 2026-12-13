@@ -2,6 +2,20 @@
 
 TEST_FILE
 {
+	TEST_CASE(L"Block semicolons are statements")
+	{
+		auto& parser = GetCppParser();
+		auto block = RequireCppNode<CppBlockStat>(parser.Parse_Stat(L"{ int x;;; }"));
+		TEST_ASSERT(block->statements.Count() == 3);
+		RequireCppNode<CppDeclStat>(block->statements[0]);
+		for (vint i : { 1, 2 }) RequireCppNode<CppEmptyStat>(block->statements[i]);
+		auto branch = RequireCppNode<CppIfElseStat>(parser.Parse_Stat(L"if (ok); else f();"));
+		RequireCppNode<CppEmptyStat>(branch->trueStat);
+		TEST_ASSERT(branch->falseStat);
+		RequireCppNode<CppEmptyStat>(RequireCppNode<CppWhileStat>(parser.Parse_Stat(L"while (ok);"))->stat);
+		RequireCppNode<CppEmptyStat>(RequireCppNode<CppForStat>(parser.Parse_Stat(L"for (;;);"))->stat);
+	});
+
 	TEST_CASE(L"Statement attributes, labels and nearest else")
 	{
 		auto& parser = GetCppParser();

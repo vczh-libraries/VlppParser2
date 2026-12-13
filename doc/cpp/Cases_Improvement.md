@@ -2,8 +2,6 @@
 
 ## Feature and Case Index
 
-- A Semicolon After an Empty Typed Function Body
-  - Case No.1
 - Qualified-Name Normalization
   - Case No.1 — Whitespace Around Scope Operators
   - Case No.2 — Complete Member-Pointer Qualifiers
@@ -52,16 +50,6 @@ Implementation notes use two categories:
 - **Structural** means the shared AST or grammar contract must change. The recommendation generalizes the owning rule family so every context benefits instead of patching one spelling.
 
 Both categories may use bounded practical over-acceptance: accept a small, documented invalid superset when that choice substantially improves orthogonality and cannot misinterpret compiler-verified valid input.
-
-## A Semicolon After an Empty Typed Function Body
-
-A typed function declarator can take `{}` through either the brace initializer rule or the body rule in [DeclarationVariable.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt). With a following semicolon, the first reading consumes the entire member. The second leaves a sibling empty declaration. Replay tries to resolve the enclosing `ClassMemberPart`, which cannot hold alternatives. A body containing `return;` rules out the initializer and leaves the empty declaration as a sibling.
-
-### Case No.1
-
-```cpp
-struct X { void f() {}; };
-```
 
 ## Expected Outcomes
 

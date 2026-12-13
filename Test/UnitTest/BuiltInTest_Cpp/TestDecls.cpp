@@ -364,17 +364,63 @@ TEST_FILE
 		auto file = parser.Parse_File(lines);
 		auto ns = [&](vint i) { return RequireCppNode<CppNamespaceDeclaration>(file->decls[i]); };
 		TEST_ASSERT(ns(0)->inlineKeyword.value == L"inline");
-		RequireCppNode<CppEmptyDeclaration>(file->decls[1]);
-		RequireCppNode<CppEmptyDeclaration>(ns(2)->decls[0]);
-		auto part = RequireCppNode<CppClassDeclaration>(file->decls[4])->body->memberParts[0];
-		TEST_ASSERT(part->decls.Count() == 2);
-		for (auto decl : part->decls) AssertSource(lines, RequireCppNode<CppEmptyDeclaration>(decl), L";");
-		TEST_ASSERT(ns(5)->inlineKeyword.value == L"inline" && ns(5)->names[0]->name.value == L"_Cpos");
-		TEST_ASSERT(ns(6)->names.Count() == 2 && ns(6)->names[0]->inlineKeyword.value.Length() == 0);
-		TEST_ASSERT(ns(6)->names[1]->inlineKeyword.value == L"inline");
-		auto use = RequireCppNode<CppUsingNamespaceDeclaration>(file->decls[7]);
+		TEST_ASSERT(file->decls.Count() == 7);
+		TEST_ASSERT(parser.Parse_File(L";;;")->decls.Count() == 0);
+		TEST_ASSERT(ns(1)->decls.Count() == 0);
+		for (vint i : { 2, 3 })
+		{
+			auto body = RequireCppNode<CppClassDeclaration>(file->decls[i])->body;
+			TEST_ASSERT(body->memberParts.Count() == 0);
+		}
+		TEST_ASSERT(ns(4)->inlineKeyword.value == L"inline" && ns(4)->names[0]->name.value == L"_Cpos");
+		TEST_ASSERT(ns(5)->names.Count() == 2 && ns(5)->names[0]->inlineKeyword.value.Length() == 0);
+		TEST_ASSERT(ns(5)->names[1]->inlineKeyword.value == L"inline");
+		auto use = RequireCppNode<CppUsingNamespaceDeclaration>(file->decls[6]);
 		TEST_ASSERT(use->names.Count() == 2);
 		for (auto name : use->names) TEST_ASSERT(name->inlineKeyword.value.Length() == 0);
+	});
+
+	TEST_DECL_PARSER(L"Decls", L"DeclarationSemicolons.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 9);
+		TEST_ASSERT(parser.Parse_File(L"[[indexer::marker]];")->decls.Count() == 0);
+		TEST_ASSERT(parser.Parse_File(L";[[first]] [[second]];;;")->decls.Count() == 0);
+		for (WString input : { L"int value", L"struct X {}" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_File(input); });
+		}
+		auto ns = RequireCppNode<CppNamespaceDeclaration>(file->decls[0]);
+		TEST_ASSERT(ns->decls.Count() == 1);
+		for (vint i : { 1, 2, 3 })
+		{
+			auto linkage = RequireCppNode<CppExternDeclaration>(file->decls[i]);
+			TEST_ASSERT(linkage->decls.Count() == (i == 2 ? 0 : 1));
+		}
+		auto tail = RequireCppNode<CppVariablesDeclaration>(file->decls[7]);
+		TEST_ASSERT(tail->attributes.Count() == 0);
+		auto name = RequireCppNode<CppDeclaratorCommon>(FirstPart(tail)->declarator);
+		TEST_ASSERT(name->nameAttributes.Count() == 1);
+		AssertSource(lines, name->nameAttributes[0], L"[[a]]");
+		auto next = RequireCppNode<CppVariablesDeclaration>(file->decls[8]);
+		AssertSource(lines, next->attributes[0], L"[[maybe_unused]]");
+	});
+
+	TEST_DECL_PARSER(L"Members_Decls", L"TypedFunctionSemicolons.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto body = [&](vint i) { return RequireCppNode<CppClassDeclaration>(file->decls[i])->body; };
+		TEST_ASSERT(file->decls.Count() == 5);
+		TEST_ASSERT(body(2)->memberParts[0]->decls.Count() == 4);
+		auto access = body(3);
+		TEST_ASSERT(access->memberParts.Count() == 3);
+		for (vint i : { 0, 1, 2 }) TEST_ASSERT(access->memberParts[i]->decls.Count() == (i == 2 ? 1 : 0));
+		auto part = body(4)->memberParts[0];
+		TEST_ASSERT(part->decls.Count() == 2);
+		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(part->decls[0])->attributes.Count() == 0);
+		auto n = RequireCppNode<CppVariablesDeclaration>(part->decls[1]);
+		TEST_ASSERT(n->attributes.Count() == 1);
+		AssertSource(lines, n->attributes[0], L"[[c]]");
 	});
 
 	TEST_DECL_PARSER(L"Decls", L"Attributes.txt")
@@ -406,14 +452,15 @@ TEST_FILE
 		TEST_ASSERT(item->payload->children.Count() == 5);
 		AssertSource(lines, item->payload->children[2], L"{3, 4}");
 		AssertSource(lines, item->payload->children[4], L"[5]");
-		TEST_ASSERT(RequireCppNode<CppEmptyDeclaration>(file->decls[10])->attributes.Count() == 1);
-		auto grouped = vars(12)->attributes[0];
+		TEST_ASSERT(vars(9)->attributes.Count() == 1 && vars(10)->attributes.Count() == 0);
+		AssertSource(lines, FirstPart(vars(10))->declarator, L"control(int value)");
+		auto grouped = vars(11)->attributes[0];
 		TEST_ASSERT(grouped->usingNamespace->first.value == L"indexer" && grouped->items.Count() == 2);
-		auto pack = RequireCppNode<CppTemplateDeclaration>(file->decls[13]);
+		auto pack = RequireCppNode<CppTemplateDeclaration>(file->decls[12]);
 		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(pack->decl)->attributes[0]->items[0]->variadic.value == L"...");
-		TEST_ASSERT(vars(15)->attributes.Count() == 2);
-		AssertSource(lines, vars(15)->attributes[0], L"[[first]]");
-		AssertSource(lines, vars(15)->attributes[1], L"[[second]]");
+		TEST_ASSERT(vars(14)->attributes.Count() == 2);
+		AssertSource(lines, vars(14)->attributes[0], L"[[first]]");
+		AssertSource(lines, vars(14)->attributes[1], L"[[second]]");
 		auto lambda = RequireCppNode<CppLambdaExpr>(parser.Parse_Expr(L"[]() [[indexer::function_type((1), [2], {3})]] { return 0; }"));
 		auto attr = RequireCppNode<CppDeclaratorFunctionPartCommon>(lambda->functionHeader)->attributes[0];
 		TEST_ASSERT(attr->items[0]->payload->children.Count() == 5);

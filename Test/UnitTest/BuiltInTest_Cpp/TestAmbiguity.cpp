@@ -96,13 +96,10 @@ TEST_FILE
 		checkSpan(ptr->decls[1], L"Ptr(std::nullptr_t) {};");
 		AssertSource(lines, ptr->decls[2], L"int next;");
 
-		auto named = section(2, CppClassAccessor::Default, 2);
+		auto named = section(2, CppClassAccessor::Default, 1);
+		AssertSource(lines, named->decls[0], L"Named(T value) {};;");
 		auto ctor = FirstPart(RequireCppNode<CppVariablesDeclaration>(named->decls[0]));
 		AssertSource(lines, RequireCppNode<CppVarStatInit>(ctor->init)->stat, L"{}");
-		AssertSource(lines, ctor->followingEmpty, L";");
-		auto sibling = RequireCppNode<CppEmptyDeclaration>(named->decls[1]);
-		AssertSource(lines, sibling, L";");
-		TEST_ASSERT(ctor->followingEmpty->codeRange.end.index + 1 == sibling->codeRange.start.index);
 
 		auto pair = section(3, CppClassAccessor::Default, 4);
 		AssertSource(lines, pair->decls[0], L"int before;");
@@ -113,33 +110,30 @@ TEST_FILE
 		auto object = FirstPart(RequireCppNode<CppVariablesDeclaration>(data->decls[0]));
 		RequireCppNode<CppVarBraceInit>(object->init);
 		AssertSource(lines, AssertPrefix(object->declarator, {})->innerDeclarator, L"member");
-		TEST_ASSERT(!object->followingEmpty);
 		checkSpan(file->decls[7], L"Box (object){};");
 	});
 
-	TEST_CASE(L"Only untyped bodies can own the next empty declaration")
+	TEST_CASE(L"Runs of semicolons preserve member counts and body ranges")
 	{
 		WString input = L"struct X { X(); X(int n) {}; ~X() {}; operator int() const { return 1; }; void f() { return; }; }; ;;";
 		auto file = GetCppParser().Parse_File(input);
-		TEST_ASSERT(file->decls.Count() == 3);
-		for (vint i : { 1, 2 }) AssertSource(input, RequireCppNode<CppEmptyDeclaration>(file->decls[i]), L";");
+		TEST_ASSERT(file->decls.Count() == 1);
 		auto members = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
-		TEST_ASSERT(members->decls.Count() == 6);
-		for (vint i = 0; i < 5; i++)
+		const wchar_t* bodies[] = { nullptr, L"{}", L"{}", L"{ return 1; }", L"{ return; }" };
+		TEST_ASSERT(members->decls.Count() == 5);
+		for (vint i = 0; i < members->decls.Count(); i++)
 		{
 			auto vars = RequireCppNode<CppVariablesDeclaration>(members->decls[i]);
 			auto part = FirstPart(vars);
-			TEST_ASSERT((part->followingEmpty != nullptr) == (i >= 1 && i <= 3));
-			if (part->followingEmpty)
+			TEST_ASSERT((vars->type != nullptr) == (i == 4));
+			if (!bodies[i])
 			{
-				TEST_ASSERT(!vars->type);
-				auto body = RequireCppNode<CppVarStatInit>(part->init)->stat;
-				AssertSource(input, body, i == 3 ? L"{ return 1; }" : L"{}");
-				AssertSource(input, part->followingEmpty, L";");
-				TEST_ASSERT(body->codeRange.end.index + 1 == part->followingEmpty->codeRange.start.index);
+				TEST_ASSERT(!part->init);
+				continue;
 			}
+			auto body = RequireCppNode<CppVarStatInit>(part->init)->stat;
+			AssertSource(input, body, bodies[i]);
 		}
-		AssertSource(input, RequireCppNode<CppEmptyDeclaration>(members->decls[5]), L";");
 	});
 
 	TEST_CASE(L"Resolve a comma at the whole initializer list")

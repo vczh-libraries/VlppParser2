@@ -52,5 +52,6 @@ _TypeExceptSharedName
 //////////////////////////////////////////////////////////////////
 
 @parser _File
-  ::= _DeclRejectSemicolon:decls {_DeclRejectSemicolon:decls} as File
+  ::= (_DeclSemicolon {_DeclSemicolon} | _DeclRejectSemicolon:decls)
+      {_DeclRejectSemicolon:decls} as File
   ;

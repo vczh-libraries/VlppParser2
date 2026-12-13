@@ -14,14 +14,14 @@ _ClassMemberPartFirst
   ;
 
 _ClassMemberPartSecond
-  ::= "private"   ":"            {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
-  ::= "protected" ":"            {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
-  ::= "public"    ":"            {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
+  ::= "private"   ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
+  ::= "protected" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
+  ::= "public"    ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
   ;
 
 _ClassBody
   ::= [":" _ClassInheritance:inheritances {"," _ClassInheritance:inheritances}]
-      "{" [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}"
+      "{" {_DeclSemicolon} [_ClassMemberPartFirst:memberParts] {_ClassMemberPartSecond:memberParts} "}"
       [_MultiVarsDeclVariablePartSecond:firstVarPart]
       as ClassBody
   ;

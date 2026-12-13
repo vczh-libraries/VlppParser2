@@ -53,10 +53,19 @@ _Attribute
   ::= [_WordToken:qualifier "::"] _WordToken:name [_ParenthesizedTokens:payload] ["...":variadic] as Attribute
   ;
 
-@public _AttributeSpecifier
-  ::= "alignas" "(" _TypeOrExpr:alignment ["...":variadic] ")" as AttributeSpecifier
+_AttributeSpecifierBody
+  ::= "alignas" "(" _TypeOrExpr:alignment ["...":variadic] ")" as partial AttributeSpecifier
   ::= "[" "[" ["using" _WordToken:usingNamespace ":"]
-      [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as AttributeSpecifier
+      [_Attribute:items {"," _Attribute:items} [","]] "]" "]" as partial AttributeSpecifier
+  ;
+
+@public _AttributeSpecifier
+  ::= _AttributeSpecifierBody as AttributeSpecifier
+  ;
+
+// Separate entry points keep prefix merging from expanding declarations into their enclosing lists.
+@public _DeclarationAttribute
+  ::= _AttributeSpecifierBody as AttributeSpecifier
   ;
 
 //////////////////////////////////////////////////////////////////
@@ -90,8 +99,9 @@ _TypedefCompatibleDecl
 //////////////////////////////////////////////////////////////////
 
 @public _ExternDeclRejectSemicolon
-  ::= "extern" [STRING:language] "{":openBrace {_DeclRejectSemicolon:decls} "}" as ExternDeclaration
-  ::= "extern" STRING:language _DeclRejectSemicolon:decls as ExternDeclaration
+  ::= "extern" [STRING:language] "{":openBrace {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}"
+      {_DeclSemicolon} as ExternDeclaration
+  ::= "extern" STRING:language (_DeclRejectSemicolon:decls | _DeclSemicolon {_DeclSemicolon}) as ExternDeclaration
   ;
   
 //////////////////////////////////////////////////////////////////
@@ -104,7 +114,7 @@ _NsName
 
 @public _NsDecl
   ::= ["inline":inlineKeyword] "namespace" {_AttributeSpecifier:headAttributes} {_NsName:names ; "::"}
-      "{" {_DeclRejectSemicolon:decls} "}" as NamespaceDeclaration
+      "{" {_DeclSemicolon} {_DeclRejectSemicolon:decls} "}" {_DeclSemicolon} as NamespaceDeclaration
   ;
   
 //////////////////////////////////////////////////////////////////

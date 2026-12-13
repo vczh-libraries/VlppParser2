@@ -497,6 +497,91 @@ TEST_FILE
 		AssertSource(input, decl->trailingPragmas[0], L"__pragma(warning(pop))");
 	});
 
+	TEST_CASE(L"Keep both readings of a typed body in one member")
+	{
+		auto checkChoice = [](const WString& input, Ptr<CppVariablesDeclaration> vars, const WString& expected)
+		{
+			auto choice = RequireCppNode<CppDeclaratorVariablePartToResolve>(vars->firstVarPart);
+			TEST_ASSERT(choice->candidates.Count() == 2);
+			vint bodies = 0;
+			for (auto candidate : choice->candidates)
+			{
+				AssertSource(input, candidate, expected);
+				auto part = RequireCppNode<CppDeclaratorVariablePartCommon>(candidate);
+				if (auto init = part->init.Cast<CppVarStatInit>())
+				{
+					AssertSource(input, init->stat, L"{}");
+					bodies++;
+				}
+				else
+				{
+					AssertSource(input, RequireCppNode<CppVarBraceInit>(part->init), L"{}");
+				}
+			}
+			TEST_ASSERT(bodies == 1);
+		};
+		auto check = [&](const wchar_t* label, const WString& tail)
+		{
+			auto member = L"void f() {}" + tail;
+			auto input = L"struct X { " + member + L" };";
+			auto file = traceFile(label, input);
+			TEST_ASSERT(file->decls.Count() == 1);
+			auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
+			TEST_ASSERT(body->memberParts.Count() == 1);
+			auto section = body->memberParts[0];
+			TEST_ASSERT(section->decls.Count() == 1);
+			auto vars = RequireCppNode<CppVariablesDeclaration>(section->decls[0]);
+			AssertSource(input, vars, member);
+			if (tail.Length() == 0)
+			{
+				AssertSource(input, RequireCppNode<CppVarStatInit>(FirstPart(vars)->init)->stat, L"{}");
+				return;
+			}
+			checkChoice(input, vars, L"f() {}" + tail);
+		};
+		check(L"TypedBody", L"");
+		check(L"TypedBodySemi", L";");
+		check(L"TypedBodyRun", L";;;");
+
+		WString pair = L"struct X { void f() {};;; void g() {};; int n; };";
+		auto file = traceFile(L"TypedPair", pair);
+		auto section = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->memberParts[0];
+		TEST_ASSERT(section->decls.Count() == 3);
+		for (vint i : { 0, 1 })
+		{
+			auto vars = RequireCppNode<CppVariablesDeclaration>(section->decls[i]);
+			checkChoice(pair, vars, i == 0 ? L"f() {};;;" : L"g() {};;");
+		}
+		AssertSource(pair, section->decls[2], L"int n;");
+
+		WString nonempty = L"struct X { void f() { return; }; };";
+		auto single = traceFile(L"TypedReturn", nonempty);
+		auto members = RequireCppNode<CppClassDeclaration>(single->decls[0])->body->memberParts[0];
+		TEST_ASSERT(members->decls.Count() == 1);
+		auto function = RequireCppNode<CppVariablesDeclaration>(members->decls[0]);
+		AssertSource(nonempty, RequireCppNode<CppVarStatInit>(FirstPart(function)->init)->stat, L"{ return; }");
+	});
+
+	TEST_CASE(L"Wrapped declarations and markers have one separator owner")
+	{
+		WString wrapped = L"extern \"C\" int n;;; template<class T> void f(T);;;";
+		auto wrappers = traceFile(L"WrappedRun", wrapped);
+		TEST_ASSERT(wrappers->decls.Count() == 2);
+		auto linkage = RequireCppNode<CppExternDeclaration>(wrappers->decls[0]);
+		TEST_ASSERT(linkage->decls.Count() == 1);
+		AssertSource(wrapped, linkage->decls[0], L"int n;;;");
+		AssertSource(wrapped, RequireCppNode<CppTemplateDeclaration>(wrappers->decls[1])->decl, L"void f(T);;;");
+
+		WString marked = L";[[a]]; int n; [[b]] [[c]];;; [[d]] int m;";
+		auto declarations = traceFile(L"MarkerRun", marked);
+		TEST_ASSERT(declarations->decls.Count() == 2);
+		auto first = RequireCppNode<CppVariablesDeclaration>(declarations->decls[0]);
+		auto second = RequireCppNode<CppVariablesDeclaration>(declarations->decls[1]);
+		TEST_ASSERT(first->attributes.Count() == 0 && second->attributes.Count() == 1);
+		AssertSource(marked, first, L"int n; [[b]] [[c]];;;");
+		AssertSource(marked, second->attributes[0], L"[[d]]");
+	});
+
 	TEST_CASE(L"Keep the constructor and object alternatives in one declaration")
 	{
 		auto checkChoice = [](const WString& input, Ptr<CppDeclaration> decl, const WString& name)
@@ -511,7 +596,6 @@ TEST_FILE
 				auto declarator = AssertPrefix(part->declarator, {});
 				if (vars->type)
 				{
-					TEST_ASSERT(!part->followingEmpty);
 					AssertSource(input, declarator->innerDeclarator, name);
 					RequireCppNode<CppVarBraceInit>(part->init);
 				}
@@ -521,7 +605,7 @@ TEST_FILE
 					TEST_ASSERT(suffix->parameters.Count() == 1);
 					AssertSource(input, suffix->parameters[0], name);
 					AssertSource(input, RequireCppNode<CppVarStatInit>(part->init)->stat, L"{}");
-					AssertSource(input, part->followingEmpty, L";");
+					TEST_ASSERT(candidate->codeRange.end.index == decl->codeRange.end.index);
 					bodies++;
 				}
 			}
