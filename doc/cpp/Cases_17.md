@@ -10,6 +10,8 @@
   - Case No.2
   - Case No.3
   - Case No.4
+- Mixed Comparisons in a Logical OR Expression
+  - Case No.1
 - Trailing Commas in Braced Initializer Lists
   - Case No.1
   - Case No.2
@@ -17,6 +19,12 @@
   - Case No.1
   - Case No.2
 - Complete Classic-For Init-Statements
+  - Case No.1
+- Ambiguous Classic-For Init-Statements
+  - Case No.1
+  - Case No.2
+  - Case No.3
+- Function Bodies with Ambiguous Sizeof Conditions
   - Case No.1
 - Declaration Conditions in Classic For Statements
   - Case No.1
@@ -51,6 +59,17 @@
   - Case No.1
   - Case No.2
 - Typename Template-Template Parameter Keys
+  - Case No.1
+- Ambiguity in Variable Template Partial Specializations
+  - Case No.1
+  - Case No.2
+- Nested Template-Ids in Initializer Lists and Calls
+  - Case No.1
+  - Case No.2
+  - Case No.3
+- Consecutive Defaulted Non-Type Template Parameters
+  - Case No.1
+- Local Declarations with Nested Template-Ids
   - Case No.1
 - Deduction-Guide AST Classification
   - Case No.1
@@ -139,6 +158,23 @@ throw throw value
 
 **Implementation suggestion — Structural:** Make the assignment-expression layer the canonical comma-free endpoint in `Expressions.txt` and let `_ThrowExpr` take that rule recursively, matching the standard grammar. Keep `_BExpr` as the sole comma wrapper so throw, conditional, and assignment operands do not acquire separate precedence implementations.
 
+## Mixed Comparisons in a Logical OR Expression
+
+Two `<` comparisons followed by two `>=` comparisons in the same disjunction can fail during `ResolveAmbiguity/BuildExecutionOrder`. The parser recognizes all four comparisons before the failure.
+
+### Case No.1
+
+```C++
+void f(int a, int b, int c, int d)
+{
+    if (a < b || c < d || a >= b || c >= d) return;
+}
+```
+
+The parser finishes if you parenthesize `a < b`, remove the last comparison or change both `>=` operators to `>`.
+
+**Implementation suggestion — Structural:** Check the overlapping template and relational interpretations across `||` in [execution ordering](../AmbiguityAndAstExecution.md). Preserve the [shared punctuator tokens](Cases_Tokenizer.md#composite-punctuators) and the comparison reading of the complete condition.
+
 ## Trailing Commas in Braced Initializer Lists
 
 The expression and variable brace rules do not permit an optional final comma.
@@ -208,6 +244,64 @@ void function()
 ```
 
 **Implementation suggestion — Structural:** Define one init-statement AST/rule family in `Syntax/Ast/Statements.txt` and `Syntax/Syntax/Statements.txt` that covers empty, expression, and standard simple-declaration forms. Make classic `for`, selection statements, and later range-for extensions reuse it rather than keeping `_ForStatConditionPart` branches tied to `_MultiVarsDecl`.
+
+## Ambiguous Classic-For Init-Statements
+
+In a classic `for` initializer, `T* p = first` can parse as a pointer declaration or as an assignment whose left operand is a product. Likewise, `T& y = x` admits a reference declaration and a bitwise AND reading. The [statement grammar](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt) creates a separate `ForStatLoopCondition` for each reading. AST assembly fails because [that node](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt) cannot hold alternatives.
+
+### Case No.1
+
+```C++
+template<class T>
+void walk(T* first)
+{
+    for (T* p = first; p; ++p) break;
+}
+```
+
+### Case No.2
+
+```C++
+template<class T>
+void reset(T& x)
+{
+    for (T& y = x; ; ) break;
+}
+```
+
+### Case No.3
+
+```C++
+template<class T> using Count = int;
+
+template<class T>
+void g()
+{
+    for (Count<T> i = 0; i < 2; ++i) {}
+}
+```
+
+The declaration uses `Count<T>` as the type of `i`. The expression candidate reads `<` and `>` as comparisons on the left of the assignment.
+
+**Implementation suggestion — Structural:** Let the [shared init-statement rule](#complete-classic-for-init-statements) return the declaration and expression candidates through the ambiguity-enabled [TypeOrExprOrOthers](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt) already used by `varsDecl`. Keep the condition and increment outside this choice.
+
+## Function Bodies with Ambiguous Sizeof Conditions
+
+An `if` without an `else` directly inside a function body can cause AST assembly to wrap the entire block in `StatementToResolve` when the condition starts with `sizeof(T)`. The [function body field](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt) expects a [BlockStat](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt).
+
+### Case No.1
+
+```C++
+template<class T>
+void f()
+{
+    if (sizeof(T) > 0) {}
+}
+```
+
+This also occurs with `if constexpr`. The parser finishes if you parenthesize the condition as `if ((sizeof(T) > 0))`, add `else {}` or place the statement inside a nested block.
+
+**Implementation suggestion — Structural:** Keep the [type and expression readings of the operand](Cases_Improvement.md#type-id-and-expression-ambiguity) local to the condition. Check the interaction between the optional `else` and the ambiguity boundary before changing the function body's AST type.
 
 ## Declaration Conditions in Classic For Statements
 
@@ -574,6 +668,123 @@ struct UsesContainer
 ```
 
 **Implementation suggestion — Structural:** Factor a shared type-parameter-key rule for `class` and `typename` in `Generic.txt` and reuse it both for ordinary type parameters and after a template-template parameter's inner `_GenericHeader`. The existing `OrdinaryGenericParameter.typenameToken` field can retain either spelling.
+
+## Ambiguity in Variable Template Partial Specializations
+
+The parser recognizes these C++14 declarations but fails while building the execution order for overlapping ambiguities. The initializer in each example is a template-id.
+
+### Case No.1
+
+```C++
+template<class> constexpr bool f = true;
+template<class T, class U> struct C {};
+template<class T, class U> constexpr bool f<C<T, U>> = f<T>;
+```
+
+The last line alone reproduces an out-of-range trace index. The same failure occurs with a different template name on the right.
+
+### Case No.2
+
+```C++
+template<class> constexpr bool f = true;
+template<class T, int N> constexpr bool f<T[N]> = f<T>;
+```
+
+The array specialization reports `BuildStepList corrupted with a currentTrace after startIns.` Both examples parse with either `= (f<T>)` or `= true`.
+
+**Implementation suggestion — Structural:** Check how [execution ordering](../AmbiguityAndAstExecution.md) handles a nested ambiguity that extends past the enclosing branch's end. The declaration must keep the specialization arguments and the initializer separate without requiring lookup.
+
+## Nested Template-Ids in Initializer Lists and Calls
+
+These examples pass token recognition and fail in `ResolveAmbiguity/BuildExecutionOrder`. The failures involve nested template arguments inside a constructor initializer, a call or a braced initializer list.
+
+### Case No.1
+
+```C++
+template<class> struct A {};
+template<class, class> struct B {};
+
+template<class X, class Y>
+struct S
+{
+    S(A<B<X, Y>>, int);
+    S() : S{A<B<X, Y>>{}, 0} {}
+};
+```
+
+Parenthesizing just the first argument as `(A<B<X, Y>>{})` lets the parser finish. The inner comma belongs to the template argument list and the outer comma separates constructor arguments.
+
+### Case No.2
+
+```C++
+template<class> struct A {};
+template<class> struct B {};
+template<class> struct C {};
+template<class T> void consume(T);
+
+template<class X>
+void send()
+{
+    consume(A<B<C<X>>>{});
+}
+```
+
+Here the call has only one argument. Parenthesizing it still fails. Reducing the nesting to `A<B<X>>{}` succeeds.
+
+### Case No.3
+
+```C++
+template<class> struct A { static constexpr int value = 1; };
+template<class, class> struct B {};
+
+template<class X, class Y>
+void f()
+{
+    int v{A<B<X, Y>>::value};
+}
+```
+
+The only comma here separates `X` and `Y` inside the qualified name. The enclosing list has a single element.
+
+**Implementation suggestion — Structural:** Check the boundaries of the [nested ambiguity regions](../AmbiguityAndAstExecution.md) around closing angles, braces and argument separators. Preserve complete argument lists when alternative readings assign the same comma to different lists.
+
+## Consecutive Defaulted Non-Type Template Parameters
+
+Two adjacent unnamed non-type parameters with template-id types and default arguments can trigger a stack overflow during ambiguity resolution. The parser recognizes the template header, then repeatedly tries to build the execution order for the same ambiguity.
+
+### Case No.1
+
+```C++
+template<class T> using A = int;
+template<class T> using B = int;
+template<class T, class U = T, A<U> = 0, B<T> = 0> void f();
+```
+
+Naming the parameters `A<U> a = 0, B<T> b = 0` or dropping the last parameter allows the declaration to parse. Removing just the default on `U` still reproduces the overflow.
+
+**Implementation suggestion — Structural:** Check that [execution ordering](../AmbiguityAndAstExecution.md) makes progress when it descends into a template parameter's alternatives. Keep each parameter's default argument within that parameter and preserve the comma separating the two.
+
+## Local Declarations with Nested Template-Ids
+
+A local variable whose type contains three nested template-ids and a comma can trigger a duplicate branch key in [CollectNestedAmbiguities](../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp). The failure occurs even without an initializer.
+
+### Case No.1
+
+```C++
+template<class> struct A {};
+template<class, class> struct B {};
+template<class> struct C {};
+
+template<class T, class U>
+void f()
+{
+    A<B<C<T>, U>> h;
+}
+```
+
+The variable template `template<class T, class U> A<B<C<T>, U>> h;` at namespace scope parses, as does the local declaration `A<B<T, U>> h;`.
+
+**Implementation suggestion — Structural:** Check the nested ambiguities that share a branch trace before indexing them by that trace. Preserve all distinct alternatives for the statement without guessing which names denote templates.
 
 ## Deduction-Guide AST Classification
 

@@ -106,47 +106,144 @@ Only the file list and content below are subjest to change by this task.
 The "Current Progress" section is for recording recognized unsupported syntax in the input file, it is not part of the instruction.
 -->
 
-## Current Progress: Vlpp.Windows.i
+## Current Progress: VlppOS.i
 
-Release x64 first stopped at line 57769, column 1. Each of the five failures below reproduced independently. Tokenization failed before the parser could report earlier grammar errors. After temporary edits to 19 lines, `Experiment_Cpp` parsed all 351,880 lines and exited with code 0. The original file was restored.
+Release x64 `Experiment_Cpp` first stopped at line 48783, column 30. The first ten entries below describe syntax errors. After bypassing those errors, five more patterns failed while building the execution order and two failed during AST assembly.
 
-After the five fixes, Release x64 `Experiment_Cpp` parsed the unchanged 351,880 lines and exited with code 0. All eleven form feeds were whitespace. The complete conditional occupies line 135464, lines 135465 and 135466 are empty, and line 135467 keeps its original position.
+With temporary edits to 153 lines, `Experiment_Cpp` parsed all 193,945 lines and exited with code 0. The original file was restored byte for byte and remains unchecked.
 
-### Form Feed as Whitespace [FIXED]
+### Qualified Class Heads and Class Final
 
-Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#file-input-attachments-and-lookup).
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#qualified-class-heads-and-class-final).
 
-Eleven lines contain only a form feed (U+000C). The original lexer rejected it at column 1.
+Six class definitions use `final`. Fifteen out-of-class definitions qualify the class or struct name. Each form failed independently.
 
-- Line 57769 follows the `ATTRIBUTES_AND_SID` typedef.
-- Lines 58361 and 263650 contain the same byte `0C`.
+- Line 48783 declares `class HttpRequestConnection final`. The first error was at `final` in column 30.
+- Line 107103 uses `class _Compressed_pair<_Ty1, _Ty2, false> final`.
+- Line 163351 declares `class SocketHttpClient::Impl : public Object`. The parser stopped at the base-clause colon in column 31.
 
-### Translation-Phase Line Splicing Requires a Scanner [FIXED]
+### Defaulted Functions After a Trailing Requires-Clause
 
-Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#file-input-attachments-and-lookup).
+Described in [doc/cpp/Cases_20.md](../../doc/cpp/Cases_20.md#defaulted-functions-after-a-trailing-requires-clause).
 
-- Line 135464 ends the condition in `HRESULT_FROM_SETUPAPI` with a backslash at column 147 before the next line's `?`.
-- Line 135465 ends the true operand with another backslash before the next line's `:`.
+Eight special member definitions parsed as declarations after removing only `= default`.
 
-### MSVC Pragmas in Class Heads [FIXED]
+- Lines 98186–98188 default `subrange()` after `requires default_initializable<_It>`. The parser stopped at `default` in column 11.
+- Lines 118397–118399 default the constrained `~_Variantish()`.
+- Lines 118401–118405 default a copy assignment operator after a three-part constraint.
 
-Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
+### Trailing Commas in Braced Initializer Lists
 
-Three struct heads wrap `__declspec(no_init_all)` in warning push, disable and pop pragmas. Removing just the pragmas preserves both `__declspec` specifiers.
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#trailing-commas-in-braced-initializer-lists).
 
-- Line 51509 declares `_CONTEXT`. Parsing originally stopped at the first `__pragma` in column 38, just after `__declspec(align(16))`.
-- Line 54016 declares `_ARM64_NT_CONTEXT` with the same sequence.
-- Line 54100 declares `_ARM64EC_NT_CONTEXT` with the same sequence.
+- Lines 106447–106450 return two pointers in braces. The comma after the second cast caused the parser to stop at `}` on line 106450.
+- Line 158241 ends the last entry of `_Known_leap_seconds` with a comma.
+- Line 192075 ends the last color in `canonicalColor16` with a comma.
 
-### Unnamed Bit-Fields [FIXED]
+### Static Lambdas
 
-Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#reuse-from-declarations).
+Described in [doc/cpp/Cases_23.md](../../doc/cpp/Cases_23.md#static-lambdas).
 
-- Line 69887 declares `int :7;` after `AmaskValue` in `_ImageArchitectureHeader`. Parsing originally stopped at the colon.
-- Line 69889 declares `int :16;` after `AmaskShift`.
+- Line 110344 places `static` after the lambda parameter list in `_Reallocate_grow_by`.
+- Line 117460 passes `[](_Ty _Val) static { return _Countr_zero_bsf(_Val); }` to `_Callback`.
+- Line 158157 uses `[](const auto& _Tz, const auto& _Sv) static`.
 
-### MSVC Declaration Specifiers After Typedef [FIXED]
+### MSVC Pragmas at the End of a Block
 
-Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#typedef-declarations-and-aliases-reach-the-same-type-shape-differently).
+Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-pragmas-at-the-end-of-a-block).
 
-- Line 246180 starts `typedef __declspec(dllimport) BOOL (__stdcall *PFN_CERT_IS_WEAK_HASH)(`. The original parser accepted this declaration only after moving `__declspec(dllimport)` before `typedef`.
+- Line 126093 places `__pragma(warning(pop))` after the assignment's semicolon. The parser expected another statement at `}` on line 126094.
+- Line 126391 ends another `_Getcat` block the same way. Removing just the two pop pragmas preserved the push and disable pragmas before both assignments.
+
+### Structured Bindings
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#structured-bindings).
+
+- Line 141756 binds `const auto [_Next, _Is_usv]` to the result of `_Decode_utf`. The parser stopped at `_Next`.
+- Line 151426 binds `auto [_Ptr, _Size, _Actual_allocation_size]` to the result of `_Str._Release_to_buffer(_Al)`.
+
+### User-Defined Literal Tokens
+
+Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#user-defined-literal-tokens).
+
+- Line 142858 returns `"0b"sv`. The parser stopped at the suffix `sv`.
+- Lines 142862 and 142867 return `"0x"sv` and `"0"sv`.
+
+### Designated Initializers
+
+Described in [doc/cpp/Cases_20.md](../../doc/cpp/Cases_20.md#designated-initializers).
+
+- Line 143873 initializes `_Arg_formatter` with `._Ctx` and `._Specs`. The parser stopped at the first dot.
+- Line 144090 returns `{.out = _Buf._Out(), .size = _Buf._Count()}`.
+- Line 192462 nests `.c` and `.style` inside the initializer for `.character`.
+
+### Virtual Base Specifiers
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#virtual-base-specifiers).
+
+- Line 146739 declares `class basic_ostream : virtual public basic_ios<_Elem, _Traits>`. The parser stopped at `public`.
+- Line 147779 uses the same base for `basic_istream`.
+- Line 48785 uses the accepted order `public virtual IHttpRequestConnection`.
+
+### Over-Reserved Identifiers
+
+Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#over-reserved-identifiers).
+
+- Line 193629 declares the local variable `auto final = inputBytes[end];`. The parser stopped at `final`.
+- Line 193630 compares `final == 'u'`.
+- Line 193795 uses `switch (final)`.
+
+### Ambiguity in Variable Template Partial Specializations
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#ambiguity-in-variable-template-partial-specializations).
+
+The debugger traced the first crash to an out-of-range trace index in [BuildStepListUntilFirstRawBranchTrace](../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp). The temporary edits parenthesized the initializers of seven affected specializations.
+
+- Line 92388 specializes `_Is_trivially_swappable_v<chrono::duration<_Rep, _Period>>` with initializer `_Is_trivially_swappable_v<_Rep>`. This declaration alone crashed the parser.
+- Lines 102521–102522 specialize `_Is_implementation_handled_char_traits<char_traits<_Elem>>`. In isolation this reported `BuildStepList corrupted with a currentTrace after startIns.`
+- Line 175484 specializes `_Is_trivially_ranges_swappable_v<_Ty[_Len]>` with initializer `_Is_trivially_ranges_swappable_v<_Ty>`.
+
+### Nested Template-Ids in Initializer Lists and Calls
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#nested-template-ids-in-initializer-lists-and-calls).
+
+These arguments also failed during `ResolveAmbiguity/BuildExecutionOrder`.
+
+- Line 98213 passes `bool_constant<_Store_size<_It, _Se, _Ki>>{}` to a delegating constructor. Parenthesizing that argument sufficed.
+- Line 104533 passes `make_index_sequence<tuple_size_v<remove_reference_t<_Tpl>>>{}` to a `tuple` constructor. Removing the inner `remove_reference_t` layer let it parse.
+- Line 160493 ends a braced initializer with `hh_mm_ss<duration<_Rep, _Period>>::fractional_width`. Parenthesizing just that expression let the function parse.
+
+### Consecutive Defaulted Non-Type Template Parameters
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#consecutive-defaulted-non-type-template-parameters).
+
+- Line 123094 ends a `unique_ptr` constructor template header with `_Unique_ptr_enable_default_t<_Dx2> = 0, _Enable_ctor_reset<_Uty> = 0`. Lines 123094–123095 alone reproduced the stack overflow. The debugger showed [BuildStepListForAmbiguity](../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp) repeatedly entering the same ambiguity.
+
+### Local Declarations with Nested Template-Ids
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#local-declarations-with-nested-template-ids).
+
+- Lines 143864–143866 declare `_Specs_checker<_Specs_handler<basic_format_parse_context<_CharT>, _Context>> _Handler(...)`. [CollectNestedAmbiguities](../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp) tried to insert a duplicate branch key. The temporary edit removed the inner `basic_format_parse_context` layer from both the declared type and the braced argument.
+
+### Mixed Comparisons in a Logical OR Expression
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#mixed-comparisons-in-a-logical-or-expression).
+
+- Line 192511 includes `x2 < clip.x1 || y2 < clip.y1 || x1 >= clip.x2 || y1 >= clip.y2`. The condition alone reproduced the execution-order error. Parenthesizing `y2 < clip.y1` let it parse.
+
+### Ambiguous Classic-For Init-Statements
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#ambiguous-classic-for-init-statements).
+
+AST assembly failed because [ForStatLoopCondition](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt) cannot store both readings of a loop initializer. The temporary edits replaced the type with `auto` in four pointer, seven reference and three template-id declarations, keeping any `*` or `&`.
+
+- Line 102338 starts with `for (_Elem* _Next = _First;`. The debugger showed a variable declaration and an assignment expression in the two candidates.
+- Line 121848 uses `size_t& _Idx = _Guard._Index`. This reference initializer reproduced the same failure in isolation.
+- Line 174009 uses `_Iter_diff_t<_FwdIt> _Inc = 0`. The expression candidate reads the angle brackets as comparisons.
+
+### Function Bodies with Ambiguous Sizeof Conditions
+
+Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#function-bodies-with-ambiguous-sizeof-conditions).
+
+- Line 106672 tests `sizeof(_Unsigned_type) > sizeof(_Size_type)` in `_Convert_size`. AST assembly tried to assign two alternatives for the block on lines 106667–106679 to [VarStatInit.stat](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt), which requires a single block.
+- Line 117623 tests `sizeof(_Ty) < sizeof(unsigned int)` in `bit_ceil`. Both functions parsed after adding parentheses around their conditions.

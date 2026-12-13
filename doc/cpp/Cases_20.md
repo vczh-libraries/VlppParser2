@@ -15,6 +15,8 @@
 - Lambda Constraints
   - Case No.1
   - Case No.2
+- Defaulted Functions After a Trailing Requires-Clause
+  - Case No.1
 - Coroutines
   - Case No.1
   - Case No.2
@@ -164,6 +166,22 @@ auto noFunctionParameters = []<typename T> requires Any<T>
 ```
 
 **Implementation suggestion — Structural:** Store the template-head requires-clause on `GenericHeader` in `Syntax/Ast/Ast.txt` and the trailing requires-clause on `DeclaratorFunctionPart` in `Syntax/Ast/Types.txt`. Generalize `Syntax/Syntax/Generic.txt::_GenericHeader` and `DeclaratorComponents.txt::_DeclaratorFunctionPartOptionalParameters`, then let `Syntax/Syntax/Expressions.txt::_LambdaExpr` compose those shared pieces without lambda-only constraint productions.
+
+## Defaulted Functions After a Trailing Requires-Clause
+
+BuiltIn-Cpp accepts a constrained constructor declaration and an unconstrained defaulted constructor. Combining them fails because `_DeclaratorFunctionPart` consumes `= default` through `_FunctionKeyword` before it reads the trailing requires-clause. In a defaulted definition the clause comes first.
+
+### Case No.1
+
+```C++
+template<typename T>
+struct Wrapper
+{
+    Wrapper() requires (sizeof(T) > 1) = default;
+};
+```
+
+**Implementation suggestion — Structural:** Let the declaration rules in [DeclarationVariable.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) consume the defaulted body after the complete declarator, including its constraint. Share this boundary with [function suffixes after a trailing return type](Cases_17.md#function-suffixes-after-a-trailing-return-type) for constructors, destructors and assignment operators.
 
 ## Coroutines
 
