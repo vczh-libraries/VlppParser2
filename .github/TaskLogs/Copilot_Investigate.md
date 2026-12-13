@@ -279,7 +279,7 @@ Both x64 builds succeeded with no warnings or errors. Debug `BuiltInTest_Cpp` di
 
 # PROPOSALS
 
-- No.1 Preserve each complete template argument list
+- No.1 Preserve each complete template argument list [CONFIRMED]
 
 ## No.1 Preserve each complete template argument list
 
@@ -288,3 +288,83 @@ In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt`, `_Gen
 Enable ambiguity at the existing shared list type. The AST compiler in `<VlppParser2 repo>/Source/ParserGen/CompileAst.cpp` creates a concrete subtype for the properties and a sibling for the candidates when a class with fields has `@ambiguous`. This matches the treatment of `VarParanthesisInit` in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt`. Both owners can retain their current field type. Lookup can select a reading later. The token transitions, expression priorities and `allow_GT` are independent of this choice and should have the same recognition cost on existing inputs.
 
 ### CODE CHANGE
+
+- Add `@ambiguous` to the public sealed `GenericArguments` in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt`. Regenerate through `BuiltInTest_Compiler`. Leave the two owner fields and the grammar intact.
+- In `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp`, use `RequireArgumentList` in `TestCppHelper.h` to borrow the concrete subtype's elements. Convert the previous direct accesses in `TestAmbiguity.cpp`, `TestDecls.cpp`, `TestTypeExpr.cpp` and `TestTraced.cpp`. Require both list shapes, source ranges and statement alternatives in the new traced tests. Check the fixture against the unchanged experiment spelling.
+- Review of the local JSON showed three expression statements. Merely finding one can miss a regression if the comparison against `x` disappears but the shift survives. In `TestTraced.cpp`, find the greater-than comparison, check its operands and require the two complete lists on its left. Check that both declarations still name `x`. In `TestDecls.cpp`, require exactly one list element for `T[N]` before checking its two candidates.
+- Updated the lookup-dependent choices and rule summary in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`. Removed the resolved section and index entry in `<VlppParser2 repo>/doc/cpp/Cases_17.md`. Recorded the new root-qualified examples under Complete Friend Type Forms. Preserved the previous progress entry and added the next failure in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`.
+
+### CONFIRMED
+
+Release x64 `Experiment_Cpp` returned 0 on the original `VlppGlrParserCompiler.i`. The SHA-256 matched the failing input. Regenerating all 25 experiment files had left every hash unchanged.
+
+#### List and statement boundaries
+
+The generated files under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Generated` reflect the intended contract. Both fields in `CppAst.h` still point to `CppGenericArguments`. The assembler builds `CppGenericArgumentsCommon` with its elements and can wrap competing lists in `CppGenericArgumentsToResolve`. The copy, traversal and JSON visitors dispatch on both concrete classes. The generated TypeScript union distinguishes them by `$ast`.
+
+In the Debug x64 experiment on the new fixture, a breakpoint on the list resolver in `Cpp_Assembler.cpp` fired three times. Each time the two concrete candidates contained one and two arguments over the same range. The namespace control required no list resolution.
+
+| Fixture line | Spelling | Columns, one-based and inclusive |
+| --- | --- | --- |
+| 3 | Local declaration, expression branch | 13–23 |
+| 4 | Return expression | 20–30 |
+| 8 | Original `Array` example | 10–45 |
+
+In the expression trace, the two lists for `A` end at token 10. One owns the comparison `B<C` and the name `D<E>`. The other owns only `B`, whose two arguments are `C` and the comparison `D<E`. The enclosing expression also admits a comparison starting at `A`. The instruction stream resolves the list before this outer choice. Each parenthesized control has just the intended list.
+
+The local file trace resolves the competing lists at token 15. Token 16 can compare the resulting name with `x`. At the semicolon, token 18, the statement wrapper contains one declaration and three expression statements. The declaration matches the namespace control, including the single outer argument and both arguments of `B`. In the separate `T[N]` test the sole argument still carries its array-type and indexing candidates. All five new traces passed their JSON round trips.
+
+#### Recognition cost
+
+`MeasureRecognition` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp` samples both allocation pools after recognition and before replay. The retained counts below are distinct trace and return-stack IDs in the complete first-phase logs under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
+
+| Case | Peak paths | Allocated traces | Retained traces | Allocated stacks | Retained stacks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `Expr_NestedArgsOuter` | 90 | 427 | 89 | 286 | 73 |
+| `Expr_NestedArgsInner` | 180 | 605 | 89 | 454 | 73 |
+| `Expr_NestedArgsChoice` | 133 | 498 | 183 | 330 | 130 |
+| `File_NestedArgsGlobal` | 68 | 222 | 58 | 201 | 40 |
+| `File_NestedArgsLocal` | 266 | 1283 | 474 | 887 | 312 |
+
+The ambiguous expression falls between the controls on all three recognition measures, even though it retains more live branches. The block adds 198 peak paths, 1061 traces and 686 return stacks compared with the namespace input. It includes a function body and allows expression statements, so this difference includes recognition of those extra tokens and competing parses. Its peak of 266 matches the existing local and call cases.
+
+Scanned every trace header in each of the 191 existing first-phase logs against `9a9e143b`. Every maximum stayed the same. The maxima sum to 33,854 in each version.
+
+| Case | Original maximum | Updated maximum |
+| --- | ---: | ---: |
+| `File_NestedDeclNamespace` | 284 | 284 |
+| `File_NestedDeclShallow` | 692 | 692 |
+| `File_NestedDeclLocal` | 1251 | 1251 |
+| `File_NestedDeclCall` | 2248 | 2248 |
+| `File_ArgumentLocal` | 973 | 973 |
+
+Of the 190 previous JSON trees and 190 instruction listings, 61 of each changed. The same 61 first-phase logs and 33 logs in each later phase changed. Replacing `GenericArgumentsCommon` with the original `GenericArguments` spelling and restoring the six spaces of column padding in the trace diagrams reproduced all the old files after line-ending normalization. The retained trace and return-stack counts also matched for every existing input.
+
+#### Verification
+
+All twelve Debug x64 projects passed in order, with a solution rebuild after each of the five generators. The 3,163 cases ran without skipped files or memory leak reports.
+
+| Project | Passed |
+| --- | ---: |
+| `ParserTest_AstGen` | 3/3 |
+| `ParserTest_AstParserGen` | 44/44 |
+| `ParserTest_LexerAndParser` | 5/5 |
+| `ParserTest_ParserGen` | 152/152 |
+| `ParserTest_ParserGen_Compiler` | 180/180 |
+| `BuiltInTest_Compiler` | 56/56 |
+| `ParserTest_LexerAndParser_Generated` | 29/29 |
+| `ParserTest_ParserGen_Generated` | 477/477 |
+| `BuiltInTest_Json` | 142/142 |
+| `BuiltInTest_Xml` | 25/25 |
+| `BuiltInTest_Workflow` | 861/861 |
+| `BuiltInTest_Cpp` | 1189/1189 |
+
+After strengthening the assertions, rebuilt and reran `BuiltInTest_Cpp` in Debug and Release x64. Both builds reported zero warnings and errors. Both runs passed all 1,189 cases and matched the first run's SHA-256 hashes for all 704 outputs, including 195 JSON trees, 195 instruction listings and 196, 59 and 59 trace logs across the three phases.
+
+In `<VlppParser2 repo>/Test/TypeScript`, `prepare.ps1` and `npm run build` passed. The package checks JSON, XML and Workflow. A separate strict TypeScript check in memory assigned all 195 C++ JSON trees to the corresponding generated types with zero diagnostics.
+
+#### Next experiment result
+
+The three Workflow files passed in Release x64. The next input, `GacUI.i`, stopped on the semicolon at line 104263, column 55. Removing only the global qualifier after `friend class` in 300 declarations exposed the same gap after `friend struct` on line 122527, column 176. Removing those 486 qualifiers as well let the 348,107-line file parse. The two relative declarations in the updated C++17 friend example succeeded together, and each root-qualified form reproduced the error independently.
+
+Restored the original file (SHA-256 `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`) and confirmed the original error again. Left the file unchecked and stopped at this first failed input. No friend grammar changed.
