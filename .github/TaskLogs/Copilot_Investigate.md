@@ -456,3 +456,15 @@ Require one member containing two equal-span declarator parts for the empty type
 The Release x64 suite passed 1,087 cases with just the first patch. A temporary instrumented run reproduced all 93 recognition results and recorded the additional rows below. All four typed sizes reached the end of recognition and failed the warm-up with `Type "cpp_parser::CppClassMemberPart" is not configured to allow ambiguity.` The paired member case failed the same way. The first-phase trace for the minimal input shows both closing braces at 48 and 51 and both semicolon paths at 60 and 67. Replay constructs a second declaration for the body path, builds the enclosing section twice and calls `ResolveAmbiguity(ClassMemberPart, 0)`. The no-semicolon and nonempty controls both replay successfully.
 
 The original file has SHA-256 `08AB803A171344A636D7BCF2533A995A1BDE4DAE99F76715698E73ADA1A2C03A`. An initial probe equated the reader's list length to the physical line count. The file ends in CRLF, so `ReadAllLinesByBom` returns 44,114 entries including an empty final string. Use the experiment's unchanged reader and verify the 44,113 physical lines separately. Baseline recognition used 576 peak paths, 1,565,440 traces and 1,365,946 return stacks. Median full parsing took 1,074,827 µs.
+
+# PROPOSALS
+
+- No.1 Give each declaration its complete run of separators
+
+## No.1 Give each declaration its complete run of separators
+
+The two typed alternatives already share a common ambiguity-enabled declarator part. Give each the same endpoint by consuming trailing separators on both paths, including the required first literal on the initializer path. Use a single nonempty `_DeclSemicolon` for either a bare semicolon or one with attributes. Calls without a destination use `BuildDiscardRuleSyntax` in <VlppParser2 repo>/Source/ParserGen/CompileSyntax_CompileSyntax.cpp. Discard the returned `BalancedToken` and intermediate attribute results. A failed attempt before a real declaration must leave its leading attributes available.
+
+Let file and body entries and access labels take a leading run. Leave a wrapped declaration as the only owner of its trailing run and keep the empty unbraced linkage form. Remove the old untyped preference and empty-declaration AST. Keep block statements on their existing route. Compare the new paths at attribute prefixes as well as successful replay before deciding whether to keep this design.
+
+### CODE CHANGE
