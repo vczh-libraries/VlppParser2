@@ -589,3 +589,15 @@ Use the original 351,880 physical lines of `Vlpp.Windows.i` at <VlppParser2 repo
 Use the supplied lexer and file fixtures to check token spans, physical rows, comments, raw strings, directives, doubled backslashes, trailing whitespace and a final backslash without a successor. Check the ASTs for ordered class-head specifiers, named and unnamed widths with a single comma chain, and typedef wrapper, pointer and parameter ownership. Reject missing widths, unnamed ordinary declarations and stray backslashes. Compare the supplied pairs, plain typedefs, class heads and constructors for extra recognition paths, trace ID jumps, replay ambiguity and JSON round trips. Defer a feature if it causes significant performance loss. Run all twelve Debug x64 test projects and generator rebuilds in <VlppParser2 repo>/Project.md order, inspect for leaks and skipped files, then run the TypeScript preparation and package build.
 
 The eleven patch blocks passed the combined cached check. The original Release x64 experiment failed at 57769, column 1. With temporary isolated probes in <VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp, all 1,099 tests passed including the expected rejections. The raw lexer rejected byte 12 at (2,1), the continuation at (1,7) and the remaining backslash of the four-digit escape at (1,5). Independent recognition stopped on the pragma head, the mixed padding list, padding after an access label and the specifier after typedef. Their peak concurrent paths, allocated traces and return stacks were respectively 3/18/19, 27/59/53, 11/21/18 and 1/2/4. The two-specifier head, named list, other member colons, plain callback and prefix callback all completed recognition, replay and JSON round trips. Retain the five successful controls in the final comparison.
+
+# PROPOSALS
+
+- No.1 Prepare physical source lines and specialize the existing declaration rules
+
+## No.1 Prepare physical source lines and specialize the existing declaration rules
+
+Keep the change within BuiltIn-Cpp. The lexer needs a literal form feed and a fixed-width four-hex-digit identifier escape. Deleting a backslash token after lexing would lose token boundaries, so let the file reader join the pieces before commenting directives. Use incremental lexical state to protect raw string bodies and keep the row slots. Leave macro expansion to MSVC.
+
+Use the existing balanced payload and declarator AST. Distinguish class-head keywords from ordinary declaration keywords by their position. Give only class members a switch enabling a required width without a name. Let the shared expression ladder stop at an unparenthesized comma so the list owns each field. Attach repeated specifiers after typedef to its wrapped declaration. Compare recognition and replay with the unmodified controls to catch any extra costs of specializing these paths.
+
+### CODE CHANGE
