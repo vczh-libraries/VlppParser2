@@ -5,7 +5,7 @@
 
 +----------------------+
 | [0]: <Start>         |
-| [2408][_File] BEGIN  |
+| [2430][_File] BEGIN  |
 | [AST-INSTRUCTIONS]:  |
 | [SUCCESORS 2-2]: [2] |
 +----------------------+
@@ -14,59 +14,59 @@
  +
  |
 [0]
-++================================================================================================================================================++
-|| [2]: {DECL_STRUCT} struct                                                                                                                      ||
-|| [1741][_ClassDecl]< ( "class" | "struct" @ | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody >        ||
-|| [AST-INSTRUCTIONS]:                                                                                                                            ||
-||   + StackBegin()                                                                                                                               ||
-||   + Token(2)                                                                                                                                   ||
-|| [RETURN STACK]:                                                                                                                                ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       ||
-|| [PREDECESSORS 0-0]: [0]                                                                                                                        ||
-|| [SUCCESORS 9-9]: [9]                                                                                                                           ||
-++================================================================================================================================================++
+++==================================================================================================================================================================++
+|| [2]: {DECL_STRUCT} struct                                                                                                                                        ||
+|| [1757][_ClassDecl]< ( ( "class" | "struct" @ | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                              ||
+||   + StackBegin()                                                                                                                                                 ||
+||   + Token(2)                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                  ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                 ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                   ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         ||
+|| [PREDECESSORS 0-0]: [0]                                                                                                                                          ||
+|| [SUCCESORS 9-9]: [9]                                                                                                                                             ||
+++==================================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++================================================================================================================================================++
-|| [9]: {ID} D                                                                                                                                    ||
-|| [1743][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID @ [ _GenericArguments ] [ "abstract" ] ] _ClassBody >        ||
-|| [AST-INSTRUCTIONS]:                                                                                                                            ||
-||   + EnumItem(1, 3)                                                                                                                             ||
-||   + Token(7)                                                                                                                                   ||
-|| [RETURN STACK]:                                                                                                                                ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       ||
-|| [PREDECESSORS 2-2]: [2]                                                                                                                        ||
-|| [SUCCESORS 15-15]: [15]                                                                                                                        ||
-++================================================================================================================================================++
+++==================================================================================================================================================================++
+|| [9]: {ID} D                                                                                                                                                      ||
+|| [1759][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID @ [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                              ||
+||   + EnumItem(1, 3)                                                                                                                                               ||
+||   + Token(8)                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                  ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                 ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                   ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         ||
+|| [PREDECESSORS 2-2]: [2]                                                                                                                                          ||
+|| [SUCCESORS 15-15]: [15]                                                                                                                                          ||
+++==================================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++===============================================================================================================================================================================++
-|| [15]: {COLON} :                                                                                                                                                               ||
-|| [1729][_ClassBody]< [ ":" @ _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                                           ||
-||   + StackBegin()                                                                                                                                                              ||
-||   + Token(0)                                                                                                                                                                  ||
-|| [RETURN STACK]:                                                                                                                                                               ||
-||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      ||
-|| [PREDECESSORS 9-9]: [9]                                                                                                                                                       ||
-|| [SUCCESORS 16-16]: [16]                                                                                                                                                       ||
-++===============================================================================================================================================================================++
+++=================================================================================================================================================================================================++
+|| [15]: {COLON} :                                                                                                                                                                                 ||
+|| [1745][_ClassBody]< [ ":" @ _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] >                   ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                             ||
+||   + StackBegin()                                                                                                                                                                                ||
+||   + Token(0)                                                                                                                                                                                    ||
+|| [RETURN STACK]:                                                                                                                                                                                 ||
+||   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                        ||
+|| [PREDECESSORS 9-9]: [9]                                                                                                                                                                         ||
+|| [SUCCESORS 16-16]: [16]                                                                                                                                                                         ||
+++=================================================================================================================================================================================================++
 [0]
  |
  +
@@ -74,17 +74,17 @@
 [0]
 ++======================================================================================================================================================================================================================++
 || [16]: {PUBLIC} public                                                                                                                                                                                                ||
-|| [1706][_ClassInheritance]< { _AttributeSpecifier } "public" @ _Type [ "..." ] >                                                                                                                                      ||
+|| [1722][_ClassInheritance]< { _AttributeSpecifier } "public" @ _Type [ "..." ] >                                                                                                                                      ||
 || [AST-INSTRUCTIONS]:                                                                                                                                                                                                  ||
 ||   + StackBegin()                                                                                                                                                                                                     ||
 ||   + Token(1)                                                                                                                                                                                                         ||
 || [RETURN STACK]:                                                                                                                                                                                                      ||
-||   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
-||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             ||
+||   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
+||   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             ||
 || [PREDECESSORS 15-15]: [15]                                                                                                                                                                                           ||
 || [SUCCESORS 17-17]: [17]                                                                                                                                                                                              ||
 ++======================================================================================================================================================================================================================++
@@ -100,17 +100,17 @@
 ||   + StackBegin()                                                                                                                                                                                                     ||
 ||   + Token(0)                                                                                                                                                                                                         ||
 || [RETURN STACK]:                                                                                                                                                                                                      ||
-||   [19][22][16]: _Identifier -> [2573][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) >                                                      ||
-||   [18][21][16]: _QualifiedName_Raw_SWITCH_COMBINED -> [3622][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                     ||
+||   [19][22][16]: _Identifier -> [2595][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) >                                                      ||
+||   [18][21][16]: _QualifiedName_Raw_SWITCH_COMBINED -> [3644][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                     ||
 ||   [17][20][16]: _QualifiedName_Raw_SWITCH_1allow_global -> [98][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                                                                                  ||
-||   [16][192][16]: _QualifiedTypeName -> [2295][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          ||
-||   [15][1271][16]: _Type -> [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           ||
-||   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
-||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             ||
+||   [16][192][16]: _QualifiedTypeName -> [2317][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          ||
+||   [15][1292][16]: _Type -> [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           ||
+||   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
+||   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             ||
 || [PREDECESSORS 16-16]: [16]                                                                                                                                                                                           ||
 || [SUCCESORS 18-18]: [18]                                                                                                                                                                                              ||
 ++======================================================================================================================================================================================================================++
@@ -119,7 +119,7 @@
 |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | [18]: <Ending>                                                                                                                                                                                                       |
-| [2573][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) >                                                                                     |
+| [2595][_QualifiedName_Raw_SWITCH_COMBINED]< ( _Identifier @ [ _GenericArguments ] | "template" _Identifier _GenericArguments ) >                                                                                     |
 | [AST-INSTRUCTIONS]:                                                                                                                                                                                                  |
 |   + EnumItem(0, 1)                                                                                                                                                                                                   |
 |   + CreateObject(NameIdentifier)                                                                                                                                                                                     |
@@ -129,16 +129,16 @@
 |   > StackBegin()                                                                                                                                                                                                     |
 |   > StackSlot(0)                                                                                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                                                                                      |
-|   [18][21][16]: _QualifiedName_Raw_SWITCH_COMBINED -> [3622][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                     |
+|   [18][21][16]: _QualifiedName_Raw_SWITCH_COMBINED -> [3644][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                     |
 |   [17][20][16]: _QualifiedName_Raw_SWITCH_1allow_global -> [98][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                                                                                  |
-|   [16][192][16]: _QualifiedTypeName -> [2295][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
-|   [15][1271][16]: _Type -> [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
-|   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
+|   [16][192][16]: _QualifiedTypeName -> [2317][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
+|   [15][1292][16]: _Type -> [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
+|   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
 | [PREDECESSORS 17-17]: [17]                                                                                                                                                                                           |
 | [SUCCESORS 19-19]: [19]                                                                                                                                                                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -147,7 +147,7 @@
 |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | [19]: <Ending>                                                                                                                                                                                                       |
-| [3622][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                                                                           |
+| [3644][_QualifiedName_Raw_SWITCH_1allow_global]<! !_QualifiedName_Raw_SWITCH_COMBINED @ !>                                                                                                                           |
 | [AST-INSTRUCTIONS]:                                                                                                                                                                                                  |
 |   + EnumItem(1, 5)                                                                                                                                                                                                   |
 |   + CreateObject(QualifiedName)                                                                                                                                                                                      |
@@ -161,14 +161,14 @@
 |   > StackBegin()                                                                                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                                                                                      |
 |   [17][20][16]: _QualifiedName_Raw_SWITCH_1allow_global -> [98][_QualifiedTypeName]<! !_QualifiedName_Raw_SWITCH_1allow_global @ !>                                                                                  |
-|   [16][192][16]: _QualifiedTypeName -> [2295][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
-|   [15][1271][16]: _Type -> [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
-|   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
+|   [16][192][16]: _QualifiedTypeName -> [2317][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
+|   [15][1292][16]: _Type -> [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
+|   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
 | [PREDECESSORS 18-18]: [18]                                                                                                                                                                                           |
 | [SUCCESORS 20-20]: [20]                                                                                                                                                                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -182,14 +182,14 @@
 |   + StackEnd()                                                                                                                                                                                                       |
 |   > StackBegin()                                                                                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                                                                                      |
-|   [16][192][16]: _QualifiedTypeName -> [2295][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
-|   [15][1271][16]: _Type -> [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
-|   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
+|   [16][192][16]: _QualifiedTypeName -> [2317][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                          |
+|   [15][1292][16]: _Type -> [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
+|   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
 | [PREDECESSORS 19-19]: [19]                                                                                                                                                                                           |
 | [SUCCESORS 21-21]: [21]                                                                                                                                                                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -198,17 +198,17 @@
 |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | [21]: <Ending>                                                                                                                                                                                                       |
-| [2295][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                                                                 |
+| [2317][_Type] BEGIN [pm-cr-rule: _QualifiedTypeName]                                                                                                                                                                 |
 | [AST-INSTRUCTIONS]:                                                                                                                                                                                                  |
 |   + StackEnd()                                                                                                                                                                                                       |
 | [RETURN STACK]:                                                                                                                                                                                                      |
-|   [15][1271][16]: _Type -> [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
-|   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
+|   [15][1292][16]: _Type -> [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                           |
+|   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
 | [PREDECESSORS 20-20]: [20]                                                                                                                                                                                           |
 | [SUCCESORS 22-22]: [22]                                                                                                                                                                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -217,128 +217,129 @@
 |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | [22]: <Ending>                                                                                                                                                                                                       |
-| [1707][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                                                      |
+| [1723][_ClassInheritance]< { _AttributeSpecifier } "public" _Type @ [ "..." ] >                                                                                                                                      |
 | [AST-INSTRUCTIONS]:                                                                                                                                                                                                  |
 |   + StackBegin()                                                                                                                                                                                                     |
 |   + StackEnd()                                                                                                                                                                                                       |
 |   > StackSlot(2)                                                                                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                                                                                      |
-|   [14][1298][15]: _ClassInheritance -> [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                                               |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
+|   [14][1320][15]: _ClassInheritance -> [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >                      |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                     |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                       |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                             |
 | [PREDECESSORS 21-21]: [21]                                                                                                                                                                                           |
 | [SUCCESORS 23-23]: [23]                                                                                                                                                                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
-+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| [23]: <Ending>                                                                                                                                                                |
-| [1730][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > |
-| [AST-INSTRUCTIONS]:                                                                                                                                                           |
-|   + EnumItem(3, 4)                                                                                                                                                            |
-|   + CreateObject(ClassInheritance)                                                                                                                                            |
-|   + Field(ClassInheritance::attributes, 0)                                                                                                                                    |
-|   + Field(ClassInheritance::type, 2)                                                                                                                                          |
-|   + Field(ClassInheritance::variadic, 3)                                                                                                                                      |
-|   + Field(ClassInheritance::accessor, 4)                                                                                                                                      |
-|   + StackEnd()                                                                                                                                                                |
-|   > StackSlot(1)                                                                                                                                                              |
-| [RETURN STACK]:                                                                                                                                                               |
-|   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      |
-| [PREDECESSORS 22-22]: [22]                                                                                                                                                    |
-| [SUCCESORS 24-24]: [24]                                                                                                                                                       |
-+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [23]: <Ending>                                                                                                                                                                                  |
+| [1746][_ClassBody]< [ ":" _ClassInheritance @ { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] >                   |
+| [AST-INSTRUCTIONS]:                                                                                                                                                                             |
+|   + EnumItem(3, 4)                                                                                                                                                                              |
+|   + CreateObject(ClassInheritance)                                                                                                                                                              |
+|   + Field(ClassInheritance::attributes, 0)                                                                                                                                                      |
+|   + Field(ClassInheritance::type, 2)                                                                                                                                                            |
+|   + Field(ClassInheritance::variadic, 3)                                                                                                                                                        |
+|   + Field(ClassInheritance::accessor, 4)                                                                                                                                                        |
+|   + StackEnd()                                                                                                                                                                                  |
+|   > StackSlot(1)                                                                                                                                                                                |
+| [RETURN STACK]:                                                                                                                                                                                 |
+|   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                        |
+| [PREDECESSORS 22-22]: [22]                                                                                                                                                                      |
+| [SUCCESORS 24-24]: [24]                                                                                                                                                                         |
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 [0]
  |
  +
  |
 [0]
-++===============================================================================================================================================================================++
-|| [24]: {LBRACE} {                                                                                                                                                              ||
-|| [1733][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" @ [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] > ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                                           ||
-||   + Token(4)                                                                                                                                                                  ||
-|| [RETURN STACK]:                                                                                                                                                               ||
-||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      ||
-|| [PREDECESSORS 23-23]: [23]                                                                                                                                                    ||
-|| [SUCCESORS 25-25]: [25]                                                                                                                                                       ||
-++===============================================================================================================================================================================++
+++=================================================================================================================================================================================================++
+|| [24]: {LBRACE} {                                                                                                                                                                                ||
+|| [1749][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" @ [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] >                   ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                             ||
+||   + Token(4)                                                                                                                                                                                    ||
+|| [RETURN STACK]:                                                                                                                                                                                 ||
+||   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                        ||
+|| [PREDECESSORS 23-23]: [23]                                                                                                                                                                      ||
+|| [SUCCESORS 25-25]: [25]                                                                                                                                                                         ||
+++=================================================================================================================================================================================================++
 [0]
  |
  +
  |
 [0]
-++===============================================================================================================================================================================++
-|| [25]: {RBRACE} }                                                                                                                                                              ||
-|| [1736][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" @ [ _MultiVarsDeclVariablePartSecond ] > ||
-|| [AST-INSTRUCTIONS]:                                                                                                                                                           ||
-||   + Token(7)                                                                                                                                                                  ||
-|| [RETURN STACK]:                                                                                                                                                               ||
-||   [13][1311][9]: _ClassBody -> [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        ||
-||   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                              ||
-||   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                   ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                      ||
-|| [PREDECESSORS 24-24]: [24]                                                                                                                                                    ||
-|| [SUCCESORS 26-26]: [26]                                                                                                                                                       ||
-++===============================================================================================================================================================================++
+++=================================================================================================================================================================================================++
+|| [25]: {RBRACE} }                                                                                                                                                                                ||
+|| [1752][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" @ [ _MultiVarsDeclVariablePartSecond ] >                   ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                             ||
+||   + Token(7)                                                                                                                                                                                    ||
+|| [RETURN STACK]:                                                                                                                                                                                 ||
+||   [13][1336][9]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > ||
+||   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                ||
+||   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                        ||
+|| [PREDECESSORS 24-24]: [24]                                                                                                                                                                      ||
+|| [SUCCESORS 26-26]: [26]                                                                                                                                                                         ||
+++=================================================================================================================================================================================================++
 |
 +
 |
-+------------------------------------------------------------------------------------------------------------------------------------------------+
-| [26]: <Ending>                                                                                                                                 |
-| [1746][_ClassDecl]< ( "class" | "struct" | "union" ) { _AttributeSpecifier } [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ >        |
-| [AST-INSTRUCTIONS]:                                                                                                                            |
-|   + CreateObject(ClassBody)                                                                                                                    |
-|   + Field(ClassBody::inheritances, 1)                                                                                                          |
-|   + Field(ClassBody::inheritances, 3)                                                                                                          |
-|   + Field(ClassBody::memberParts, 5)                                                                                                           |
-|   + Field(ClassBody::memberParts, 6)                                                                                                           |
-|   + Field(ClassBody::firstVarPart, 8)                                                                                                          |
-|   + StackEnd()                                                                                                                                 |
-|   > StackSlot(10)                                                                                                                              |
-| [RETURN STACK]:                                                                                                                                |
-|   [8][330][0]: _ClassDecl -> [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                               |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       |
-| [PREDECESSORS 25-25]: [25]                                                                                                                     |
-| [SUCCESORS 27-27]: [27]                                                                                                                        |
-+------------------------------------------------------------------------------------------------------------------------------------------------+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [26]: <Ending>                                                                                                                                                   |
+| [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > |
+| [AST-INSTRUCTIONS]:                                                                                                                                              |
+|   + CreateObject(ClassBody)                                                                                                                                      |
+|   + Field(ClassBody::inheritances, 1)                                                                                                                            |
+|   + Field(ClassBody::inheritances, 3)                                                                                                                            |
+|   + Field(ClassBody::memberParts, 5)                                                                                                                             |
+|   + Field(ClassBody::memberParts, 6)                                                                                                                             |
+|   + Field(ClassBody::firstVarPart, 8)                                                                                                                            |
+|   + StackEnd()                                                                                                                                                   |
+|   > StackSlot(11)                                                                                                                                                |
+| [RETURN STACK]:                                                                                                                                                  |
+|   [8][332][0]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                 |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                   |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         |
+| [PREDECESSORS 25-25]: [25]                                                                                                                                       |
+| [SUCCESORS 27-27]: [27]                                                                                                                                          |
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 |
 +
 |
 +------------------------------------------------------------------------------------------------------------------------------------------------+
 | [27]: <Ending>                                                                                                                                 |
-| [2073][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                            |
+| [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                            |
 | [AST-INSTRUCTIONS]:                                                                                                                            |
 |   + CreateObject(ClassDeclaration)                                                                                                             |
 |   + Field(ClassDeclaration::kind, 1)                                                                                                           |
 |   + Field(ClassDeclaration::kind, 3)                                                                                                           |
 |   + Field(ClassDeclaration::kind, 5)                                                                                                           |
 |   + Field(ClassDeclaration::headAttributes, 6)                                                                                                 |
-|   + Field(ClassDeclaration::name, 7)                                                                                                           |
-|   + Field(ClassDeclaration::arguments, 8)                                                                                                      |
-|   + Field(ClassDeclaration::abstractKeyword, 9)                                                                                                |
-|   + Field(ClassDeclaration::body, 10)                                                                                                          |
+|   + Field(ClassDeclaration::headKeywords, 7)                                                                                                   |
+|   + Field(ClassDeclaration::name, 8)                                                                                                           |
+|   + Field(ClassDeclaration::arguments, 9)                                                                                                      |
+|   + Field(ClassDeclaration::abstractKeyword, 10)                                                                                               |
+|   + Field(ClassDeclaration::body, 11)                                                                                                          |
 |   + StackEnd()                                                                                                                                 |
 |   > StackBegin()                                                                                                                               |
 | [RETURN STACK]:                                                                                                                                |
-|   [7][1279][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       |
+|   [7][1300][0]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                       |
 | [PREDECESSORS 26-26]: [26]                                                                                                                     |
 | [SUCCESORS 28-28]: [28]                                                                                                                        |
 +------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -347,12 +348,12 @@
 |
 +-------------------------------------------------------------------------------------------------------------+
 | [28]: <Ending>                                                                                              |
-| [2194][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                          |
+| [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                          |
 | [AST-INSTRUCTIONS]:                                                                                         |
 |   + StackEnd()                                                                                              |
 | [RETURN STACK]:                                                                                             |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
 | [PREDECESSORS 27-27]: [27]                                                                                  |
 | [SUCCESORS 29-29]: [29]                                                                                     |
 +-------------------------------------------------------------------------------------------------------------+
@@ -361,13 +362,13 @@
 |
 +---------------------------------------------------------------------------------------------------------------------------------------------------------+
 | [29]: <Leftrec>                                                                                                                                         |
-| [2195][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] _DeclSharedWithoutSemicolon _DeclSharedWithoutSemicolonAcceptKeyword |
+| [2217][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] _DeclSharedWithoutSemicolon _DeclSharedWithoutSemicolonAcceptKeyword |
 | [AST-INSTRUCTIONS]:                                                                                                                                     |
 |   + StackBegin()                                                                                                                                        |
 | [RETURN STACK]:                                                                                                                                         |
-|   [20][1458][28]: _DeclSharedWithoutSemicolon -> [2272][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                          |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                             |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                |
+|   [20][1494][28]: _DeclSharedWithoutSemicolon -> [2293][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                          |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                             |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                |
 | [PREDECESSORS 28-28]: [28]                                                                                                                              |
 | [SUCCESORS 30-30]: [30]                                                                                                                                 |
 +---------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -376,14 +377,14 @@
 |
 +-------------------------------------------------------------------------------------------------------------+
 | [30]: <Ending>                                                                                              |
-| [2272][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                               |
+| [2293][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                               |
 | [AST-INSTRUCTIONS]:                                                                                         |
 |   + Field(DeclarationCommon::keywords, 0)                                                                   |
 |   + StackEnd()                                                                                              |
 |   > StackBegin()                                                                                            |
 | [RETURN STACK]:                                                                                             |
-|   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+|   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
 | [PREDECESSORS 29-29]: [29]                                                                                  |
 | [SUCCESORS 31-31]: [31]                                                                                     |
 +-------------------------------------------------------------------------------------------------------------+
@@ -394,12 +395,12 @@
 [0]
 ++=============================================================================================================++
 || [31]: {SEMICOLON} ;                                                                                         ||
-|| [2271][_CompleteDecl]<! !_DeclSharedWithoutSemicolon ";" @ !>                                               ||
+|| [2292][_CompleteDecl]<! !_DeclSharedWithoutSemicolon ";" @ !>                                               ||
 || [AST-INSTRUCTIONS]:                                                                                         ||
 ||   + Token(1)                                                                                                ||
 || [RETURN STACK]:                                                                                             ||
-||   [6][1276][0]: _CompleteDecl -> [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> ||
-||   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    ||
+||   [6][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    ||
 || [PREDECESSORS 30-30]: [30]                                                                                  ||
 || [SUCCESORS 32-32]: [32]                                                                                     ||
 ++=============================================================================================================++
@@ -408,12 +409,12 @@
 |
 +----------------------------------------------------------------------------------------------------------+
 | [32]: <Ending>                                                                                           |
-| [2187][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                               |
+| [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                               |
 | [AST-INSTRUCTIONS]:                                                                                      |
 |   + StackEnd()                                                                                           |
 |   > StackBegin()                                                                                         |
 | [RETURN STACK]:                                                                                          |
-|   [0][1587][0]: _DeclRejectSemicolon -> [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
 | [PREDECESSORS 31-31]: [31]                                                                               |
 | [SUCCESORS 33-33]: [33]                                                                                  |
 +----------------------------------------------------------------------------------------------------------+
@@ -422,7 +423,7 @@
 |
 +------------------------------------------------------------------+
 | [33]: <Ending>                                                   |
-| [2410][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+| [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
 | [AST-INSTRUCTIONS]:                                              |
 |   + Field(DeclarationCommon::attributes, 0)                      |
 |   + StackEnd()                                                   |
@@ -436,7 +437,7 @@
 |
 +----------------------------+
 | [34]: <Ending>             |
-| [2409][_File] END [ENDING] |
+| [2431][_File] END [ENDING] |
 | [AST-INSTRUCTIONS]:        |
 |   + CreateObject(File)     |
 |   + Field(File::decls, 0)  |

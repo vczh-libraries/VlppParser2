@@ -1,0 +1,654 @@
+﻿================ EXECUTION STEPS ================
+[0]: 0@0 - 44@3
+
+==================== TRACES =====================
+
++----------------------+
+| [0]: <Start>         |
+| [2430][_File] BEGIN  |
+| [AST-INSTRUCTIONS]:  |
+| [SUCCESORS 3-3]: [3] |
++----------------------+
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================================================================================++
+|| [3]: {DECL_EXTERN} extern                                                                                                                     ||
+|| [2004][_ExternDeclRejectSemicolon]{{< "extern" @ STRING _DeclRejectSemicolon > ; < "extern" @ [ STRING ] "{" { _DeclRejectSemicolon } "}" >}} ||
+|| [AST-INSTRUCTIONS]:                                                                                                                           ||
+||   + StackBegin()                                                                                                                              ||
+||   + Token(0)                                                                                                                                  ||
+|| [RETURN STACK]:                                                                                                                               ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                        ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                   ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                      ||
+|| [PREDECESSORS 0-0]: [0]                                                                                                                       ||
+|| [SUCCESORS 5-5]: [5]                                                                                                                          ||
+++===============================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================================================================================++
+|| [5]: {STRING} "C++"                                                                                                                           ||
+|| [2005][_ExternDeclRejectSemicolon]{{< "extern" STRING @ _DeclRejectSemicolon > ; < "extern" [ STRING @ ] "{" { _DeclRejectSemicolon } "}" >}} ||
+|| [AST-INSTRUCTIONS]:                                                                                                                           ||
+||   + Token(1)                                                                                                                                  ||
+|| [RETURN STACK]:                                                                                                                               ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                        ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                   ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                      ||
+|| [PREDECESSORS 3-3]: [3]                                                                                                                       ||
+|| [SUCCESORS 7-7]: [7]                                                                                                                          ||
+++===============================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================================================++
+|| [7]: {DECL_CLASS} class                                                                                                                                          ||
+|| [1756][_ClassDecl]< ( ( "class" @ | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                              ||
+||   + StackBegin()                                                                                                                                                 ||
+||   + Token(0)                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                  ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                  ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                     ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                             ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                           ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         ||
+|| [PREDECESSORS 5-5]: [5]                                                                                                                                          ||
+|| [SUCCESORS 9-9]: [9]                                                                                                                                             ||
+++==================================================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================================================================================================++
+|| [9]: {__DECLSPEC} __declspec                                                                                                                                                                        ||
+|| [1112][_MSVC_Declspec]< "__declspec" @ _ParenthesizedTokens >                                                                                                                                       ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                                 ||
+||   + StackBegin()                                                                                                                                                                                    ||
+||   + Token(0)                                                                                                                                                                                        ||
+|| [RETURN STACK]:                                                                                                                                                                                     ||
+||   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            ||
+|| [PREDECESSORS 7-7]: [7]                                                                                                                                                                             ||
+|| [SUCCESORS 11-11]: [11]                                                                                                                                                                             ||
+++=====================================================================================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================================================================================================++
+|| [11]: {LPARENTHESIS} (                                                                                                                                                                              ||
+|| [1886][_ParenthesizedTokens]< "(" @ { _BalancedToken } ")" >                                                                                                                                        ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                                 ||
+||   + StackBegin()                                                                                                                                                                                    ||
+||   + Token(0)                                                                                                                                                                                        ||
+|| [RETURN STACK]:                                                                                                                                                                                     ||
+||   [20][849][9]: _ParenthesizedTokens -> [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                               ||
+||   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            ||
+|| [PREDECESSORS 9-9]: [9]                                                                                                                                                                             ||
+|| [SUCCESORS 13-13]: [13]                                                                                                                                                                             ||
+++=====================================================================================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++======================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================++
+|| [13]: {ID} dllimport                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ||
+|| [1776][_WordToken]< ( ID @ | "alignas" | "__ptr32" | "__ptr64" | "operator" | "new" | "delete" | "constexpr" | "concept" | "requires" | "consteval" | "const" | "volatile" | "__unaligned" | "override" | "noexcept" | "throw" | "decltype" | "__cdecl" | "__clrcall" | "__stdcall" | "__fastcall" | "__thiscall" | "__vectorcall" | "auto" | "void" | "bool" | "char" | "wchar_t" | "char8_t" | "char16_t" | "char32_t" | "short" | "int" | "__int8" | "__int16" | "__int32" | "__int64" | "long" | "float" | "double" | "signed" | "unsigned" | "static" | "virtual" | "explicit" | "inline" | "__inline" | "__forceinline" | "register" | "mutable" | "thread_local" | "abstract" | "final" | "class" | "struct" | "enum" | "union" | "namespace" | "typedef" | "using" | "friend" | "extern" | "template" | "__asm" | "return" | "break" | "continue" | "goto" | "if" | "else" | "while" | "do" | "for" | "switch" | "case" | "default" | "try" | "catch" | "__try" | "__except" | "__finally" | "__leave" | "__if_exists" | "__if_not_exists" | "true" | "false" | "this" | "nullptr" | "__nullptr" | "typeid" | "alignof" | "__alignof" | "__uuidof" | "__is_convertible_to" | "sizeof" | "dynamic_cast" | "static_cast" | "const_cast" | "reinterpret_cast" | "safe_cast" | "typename" | "public" | "protected" | "private" | "__pragma" | "__declspec" | "static_assert" ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ||
+||   + StackBegin()                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ||
+||   + Token(0)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         ||
+|| [RETURN STACK]:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ||
+||   [23][1358][11]: _WordToken -> [1947][_BalancedToken]<! !_WordToken @ !>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ||
+||   [22][1357][11]: _BalancedToken -> [1887][_ParenthesizedTokens]< "(" { _BalancedToken @ } ")" >                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ||
+||   [20][849][9]: _ParenthesizedTokens -> [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ||
+||   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody >                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ||
+|| [PREDECESSORS 11-11]: [11]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           ||
+|| [SUCCESORS 14-14]: [14]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ||
+++======================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================++
+|
++
+|
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [14]: <Ending>                                                                                                                                                                                      |
+| [1947][_BalancedToken]<! !_WordToken @ !>                                                                                                                                                           |
+| [AST-INSTRUCTIONS]:                                                                                                                                                                                 |
+|   + CreateObject(BalancedToken)                                                                                                                                                                     |
+|   + Field(BalancedToken::first, 0)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 1)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 2)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 3)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 4)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 5)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 6)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 7)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 8)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 9)                                                                                                                                                                  |
+|   + Field(BalancedToken::first, 10)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 11)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 12)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 13)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 14)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 15)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 16)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 17)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 18)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 19)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 20)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 21)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 22)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 23)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 24)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 25)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 26)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 27)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 28)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 29)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 30)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 31)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 32)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 33)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 34)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 35)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 36)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 37)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 38)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 39)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 40)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 41)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 42)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 43)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 44)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 45)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 46)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 47)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 48)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 49)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 50)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 51)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 52)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 53)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 54)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 55)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 56)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 57)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 58)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 59)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 60)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 61)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 62)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 63)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 64)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 65)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 66)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 67)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 68)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 69)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 70)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 71)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 72)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 73)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 74)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 75)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 76)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 77)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 78)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 79)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 80)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 81)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 82)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 83)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 84)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 85)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 86)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 87)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 88)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 89)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 90)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 91)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 92)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 93)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 94)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 95)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 96)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 97)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 98)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 99)                                                                                                                                                                 |
+|   + Field(BalancedToken::first, 100)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 101)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 102)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 103)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 104)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 105)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 106)                                                                                                                                                                |
+|   + Field(BalancedToken::first, 107)                                                                                                                                                                |
+|   + StackEnd()                                                                                                                                                                                      |
+|   > StackBegin()                                                                                                                                                                                    |
+| [RETURN STACK]:                                                                                                                                                                                     |
+|   [22][1357][11]: _BalancedToken -> [1887][_ParenthesizedTokens]< "(" { _BalancedToken @ } ")" >                                                                                                    |
+|   [20][849][9]: _ParenthesizedTokens -> [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                               |
+|   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > |
+|   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            |
+| [PREDECESSORS 13-13]: [13]                                                                                                                                                                          |
+| [SUCCESORS 15-15]: [15]                                                                                                                                                                             |
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [15]: <Ending>                                                                                                                                                                                      |
+| [1887][_ParenthesizedTokens]< "(" { _BalancedToken @ } ")" >                                                                                                                                        |
+| [AST-INSTRUCTIONS]:                                                                                                                                                                                 |
+|   + StackEnd()                                                                                                                                                                                      |
+|   > StackSlot(1)                                                                                                                                                                                    |
+| [RETURN STACK]:                                                                                                                                                                                     |
+|   [20][849][9]: _ParenthesizedTokens -> [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                               |
+|   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > |
+|   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            |
+| [PREDECESSORS 14-14]: [14]                                                                                                                                                                          |
+| [SUCCESORS 19-19]: [19]                                                                                                                                                                             |
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=====================================================================================================================================================================================================++
+|| [19]: {RPARENTHESIS} )                                                                                                                                                                              ||
+|| [1888][_ParenthesizedTokens]< "(" { _BalancedToken } ")" @ >                                                                                                                                        ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                                 ||
+||   + Token(2)                                                                                                                                                                                        ||
+|| [RETURN STACK]:                                                                                                                                                                                     ||
+||   [20][849][9]: _ParenthesizedTokens -> [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                               ||
+||   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            ||
+|| [PREDECESSORS 15-15]: [15]                                                                                                                                                                          ||
+|| [SUCCESORS 20-20]: [20]                                                                                                                                                                             ||
+++=====================================================================================================================================================================================================++
+|
++
+|
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [20]: <Ending>                                                                                                                                                                                      |
+| [1113][_MSVC_Declspec]< "__declspec" _ParenthesizedTokens @ >                                                                                                                                       |
+| [AST-INSTRUCTIONS]:                                                                                                                                                                                 |
+|   + CreateObject(BalancedToken)                                                                                                                                                                     |
+|   + Field(BalancedToken::first, 0)                                                                                                                                                                  |
+|   + Field(BalancedToken::children, 1)                                                                                                                                                               |
+|   + Field(BalancedToken::last, 2)                                                                                                                                                                   |
+|   + StackEnd()                                                                                                                                                                                      |
+|   > StackSlot(1)                                                                                                                                                                                    |
+| [RETURN STACK]:                                                                                                                                                                                     |
+|   [18][1328][7]: _MSVC_Declspec -> [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > |
+|   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                   |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                     |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                        |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                                |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                              |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                         |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                            |
+| [PREDECESSORS 19-19]: [19]                                                                                                                                                                          |
+| [SUCCESORS 21-21]: [21]                                                                                                                                                                             |
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [21]: <Ending>                                                                                                                                                   |
+| [1763][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec @ ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody > |
+| [AST-INSTRUCTIONS]:                                                                                                                                              |
+|   + CreateObject(DeclaratorKeyword)                                                                                                                              |
+|   + Field(DeclaratorKeyword::keyword, 0)                                                                                                                         |
+|   + Field(DeclaratorKeyword::payload, 1)                                                                                                                         |
+|   + StackEnd()                                                                                                                                                   |
+|   > EnumItem(0, 1)                                                                                                                                               |
+|   > StackSlot(7)                                                                                                                                                 |
+| [RETURN STACK]:                                                                                                                                                  |
+|   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                  |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                     |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                             |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                           |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         |
+| [PREDECESSORS 20-20]: [20]                                                                                                                                       |
+| [SUCCESORS 25-25]: [25]                                                                                                                                          |
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================================================++
+|| [25]: {ID} _Lockit                                                                                                                                               ||
+|| [1759][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID @ [ _GenericArguments ] [ "abstract" ] ] _ClassBody > ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                              ||
+||   + Token(8)                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                  ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                  ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                     ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                             ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                           ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         ||
+|| [PREDECESSORS 21-21]: [21]                                                                                                                                       ||
+|| [SUCCESORS 31-31]: [31]                                                                                                                                          ||
+++==================================================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================================================================================++
+|| [31]: {LBRACE} {                                                                                                                                                                                 ||
+|| [1749][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" @ [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" [ _MultiVarsDeclVariablePartSecond ] >                    ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                              ||
+||   + StackBegin()                                                                                                                                                                                 ||
+||   + Token(4)                                                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                                                  ||
+||   [27][1336][25]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                             ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                           ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                         ||
+|| [PREDECESSORS 25-25]: [25]                                                                                                                                                                       ||
+|| [SUCCESORS 32-32]: [32]                                                                                                                                                                          ||
+++==================================================================================================================================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==================================================================================================================================================================================================++
+|| [32]: {RBRACE} }                                                                                                                                                                                 ||
+|| [1752][_ClassBody]< [ ":" _ClassInheritance { "," _ClassInheritance } ] "{" [ _ClassMemberPartFirst ] { _ClassMemberPartSecond } "}" @ [ _MultiVarsDeclVariablePartSecond ] >                    ||
+|| [AST-INSTRUCTIONS]:                                                                                                                                                                              ||
+||   + Token(7)                                                                                                                                                                                     ||
+|| [RETURN STACK]:                                                                                                                                                                                  ||
+||   [27][1336][25]: _ClassBody -> [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > ||
+||   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                                                ||
+||   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                                  ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                     ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                                                             ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                                                           ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                                                      ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                                                         ||
+|| [PREDECESSORS 31-31]: [31]                                                                                                                                                                       ||
+|| [SUCCESORS 33-33]: [33]                                                                                                                                                                          ||
+++==================================================================================================================================================================================================++
+|
++
+|
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [33]: <Ending>                                                                                                                                                   |
+| [1762][_ClassDecl]< ( ( "class" | "struct" | "union" ) { ( _AttributeSpecifier | _MSVC_Declspec ) } ) [ ID [ _GenericArguments ] [ "abstract" ] ] _ClassBody @ > |
+| [AST-INSTRUCTIONS]:                                                                                                                                              |
+|   + CreateObject(ClassBody)                                                                                                                                      |
+|   + Field(ClassBody::inheritances, 1)                                                                                                                            |
+|   + Field(ClassBody::inheritances, 3)                                                                                                                            |
+|   + Field(ClassBody::memberParts, 5)                                                                                                                             |
+|   + Field(ClassBody::memberParts, 6)                                                                                                                             |
+|   + Field(ClassBody::firstVarPart, 8)                                                                                                                            |
+|   + StackEnd()                                                                                                                                                   |
+|   > StackSlot(11)                                                                                                                                                |
+| [RETURN STACK]:                                                                                                                                                  |
+|   [14][332][5]: _ClassDecl -> [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                  |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                     |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                             |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                           |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                                      |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                         |
+| [PREDECESSORS 32-32]: [32]                                                                                                                                       |
+| [SUCCESORS 34-34]: [34]                                                                                                                                          |
++------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------------------------------------------------------------------------+
+| [34]: <Ending>                                                                                                                                  |
+| [2092][_DeclSharedWithoutSemicolonAcceptKeyword]<! !_ClassDecl @ !>                                                                             |
+| [AST-INSTRUCTIONS]:                                                                                                                             |
+|   + CreateObject(ClassDeclaration)                                                                                                              |
+|   + Field(ClassDeclaration::kind, 1)                                                                                                            |
+|   + Field(ClassDeclaration::kind, 3)                                                                                                            |
+|   + Field(ClassDeclaration::kind, 5)                                                                                                            |
+|   + Field(ClassDeclaration::headAttributes, 6)                                                                                                  |
+|   + Field(ClassDeclaration::headKeywords, 7)                                                                                                    |
+|   + Field(ClassDeclaration::name, 8)                                                                                                            |
+|   + Field(ClassDeclaration::arguments, 9)                                                                                                       |
+|   + Field(ClassDeclaration::abstractKeyword, 10)                                                                                                |
+|   + Field(ClassDeclaration::body, 11)                                                                                                           |
+|   + StackEnd()                                                                                                                                  |
+|   > StackBegin()                                                                                                                                |
+| [RETURN STACK]:                                                                                                                                 |
+|   [13][1300][5]: _DeclSharedWithoutSemicolonAcceptKeyword -> [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                    |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                            |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                          |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                     |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                        |
+| [PREDECESSORS 33-33]: [33]                                                                                                                      |
+| [SUCCESORS 35-35]: [35]                                                                                                                         |
++-------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++----------------------------------------------------------------------------------------------------------------------+
+| [35]: <Ending>                                                                                                       |
+| [2216][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword]                                   |
+| [AST-INSTRUCTIONS]:                                                                                                  |
+|   + StackEnd()                                                                                                       |
+| [RETURN STACK]:                                                                                                      |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>         |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ > |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>               |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >             |
+| [PREDECESSORS 34-34]: [34]                                                                                           |
+| [SUCCESORS 36-36]: [36]                                                                                              |
++----------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------------------------------------------------------------------------------------------------------+
+| [36]: <Leftrec>                                                                                                                                         |
+| [2217][_CompleteDecl] BEGIN [pm-cr-rule: _DeclSharedWithoutSemicolonAcceptKeyword] _DeclSharedWithoutSemicolon _DeclSharedWithoutSemicolonAcceptKeyword |
+| [AST-INSTRUCTIONS]:                                                                                                                                     |
+|   + StackBegin()                                                                                                                                        |
+| [RETURN STACK]:                                                                                                                                         |
+|   [28][1494][35]: _DeclSharedWithoutSemicolon -> [2293][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                          |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                            |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                    |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                  |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                             |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >                                                |
+| [PREDECESSORS 35-35]: [35]                                                                                                                              |
+| [SUCCESORS 37-37]: [37]                                                                                                                                 |
++---------------------------------------------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++----------------------------------------------------------------------------------------------------------------------+
+| [37]: <Ending>                                                                                                       |
+| [2293][_CompleteDecl]<! !_DeclSharedWithoutSemicolon @ ";" !>                                                        |
+| [AST-INSTRUCTIONS]:                                                                                                  |
+|   + Field(DeclarationCommon::keywords, 0)                                                                            |
+|   + StackEnd()                                                                                                       |
+|   > StackBegin()                                                                                                     |
+| [RETURN STACK]:                                                                                                      |
+|   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>         |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ > |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>               |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >             |
+| [PREDECESSORS 36-36]: [36]                                                                                           |
+| [SUCCESORS 38-38]: [38]                                                                                              |
++----------------------------------------------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++======================================================================================================================++
+|| [38]: {SEMICOLON} ;                                                                                                  ||
+|| [2292][_CompleteDecl]<! !_DeclSharedWithoutSemicolon ";" @ !>                                                        ||
+|| [AST-INSTRUCTIONS]:                                                                                                  ||
+||   + Token(1)                                                                                                         ||
+|| [RETURN STACK]:                                                                                                      ||
+||   [12][1297][5]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>         ||
+||   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ > ||
+||   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>               ||
+||   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>          ||
+||   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >             ||
+|| [PREDECESSORS 37-37]: [37]                                                                                           ||
+|| [SUCCESORS 39-39]: [39]                                                                                              ||
+++======================================================================================================================++
+|
++
+|
++----------------------------------------------------------------------------------------------------------------------+
+| [39]: <Ending>                                                                                                       |
+| [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                                           |
+| [AST-INSTRUCTIONS]:                                                                                                  |
+|   + StackEnd()                                                                                                       |
+|   > StackBegin()                                                                                                     |
+| [RETURN STACK]:                                                                                                      |
+|   [6][1394][5]: _DeclRejectSemicolon -> [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ > |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>               |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >             |
+| [PREDECESSORS 38-38]: [38]                                                                                           |
+| [SUCCESORS 40-40]: [40]                                                                                              |
++----------------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------------------------------------+
+| [40]: <Ending>                                                                                              |
+| [2000][_ExternDeclRejectSemicolon]< "extern" STRING _DeclRejectSemicolon @ >                                |
+| [AST-INSTRUCTIONS]:                                                                                         |
+|   + Field(DeclarationCommon::attributes, 0)                                                                 |
+|   + StackEnd()                                                                                              |
+|   > StackSlot(2)                                                                                            |
+| [RETURN STACK]:                                                                                             |
+|   [4][1309][0]: _ExternDeclRejectSemicolon -> [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>      |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+| [PREDECESSORS 39-39]: [39]                                                                                  |
+| [SUCCESORS 41-41]: [41]                                                                                     |
++-------------------------------------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------------------------------------+
+| [41]: <Ending>                                                                                              |
+| [2295][_CompleteDecl]<! !_ExternDeclRejectSemicolon @ !>                                                    |
+| [AST-INSTRUCTIONS]:                                                                                         |
+|   + CreateObject(ExternDeclaration)                                                                         |
+|   + Field(ExternDeclaration::language, 1)                                                                   |
+|   + Field(ExternDeclaration::decls, 2)                                                                      |
+|   + StackEnd()                                                                                              |
+|   > StackBegin()                                                                                            |
+| [RETURN STACK]:                                                                                             |
+|   [3][1297][0]: _CompleteDecl -> [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !> |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } >    |
+| [PREDECESSORS 40-40]: [40]                                                                                  |
+| [SUCCESORS 42-42]: [42]                                                                                     |
++-------------------------------------------------------------------------------------------------------------+
+|
++
+|
++----------------------------------------------------------------------------------------------------------+
+| [42]: <Ending>                                                                                           |
+| [2206][_DeclRejectSemicolon]<! { _AttributeSpecifier } !_CompleteDecl @ !>                               |
+| [AST-INSTRUCTIONS]:                                                                                      |
+|   + StackEnd()                                                                                           |
+|   > StackBegin()                                                                                         |
+| [RETURN STACK]:                                                                                          |
+|   [0][1623][0]: _DeclRejectSemicolon -> [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+| [PREDECESSORS 41-41]: [41]                                                                               |
+| [SUCCESORS 43-43]: [43]                                                                                  |
++----------------------------------------------------------------------------------------------------------+
+|
++
+|
++------------------------------------------------------------------+
+| [43]: <Ending>                                                   |
+| [2432][_File]< _DeclRejectSemicolon @ { _DeclRejectSemicolon } > |
+| [AST-INSTRUCTIONS]:                                              |
+|   + Field(DeclarationCommon::attributes, 0)                      |
+|   + StackEnd()                                                   |
+|   > StackBegin()                                                 |
+|   > StackSlot(0)                                                 |
+| [PREDECESSORS 42-42]: [42]                                       |
+| [SUCCESORS 44-44]: [44]                                          |
++------------------------------------------------------------------+
+|
++
+|
++----------------------------+
+| [44]: <Ending>             |
+| [2431][_File] END [ENDING] |
+| [AST-INSTRUCTIONS]:        |
+|   + CreateObject(File)     |
+|   + Field(File::decls, 0)  |
+|   + Field(File::decls, 1)  |
+|   + StackEnd()             |
+| [PREDECESSORS 43-43]: [43] |
++----------------------------+

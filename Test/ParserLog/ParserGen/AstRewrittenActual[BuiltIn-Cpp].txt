@@ -646,6 +646,7 @@ class DeclaratorVariablePartToResolve : DeclaratorVariablePart
   var declarator : Declarator;
   var init : VarInit;
   var nextVarPart : DeclaratorVariablePart;
+  var followingEmpty : EmptyDeclaration;
 }
 
 @public @sealed class VariablesDeclaration : DeclarationCommon
@@ -693,6 +694,7 @@ class ClassBody
 class ClassDeclaration : DeclarationCommon
 {
   var headAttributes : AttributeSpecifier[];
+  var headKeywords : DeclaratorKeyword[];
   var kind : ClassKind;
   var name : token;
   var arguments : GenericArguments;
@@ -757,7 +759,7 @@ class TypedefDeclaration : DeclarationCommon
   var decl : Declaration;
 }
 
-class EmptyDeclaration : DeclarationCommon
+@public @sealed class EmptyDeclaration : DeclarationCommon
 {
 }
 
@@ -768,6 +770,8 @@ class PragmaDeclaration : DeclarationCommon
 
 class ExternDeclaration : DeclarationCommon
 {
+  var language : token;
+  var openBrace : token;
   var decls : Declaration[];
 }
 
@@ -816,6 +820,7 @@ class FriendTypeDeclaration : DeclarationCommon
 
 class AttributedStat : Statement
 {
+  var pragmas : StatementPragma[];
   var attributes : AttributeSpecifier[];
   var stat : Statement;
 }
@@ -829,14 +834,21 @@ class EmptyStat : Statement
   var statements : Statement[];
 }
 
+class StatementPragma
+{
+  var payload : BalancedToken;
+}
+
 class ExprStat : Statement
 {
   var expr : TypeOrExpr;
+  var trailingPragmas : StatementPragma[];
 }
 
 class DeclStat : Statement
 {
   var decl : Declaration;
+  var trailingPragmas : StatementPragma[];
 }
 
 class BreakStat : Statement
