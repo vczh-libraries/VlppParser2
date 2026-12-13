@@ -515,6 +515,17 @@ The field `FriendTypeDeclaration.type` has type `TypeOrExpr`. [`_QualifiedName`]
 
 `_DeclarationKeywordWithoutFriend` accepts plain `extern` and `_MSVC_Declspec`. `_DeclarationKeyword` adds `friend`. `_DeclaratorKeyword` combines those declaration-wide words with storage, function, and calling-convention words. Declaration routers use the narrower views where class/enum forwarding or friend declarations need different routing, while typed variable/function paths use `_DeclaratorKeyword` before the base type.
 
+The position of `__declspec` determines which node owns it. In both declarations below, the variable part owns `value`.
+
+```C++
+extern __declspec(selectany) const Default value;
+extern const __declspec(selectany) Default value;
+```
+
+In the first declaration, `VariablesDeclaration.keywords` contains `extern` and `__declspec(selectany)` in source order. The `ConstType` wraps the name `Default` directly. In the second, only `extern` belongs to the declaration. The `ConstType` wraps a [`DeclaratorType`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt) whose `keywords` holds the specifier, whose `type` is `Default` and whose `declarator` is null.
+
+After a leading `const`, `volatile` or `__unaligned`, [`Types.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) accepts one or more consecutive `_MSVC_Declspec` specifiers in a single ordered list. Each keeps its balanced payload. Without a specifier the qualifier wraps its operand directly. To preserve the [base type boundary](#why-base-types-and-declarators-are-separate), `_DeclspecQName` takes a name-ending operand and `_DeclspecElse` takes `_ShortTypeElse`. A trailing qualifier in `const __declspec(selectany) Default volatile` therefore wraps the entire qualified base.
+
 The declarator prefix also admits `_DeclaratorKeyword`, so the current grammar accepts keyword orders such as `int static *method();` and records keywords at the syntactic level where they occur. It does not normalize one strict standard decl-specifier sequence. This is the implemented bounded over-acceptance: the same declarator combinators handle every position, while compiler-invalid arrangements are left for the compiler that validates input before the indexer sees it.
 
 ### Declarator configurations
@@ -657,7 +668,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_MSVC_Declspec` | `__declspec` with its balanced payload for declaration prefixes, class heads and specifiers after `typedef`. |
+| `_MSVC_Declspec` | A `__declspec` keyword and its balanced payload in declaration and declarator prefixes, in class heads, after `typedef` or [after a leading type qualifier](#declaration-keywords-participate-in-the-shared-declarator-grammar). |
 | `_DeclarationKeywordWithoutFriend` | Plain `extern` or `_MSVC_Declspec`. |
 | `_DeclarationKeyword` | Adds `friend` to the declaration-keyword subset. |
 | `_DeclaratorKeyword` | Storage, function, calling-convention, and extension keywords accepted around a declarator. |

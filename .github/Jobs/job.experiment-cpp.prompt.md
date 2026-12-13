@@ -63,10 +63,10 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
   - [x] GacUI.UnitTest.i
   - [x] GacUI.UnitTest.UI.i
   - [x] GacUI.UnitTest.UIReflection.i
-  - [ ] GacUI.Windows.i
-  - [ ] GacUICompiler.i
-  - [ ] GacUIReflection.i
-  - [ ] Test.RemotingHelpers.i
+  - [x] GacUI.Windows.i
+  - [x] GacUICompiler.i
+  - [x] GacUIReflection.i
+  - [x] Test.RemotingHelpers.i
   - [ ] TuiSkin.i
   - [ ] TuiSkinReflection.i
 
@@ -129,13 +129,29 @@ Release x64 `Experiment_Cpp` now returns 0 on all 348,107 original lines, includ
 
 ## Current Progress: GacUI.Windows.i
 
-### MSVC Declspec After a Leading Const Qualifier
+### MSVC Declspec After a Leading Const Qualifier [FIXED]
 
-Described in [`<VlppParser2 repo>/doc/cpp/Cases_MSVC.md`](../../doc/cpp/Cases_MSVC.md#msvc-declspec-after-a-leading-const-qualifier), case No.1.
+Described in [`<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`](../../doc/cpp/SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar).
 
-Release x64 `Experiment_Cpp` stops at `__declspec` on line 438277, column 14. Both declarations parse in isolation when `__declspec(selectany)` precedes `const`.
+Release x64 `Experiment_Cpp` originally stopped at `__declspec` on line 438277, column 14. Both declarations parsed in isolation when `__declspec(selectany)` preceded `const`.
 
 - Line 438277 declares `extern const __declspec(selectany) CD3D11_DEFAULT D3D11_DEFAULT;`.
 - Line 447221 declares `extern const __declspec(selectany) CD3D11_VIDEO_DEFAULT D3D11_VIDEO_DEFAULT;`.
 
 Removing only the first `__declspec(selectany)` moved the failure to line 447221, column 14. Removing both let the full 594,375-line file parse with exit code 0. Restoring the original bytes reproduced the first failure with exit code 1. The restored SHA-256 was `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3`.
+
+The [leading qualifier rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) now keep the specifier and its balanced payload inside the qualified type. Release x64 `Experiment_Cpp` returned 0 on all 594,375 original lines with both specifiers in place. The SHA-256 matched the restored input before and after parsing.
+
+## Current Progress: TuiSkin.i
+
+### Source Decoding and Normalization Require a Source Layer
+
+Described in [`<VlppParser2 repo>/doc/cpp/Cases_Tokenizer.md`](../../doc/cpp/Cases_Tokenizer.md#source-decoding-and-normalization-require-a-source-layer), case No.1.
+
+Release x64 `Experiment_Cpp` reported an unrecognized token at line 184466, column 160. The file contains UTF-8 without a byte-order mark. [`ReadAllLinesByBom`](../../Test/UnitTest/Experiment_Cpp/Main.cpp) fell back to the Windows thread code page. In a debugger the decoded text had already lost the closing quotes of two wide string literals before tokenization.
+
+- Line 183282 contains `L"▶"`, the first non-ASCII literal.
+- Line 184466 contains `L"•"` at the first reported error.
+- Line 185730 contains `L"▼"` at column 125, where the error moved when either earlier glyph was removed alone.
+
+Removing all 12 non-ASCII glyphs let the file parse. Adding only the UTF-8 byte-order mark also gave exit code 0 on all 196,280 lines with every glyph intact. Restoring the original bytes reproduced the first error with exit code 1. The restored SHA-256 was `BF1178265E7F35414B5CC7BA6491035C182BE06B808FC3762DAD5B8C25F08C01`.
