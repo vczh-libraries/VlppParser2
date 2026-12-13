@@ -447,6 +447,32 @@ TEST_FILE
 		return runParser.operator()<CppTypeOrExpr>(L"Expr", label, [&]() { return parser.Parse_Expr(input); });
 	};
 
+	TEST_CASE(L"Measure original Windows declaration inputs")
+	{
+		auto& parser = GetCppParser();
+		for (WString input : { L"int a;\n\f\nint b;\n", L"int fo\\\no = 1;", L"int \\u0061 = 0;" })
+		{
+			List<RegexToken> tokens;
+			parser.Lexer().Parse(input).ReadToEnd(tokens);
+			auto invalid = From(tokens).Where([](const RegexToken& token) { return token.token == -1; }).First();
+			TEST_PRINT(L"Original lexical error at " + itow(invalid.rowStart + 1) + L"," + itow(invalid.columnStart + 1) + L" char=" + itow(invalid.reading[0]));
+		}
+		auto rejected = [&](const wchar_t* label, const WString& input)
+		{
+			TEST_ASSERT(!parser.MeasureRecognition(ParserStates::_File, input, label));
+		};
+		rejected(L"File_HeadPragmas", L"typedef struct __declspec(align(16)) __pragma(warning(push)) "
+			L"__pragma(warning(disable:4845)) __declspec(no_init_all) __pragma(warning(pop)) C {} C;");
+		rejected(L"File_PaddingFields", L"struct B { unsigned a : 1, : 2, c : 3; unsigned : 0; };");
+		rejected(L"File_PaddingAfterAccess", L"struct B { public: int :7; int value; int :16; };");
+		rejected(L"File_TypedefAfter", L"typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);");
+		traceFile(L"HeadSpecifiers", L"typedef struct __declspec(align(16)) __declspec(no_init_all) C {} C;");
+		traceFile(L"NamedFields", L"struct B { unsigned a : 1, b : 2, c : 3; };");
+		traceFile(L"MemberColons", L"struct B : Base { B() : value(1) {} int value; };");
+		traceFile(L"TypedefPlain", L"typedef BOOL (__stdcall *Callback)(DWORD flags);");
+		traceFile(L"TypedefBefore", L"__declspec(dllimport) typedef BOOL (__stdcall *Callback)(DWORD flags);");
+	});
+
 	TEST_CASE(L"Class head specifiers")
 	{
 		traceFile(L"ClassHeadPlain", L"class _Lockit {};");
