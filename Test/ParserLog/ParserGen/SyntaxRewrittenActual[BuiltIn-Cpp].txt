@@ -1116,7 +1116,7 @@ _DeclaratorInnerWithoutName
   ;
 
 _DeclaratorName
-  ::= _DeclaratorId:id [_GenericArguments:arguments] {_AttributeSpecifier:nameAttributes} [":" _Expr:bitfield] as partial Declarator
+  ::= _DeclaratorId:id [_GenericArguments:arguments] {_AttributeSpecifier:nameAttributes} [":" _Expr_NoComma:bitfield] as partial Declarator
   ;
 
 _DeclaratorInnerOptionalName
@@ -1269,8 +1269,21 @@ _DeclaratorVariablePartOptionalInitFirst_SWITCH_1allow_global : DeclaratorVariab
   ::= _DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] as DeclaratorVariablePart
   ;
 
-_DeclaratorVariablePartOptionalInitSecond
+_UnnamedBitField
+  ::= ":" _Expr_NoComma:bitfield as Declarator
+  ;
+
+_DeclaratorVariablePartOptionalInitSecond_SWITCH_COMBINED : DeclaratorVariablePartCommon
   ::= _InnerDeclaratorInnerRequiredName:declarator [_VarInit:init] as DeclaratorVariablePart
+  ;
+
+_DeclaratorVariablePartOptionalInitSecond_SWITCH_0allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= !_DeclaratorVariablePartOptionalInitSecond_SWITCH_COMBINED
+  ;
+
+_DeclaratorVariablePartOptionalInitSecond_SWITCH_1allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= _UnnamedBitField:declarator as DeclaratorVariablePart
+  ::= !_DeclaratorVariablePartOptionalInitSecond_SWITCH_COMBINED
   ;
 
 _DeclaratorVariablePartRequiredInit_SWITCH_0allow_global : DeclaratorVariablePartCommon
@@ -1347,7 +1360,15 @@ _MultiVarsDeclVariablePartFirst_SWITCH_1allow_global : DeclaratorVariablePartCom
   ;
 
 @public _MultiVarsDeclVariablePartSecond
-  ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond:nextVarPart]
+  ::= !_MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield
+  ;
+
+_MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= !_DeclaratorVariablePartOptionalInitSecond_SWITCH_0allow_unnamed_bitfield ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield:nextVarPart]
+  ;
+
+_MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= !_DeclaratorVariablePartOptionalInitSecond_SWITCH_1allow_unnamed_bitfield ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield:nextVarPart]
   ;
 
 _MultiVarsDeclWithoutKeyword
@@ -1376,28 +1397,60 @@ _MultiVarsOrFuncForwardDeclWithoutKeyword
   ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncForwardDeclWithoutKeyword
   ;
 
-_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global : DeclaratorVariablePartCommon
-  ::= _DeclaratorRequiredName_SWITCH_0allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_0allow_global : DeclaratorVariablePartCommon
   ::= _FunctionDeclarator_SWITCH_0allow_global:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
-_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global : DeclaratorVariablePartCommon
-  ::= _DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_1allow_global : DeclaratorVariablePartCommon
   ::= _FunctionDeclarator_SWITCH_1allow_global:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
+  ;
+
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_0allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= _DeclaratorRequiredName_SWITCH_0allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_0allow_global
+  ;
+
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_1allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= (_DeclaratorRequiredName_SWITCH_0allow_global:declarator [_VarInit:init] | _UnnamedBitField:declarator) ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_0allow_global
+  ;
+
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_0allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= _DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_0allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_1allow_global
+  ;
+
+_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_1allow_unnamed_bitfield : DeclaratorVariablePartCommon
+  ::= (_DeclaratorRequiredName_SWITCH_1allow_global:declarator [_VarInit:init] | _UnnamedBitField:declarator) ["," _MultiVarsDeclVariablePartSecond_Raw_SWITCH_1allow_unnamed_bitfield:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= !_MultiVarsOrTypedFuncDeclVariablePart_SWITCH_COMBINED_1allow_global
   ;
 
 _UntypedFuncDeclVariablePart
   ::= _DeclaratorUntypedFuncWithoutKeyword:declarator (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
-_MultiVarsOrFuncDeclWithoutKeyword
-  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global:firstVarPart as VariablesDeclaration
-  ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global:firstVarPart as VariablesDeclaration
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED : VariablesDeclaration
   ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
   ;
 
-@public _MultiVarsOrFuncDecl
-  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield : VariablesDeclaration
+  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_0allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
+  ;
+
+_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield : VariablesDeclaration
+  ::= _TypeBeforeDeclarator_EndingWithQName:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_0allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_Else:type _MultiVarsOrTypedFuncDeclVariablePart_SWITCH_1allow_global_1allow_unnamed_bitfield:firstVarPart as VariablesDeclaration
+  ::= !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_COMBINED
+  ;
+
+@public _MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield : VariablesDeclaration
+  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_0allow_unnamed_bitfield
+  ;
+
+@public _MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield : VariablesDeclaration
+  ::= {_DeclaratorKeyword:keywords} !_MultiVarsOrFuncDeclWithoutKeyword_SWITCH_1allow_unnamed_bitfield
   ;
 
 _ClassInheritance
@@ -1408,13 +1461,13 @@ _ClassInheritance
   ;
 
 _ClassMemberPartFirst
-  ::= _DeclRejectSemicolon:decls {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Default}
+  ::= _ClassMemberDecl:decls {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Default}
   ;
 
 _ClassMemberPartSecond
-  ::= "private" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
-  ::= "protected" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
-  ::= "public" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
+  ::= "private" ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Private}
+  ::= "protected" ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Protected}
+  ::= "public" ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Public}
   ;
 
 _ClassBody
@@ -1427,8 +1480,13 @@ _ClassDeclPrefix
   ::= "union" as partial ClassDeclaration {kind = Union}
   ;
 
+_ClassHeadKeyword
+  ::= !_MSVC_Declspec
+  ::= "__pragma":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
+  ;
+
 _ClassHead
-  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _MSVC_Declspec:headKeywords} as partial ClassDeclaration
+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _ClassHeadKeyword:headKeywords} as partial ClassDeclaration
   ;
 
 @public _ClassDecl
@@ -1481,9 +1539,7 @@ _AttributeSpecifierBody
   ;
 
 _TypedefCompatibleDecl
-  ::= !_MultiTypedefVarsDeclWithoutKeyword
-  ::= !_ClassDecl
-  ::= !_EnumDecl
+  ::= {_MSVC_Declspec:keywords} (!_MultiTypedefVarsDeclWithoutKeyword | !_ClassDecl | !_EnumDecl)
   ;
 
 @public _TypedefDecl
@@ -1571,20 +1627,33 @@ _DeclSharedWithoutSemicolon
   ;
 
 @public _DeclRejectSemicolon
-  ::= {_DeclarationAttribute:attributes} !_CompleteDecl
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_0allow_unnamed_bitfield
+  ;
+
+@public _ClassMemberDecl
+  ::= {_DeclarationAttribute:attributes} !_CompleteDecl_SWITCH_1allow_unnamed_bitfield
   ;
 
 @public _DeclSemicolon
   ::= {_AttributeSpecifier} ";":first as BalancedToken
   ;
 
-_CompleteDecl
+_CompleteDecl_SWITCH_COMBINED : DeclarationCommon
   ::= !_DeclSharedWithoutSemicolon ";" {_DeclSemicolon}
   ::= "__pragma" _ParenthesizedTokens:payload {_DeclSemicolon} as PragmaDeclaration
   ::= !_ExternDeclRejectSemicolon
-  ::= !_MultiVarsOrFuncDecl
   ::= !_NsDecl
   ::= "template" _GenericHeader:genericHeader _DeclRejectSemicolon:decl as TemplateDeclaration
+  ;
+
+_CompleteDecl_SWITCH_0allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDecl_SWITCH_0allow_unnamed_bitfield
+  ::= !_CompleteDecl_SWITCH_COMBINED
+  ;
+
+_CompleteDecl_SWITCH_1allow_unnamed_bitfield : DeclarationCommon
+  ::= !_MultiVarsOrFuncDecl_SWITCH_1allow_unnamed_bitfield
+  ::= !_CompleteDecl_SWITCH_COMBINED
   ;
 
 @public @parser _Type
