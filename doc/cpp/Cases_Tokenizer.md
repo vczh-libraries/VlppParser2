@@ -2,8 +2,6 @@
 
 ## Feature and Case Index
 
-- Form Feed as Whitespace
-  - Case No.1
 - Missing Standard Keywords
   - Case No.1
   - Case No.2
@@ -43,13 +41,6 @@
 - Raw String Literal Delimiters [Implemented]
   - Case No.1
   - Case No.2
-- Translation-Phase Line Splicing Requires a Scanner
-  - Case No.1
-  - Case No.2
-  - Case No.3
-  - Case No.4
-  - ~~Case No.5 [WON'T FIX]~~
-  - Case No.6
 - Historical Trigraph Translation Requires a Scanner
   - Case No.1
   - Case No.2
@@ -71,7 +62,7 @@ The important boundary is that `Lexer.txt` is a convenient phase-7 lexer, not a 
 2. Stateful source translation and token formation that need `RegexProc` or a dedicated C++ scanner.
 3. Preprocessing operations that transform the token stream and therefore remain outside BuiltIn-Cpp syntax.
 
-The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The third group belongs to the external preprocessor. The experiment handles residual directive rows as described in [Syntax Design](SyntaxDesign.md#file-input-attachments-and-lookup). A caller that needs macro-expanded input may supply an externally prepared linear token list through the generated parser overload.
+The first group covers keyword/identifier policy, operator aliases, regular literal forms, suffixes, and permissive Unicode recognition. The second begins where tokenization depends on physical-line state, context, source decoding, maximal-munch exceptions, or universal-character-name replacement. The third group belongs to the external preprocessor. The experiment handles continuations and residual directive rows as described in [Syntax Design](SyntaxDesign.md#file-input-attachments-and-lookup). A caller that needs macro-expanded input may supply an externally prepared linear token list through the generated parser overload.
 
 Exact rejection of invalid text is not a goal. For example, assembling `>` `>` into a shift in the grammar is useful even though it also accepts `a > > b`. The cases below focus on accepting valid source spellings with the smallest orthogonal token contract; token adjacency, provenance, Unicode normalization, and edition-specific branches are retained only when the index actually needs them.
 
@@ -81,22 +72,6 @@ Implementation notes use two categories:
 - **Structural** means a shared lexer, scanner, or syntax contract must be generalized. The recommendation updates the canonical path for every consumer instead of patching individual cases.
 
 Both categories may use bounded practical over-acceptance: accept a small, documented invalid superset when that choice substantially improves orthogonality and cannot misinterpret compiler-verified valid input.
-
-## Form Feed as Whitespace
-
-The `SPACE` rule in [Lexer.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt) uses `/s+`. It leaves a physical form feed (U+000C) between declarations unrecognized, so tokenization fails before the file grammar runs.
-
-### Case No.1
-
-In this hexadecimal input, a single byte `0C` occupies the line between `int a;` and `int b;`.
-
-```text
-69 6E 74 20 61 3B 0A
-0C 0A
-69 6E 74 20 62 3B 0A
-```
-
-An **additive** change to the C++ lexer's `SPACE` rule can discard the form feed while preserving the physical row of the next declaration.
 
 ## Missing Standard Keywords
 
@@ -374,7 +349,7 @@ auto repeatedSuffix = "A"_tag "B"_tag;
 
 ## Unicode Identifiers and Universal Character Names
 
-`ID` is ASCII-only. Standard identifiers require direct Unicode `XID_Start`/`XID_Continue` characters and universal-character-name spellings. C++23 adds delimited and named forms.
+`ID` accepts ASCII letters and underscores, digits after the first component, and `\u` followed by four hexadecimal digits in either position. The token preserves the written escape. Direct non-ASCII characters, eight-digit `\U`, delimited `\u{...}` and named `\N{...}` forms remain unsupported.
 
 VlppRegex processes Unicode scalar values, but `/w` is ASCII and has no Unicode property escape. Exact `XID_Start`/`XID_Continue`, named-character lookup, and NFC validation are compiler concerns. The indexer only needs one deliberately broader identifier path that accepts direct non-ASCII characters and all written universal-character-name forms.
 
@@ -383,7 +358,6 @@ VlppRegex processes Unicode scalar values, but `/w` is ASCII and has no Unicode 
 ```C++
 int café = 1;
 int π = 2;
-int \u03B1 = 3;
 int \U000003B2 = 4;
 ```
 
@@ -394,7 +368,7 @@ int \u{03B3} = 5;
 int \N{GREEK SMALL LETTER DELTA} = 6;
 ```
 
-**Implementation suggestion — Additive:** Extend one identifier matcher with a broad non-ASCII scalar range and permissive `\u`, `\U`, `\u{...}`, and `\N{...}` components. Do not resolve named characters or enforce XID/NFC constraints. Emit the existing `ID` token and keep its original token text. String, character, header-name, and raw-string matchers still own their complete spans, while `QualifiedName.txt` and every declarator-name rule remain unchanged because all identifier spellings reach the same contract.
+**Implementation suggestion — Additive:** Extend the existing identifier matcher with a broad non-ASCII scalar range and permissive `\U`, `\u{...}` and `\N{...}` components. Do not resolve named characters or enforce XID/NFC constraints. Emit the existing `ID` token and keep its original token text. String, character, header-name, and raw-string matchers still own their complete spans, while `QualifiedName.txt` and every declarator-name rule remain unchanged because all identifier spellings reach the same contract.
 
 ## Preprocessing-Number Tokens [WON'T FIX]
 
@@ -437,65 +411,6 @@ auto adjacent = R"(first)" u8R"tag(second)tag";
 ```
 
 The expression grammar keeps one fragment per source literal. User-defined suffixes are covered separately. [User-defined literal tokens](#user-defined-literal-tokens)
-
-## Translation-Phase Line Splicing Requires a Scanner
-
-Through C++20, an immediately adjacent backslash-newline pair is removed before tokens are formed. C++23 and later also permit intervening non-newline whitespace. Splicing can join identifiers and string fragments, extend `//` comments, form a universal-character-name, and continue preprocessing directives. Raw strings require special handling because their contents retain the written characters.
-
-### Case No.1
-
-```C++
-int fo\
-o = 1;
-
-const char* text = "ab\
-cd";
-```
-
-### Case No.2
-
-```C++
-int first; // the comment continues \
-int stillCommented;
-int second;
-```
-
-### Case No.3
-
-```C++
-const char* raw = R"(a\
-b)";
-```
-
-### Case No.4
-
-The physical line before `u0061` ends in two backslashes. Only the second participates in splicing, leaving the first to begin the universal-character-name `\u0061`.
-
-```C++
-int \\
-u0061 = 0;
-```
-
-### Case No.5 [WON'T FIX]
-
-Store this one-line source fixture with no physical newline after the semicolon; phase 2 must synthesize it:
-
-```C++
-int finalLine = 0;
-```
-
-**Reason for not fixing Case No.5:** The generated lexer and parser already accept end-of-input without a physical newline. Synthesizing a newline that is immediately discarded would add source-translation precision without changing the index.
-
-### Case No.6
-
-The physical line ending after the backslash contains three U+0020 spaces before its newline. Splicing must still form the identifier `whitespace`. Use these exact UTF-8 bytes for the fixture so editors cannot trim the significant spaces:
-
-```text
-69 6E 74 20 77 68 69 74 65 5C 20 20 20 0A
-73 70 61 63 65 20 3D 20 30 3B 0A
-```
-
-**Implementation suggestion — Additive:** Add one permissive physical-line transformation before token recognition. Always remove a final backslash plus optional horizontal whitespace and the following newline, which accepts both historical and current spellings without edition branches. Protect raw-string spans, and retain only the physical range mapping needed for indexed tokens. Do not synthesize final newlines or run and merge separate edition-specific parses.
 
 ## Historical Trigraph Translation Requires a Scanner
 
@@ -614,7 +529,7 @@ The following are not tokenizer gaps under the requested policy:
 - Decimal, octal, binary and hexadecimal integers and both floating token families accept separators between digit groups.
 - Ordinary `u8`, `u`, `U`, and `L` character/string prefixes exist.
 - C++23 delimited and named escape spellings inside ordinary strings and characters are swallowed by the deliberately broad escape regex. Exact escape validation is not needed for verified input.
-- Standard comments are recognized. Their line-splicing interaction remains a scanner case; directive processing is intentionally outside scope.
+- [File preparation](SyntaxDesign.md#file-input-attachments-and-lookup) joins continued lines before tokenization, so `//` covers the continued text. A backslash and newline inside a raw string remain literal. MSVC handles preprocessing directives.
 - Split comparisons, shifts, and shift assignments already implement the desired practical behavior.
 - `module`, `import`, `pre`, and `post` remaining `ID` tokens is desirable.
 - Composite-token adjacency and original punctuator provenance are intentionally not retained.

@@ -37,10 +37,10 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
 
 ## Files for Experimentation
 
-- [ ] **Vlpp** Project
+- [x] **Vlpp** Project
   - [x] Vlpp.i
   - [x] Vlpp.Linux.i
-  - [ ] Vlpp.Windows.i
+  - [x] Vlpp.Windows.i
 - [ ] **VlppOS** Project
   - [ ] VlppOS.i
   - [ ] VlppOS.Linux.i
@@ -108,43 +108,45 @@ The "Current Progress" section is for recording recognized unsupported syntax in
 
 ## Current Progress: Vlpp.Windows.i
 
-Release x64 first stopped at line 57769, column 1. Each of the five failures below reproduced independently. Tokenization fails before the parser can report earlier grammar errors. After temporary edits to 19 lines, `Experiment_Cpp` parsed all 351,880 lines and exited with code 0. The original file was restored and remains unchecked.
+Release x64 first stopped at line 57769, column 1. Each of the five failures below reproduced independently. Tokenization failed before the parser could report earlier grammar errors. After temporary edits to 19 lines, `Experiment_Cpp` parsed all 351,880 lines and exited with code 0. The original file was restored.
 
-### Form Feed as Whitespace
+After the five fixes, Release x64 `Experiment_Cpp` parsed the unchanged 351,880 lines and exited with code 0. All eleven form feeds were whitespace. The complete conditional occupies line 135464, lines 135465 and 135466 are empty, and line 135467 keeps its original position.
 
-Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#form-feed-as-whitespace).
+### Form Feed as Whitespace [FIXED]
 
-Eleven lines contain only a form feed (U+000C). The lexer rejects it at column 1.
+Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#file-input-attachments-and-lookup).
+
+Eleven lines contain only a form feed (U+000C). The original lexer rejected it at column 1.
 
 - Line 57769 follows the `ATTRIBUTES_AND_SID` typedef.
 - Lines 58361 and 263650 contain the same byte `0C`.
 
-### Translation-Phase Line Splicing Requires a Scanner
+### Translation-Phase Line Splicing Requires a Scanner [FIXED]
 
-Described in [doc/cpp/Cases_Tokenizer.md](../../doc/cpp/Cases_Tokenizer.md#translation-phase-line-splicing-requires-a-scanner).
+Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#file-input-attachments-and-lookup).
 
 - Line 135464 ends the condition in `HRESULT_FROM_SETUPAPI` with a backslash at column 147 before the next line's `?`.
 - Line 135465 ends the true operand with another backslash before the next line's `:`.
 
-### MSVC Pragmas in Class Heads
+### MSVC Pragmas in Class Heads [FIXED]
 
-Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-pragmas-in-class-heads).
+Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#class-heads-and-linkage).
 
 Three struct heads wrap `__declspec(no_init_all)` in warning push, disable and pop pragmas. Removing just the pragmas preserves both `__declspec` specifiers.
 
-- Line 51509 declares `_CONTEXT`. Parsing stops at the first `__pragma` in column 38, just after `__declspec(align(16))`.
+- Line 51509 declares `_CONTEXT`. Parsing originally stopped at the first `__pragma` in column 38, just after `__declspec(align(16))`.
 - Line 54016 declares `_ARM64_NT_CONTEXT` with the same sequence.
 - Line 54100 declares `_ARM64EC_NT_CONTEXT` with the same sequence.
 
-### Unnamed Bit-Fields
+### Unnamed Bit-Fields [FIXED]
 
-Described in [doc/cpp/Cases_17.md](../../doc/cpp/Cases_17.md#unnamed-bit-fields).
+Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#reuse-from-declarations).
 
-- Line 69887 declares `int :7;` after `AmaskValue` in `_ImageArchitectureHeader`. Parsing stops at the colon.
+- Line 69887 declares `int :7;` after `AmaskValue` in `_ImageArchitectureHeader`. Parsing originally stopped at the colon.
 - Line 69889 declares `int :16;` after `AmaskShift`.
 
-### MSVC Declaration Specifiers After Typedef
+### MSVC Declaration Specifiers After Typedef [FIXED]
 
-Described in [doc/cpp/Cases_MSVC.md](../../doc/cpp/Cases_MSVC.md#msvc-declaration-specifiers-after-typedef).
+Described in [doc/cpp/SyntaxDesign.md](../../doc/cpp/SyntaxDesign.md#typedef-declarations-and-aliases-reach-the-same-type-shape-differently).
 
-- Line 246180 starts `typedef __declspec(dllimport) BOOL (__stdcall *PFN_CERT_IS_WEAK_HASH)(`. With the other four features removed, the file parses if `__declspec(dllimport)` moves before `typedef`.
+- Line 246180 starts `typedef __declspec(dllimport) BOOL (__stdcall *PFN_CERT_IS_WEAK_HASH)(`. The original parser accepted this declaration only after moving `__declspec(dllimport)` before `typedef`.

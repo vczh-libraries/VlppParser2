@@ -50,7 +50,7 @@ Some contexts intentionally exclude part of a category. That does not violate or
 - `_TypeOrExpr_NoComma_NoGT` shares the ordinary type-or-expression rules but disables the unparenthesized `>` operator while parsing a template argument.
 - Declarator configurations share the same components while requiring, permitting, or forbidding a name.
 - `_VarCtorInit` is the parenthesized/braced subset of `_VarInit` for contexts where `=` initialization is not allowed.
-- `_DeclNeedSemicolon` and `_DeclRejectSemicolon` route the same declaration families according to who owns the terminator.
+- `_DeclNeedSemicolon`, `_DeclRejectSemicolon` and `_ClassMemberDecl` select the termination policy and whether a width can stand in place of a member name.
 
 A restricted view should express one contextual switch. If it begins accumulating an independent copy of the underlying grammar, the design has stopped being orthogonal.
 
@@ -96,7 +96,7 @@ Use an ordinary clause when a genuinely new node begins. Use a partial rule when
 
 ### Let outer contexts own delimiters
 
-Comma-free expressions allow list rules to own commas. Declaration cores that need a semicolon leave it to `_DeclNeedSemicolon`; complete declarations selected by `_DeclRejectSemicolon` consume their own semicolon or body. First and subsequent declarators have separate wrappers because `VariablesDeclaration` stores the shared base type once, while comma tails contribute only additional declarator parts.
+Comma-free expressions allow list rules to own commas. Declaration cores that need a semicolon use `_DeclNeedSemicolon` and leave the terminator to the caller. Complete declarations selected by `_DeclRejectSemicolon` or `_ClassMemberDecl` consume their own semicolon or body. First and subsequent declarators have separate wrappers because `VariablesDeclaration` stores the shared base type once, while comma tails contribute only additional declarator parts.
 
 Delimiter ownership prevents a reusable rule from consuming punctuation that its caller needs for structure.
 
@@ -108,7 +108,7 @@ Priority is appropriate when the token sequence itself decides the preferred str
 
 ## Context specialization
 
-[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares three switches. `allow_GT` controls both relational `>` and right shift. Consecutive closing angles can end two lists in `A<B<T>>`. Parentheses restore the shift in `X<(n >> 1)>`.
+[`API.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/API.txt) declares four switches. `allow_GT` controls both relational `>` and right shift. Consecutive closing angles can end two lists in `A<B<T>>`. Parentheses restore the shift in `X<(n >> 1)>`.
 
 - `_Expr_Raw` and `_Expr_NoComma_Raw` expose the shared expression implementation without assigning `allow_GT`; they inherit the caller's switch value.
 - `_Expr`, `_Expr_NoComma`, and `_TypeOrExpr` invoke their raw rules with `allow_GT` enabled.
@@ -119,11 +119,19 @@ Priority is appropriate when the token sequence itself decides the preferred str
 
 `allow_brace` distinguishes a compound requirement from a simple requirement that begins with a braced initializer. It also prevents a constraint from consuming the following function body. The ordinary expression entries restore braces. Switch rewriting specializes rules before automaton construction.
 
+`allow_unnamed_bitfield` defaults to off. `_ClassMemberDecl` enables it for `_CompleteDecl` both before and after an access label. `_DeclRejectSemicolon` turns it off for file, namespace and linkage declarations and for a declaration wrapped by a template. The [variable rules](#declarationvariabletxt) carry the selected value through the member's entire comma list.
+
 ## File input, attachments and lookup
 
 On Windows, [`Preprocess.ps1`](../../.github/Jobs/Experiment/Cpp/Preprocess.ps1) loads the Visual Studio environment and runs MSVC with `/P` to retain line markers. It adds each repository's `Release/IncludeOnly` directory in dependency order. For example, when preprocessing VlppOS, the first `Vlpp.h` comes from `<Vlpp repo>/Release/IncludeOnly` and includes headers under `<Vlpp repo>/Source`. The preprocessor handles includes, macros and conditionals before the experiment reads a file.
 
-[`CppFile.h`](../../Test/Source/BuiltIn-Cpp/CppFile.h) provides the file entry for the experiment and the fixture runner. The experiment reads preprocessed lines, comments out a leading hash after optional spaces or tabs and rejoins the lines. Lexer tokens distinguish directive markers from the contents of comments and raw strings. The line numbers are physical rows of the preprocessed input. The file entry rejects lexical errors before constructing an empty `CppFile` for zero tokens. The generated `_File` rule needs at least one token. It can start with a declaration or a nonempty run of separators, so a file containing only separators has an empty `decls` list.
+[`CppFile.h`](../../Test/Source/BuiltIn-Cpp/CppFile.h) provides the file entry for the experiment and the fixture runner. The experiment passes the physical rows from `ReadAllLinesByBom` to `PreprocessCppFile` before parsing. Outside a raw string, a final backslash with a following row joins the two pieces without a separator. The join removes only the last backslash and any following spaces, tabs, vertical tabs or form feeds. A run occupies its first row and leaves the other slots empty. Source positions inside the run refer to the joined text. Later rows keep their physical numbers.
+
+A backward search skips the incremental scan when no row can continue. Otherwise the scanner carries lexer state across the pieces. A copy consumes the candidate backslash to settle a raw string opener at the boundary. An active `RAWSTRING` delimiter search preserves the backslash and newline. Other continuations can join tokens or extend a `//` comment. After joining, `CommentDirectives` comments out an actual hash token after optional leading spaces or tabs. A hash inside a comment or raw string stays in place.
+
+The C++ lexer includes U+000C in `SPACE`. Only the line breaks in the whitespace run advance the row. An `ID` may contain a literal `\u` followed by four hexadecimal digits at the start or within the name. The lexer preserves this spelling. [Other Unicode forms](Cases_Tokenizer.md#unicode-identifiers-and-universal-character-names) remain open.
+
+`ParseCppFile` rejects lexical errors before constructing an empty `CppFile` for zero tokens. The generated `_File` rule needs at least one token. It can start with a declaration or a nonempty run of separators, so a file containing only separators has an empty `decls` list.
 
 ### Declaration separators
 
@@ -139,11 +147,11 @@ Blocks use `_DeclNeedSemicolon` and statement rules. In `{ int n;;; }` the first
 
 Leading attributes attach to a complete declaration or to an `AttributedStat` that wraps a complete statement. A decorated declaration statement therefore has one owner for its leading attributes even when its child is ambiguous. Class, enum and namespace heads, bases, enumerators, aliases, parameters, types, pointers, names, arrays and function suffixes retain their own attachments. The declaration list and each specifier's items preserve source order. Alignment uses the same attachment points and keeps its type-or-expression operand and optional pack marker.
 
-Attributes, `__declspec` and both declaration and statement forms of `__pragma` share balanced token trees. Each group records its opening and closing token and ordered children. Leaf rules cover each retained token kind except paired delimiters. Keep them synchronized with the lexer. Use a node's source range to recover whitespace and comments. The lexer also accepts digit separators between digit groups in integer and floating literals, including exponents.
+Attributes, `__declspec` and all supported forms of `__pragma` share balanced token trees. Each group records its opening and closing token and ordered children. Leaf rules cover each retained token kind except paired delimiters. Keep them synchronized with the lexer. Use a node's source range to recover whitespace and comments. The lexer also accepts digit separators between digit groups in integer and floating literals, including exponents.
 
 ### Class heads and linkage
 
-Definitions and forward declarations share the partial `_ClassHead` in [DeclarationClasses.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt). The class key starts a new attachment position. In `__declspec(dllexport) class C`, the specifier belongs to `Declaration.keywords`. In `class __declspec(dllexport) C`, it belongs to `ClassDeclaration.headKeywords`. Only `_MSVC_Declspec` and `_AttributeSpecifier` can repeat in this position. To recover their interleaving, merge `headKeywords` and `headAttributes` by source range.
+Definitions and forward declarations share the partial `_ClassHead` in [DeclarationClasses.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt). The class key starts a new attachment position. In `__declspec(dllexport) class C`, the specifier belongs to `Declaration.keywords`. In `class __declspec(dllexport) C`, it belongs to `ClassDeclaration.headKeywords`. `_ClassHeadKeyword` accepts both `__declspec` and `__pragma` here. Each produces one `DeclaratorKeyword` with a balanced payload. Warning pragmas surrounding `__declspec(no_init_all)` stay in `headKeywords` in source order. Intervening `_AttributeSpecifier` entries go to `headAttributes`. To recover their interleaving, merge `headKeywords` and `headAttributes` by source range.
 
 `_ExternDeclRejectSemicolon` owns the linkage string in both forms of [ExternDeclaration](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt). `ExternDeclaration.language` keeps the quoted spelling, and `openBrace` distinguishes a block from an unbraced declaration even when the block has one child. In `extern "C++" [[nodiscard]] int f();`, `_DeclRejectSemicolon` parses the complete child, including its attribute and terminator. The wrapper consumes no further semicolon. In `extern "C" ;` the separator stands in for the child and the list stays empty. A braced linkage accepts separators both inside the opening brace and after the closing brace. Plain `extern int value;` keeps its declaration keyword and `extern template` uses the explicit instantiation rule.
 
@@ -318,7 +326,7 @@ If a feature works only in the named or only in the abstract column, it was prob
 int *left, right[4], (*callback)(double);
 ```
 
-`VariablesDeclaration.type` stores `int` once. The no-semicolon variable core uses `_MultiVarsDeclVariablePartFirst` for `*left`; complete file/class declarations use `_MultiVarsOrTypedFuncDeclVariablePart` for that first item. Both routes hand `right[4]` and the recursive `(*callback)(double)` tail to `_MultiVarsDeclVariablePartSecond`. Each `DeclaratorVariablePart` has an independent declarator and initializer, so `*` from the first item cannot leak into later items.
+`VariablesDeclaration.type` stores `int` once. The no-semicolon variable core uses `_MultiVarsDeclVariablePartFirst` for `*left`. Complete file and class declarations use `_MultiVarsOrTypedFuncDeclVariablePart` for that first item. Both routes use `_MultiVarsDeclVariablePartSecond_Raw` for `right[4]` and the recursive `(*callback)(double)` tail. The no-semicolon route enters through `_MultiVarsDeclVariablePartSecond`, which requires names. Each `DeclaratorVariablePart` has an independent declarator and initializer, so `*` from the first item cannot leak into later items.
 
 This is why first and subsequent variable-part rules exist even though they share declarator machinery. A new modifier must work after a comma as well as on the first declarator; copying the whole declaration rule for later items would destroy that invariant.
 
@@ -363,7 +371,9 @@ typedef int (*CallbackA)(double);
 using CallbackB = int (*)(double);
 ```
 
-The `typedef` form uses `_MultiTypedefVarsDeclWithoutKeyword`: `int` is the shared base and `(*CallbackA)(double)` is a required-name declarator. The alias form uses `_UsingTypeDecl`: its right side is one `_Type` containing the nameless `(*)(double)` declarator. Both paths share declarator components, so function-pointer support is implemented once.
+The `typedef` form uses `_MultiTypedefVarsDeclWithoutKeyword`. Its shared base is `int` and `(*CallbackA)(double)` is a required-name declarator. The alias form uses `_UsingTypeDecl`. Its right side is one `_Type` containing the nameless `(*)(double)` declarator. Both paths share declarator components, so function-pointer support is implemented once.
+
+In [DeclarationOthers.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt), `__declspec` before `typedef` belongs to the wrapper's `keywords`. `_TypedefCompatibleDecl` attaches each specifier immediately after `typedef` to the `keywords` of the variable, class or enum declaration in `TypedefDeclaration.decl`. In `typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);`, the pointer declarator keeps `__stdcall` and the outer function part keeps `DWORD flags`.
 
 #### Untyped function-shaped declarators
 
@@ -453,7 +463,7 @@ The declarator prefix also admits `_DeclaratorKeyword`, so the current grammar a
 | `_DeclaratorWithoutNameAndFuncVar` | Restricted abstract declarator used by conversion-function types; it excludes a direct outer function/array suffix. |
 | `_DeclaratorWithoutName` | Full abstract declarator for a type-id. |
 | `_DeclaratorOptionalName` | Declarator for parameters and similar contexts where the name may be absent. |
-| `_DeclaratorRequiredName` | Declarator for variables, fields, bit-fields, and other contexts that require a name. |
+| `_DeclaratorRequiredName` | Declarator for variables, named bit-fields and other contexts that require a name. |
 | `_InnerDeclaratorInnerRequiredName` | Required-name form behind an inner CV boundary; also supports later comma-separated declarators. |
 | `_DeclaratorUntypedFuncWithoutKeyword` | Function-shaped declarator with no base type; its name may be ordinary, a destructor, or a conversion-function identifier. |
 
@@ -468,6 +478,7 @@ Do not merge these rules merely because they share most productions. Required, o
 - Conditions require a named declarator and an initializer when the condition is a declaration.
 - Range-for parameters require a name and leave the `:` delimiter to the statement rule.
 - Ordinary variable declarations require a name and support all initializer forms.
+- In a class member list, `_UnnamedBitField` builds a `Declarator` with a required `bitfield` and an absent `id`. Only the named path has an optional initializer. Both forms use `_Expr_NoComma` for the width. In `unsigned x : 1, : 2, y : 3;` each comma begins the next part, while parentheses still allow a comma expression inside a width.
 - Constructors, destructors, conversion functions, and deduction-guide-like ordinary names use the untyped-function configuration.
 - A comma tail reuses the shared base type but parses another declarator, as in `int *pointer, value;`.
 
@@ -571,7 +582,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_MSVC_Declspec` | `__declspec` with its balanced payload, shared between declaration prefixes and class heads. |
+| `_MSVC_Declspec` | `__declspec` with its balanced payload for declaration prefixes, class heads and specifiers after `typedef`. |
 | `_DeclarationKeywordWithoutFriend` | Plain `extern` or `_MSVC_Declspec`. |
 | `_DeclarationKeyword` | Adds `friend` to the declaration-keyword subset. |
 | `_DeclaratorKeyword` | Storage, function, calling-convention, and extension keywords accepted around a declarator. |
@@ -615,7 +626,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_ExprOrVarCondition` | Ambiguity-preserving expression or initialized declaration condition. |
 | `_ForEachParameter` | Named range-for declaration without an initializer. |
 | `_MultiTypedefVarsDeclWithoutKeyword` | Typedef-compatible declarator chain without the leading `typedef`. |
-| `_MultiVarsDeclVariablePartSecond` | Recursive comma tail after a shared base type; also used after class and enum definitions. |
+| `_MultiVarsDeclVariablePartSecond` | Required-name entry to the recursive tail after a shared base type or a class or enum definition. Complete declarations enter the raw rule directly to retain the member switch. |
 | `_MultiVarsDecl` | Optionally keyword-prefixed variable declaration core that leaves its semicolon to the caller. |
 | `_MultiVarsOrFuncForwardDecl` | Variable/function declaration core that still needs the caller's semicolon. |
 | `_MultiVarsOrFuncDecl` | Complete variable or function declaration including its terminator or body and trailing separators. |
@@ -660,9 +671,10 @@ The words “forward” and “complete” mainly describe termination ownership
 | --- | --- |
 | `_DeclNeedSemicolon` | Declaration core whose caller must consume `;`; used by declaration statements and recursively by templates. |
 | `_DeclSemicolon` | One discarded semicolon with optional preceding attribute specifiers. |
-| `_DeclRejectSemicolon` | Complete file, class or namespace declaration including its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
+| `_DeclRejectSemicolon` | Complete file, namespace, linkage or template child declaration with its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
+| `_ClassMemberDecl` | Complete declaration in a default or labeled class section. Allows unnamed bit-fields in the first and subsequent declarator positions. |
 
-These rules depend back on class, enum, namespace, and variable rules, while those boxes recursively call `_DeclRejectSemicolon` for bodies. This cycle is intentional and is exactly why the narrow public API boundaries matter.
+These rules depend back on class, enum, namespace, and variable rules, while the bodies route back through `_ClassMemberDecl` or `_DeclRejectSemicolon`. This cycle is intentional and is exactly why the narrow public API boundaries matter.
 
 ## Dependency topology
 

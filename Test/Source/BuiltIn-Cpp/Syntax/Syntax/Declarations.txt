@@ -33,7 +33,11 @@ _DeclSharedWithoutSemicolon
   ;
 
 @public _DeclRejectSemicolon
-  ::= {_DeclarationAttribute:attributes} !_CompleteDecl
+  ::= {_DeclarationAttribute:attributes} !(!allow_unnamed_bitfield; !_CompleteDecl)
+  ;
+
+@public _ClassMemberDecl
+  ::= {_DeclarationAttribute:attributes} !(allow_unnamed_bitfield; !_CompleteDecl)
   ;
 
 @public _DeclSemicolon

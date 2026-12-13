@@ -256,7 +256,7 @@ TEST_FILE
 	TEST_DECL_PARSER(L"Decls", L"MsvcClassHeads.txt")
 	{
 		auto file = parser.Parse_File(lines);
-		TEST_ASSERT(file->decls.Count() == 4);
+		TEST_ASSERT(file->decls.Count() == 6);
 		auto linkage = RequireCppNode<CppExternDeclaration>(file->decls[0]);
 		TEST_ASSERT(linkage->language.value == L"\"C++\"" && linkage->openBrace.value.Length() == 0);
 		TEST_ASSERT(linkage->decls.Count() == 1);
@@ -282,6 +282,20 @@ TEST_FILE
 		auto prefix = RequireCppNode<CppClassDeclaration>(file->decls[3]);
 		TEST_ASSERT(prefix->name.value == L"Prefix" && prefix->headKeywords.Count() == 0 && prefix->keywords.Count() == 1);
 		AssertSource(lines, prefix->keywords[0], L"__declspec(dllexport)");
+
+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[4]);
+		auto context = RequireCppNode<CppClassDeclaration>(alias->decl);
+		TEST_ASSERT(context->name.value == L"Context" && context->body->firstVarPart);
+		TEST_ASSERT(context->keywords.Count() == 0 && context->headKeywords.Count() == 5);
+		AssertSource(lines, context->headKeywords[0], L"__declspec(align(16))");
+		AssertSource(lines, context->headKeywords[1], L"__pragma(warning(push))");
+		AssertSource(lines, context->headKeywords[2], L"__pragma(warning(disable:4845))");
+		AssertSource(lines, context->headKeywords[3], L"__declspec(no_init_all)");
+		AssertSource(lines, context->headKeywords[4], L"__pragma(warning(pop))");
+		auto head = RequireCppNode<CppClassDeclaration>(file->decls[5]);
+		TEST_ASSERT(!head->body && head->headKeywords.Count() == 2 && head->headAttributes.Count() == 1);
+		TEST_ASSERT(head->headKeywords[0]->codeRange.end.index < head->headAttributes[0]->codeRange.start.index);
+		TEST_ASSERT(head->headAttributes[0]->codeRange.end.index < head->headKeywords[1]->codeRange.start.index);
 	});
 
 	TEST_DECL_PARSER(L"Decls", L"LinkageAttributes.txt")
@@ -336,7 +350,7 @@ TEST_FILE
 	TEST_DECL_PARSER(L"Decls", L"MsvcDeclarations.txt")
 	{
 		auto file = parser.Parse_File(lines);
-		TEST_ASSERT(file->decls.Count() == 10);
+		TEST_ASSERT(file->decls.Count() == 13);
 		auto push = RequireCppNode<CppPragmaDeclaration>(file->decls[0]);
 		auto pop = RequireCppNode<CppPragmaDeclaration>(file->decls[2]);
 		AssertSource(lines, push->payload, L"(pack(push, 8))");
@@ -357,6 +371,30 @@ TEST_FILE
 		}
 		auto ptr = RequireCppNode<CppVariablesDeclaration>(file->decls[9]);
 		AssertPrefix(FirstPart(ptr)->declarator, { CppAdvancedTypeKinds::Pointer, CppAdvancedTypeKinds::Unaligned });
+
+		auto after = RequireCppNode<CppTypedefDeclaration>(file->decls[10]);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(after->decl);
+		TEST_ASSERT(after->keywords.Count() == 0 && vars->keywords.Count() == 1);
+		AssertSource(lines, vars->keywords[0], L"__declspec(dllimport)");
+		AssertSource(lines, vars->type, L"BOOL");
+		auto outer = RequireCppNode<CppDeclaratorCommon>(FirstPart(vars)->declarator);
+		auto inner = AssertPrefix(outer->innerDeclarator, { CppAdvancedTypeKinds::Pointer });
+		AssertSource(lines, inner->id, L"Callback");
+		TEST_ASSERT(inner->keywords.Count() == 1);
+		AssertSource(lines, inner->keywords[0], L"__stdcall");
+		auto fn = RequireCppNode<CppDeclaratorFunctionPartCommon>(outer->funcPart);
+		TEST_ASSERT(fn->parameters.Count() == 1);
+		AssertSource(lines, fn->parameters[0], L"DWORD flags");
+
+		auto before = RequireCppNode<CppTypedefDeclaration>(file->decls[11]);
+		TEST_ASSERT(before->keywords.Count() == 1);
+		AssertSource(lines, before->keywords[0], L"__declspec(dllimport)");
+		TEST_ASSERT(RequireCppNode<CppVariablesDeclaration>(before->decl)->keywords.Count() == 0);
+		auto repeated = RequireCppNode<CppTypedefDeclaration>(file->decls[12]);
+		auto aligned = RequireCppNode<CppVariablesDeclaration>(repeated->decl);
+		TEST_ASSERT(aligned->keywords.Count() == 2);
+		AssertSource(lines, aligned->keywords[0]->payload, L"(deprecated)");
+		AssertSource(lines, aligned->keywords[1]->payload, L"(align(8))");
 	});
 
 	TEST_DECL_PARSER(L"Decls", L"NamespacesAndEmptyDeclarations.txt")
@@ -423,6 +461,40 @@ TEST_FILE
 		AssertSource(lines, n->attributes[0], L"[[c]]");
 	});
 
+	TEST_DECL_PARSER(L"Members_Decls", L"BitFields.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
+		TEST_ASSERT(body->memberParts.Count() == 2);
+		auto fields = [&](vint section, vint i)
+		{
+			return FirstPart(RequireCppNode<CppVariablesDeclaration>(body->memberParts[section]->decls[i]));
+		};
+		auto check = [&](Ptr<CppDeclaratorVariablePartCommon> part, const wchar_t* width, bool named)
+		{
+			auto decl = RequireCppNode<CppDeclaratorCommon>(part->declarator);
+			TEST_ASSERT((decl->id != nullptr) == named);
+			AssertSource(lines, decl->bitfield, width);
+			return part->nextVarPart;
+		};
+		TEST_ASSERT(body->memberParts[0]->decls.Count() == 4);
+		check(fields(0, 0), L"0", false);
+		check(fields(0, 1), L"3", false);
+		check(fields(0, 2), L"7", false);
+		check(fields(0, 3), L"16", false);
+		TEST_ASSERT(body->memberParts[1]->decls.Count() == 2);
+		auto middle = check(fields(1, 0), L"1", true);
+		auto last = check(RequireCppNode<CppDeclaratorVariablePartCommon>(middle), L"2", false);
+		TEST_ASSERT(!check(RequireCppNode<CppDeclaratorVariablePartCommon>(last), L"3", true));
+		auto tail = check(fields(1, 1), L"4", false);
+		TEST_ASSERT(!check(RequireCppNode<CppDeclaratorVariablePartCommon>(tail), L"5", true));
+
+		for (WString input : { L"int :7;", L"int a, :7;", L"void f() { int :7; }", L"typedef int :7;", L"struct X { int :; };" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_File(input); });
+		}
+	});
+
 	TEST_DECL_PARSER(L"Decls", L"Attributes.txt")
 	{
 		auto file = parser.Parse_File(lines);
@@ -466,6 +538,74 @@ TEST_FILE
 		TEST_ASSERT(attr->items[0]->payload->children.Count() == 5);
 	});
 
+	TEST_DECL_PARSER(L"Decls", L"FormFeed.txt")
+	{
+		auto file = ParseCppFile(parser, lines);
+		TEST_ASSERT(file && file->decls.Count() == 2);
+		TEST_ASSERT(file->decls[1]->codeRange.start.row == 2);
+		AssertSource(lines, file->decls[1], L"int b;");
+	});
+
+	TEST_CASE(L"Preprocess continued lines before directives and tokenization")
+	{
+		auto& parser = GetCppParser();
+		List<WString> lines;
+		auto path = FilePath(GetTestParserInputPath(L"BuiltIn-Cpp")) / L"Input" / L"LineSplicing.txt";
+		TEST_ASSERT(File(path).ReadAllLinesByBom(lines));
+		auto count = lines.Count();
+		auto input = PreprocessCppFile(parser, lines);
+		TEST_ASSERT(lines.Count() == count);
+		TEST_ASSERT(lines[0] == L"int foo = 1;");
+		TEST_ASSERT(lines[2] == L"const char* text = \"abcd\";");
+		TEST_ASSERT(lines[4] == L"int first; // the comment continues int stillCommented;");
+		TEST_ASSERT(lines[7] == L"const char* raw = R\"(a\\" && lines[8] == L"b)\";");
+		TEST_ASSERT(lines[9] == L"int \\u0061 = 0;");
+		TEST_ASSERT(lines[11] == L"int result = test     ? left     : right;");
+		TEST_ASSERT(lines[14] == L"//#define IGNORED     int alsoHidden;");
+		for (vint i : { 1, 3, 5, 10, 12, 13, 15 }) TEST_ASSERT(lines[i].Length() == 0);
+
+		auto file = ParseCppFile(parser, input);
+		TEST_ASSERT(file && file->decls.Count() == 8);
+		AssertSource(input, file->decls[3], L"int second;");
+		TEST_ASSERT(file->decls[3]->codeRange.start.row == 6);
+		AssertSource(input, file->decls[4], L"const char* raw = R\"(a\\\r\nb)\";");
+		AssertSource(input, file->decls[5], L"int \\u0061 = 0;");
+		TEST_ASSERT(file->decls[6]->codeRange.start.row == 11 && file->decls[6]->codeRange.end.row == 11);
+		AssertSource(input, file->decls[7], L"int tail;");
+		TEST_ASSERT(file->decls[7]->codeRange.start.row == 16);
+	});
+
+	TEST_CASE(L"Keep a backslash immediately after a raw string opener")
+	{
+		auto& parser = GetCppParser();
+		List<WString> lines;
+		for (auto line : { L"auto raw = R\"tag(\\", L"#content)tag\";", L"int val\\", L"ue;" }) lines.Add(line);
+		auto input = PreprocessCppFile(parser, lines);
+		auto file = ParseCppFile(parser, input);
+		TEST_ASSERT(file && file->decls.Count() == 2);
+		AssertSource(input, file->decls[0], L"auto raw = R\"tag(\\\r\n#content)tag\";");
+		AssertSource(input, file->decls[1], L"int value;");
+	});
+
+	TEST_CASE(L"Only remove a final backslash with a successor")
+	{
+		auto& parser = GetCppParser();
+		stream::StringReader reader(u8tow(u8"int white\\   \nspace = 0;\n"));
+		List<WString> lines;
+		while (!reader.IsEnd()) lines.Add(reader.ReadLine());
+		auto file = ParseCppFile(parser, PreprocessCppFile(parser, lines));
+		TEST_ASSERT(file && file->decls.Count() == 1);
+		TEST_ASSERT(lines[0] == L"int whitespace = 0;" && lines[1].Length() == 0);
+
+		lines.Clear();
+		for (auto line : { L"a\\\t", L"b\\  ", L"c", L"d\\", L"", L"e\\ x ", L"f\\  " }) lines.Add(line);
+		PreprocessCppFile(parser, lines);
+		TEST_ASSERT(lines.Count() == 7 && lines[0] == L"abc");
+		TEST_ASSERT(lines[1].Length() == 0 && lines[2].Length() == 0);
+		TEST_ASSERT(lines[3] == L"d" && lines[4].Length() == 0);
+		TEST_ASSERT(lines[5] == L"e\\ x " && lines[6] == L"f\\  ");
+	});
+
 	TEST_CASE(L"Preserve source rows and reject lexical errors before accepting an empty file")
 	{
 		auto& parser = GetCppParser();
@@ -492,6 +632,9 @@ TEST_FILE
 		lines.Add(L"a # b");
 		CommentDirectives(parser, lines);
 		TEST_ASSERT(lines[0] == L"a # b");
+		TEST_ASSERT(!ParseCppFile(parser, L"\\"));
+		TEST_ASSERT(!ParseCppFile(parser, L"int \\u012;"));
+		TEST_ASSERT(ParseCppFile(parser, L"int finalLine = 0;"));
 		TEST_ASSERT(!ParseCppFile(parser, L"@"));
 		TEST_ASSERT(!ParseCppFile(parser, L"int x; @"));
 	});

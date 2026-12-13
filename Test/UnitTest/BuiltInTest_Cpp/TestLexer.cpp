@@ -242,10 +242,19 @@ vint CheckTokens(List<RegexToken>& tokens)
 		case CppTokens::ID:
 			{
 				auto reading = token.reading;
-				TEST_ASSERT((L'a' <= reading[0] && reading[0] <= L'z') || (L'A' <= reading[0] && reading[0] <= L'Z') || reading[0] == L'_');
-				for (vint i = 1; i < token.length; i++)
+				for (vint i = 0; i < token.length; i++)
 				{
-					TEST_ASSERT((L'0' <= reading[i] && reading[i] <= L'9') || (L'a' <= reading[i] && reading[i] <= L'z') || (L'A' <= reading[i] && reading[i] <= L'Z') || reading[i] == L'_');
+					if (reading[i] == L'\\')
+					{
+						TEST_ASSERT(i + 5 < token.length && reading[i + 1] == L'u');
+						for (vint j = 2; j <= 5; j++) TEST_ASSERT(wcschr(L"0123456789ABCDEFabcdef", reading[i + j]));
+						i += 5;
+					}
+					else
+					{
+						auto c = reading[i];
+						TEST_ASSERT((i > 0 && L'0' <= c && c <= L'9') || (L'a' <= c && c <= L'z') || (L'A' <= c && c <= L'Z') || c == L'_');
+					}
 				}
 			}
 			break;
@@ -342,6 +351,16 @@ TEST_FILE
 		cppLexer = Ptr(new regex::RegexLexer(data));
 	}
 
+	TEST_CASE(L"Form feed is part of a whitespace run")
+	{
+		WString input = L"int a;\n\f\nint b;\n";
+		List<RegexToken> tokens;
+		cppLexer->Parse(input).ReadToEnd(tokens);
+		TEST_ASSERT(CheckTokens(tokens) == 10);
+		TEST_ASSERT(tokens[4].token == (vint)CppTokens::SPACE && tokens[4].length == 3);
+		TEST_ASSERT(tokens[5].rowStart == 2 && tokens[5].columnStart == 0);
+	});
+
 	TEST_CASE(L"Punctuators")
 	{
 		WString input = LR"({}[]()=<>!%:;.?,*+-/^&|~#)";
@@ -363,6 +382,8 @@ TEST_FILE
 		CPP_KEYWORD_TOKENS(CHECK_KEYWORD)
 #undef CHECK_KEYWORD
 		check(CppTokens::ID, L"requires_more");
+		check(CppTokens::ID, L"\\u0061");
+		check(CppTokens::ID, L"prefix\\u0061_2");
 		check(CppTokens::HEX, L"0xFFFF'FFFF");
 		check(CppTokens::HEX, L"0xDEAD'BEEF");
 		check(CppTokens::BIN, L"0b1010'0101");

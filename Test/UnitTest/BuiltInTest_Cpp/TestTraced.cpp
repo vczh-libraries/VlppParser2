@@ -447,32 +447,6 @@ TEST_FILE
 		return runParser.operator()<CppTypeOrExpr>(L"Expr", label, [&]() { return parser.Parse_Expr(input); });
 	};
 
-	TEST_CASE(L"Measure original Windows declaration inputs")
-	{
-		auto& parser = GetCppParser();
-		for (WString input : { L"int a;\n\f\nint b;\n", L"int fo\\\no = 1;", L"int \\u0061 = 0;" })
-		{
-			List<RegexToken> tokens;
-			parser.Lexer().Parse(input).ReadToEnd(tokens);
-			auto invalid = From(tokens).Where([](const RegexToken& token) { return token.token == -1; }).First();
-			TEST_PRINT(L"Original lexical error at " + itow(invalid.rowStart + 1) + L"," + itow(invalid.columnStart + 1) + L" char=" + itow(invalid.reading[0]));
-		}
-		auto rejected = [&](const wchar_t* label, const WString& input)
-		{
-			TEST_ASSERT(!parser.MeasureRecognition(ParserStates::_File, input, label));
-		};
-		rejected(L"File_HeadPragmas", L"typedef struct __declspec(align(16)) __pragma(warning(push)) "
-			L"__pragma(warning(disable:4845)) __declspec(no_init_all) __pragma(warning(pop)) C {} C;");
-		rejected(L"File_PaddingFields", L"struct B { unsigned a : 1, : 2, c : 3; unsigned : 0; };");
-		rejected(L"File_PaddingAfterAccess", L"struct B { public: int :7; int value; int :16; };");
-		rejected(L"File_TypedefAfter", L"typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);");
-		traceFile(L"HeadSpecifiers", L"typedef struct __declspec(align(16)) __declspec(no_init_all) C {} C;");
-		traceFile(L"NamedFields", L"struct B { unsigned a : 1, b : 2, c : 3; };");
-		traceFile(L"MemberColons", L"struct B : Base { B() : value(1) {} int value; };");
-		traceFile(L"TypedefPlain", L"typedef BOOL (__stdcall *Callback)(DWORD flags);");
-		traceFile(L"TypedefBefore", L"__declspec(dllimport) typedef BOOL (__stdcall *Callback)(DWORD flags);");
-	});
-
 	TEST_CASE(L"Class head specifiers")
 	{
 		traceFile(L"ClassHeadPlain", L"class _Lockit {};");
@@ -482,6 +456,16 @@ TEST_FILE
 		TEST_ASSERT(cls->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
 		TEST_ASSERT(cls->keywords.Count() == 0 && cls->headAttributes.Count() == 0);
 		AssertSource(input, cls->headKeywords[0]->payload, L"(dllimport)");
+	});
+
+	TEST_CASE(L"Keep warning pragmas in the class head")
+	{
+		traceFile(L"HeadSpecifiers", L"typedef struct __declspec(align(16)) __declspec(no_init_all) C {} C;");
+		auto file = traceFile(L"HeadPragmas", L"typedef struct __declspec(align(16)) __pragma(warning(push)) "
+			L"__pragma(warning(disable:4845)) __declspec(no_init_all) __pragma(warning(pop)) C {} C;");
+		TEST_ASSERT(file->decls.Count() == 1);
+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[0]);
+		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(alias->decl)->headKeywords.Count() == 5);
 	});
 
 	TEST_CASE(L"Linkage owns one complete declaration")
@@ -497,6 +481,16 @@ TEST_FILE
 		AssertSource(input, child->attributes[0], L"[[nodiscard]]");
 		traceFile(L"LinkageBlock", L"extern \"C++\" { [[nodiscard]] int f(); }");
 		traceFile(L"LinkageClass", L"extern \"C++\" class __declspec(dllimport) _Lockit {};");
+	});
+
+	TEST_CASE(L"Compare bit-field lists inside a class")
+	{
+		traceFile(L"NamedFields", L"struct B { unsigned a : 1, b : 2, c : 3; };");
+		auto file = traceFile(L"PaddingFields", L"struct B { unsigned a : 1, : 2, c : 3; unsigned : 0; };");
+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
+		TEST_ASSERT(body->memberParts[0]->decls.Count() == 2);
+		traceFile(L"PaddingAfterAccess", L"struct B { public: int :7; int value; int :16; };");
+		traceFile(L"MemberColons", L"struct B : Base { B() : value(1) {} int value; };");
 	});
 
 	TEST_CASE(L"Pragmas at the two edges of a statement")
@@ -521,6 +515,17 @@ TEST_FILE
 		TEST_ASSERT(expr->trailingPragmas.Count() == 1 && decl->trailingPragmas.Count() == 1);
 		AssertSource(input, expr->trailingPragmas[0], L"__pragma(warning(pop))");
 		AssertSource(input, decl->trailingPragmas[0], L"__pragma(warning(pop))");
+	});
+
+	TEST_CASE(L"Compare specifier positions on a callback typedef")
+	{
+		traceFile(L"TypedefPlain", L"typedef BOOL (__stdcall *Callback)(DWORD flags);");
+		traceFile(L"TypedefBefore", L"__declspec(dllimport) typedef BOOL (__stdcall *Callback)(DWORD flags);");
+		auto file = traceFile(L"TypedefAfter", L"typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);");
+		auto alias = RequireCppNode<CppTypedefDeclaration>(file->decls[0]);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(alias->decl);
+		TEST_ASSERT(alias->keywords.Count() == 0 && vars->keywords.Count() == 1);
+		FirstPart(vars);
 	});
 
 	TEST_CASE(L"Keep both readings of a typed body in one member")

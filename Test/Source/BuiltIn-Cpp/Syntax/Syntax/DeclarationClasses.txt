@@ -10,13 +10,13 @@ _ClassInheritance
   ;
 
 _ClassMemberPartFirst
-  ::= _DeclRejectSemicolon:decls {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Default}
+  ::= _ClassMemberDecl:decls {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Default}
   ;
 
 _ClassMemberPartSecond
-  ::= "private"   ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Private}
-  ::= "protected" ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Protected}
-  ::= "public"    ":" {_DeclSemicolon} {_DeclRejectSemicolon:decls} as ClassMemberPart {accessor = Public}
+  ::= "private"   ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Private}
+  ::= "protected" ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Protected}
+  ::= "public"    ":" {_DeclSemicolon} {_ClassMemberDecl:decls} as ClassMemberPart {accessor = Public}
   ;
 
 _ClassBody
@@ -36,8 +36,13 @@ _ClassDeclPrefix
   ::= "union"  as partial ClassDeclaration {kind = Union}
   ;
 
+_ClassHeadKeyword
+  ::= !_MSVC_Declspec
+  ::= "__pragma":keyword _ParenthesizedTokens:payload as DeclaratorKeyword
+  ;
+
 _ClassHead
-  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _MSVC_Declspec:headKeywords} as partial ClassDeclaration
+  ::= _ClassDeclPrefix {_AttributeSpecifier:headAttributes | _ClassHeadKeyword:headKeywords} as partial ClassDeclaration
   ;
 
 @public _ClassDecl

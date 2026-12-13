@@ -49,8 +49,13 @@ _DeclaratorVariablePartOptionalInitFirst
   ::= _DeclaratorRequiredName:declarator [_VarInit:init] as DeclaratorVariablePart
   ;
 
+_UnnamedBitField
+  ::= ":" _Expr_NoComma:bitfield as Declarator
+  ;
+
 _DeclaratorVariablePartOptionalInitSecond
   ::= _InnerDeclaratorInnerRequiredName:declarator [_VarInit:init] as DeclaratorVariablePart
+  ::= ?(allow_unnamed_bitfield: _UnnamedBitField:declarator) as DeclaratorVariablePart
   ;
 
 _DeclaratorVariablePartRequiredInit
@@ -125,7 +130,11 @@ _MultiVarsDeclVariablePartFirst
   ;
 
 @public _MultiVarsDeclVariablePartSecond
-  ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond:nextVarPart]
+  ::= !(!allow_unnamed_bitfield; !_MultiVarsDeclVariablePartSecond_Raw)
+  ;
+
+_MultiVarsDeclVariablePartSecond_Raw
+  ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart]
   ;
 
 _MultiVarsDeclWithoutKeyword
@@ -163,8 +172,8 @@ _MultiVarsOrFuncForwardDeclWithoutKeyword
 //////////////////////////////////////////////////////////////////
 
 _MultiVarsOrTypedFuncDeclVariablePart
-  ::= _DeclaratorRequiredName:declarator [_VarInit:init] ["," _MultiVarsDeclVariablePartSecond:nextVarPart]
-      ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= (_DeclaratorRequiredName:declarator [_VarInit:init] | ?(allow_unnamed_bitfield: _UnnamedBitField:declarator))
+      ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
   ::= _FunctionDeclarator:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
   ;
 

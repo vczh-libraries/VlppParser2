@@ -194,8 +194,9 @@ end RAWSTRING			:/)(<$0>)"
 // MISC
 //////////////////////////////////////////////////////////////////
 
-ID						:[a-zA-Z_][a-zA-Z0-9_]*
-discard SPACE			:/s+
+$CPP_UCN4				:/\u[0-9a-fA-F]{4}
+ID						:([a-zA-Z_]|{$CPP_UCN4})([a-zA-Z0-9_]|{$CPP_UCN4})*
+discard SPACE			:[ /t/r/n]+
 discard DOCUMENT		://////([^//\r\n][^\r\n]*)?
 discard COMMENT1		:////[^\r\n]*
 discard COMMENT2		:///*([^*]|/*+[^*//])*/*+//

@@ -42,8 +42,6 @@
   - Case No.1
 - Virtual Base Specifiers
   - Case No.1
-- Unnamed Bit-Fields
-  - Case No.1
 - Complete Friend Type Forms
   - Case No.1
   - Case No.2
@@ -471,22 +469,6 @@ struct Second : public virtual Base
 ```
 
 **Implementation suggestion — Structural:** Add virtuality to `ClassInheritance` in `Syntax/Ast/DeclsClass.txt` and replace the duplicated first/second inheritance productions with one base-specifier core plus delimiter wrappers. That core should parse access and `virtual` in either standard order before the shared `_Type` base.
-
-## Unnamed Bit-Fields
-
-The bit-field branch requires a declarator identifier. Unnamed and zero-width padding fields are missing.
-
-### Case No.1
-
-```C++
-struct Bits
-{
-    unsigned : 0;
-    unsigned : 3;
-};
-```
-
-**Implementation suggestion — Structural:** Add a member-declarator/bit-field representation in `Syntax/Ast/DeclsFuncVar.txt` with an optional identifier and required width, and let class-member declaration rules use it. Do not weaken `_DeclaratorRequiredName` globally, because ordinary variables and non-member declarations must continue to require names.
 
 ## Complete Friend Type Forms
 

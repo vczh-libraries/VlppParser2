@@ -22,7 +22,7 @@ int wmain(int argc, wchar_t* argv[])
 	}
 
 	cpp_parser::Parser parser;
-	auto input = cpp_parser::CommentDirectives(parser, lines);
+	auto input = cpp_parser::PreprocessCppFile(parser, lines);
 
 	Nullable<ParsingError> firstError;
 	parser.OnError.Add([&](ErrorArgs& args)

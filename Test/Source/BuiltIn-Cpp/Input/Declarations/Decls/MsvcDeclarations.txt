@@ -12,3 +12,7 @@ class ArrayBase abstract : public EnumerableBase<T> {};
 class Console abstract {};
 
 T* __unaligned p;
+
+typedef __declspec(dllimport) BOOL (__stdcall *Callback)(DWORD flags);
+__declspec(dllimport) typedef BOOL (__stdcall *Before)(DWORD flags);
+typedef __declspec(deprecated) __declspec(align(8)) int Aligned;

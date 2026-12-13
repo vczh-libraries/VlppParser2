@@ -2,3 +2,8 @@ extern "C++" class __declspec(dllimport) _Lockit {};
 struct __declspec(align(16)) [[nodiscard]] __declspec(dllexport) Record {};
 union __declspec(dllexport) U;
 __declspec(dllexport) class Prefix {};
+typedef struct __declspec(align(16))
+    __pragma(warning(push)) __pragma(warning(disable:4845))
+    __declspec(no_init_all) __pragma(warning(pop))
+    Context { int value; } Context;
+union __pragma(warning(push)) [[nodiscard]] __pragma(warning(pop)) Forward;
