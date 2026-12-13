@@ -112,4 +112,16 @@ Only the file list and content below are subjest to change by this task.
 The "Current Progress" section is for recording recognized unsupported syntax in the input file, it is not part of the instruction.
 -->
 
-## Current Progress:
+## Current Progress: VlppRegex.i
+
+### Historical Template-Ids in Constructor Declarators
+
+Described in [`<VlppParser2 repo>/doc/cpp/Cases_17.md`](../../doc/cpp/Cases_17.md#historical-template-ids-in-constructor-declarators).
+
+Release x64 `Experiment_Cpp` first stopped at `&` on line 70834, column 39. Each of three `NOT_COPYABLE` expansions spells both the copy and move constructors with `<T>` before the parameter list.
+
+- Line 70834 contains `RegexMatch_<T>(const RegexMatch_<T>&) = delete;`.
+- Line 71122 contains `Regex_<T>(Regex_<T>&&) = delete;`.
+- Line 72646 contains `RegexLexer_<T>(const RegexLexer_<T>&) = delete;`.
+
+Removing only those six `<T>` argument lists let the full file parse with exit code 0. The parameter types and assignment operators stayed intact. The original file was restored byte for byte and remains unchecked.
