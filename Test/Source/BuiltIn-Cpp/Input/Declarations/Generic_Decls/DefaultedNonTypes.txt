@@ -1,0 +1,9 @@
+template<class T> using A = int;
+template<class T> using B = int;
+template<class T, class U = T, A<U> = 0, B<T> = 0> void f();
+template<class T, class U = T, A<U> a = 0, B<T> = 0> void firstNamed();
+template<class T, class U = T, A<U> = 0, B<T> b = 0> void secondNamed();
+template<class T, class U, A<U> = 0, B<T> = 0> void noTypeDefault();
+template<class T> concept Any = true;
+template<Any T = int> struct Box {};
+template<class T, A<T> U> struct ValueParameter {};

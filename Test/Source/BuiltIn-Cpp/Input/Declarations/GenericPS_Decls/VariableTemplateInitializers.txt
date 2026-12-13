@@ -1,0 +1,7 @@
+template<class> constexpr bool f = true;
+template<class T, class U> struct C {};
+template<class T, class U> constexpr bool f<C<T, U>> = f<T>;
+template<class T, int N> constexpr bool f<T[N]> = f<T>;
+template<class T> constexpr bool handled = true;
+template<class T> struct Traits {};
+template<class T> constexpr bool handled<Traits<T>> = f<T>;

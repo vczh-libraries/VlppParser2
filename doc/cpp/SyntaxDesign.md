@@ -115,11 +115,23 @@ Priority is appropriate when the token sequence itself decides the preferred str
 - `_TypeOrExpr_NoComma_NoGT` invokes the same implementation with `allow_GT` disabled.
 - [`Generic.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) uses the no-comma/no-`>` view for parameter defaults and template arguments, allowing the next `>` token to close the template list. Parameter declarations otherwise reuse the ordinary type and declarator rules.
 
-`allow_global` controls the initial `::` of `_QualifiedName_Raw`. Ordinary names enter through `_QualifiedTypeName` with this switch enabled. Only `_AdvancedTypeMember` passes in the current declarator setting. The relative first component and later `::` steps remain available in both variants. In `T C< ::U>::*`, the first component `C` is relative and the argument `::U` starts a new name.
+`allow_global` controls the initial `::` of `_QualifiedName_Raw`. Ordinary names enter through `_QualifiedTypeName` with this switch enabled. Class-key names use `_ElaboratedClassName` in both `_Type` and `_QualifiedName`. Only `_AdvancedTypeMember` passes in the current declarator setting. The relative first component and later `::` steps remain available in both variants. In `T C< ::U>::*`, the first component `C` is relative and the argument `::U` starts a new name.
 
-`allow_brace` distinguishes a compound requirement from a simple requirement that begins with a braced initializer. It also prevents a constraint from consuming the following function body. The ordinary expression entries restore braces. Switch rewriting specializes rules before automaton construction.
+`allow_brace` keeps a leading braced list out of a simple requirement so the compound requirement owns its braces. Ordinary expression entries restore braces. Constraints start from primary expressions and cannot consume a bare function body. Switch rewriting specializes rules before automaton construction.
 
 `allow_unnamed_bitfield` defaults to off. `_ClassMemberDecl` enables it for `_CompleteDecl` both before and after an access label. `_DeclRejectSemicolon` turns it off for file, namespace and linkage declarations and for a declaration wrapped by a template. The [variable rules](#declarationvariabletxt) carry the selected value through the member's entire comma list.
+
+### Comparison and shift tokens
+
+`LE` and `GE` match adjacent `<=` and `>=`. Longest match still gives `COMPARE` for `<=>`. In `f<C<T, U>> = f<T>` the final two angles and the assignment are three tokens. With no space, `>>=` becomes `GT GE`. In `value<C<int>>>=0`, two closing angles remain before the comparison. The binary ladder, fold operators and operator names share these spellings.
+
+| Operation | Tokens |
+| --- | --- |
+| Left and right shift | `LT LT`, `GT GT` |
+| Shift assignment | `LT LE`, `GT GE` |
+| Non-strict comparison | `LE`, `GE` |
+
+`allow_GT` guards relational `>` and right shift. Real comparison tokens remain available in a template argument such as `Flag<N >= 0>`. Separated angles in `a > > b` still form a shift.
 
 ## File input, attachments and lookup
 
@@ -149,9 +161,17 @@ Leading attributes attach to a complete declaration or to an `AttributedStat` th
 
 Attributes, `__declspec` and all supported forms of `__pragma` share balanced token trees. Each group records its opening and closing token and ordered children. Leaf rules cover each retained token kind except paired delimiters. Keep them synchronized with the lexer. Use a node's source range to recover whitespace and comments. The lexer also accepts digit separators between digit groups in integer and floating literals, including exponents.
 
+### Contextual identifiers
+
+The lexer retains `DECL_FINAL`, `DECL_ABSTRACT` and `OVERRIDE`. The partial `_NameToken` expands their alternatives alongside `ID` when building an identifier. A normal name such as `ns::final` keeps its spelling and `NameKinds::Normal`. A function or class specifier still occupies its own field. Token-valued fields such as labels use the same alternatives inline. The words `module`, `import`, `pre` and `post` remain ordinary identifiers.
+
 ### Class heads and linkage
 
 Definitions and forward declarations share the partial `_ClassHead` in [DeclarationClasses.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt). The class key starts a new attachment position. In `__declspec(dllexport) class C`, the specifier belongs to `Declaration.keywords`. In `class __declspec(dllexport) C`, it belongs to `ClassDeclaration.headKeywords`. `_ClassHeadKeyword` accepts both `__declspec` and `__pragma` here. Each produces one `DeclaratorKeyword` with a balanced payload. Warning pragmas surrounding `__declspec(no_init_all)` stay in `headKeywords` in source order. Intervening `_AttributeSpecifier` entries go to `headAttributes`. To recover their interleaving, merge `headKeywords` and `headAttributes` by source range.
+
+A named class head uses `QualifiedName`. The last component owns its template arguments and `parent` leads to its qualifiers. An anonymous definition leaves the name empty. Only a definition can carry `abstract` or `final` before its body or base list. After an elaborated class type, `_VariableAfterClass` restricts only a bare specifier in the first declarator. Thus `struct S final {};` defines a class, `struct S final = {};` declares a variable, and `struct final {};` names the class itself.
+
+A base uses a qualified name or `decltype`. Access and `virtual` can occur in either order. Without an explicit access keyword the accessor remains `Default`. Attributes, the virtual token and the pack expansion belong to the base entry.
 
 `_ExternDeclRejectSemicolon` owns the linkage string in both forms of [ExternDeclaration](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt). `ExternDeclaration.language` keeps the quoted spelling, and `openBrace` distinguishes a block from an unbraced declaration even when the block has one child. In `extern "C++" [[nodiscard]] int f();`, `_DeclRejectSemicolon` parses the complete child, including its attribute and terminator. The wrapper consumes no further semicolon. In `extern "C" ;` the separator stands in for the child and the list stays empty. A braced linkage accepts separators both inside the opening brace and after the closing brace. Plain `extern int value;` keeps its declaration keyword and `extern template` uses the explicit instantiation rule.
 
@@ -161,13 +181,31 @@ A nonempty sequence of attributes and `__pragma` groups builds one [`AttributedS
 
 `_ExprStat` attaches pragmas immediately before the semicolon to `ExprStat.trailingPragmas` or `DeclStat.trailingPragmas`. When both readings survive, each candidate owns its trailing pragmas and terminator. The shared prefix wraps the `StatementToResolve` once. A declaration-level `__pragma` remains a separate `PragmaDeclaration`.
 
+A sequence immediately before the closing brace belongs to `BlockStat.trailingPragmas`. No empty statement is synthesized. The distinct `_BlockTailPragma` and `_MSVC_StatementPragma` entries keep prefix merging inside the statement. Sharing that first rule can delay the choice between a declaration and a call until the entire block ends.
+
 ### Lookup-dependent choices
 
-Bare names enter a type-or-expression union once through the expression ladder. Explicit types and decorated names still enter through the type path. A constraint on a template parameter competes with the existing typed parameter inside the parameter slot. The template owns its header and a concept definition is its child. A function's trailing constraint belongs to its suffix. `RequiresExpr.open` distinguishes an absent parameter list from `()`. Simple, type, compound and nested requirements keep separate nodes.
+Bare names enter a type-or-expression union once through the expression ladder. Explicit types and decorated names still enter through the type path. In `template<class T, A<T> U>`, the second slot contains one `VariablesDeclaration`. Its type is `A<T>` and the declarator holds `U` or a pack such as `... Us`. Lookup decides whether `A` is a concept. In an unnamed default such as `A<T> = 0`, the variable part has only a `VarValueInit`. Its operand accepts a type, an expression or a shared name, with any ambiguity confined to that operand. A bare `A<T>` returns its qualified name directly. A plain `class T` stays an ordinary type parameter. The template owns its header and a concept definition is its child. A function's trailing constraint belongs to its suffix. `RequiresExpr.open` distinguishes an absent parameter list from `()`. Simple, type, compound and nested requirements keep separate nodes.
 
 Fold operands remain in source order. The absent operand indicates the unary direction. Allocation records placement arguments separately from the optional type opener and initializer. An unparenthesized allocation permits pointers and array bounds, so `new T && (p)` retains its logical operator. A parenthesized type uses the full type grammar. Member initializers keep their complete name and trailing expansion. If template and relational interpretations disagree on argument count, `VarParanthesisInitToResolve` holds complete lists.
 
-This pattern is the preferred solution when one context excludes a small, precise portion of a shared category. Add a switch at the narrowest production that differs, expose raw endpoints, and keep all other grammar layers shared.
+A local `A<B<C<T>, U>> h;` admits a declaration and several expression readings. The statement owns that choice. A comparison reading can put the comma between `(A < B) < C<T>` and `U >> h`. The declaration keeps one argument of `A` and two of `B`. See [nested ambiguities](../AmbiguityAndAstExecution.md#nested-ambiguities) for the distinct paths to each merge.
+
+### Braced initializers
+
+`_BracedInitList` owns the braces and permits one trailing comma only after a nonempty list. `_BExpr` and `_BExpr_NoComma` share `_AssignmentExpr`. Keeping the `allow_brace` check at the full expression entry avoids specializing the recursive assignment ladder. A bare list enters at assignment precedence. A typed construction such as `Point{1, 2,}` enters at postfix precedence, and a C-style cast still accepts `(T){}`. A list cannot serve as the right operand in `U >> {}`.
+
+`VarBraceInit.braces` and `CallExpr.braces` hold the same list representation. In `{A<B<X, Y>>::value}` both the single qualified value and the partition at the comma can survive. `BraceExprToResolve` keeps complete alternative lists. The dot in a designated item selects its name before parsing the value. The assignment token distinguishes `.x = {1}` from `.x{1}`. Nested lists recurse through the same rule. Ordinary calls use `_Expr_Argument` and keep their arguments directly.
+
+### Structured bindings and loop headers
+
+`_BindingHead` owns the type, optional reference token and nonempty identifier list. File, block and selection declarations require an initializer and share declaration keywords, including `static` and `thread_local`. A range header takes the head alone. Its colon and collection belong to `ForStatIterateCondition`.
+
+The two header entry rules start at `for` to keep the range parameter separate during prefix merging. `_ForInit` returns a declaration or expression. For `T* p = first`, `ForStatLoopCondition.varsDecl` contains both the declaration and assignment to a product. A reference has a bitwise AND reading and a template-id can give two comparisons. The semicolons, condition, increment and body occur once. The initializer is null in `for (;;)`.
+
+### Function and lambda suffixes
+
+`_FunctionTail` starts with a trailing return or a requires-clause. It keeps the deferred type and constraint separate from subsequent `override`, `final`, pure, deleted and defaulted specifiers. The ordered keyword array retains the complete spelling of `= default`. Ordinary functions without either introducer use only the original keyword sequence. Both lambda header forms accept `static` through that sequence.
 
 ## Declarators: the central orthogonal subsystem
 
@@ -186,6 +224,7 @@ declaration      = declaration keywords + type-before-declarator + named declara
 
 | Last component of the base | Examples | First declarator |
 | --- | --- | --- |
+| `_NonClassKeyDeclarationBase` | Name-ending base for a first declarator with the class-key route handled separately. |
 | `_TypeBeforeDeclarator_EndingWithQName` | `T`, `const T`, `typename T::U`, `T<X>`, `decltype(x)` | Disable `allow_global`. A relative `C::` can still follow. |
 | `_TypeBeforeDeclarator_Else` | `int`, `const int`, `auto`, `decltype(auto)`, `T const` | Enable `allow_global`. Either `C::` or `::C::` can follow. |
 
@@ -307,7 +346,7 @@ sizeof(int[4]);
 static_cast<int*>(value);
 ```
 
-`_UsingTypeDecl`, `sizeof`, and named casts all reach the public `_Type` rule. `_Type` parses `_TypeBeforeDeclarator` and `_DeclaratorWithoutName`, so the same prefix, nesting, array, and function components are available with no identifier.
+`_UsingTypeDecl` and named casts reach the public `_Type` rule. Parenthesized `sizeof` uses `_TypeOrExpr`, which shares the same abstract declarators. `_Type` parses `_TypeBeforeDeclarator` and `_DeclaratorWithoutName`, so the same prefix, nesting, array, and function components are available with no identifier.
 
 The anonymous equivalents line up with named declarations:
 
@@ -396,7 +435,7 @@ Box(int) -> Box<int>;
 
 These declarations have no `_TypeBeforeDeclarator`. `_DeclaratorUntypedFuncWithoutKeyword` combines an optional qualified prefix, `_DeclaratorUntypedFuncId`, and `_DeclaratorFunctionPart`.
 
-- A single `ID` covers constructors and the deduction-guide shape. Matching this token directly keeps prefix merging from expanding the shared type and expression paths at the first identifier of a qualified name.
+- A single `_NameToken` covers constructors and the deduction-guide shape. Matching the token alternatives directly keeps prefix merging from expanding the shared type and expression paths at the first identifier of a qualified name.
 - `_DtorIdentifier` covers destructors.
 - `_OperatorTypeIdentifier` covers conversion functions and reuses `_TypeWithoutFuncVar` for the conversion type.
 
@@ -511,7 +550,10 @@ The private `_File` entry accepts a nonempty sequence of [declarations and separ
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_NameIdentifier` | Ordinary identifier. |
+| `_NameToken` | Inline token alternatives for `ID`, `DECL_FINAL`, `DECL_ABSTRACT` and `OVERRIDE`. |
+| `_NameIdentifier` | Ordinary identifier with `NameKinds::Normal`. |
+| `_ElaboratedClassName` | Class-key name, including template arguments and qualification. |
+| `_OtherElaboratedClassName` | Class-key name with the plain `class T` parameter spelling excluded. |
 | `_DtorIdentifier` | Destructor identifier beginning with `~`. |
 | `_OperatorName` | Operator spelling after the caller consumes `operator`, including `<=>`, allocation, deallocation and literal operators. |
 | `_AccessName` | Member-access target, including a terminal conversion or destructor name. |
@@ -530,14 +572,23 @@ The private `_File` entry accepts a nonempty sequence of [declarations and separ
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_PrimitiveExpr` | Literals, parenthesized and braced expressions, named casts, system queries, and lambdas. |
+| `_PrimitiveExpr` | Literals, folds, named casts, system queries, requirements and lambdas. |
+| `_BracedInitList` | Positional or designated elements, optional trailing comma and both braces. |
 | `_BExpr_NoComma` | Expression ladder through logical-or, throw, conditional, and assignment, excluding comma. |
 | `_BExpr` | Adds the comma operator above `_BExpr_NoComma`. |
 | `_ConstraintExpr` | Primary expressions joined by conjunction and disjunction. Parentheses reopen ordinary expressions. |
 | `_Expr_NoComma_Raw` | Comma-free expression endpoint that inherits the caller's switch values. |
 | `_Expr_Raw` | Full-expression endpoint that inherits the caller's switch values. |
 
-`_StringLiteralFragment` stores the complete spelling of each `STRING` or `RAWSTRING` token with kind `String`. When literals are adjacent, `_PrimitiveExpr` collects the fragments in source order in one `StringLiteral` node.
+### Literal suffixes
+
+`_StringLiteralFragment` stores the complete spelling of each `STRING` or `RAWSTRING` token with kind `String`. When literals are adjacent, `_PrimitiveExpr` collects the fragments in source order in one `StringLiteral` node. Each fragment, including a raw literal, has its own optional suffix identifier. Numeric and character literals carry the same field. The lexer still absorbs built-in suffixes such as the one in `42ULL`. A separate name after a literal is accepted even across whitespace. Unsuffixed tokens need no extra object. Literal operator names continue through `_OperatorName`.
+
+### Parenthesized operands of sizeof
+
+A complete `sizeof(T)` uses one `_TypeOrExpr` operand. A name needs no lookup during parsing. Distinct call and abstract function-type readings of `int()` can remain inside the operand. In `int(a)` the call reading keeps the argument `a` and lookup can later decide whether the name denotes a type.
+
+The top-level postfix operand excludes a lone group. Each postfix operation accepts a parenthesized left operand, so `sizeof (p)[i]`, `sizeof (x).member` and `sizeof (fn)(x)` keep the entire operation inside `sizeof`. Ordinary prefix and constraint entries accept the group itself. The optional pack token is shared by both forms.
 
 Each precedence level reuses the tighter level and uses direct left recursion for its left-associative operators. Add an operator at the level matching its binding and associativity instead of creating a special consumer rule.
 
@@ -592,7 +643,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_DeclaratorAKMember` | Member-qualification fragment ending in `::`; a separate `*` component completes a member pointer. |
 | `_NewPointer` | Allocation pointer with optional member qualification, attributes and trailing qualifiers. |
 | `_DeclaratorAKCtorDtor` | Qualified prefix contract for function-shaped declarators with no base type. |
-| `_DeclaratorFunctionPart` | Parameters, function keywords, attributes, optional trailing return type and optional constraint. |
+| `_DeclaratorFunctionPart` | Parameters, keywords, attributes, optional trailing return and constraint with their suffix keywords. |
 | `_DeclaratorFunctionPartOptionalParameters` | Lambda-oriented function suffix that may omit the explicit parameter list. |
 | `_DeclaratorArrayPart` | One array suffix. |
 | `_DeclaratorId` | Ordinary or operator-function declarator name. |
@@ -609,6 +660,8 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_DeclaratorWithoutName` | Full abstract declarator. |
 | `_DeclaratorOptionalName` | Full declarator with an optional name. |
 | `_DeclaratorRequiredName` | Full declarator with a required name. |
+| `_DeclaratorAfterClass` | First named declarator after a class key, except a bare class specifier. |
+| `_BareClassSpecifier` | Undecorated `final` or `abstract` in the corresponding variable route. |
 | `_FunctionDeclarator` | A typed definition requires a function suffix on the name or in a parenthesized inner declarator. This excludes a second reading of `Owner(T) {}` as a typed object with a body. |
 | `_NewDeclarator` | Pointer and array components of an unparenthesized allocated type. |
 | `_DeclaratorUntypedFuncWithoutKeyword` | Function-shaped declarator with no base type, using an ordinary, destructor, or conversion-function identifier. |
@@ -624,7 +677,7 @@ Both depend on the no-comma/no-`>` view instead of copying expression or type sy
 | `_FunctionParameter` | Type-only or typed parameter with optional name and default. |
 | `_CatchParameter` | Catch declaration with optional name. |
 | `_ExprOrVarCondition` | Ambiguity-preserving expression or initialized declaration condition. |
-| `_ForEachParameter` | Named range-for declaration without an initializer. |
+| `_ForEachParameter` | Named declaration or structured binding without an initializer. |
 | `_MultiTypedefVarsDeclWithoutKeyword` | Typedef-compatible declarator chain without the leading `typedef`. |
 | `_MultiVarsDeclVariablePartSecond` | Required-name entry to the recursive tail after a shared base type or a class or enum definition. Complete declarations enter the raw rule directly to retain the member switch. |
 | `_MultiVarsDecl` | Optionally keyword-prefixed variable declaration core that leaves its semicolon to the caller. |
@@ -669,7 +722,7 @@ The words “forward” and “complete” mainly describe termination ownership
 
 | Public rule | Responsibility |
 | --- | --- |
-| `_DeclNeedSemicolon` | Declaration core whose caller must consume `;`; used by declaration statements and recursively by templates. |
+| `_DeclNeedSemicolon` | Generated parser entry for a declaration core. The caller consumes the semicolon. |
 | `_DeclSemicolon` | One discarded semicolon with optional preceding attribute specifiers. |
 | `_DeclRejectSemicolon` | Complete file, namespace, linkage or template child declaration with its attributes and terminator or body. Explicit instantiations reuse the shared declaration core. A specialization retains its empty template header. |
 | `_ClassMemberDecl` | Complete declaration in a default or labeled class section. Allows unnamed bit-fields in the first and subsequent declarator positions. |

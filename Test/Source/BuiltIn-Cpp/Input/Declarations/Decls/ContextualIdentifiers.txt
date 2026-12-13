@@ -1,0 +1,26 @@
+int abstract;
+int final;
+int override;
+int module;
+int import;
+int pre;
+int post;
+struct S { void final(); int override; };
+struct Base { virtual void f(); };
+struct Derived final : public Base { void f() override final; };
+class Managed abstract {};
+namespace names { int final; }
+void visit() {
+    auto final = inputBytes[end];
+    if (final == 'u') ++names::final;
+    switch (final) {}
+}
+struct Other { int abstract; };
+namespace objects { struct Other final = {}; }
+namespace extra
+{
+    struct final {};
+    enum class override { abstract };
+    using abstract = int;
+    void labels() { goto final; final: return; }
+}

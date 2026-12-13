@@ -91,6 +91,35 @@ _NamedDeclarator
   ::= !_NamedDeclarator [_DeclaratorAfterInner]
   ;
 
+// After an elaborated class name only a bare final or abstract can be a class specifier.
+_ClassSpecifierId
+  ::= (DECL_FINAL:name | DECL_ABSTRACT:name) as NameIdentifier {kind = Normal}
+  ;
+
+@public _BareClassSpecifier
+  ::= _ClassSpecifierId:id as Declarator
+  ;
+
+_OtherDeclaratorId
+  ::= (ID:name | OVERRIDE:name) as NameIdentifier {kind = Normal}
+  ::= "operator" !_OperatorName
+  ;
+
+_NameAfterClass
+  ::= "(" _InnerDeclaratorInnerRequiredName:innerDeclarator ")" as Declarator
+  ::= "...":variadic _DeclaratorName as Declarator
+  ::= (_OtherDeclaratorId:id [_GenericArguments:arguments] | _ClassSpecifierId:id _GenericArguments:arguments)
+      {_AttributeSpecifier:nameAttributes} [":" _Expr_NoComma:bitfield] as Declarator
+  ::= _ClassSpecifierId:id _AttributeSpecifier:nameAttributes {_AttributeSpecifier:nameAttributes}
+      [":" _Expr_NoComma:bitfield] as Declarator
+  ;
+
+@public _DeclaratorAfterClass
+  ::= !_NamedPrefix _DeclaratorInnerRequiredName [_DeclaratorAfterInner]
+  ::= !_NameAfterClass [_DeclaratorAfterInner]
+  ::= !_BareClassSpecifier _DeclaratorAfterInner
+  ;
+
 _NestedFunctionDeclarator
   ::= {_DeclaratorAKCV} !(allow_global; !_FunctionDeclarator)
   ;

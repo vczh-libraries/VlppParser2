@@ -16,25 +16,30 @@ _TypedGenericParameterInit
   ::= "=" _TypeOrExpr_NoComma_NoGT:expr as VarValueInit
   ;
 
-_TypedGenericParameterVariablePart
+_TypedGenericParameterDefault
   ::= _TypedGenericParameterInit:init as DeclaratorVariablePart
+  ;
+
+_TypedGenericParameterVariablePart
   ::= _DeclaratorOptionalName:declarator [_TypedGenericParameterInit:init] as DeclaratorVariablePart
   ;
 
-_TypedGenericParameter
-  ::= !_TypeBeforeDeclarator
-  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
-  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
+_GenericParameterBase : TypeOrExpr
+  ::= !_NonClassKeyDeclarationBase
+  ::= !_OtherElaboratedClassName
+  ::= !_TypeBeforeDeclarator_Else
   ;
 
-_ConstrainedGenericParameter
-  ::= _TypeConstraint:constraint ["...":variadic] [_NameIdentifier:id] ["=" _TypeOrExpr_NoComma_NoGT:init] as ConstrainedGenericParameter
+_TypedGenericParameter
+  ::= !_GenericParameterBase
+  ::= _GenericParameterBase:type _TypedGenericParameterDefault:firstVarPart as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
+  ::= _TypeBeforeDeclarator_Else:type !(allow_global; _TypedGenericParameterVariablePart:firstVarPart) as VariablesDeclaration
   ;
 
 _GenericParameter
   ::= !_OrdinaryGenericParameter
   ::= !_TypedGenericParameter
-  ::= !_ConstrainedGenericParameter
   ;
 
 @public _GenericHeader

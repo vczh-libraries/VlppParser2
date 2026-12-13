@@ -108,6 +108,14 @@ _DeclaratorFunctionParameters
   ::= "(" _FunctionParameter:parameters {"," _FunctionParameter:parameters} ["," "...":variadic] ")" as partial DeclaratorFunctionPart
   ;
 
+_FunctionSuffixKeyword
+  ::= "override":keyword as FunctionKeyword
+  ::= "final":keyword as FunctionKeyword
+  ::= "=" '0':keyword as FunctionKeyword
+  ::= "=" "delete":keyword as FunctionKeyword
+  ::= "=" "default":keyword as FunctionKeyword
+  ;
+
 _FunctionKeyword
   ::= "constexpr":keyword as FunctionKeyword
   ::= "consteval":keyword as FunctionKeyword
@@ -115,24 +123,26 @@ _FunctionKeyword
   ::= "&&":keyword as FunctionKeyword
   ::= "const":keyword as FunctionKeyword
   ::= "volatile":keyword as FunctionKeyword
-  ::= "override":keyword as FunctionKeyword
-  ::= "final":keyword as FunctionKeyword
   ::= "mutable":keyword as FunctionKeyword
+  ::= "static":keyword as FunctionKeyword
   ::= "noexcept":keyword ["(" {_Expr_Argument:arguments ; ","} ")"] as FunctionKeyword
   ::= "throw":keyword ["(" {_Type:arguments ; ","} ")"] as FunctionKeyword
-  ::= "=" '0':keyword as FunctionKeyword
-  ::= "=" "delete":keyword as FunctionKeyword
-  ::= "=" "default":keyword as FunctionKeyword
+  ::= !_FunctionSuffixKeyword
+  ;
+
+_FunctionTail
+  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
+  ::= "requires" _ConstraintExpr:constraint {_FunctionSuffixKeyword:keywords} as partial DeclaratorFunctionPart
   ;
 
 @public _DeclaratorFunctionPart
-  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+  ::= _DeclaratorFunctionParameters {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorFunctionPartOptionalParameters
   ::= !_DeclaratorFunctionPart
-  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} ["->" _Type:deferredType] ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
-  ::= "->" _Type:deferredType ["requires" _ConstraintExpr:constraint] as DeclaratorFunctionPart
+  ::= _FunctionKeyword:keywords {_FunctionKeyword:keywords} {_AttributeSpecifier:attributes} [_FunctionTail] as DeclaratorFunctionPart
+  ::= _FunctionTail as DeclaratorFunctionPart
   ;
 
 @public _DeclaratorArrayPart
@@ -141,12 +151,13 @@ _FunctionKeyword
 
 @public _DeclaratorId
   ::= "operator" !_OperatorName
-  ::= ID:name as NameIdentifier {kind = Normal}
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ;
 
-// Sharing _NameIdentifier here splits the type and expression paths at the first ID.
+// Inline the shared token alternatives. Calling _NameIdentifier here splits the
+// type and expression paths on the first identifier.
 @public _DeclaratorUntypedFuncId
-  ::= ID:name as NameIdentifier {kind = Normal}
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ::= !_DtorIdentifier
   ::= !_OperatorTypeIdentifier
   ;

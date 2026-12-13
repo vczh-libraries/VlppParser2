@@ -789,7 +789,7 @@ consteval void enumerate(auto const& range)
 }
 ```
 
-**Implementation suggestion — Structural:** Add `ExpansionStat : Statement` to `Syntax/Ast/Statements.txt`, generalize `ForStatIterateCondition` into a shared range-control object, and factor reusable init-statement and range-declaration rules out of `_ForStatConditionPart` in `Syntax/Syntax/Statements.txt`. Ordinary range-for and `_ExpansionStat` should consume that same control, which in turn uses `_ForEachParameter`, the structured-binding declaration rule, and one canonical braced-initializer-list rule.
+**Implementation suggestion — Structural:** Add `ExpansionStat : Statement` to `Syntax/Ast/Statements.txt`, generalize `ForStatIterateCondition` into a shared range-control object, and factor reusable init-statement and range-declaration rules out of `_ForIterateCondition` in `Syntax/Syntax/Statements.txt`. Ordinary range-for and `_ExpansionStat` should consume that same control, which in turn uses `_ForEachParameter`, the structured-binding declaration rule, and one canonical braced-initializer-list rule.
 
 ## Generalized Asm Payloads
 

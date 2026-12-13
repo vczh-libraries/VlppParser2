@@ -698,33 +698,11 @@ TraceManager
 				// phase: BuildExecutionOrder
 
 
-				struct NestedAmbiguityInfo
-				{
-					collections::List<TraceAmbiguity*>					nestedAmbiguities;	// all nested ambiguities in order from outer to inner
-					collections::Dictionary<Trace*, TraceAmbiguity*>	branchTraces;		// branchTrace to TraceAmbiguities
-					collections::Group<TraceAmbiguity*, Trace*>			branchSelections;	// critial successors of each TraceAmbiguities' branchTrace from inner to outer
-				};
-
 				struct BSL_Guidance
 				{
-					const collections::List<Trace*>*					branchSelections = nullptr;
-					const collections::List<TraceAmbiguity*>*			ambiguitiesToSkip = nullptr;
-
-				};
-
-				struct BSLA_Guidance
-				{
-					Ptr<NestedAmbiguityInfo>							nestedTas;
-					vint												nextAmbiguityIndex = 0;
-				};
-
-				struct RawBranch
-				{
-					Trace*						branch = nullptr;
-					Trace*						selection = nullptr;
-					TraceAmbiguity*				nested = nullptr;
-					Trace*						start = nullptr;
-					vint32_t					ins = 0;
+					TraceAmbiguity*						active;
+					ExecutionStepTree&					branches;
+					collections::SortedList<vint32_t>	segments;
 				};
 
 				void										AppendStepsAfterList(ExecutionStepLinkedList steps, ExecutionStepLinkedList& current);
@@ -732,41 +710,19 @@ TraceManager
 				ExecutionStepLinkedList						ConvertStepTreeToList(ExecutionStepTree tree);
 
 				ExecutionStep*								CreateResolveAmbiguityStep(TraceAmbiguity* ta);
-				Ptr<NestedAmbiguityInfo>					CollectNestedAmbiguities(TraceAmbiguity* ta);
-				
-				void										BuildStepLeafsForAmbiguityBranch(
-																TraceAmbiguity* ta,
-																ExecutionStep* lastSharedStep,
-																Trace* ambiguityBranchStartTrace,
-																vint32_t* ambiguityBranchStartIns,
-																ExecutionStepTree& ambiguityStepTree);
-				void										BuildStepLeafsForNestedAmbiguityBranch(
-																TraceAmbiguity* ta,
-																ExecutionStep* lastSharedStep,
-																BSLA_Guidance* guidance,
-																ExecutionStepTree& ambiguityStepTree);
-				ExecutionStepLinkedList						BuildStepListForAmbiguity(
-																TraceAmbiguity* ta,
-																BSLA_Guidance* guidance);
+				void										CollectAmbiguityPaths(BSL_Guidance& paths, Trace* first, BSL_Guidance* enclosing, Trace* exclude);
 				ExecutionStepLinkedList						BuildStepListThroughAmbiguity(
 																Trace*& currentTrace,
 																vint32_t& currentIns,
 																TraceAmbiguity* ta,
-																BSLA_Guidance* guidance
-																);
-				ExecutionStepLinkedList						BuildStepListUntilFirstRawBranchTrace(
-																Trace* startTrace,
-																vint32_t startIns,
-																Trace* endTrace,
-																vint32_t endIns,
-																BSL_Guidance* guidance,
-																RawBranch* rawBranch);
+																BSL_Guidance* enclosing);
 				ExecutionStepLinkedList						BuildStepList(
 																Trace* startTrace,
 																vint32_t startIns,
 																Trace* endTrace,
 																vint32_t endIns,
-																BSL_Guidance* guidance);
+																BSL_Guidance* guidance,
+																ExecutionStep* parent = nullptr);
 				void										BuildExecutionOrder();
 
 			public:

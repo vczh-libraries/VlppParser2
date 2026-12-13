@@ -1,0 +1,18 @@
+template<class> struct A { static constexpr int value = 1; };
+template<class, class> struct B {};
+template<class> struct C {};
+template<class> struct D {};
+template<class T> void consume(T);
+
+template<class X, class Y>
+struct S
+{
+    S(A<B<X, Y>>, int);
+    S() : S{A<B<X, Y>>{}, 0} {}
+};
+
+template<class X, class Y> void send()
+{
+    consume(A<D<C<X>>>{});
+    int v{A<B<X, Y>>::value};
+}

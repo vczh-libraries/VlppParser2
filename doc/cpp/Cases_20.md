@@ -15,8 +15,6 @@
 - Lambda Constraints
   - Case No.1
   - Case No.2
-- Defaulted Functions After a Trailing Requires-Clause
-  - Case No.1
 - Coroutines
   - Case No.1
   - Case No.2
@@ -25,18 +23,12 @@
   - Case No.5
   - Case No.6
   - Case No.7
-- Designated Initializers
-  - Case No.1
-  - Case No.2
 - Array-Bound Deduction in New Expressions
   - Case No.1
 - Range-For Init-Statements
   - Case No.1
   - Case No.2
   - Case No.3
-- Static and Thread-Local Structured Bindings
-  - Case No.1
-  - Case No.2
 - Constinit Declarations
   - Case No.1
 - Nested Inline Namespace Components
@@ -167,22 +159,6 @@ auto noFunctionParameters = []<typename T> requires Any<T>
 
 **Implementation suggestion — Structural:** Store the template-head requires-clause on `GenericHeader` in `Syntax/Ast/Ast.txt` and the trailing requires-clause on `DeclaratorFunctionPart` in `Syntax/Ast/Types.txt`. Generalize `Syntax/Syntax/Generic.txt::_GenericHeader` and `DeclaratorComponents.txt::_DeclaratorFunctionPartOptionalParameters`, then let `Syntax/Syntax/Expressions.txt::_LambdaExpr` compose those shared pieces without lambda-only constraint productions.
 
-## Defaulted Functions After a Trailing Requires-Clause
-
-BuiltIn-Cpp accepts a constrained constructor declaration and an unconstrained defaulted constructor. Combining them fails because `_DeclaratorFunctionPart` consumes `= default` through `_FunctionKeyword` before it reads the trailing requires-clause. In a defaulted definition the clause comes first.
-
-### Case No.1
-
-```C++
-template<typename T>
-struct Wrapper
-{
-    Wrapper() requires (sizeof(T) > 1) = default;
-};
-```
-
-**Implementation suggestion — Structural:** Let the declaration rules in [DeclarationVariable.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) consume the defaulted body after the complete declarator, including its constraint. Share this boundary with [function suffixes after a trailing return type](Cases_17.md#function-suffixes-after-a-trailing-return-type) for constructors, destructors and assignment operators.
-
 ## Coroutines
 
 There are no await-expression, yield-expression, coroutine-return-statement, or `operator co_await` productions. The operand categories and braced alternatives should remain distinct in the AST.
@@ -233,24 +209,6 @@ struct Awaitable
 ```
 
 **Implementation suggestion — Additive:** Add await/yield nodes in `Syntax/Ast/Expressions.txt`, a coroutine-return node in `Syntax/Ast/Statements.txt`, and `CoAwait` in `Syntax/Ast/QualifiedName.txt::Operators`. Own their grammar respectively in `Syntax/Syntax/Expressions.txt` at the unary/assignment-expression families, `Statements.txt` at the jump-statement family, and `QualifiedName.txt::_OperatorName`.
-
-## Designated Initializers
-
-Braced initializer lists have no `. identifier` designator branch. Coverage should include equals and braced initialization and the optional trailing comma.
-
-### Case No.1
-
-```C++
-Point{.x = 1, .y = 2}
-```
-
-### Case No.2
-
-```C++
-Point{.x{1}, .y = {2},}
-```
-
-**Implementation suggestion — Structural:** Introduce one shared initializer-clause/braced-initializer representation in dedicated `Syntax/Ast/Initializers.txt` and `Syntax/Syntax/Initializers.txt` boxes, including an optional designator. Replace the parallel expression lists in `Syntax/Syntax/Expressions.txt` and `DeclarationVariable.txt::_VarBraceInit` with that rule so calls, braced expressions, variable initialization, and designated initialization keep one delimiter-owning structure.
 
 ## Array-Bound Deduction in New Expressions
 
@@ -310,43 +268,7 @@ void function()
 }
 ```
 
-**Implementation suggestion — Structural:** Add a canonical `InitStatement` AST/rule family to `Syntax/Ast/Statements.txt` and `Syntax/Syntax/Statements.txt`, covering expression, simple-declaration, and later alias-declaration forms. Make `_IfStatConditionPart`, classic `_ForStatConditionPart`, range-for, and `switch` consume that one family, and add an init field to the selection/iteration AST rather than another range-for-only declaration slot.
-
-## Static and Thread-Local Structured Bindings
-
-C++20 permits `static` and `thread_local` in a structured-binding declaration. This is a syntax extension to the C++17 declaration rather than merely a storage-duration rule, so both namespace and block scopes should be represented.
-
-### Case No.1
-
-```C++
-struct Pair
-{
-    int first;
-    int second;
-};
-
-Pair pair{};
-static auto [staticFirst, staticSecond] = pair;
-thread_local auto [threadFirst, threadSecond] = pair;
-```
-
-### Case No.2
-
-```C++
-struct Pair
-{
-    int first;
-    int second;
-};
-
-void function(Pair pair)
-{
-    static auto [staticFirst, staticSecond] = pair;
-    thread_local auto [threadFirst, threadSecond] = pair;
-}
-```
-
-**Implementation suggestion — Additive:** Add one `StructuredBindingDeclaration` node to `Syntax/Ast/DeclsFuncVar.txt` and its declaration rule to `Syntax/Syntax/DeclarationVariable.txt`. Consume the structured-binding view of the shared decl-specifier sequence so `static` and `thread_local` reuse canonical specifier ordering without admitting every calling-convention or function-only keyword. Route that declaration through `Syntax/Syntax/Declarations.txt` and the block/range declaration consumers; storage duration should not require separate structured-binding node kinds.
+**Implementation suggestion — Structural:** Add a canonical `InitStatement` AST/rule family to `Syntax/Ast/Statements.txt` and `Syntax/Syntax/Statements.txt`, covering expression, simple-declaration, and later alias-declaration forms. Make `_IfStatConditionPart`, classic `_ForLoopCondition`, range-for, and `switch` consume that one family, and add an init field to the selection/iteration AST rather than another range-for-only declaration slot.
 
 ## Constinit Declarations
 

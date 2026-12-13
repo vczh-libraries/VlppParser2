@@ -63,6 +63,12 @@ _ShortTypeElse : TypeOrExpr
   ;
 
 @public _TypeBeforeDeclarator_EndingWithQName : TypeOrExpr
+  ::= !_NonClassKeyDeclarationBase
+  ::= !_ElaboratedClassName
+  ;
+
+// The following declarator distinguishes class specifiers only after a class-key.
+@public _NonClassKeyDeclarationBase : TypeOrExpr
   ::= !_QualifiedTypeName
   ::= !_TypenameType
   ::= !_LeadingCVQName

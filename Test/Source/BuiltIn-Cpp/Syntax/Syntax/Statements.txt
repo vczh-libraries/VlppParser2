@@ -11,8 +11,13 @@ _ExprStat
   ::= _DeclNeedSemicolon:decl {_MSVC_StatementPragma:trailingPragmas} ";" as DeclStat
   ;
 
+// A distinct entry keeps prefix merging inside _Stat for the first statement.
+_BlockTailPragma
+  ::= "__pragma" _ParenthesizedTokens:payload as StatementPragma
+  ;
+
 @public _BlockStat
-  ::= "{" { _Stat:statements } "}" as BlockStat
+  ::= "{" {_Stat:statements} {_BlockTailPragma:trailingPragmas} "}" as BlockStat
   ;
 
 _TryStatCatchPart
@@ -36,15 +41,30 @@ _IfStat
   ::= "if" ["constexpr":constexprKeyword] "(" !_IfStatConditionPart _Stat:trueStat +["else" _Stat:falseStat]
   ;
 
-_ForStatConditionPart
-  ::= ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
-  ::= _Expr:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
-  ::= _MultiVarsDecl:varsDecl ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+_ForInit : TypeOrExprOrOthers
+  ::= !_Expr
+  ::= !_MultiVarsDecl
+  ;
+
+_ForLoopCondition
+  ::= [_ForInit:varsDecl] ";" [_Expr:condition] ";" [_Expr:sideEffect] as ForStatLoopCondition
+  ;
+
+_ForIterateCondition
   ::= _ForEachParameter:decl ":" _Expr:collection as ForStatIterateCondition
   ;
 
+// Keep prefix merging of the range parameter outside the initializer choice.
+_ForLoopHeader
+  ::= "for" "(" _ForLoopCondition:conditionPart ")" as ForStat
+  ;
+
+_ForIterateHeader
+  ::= "for" "(" _ForIterateCondition:conditionPart ")" as ForStat
+  ;
+
 _ForStat
-  ::= "for" "(" _ForStatConditionPart:conditionPart ")" _Stat:stat as ForStat
+  ::= (!_ForLoopHeader | !_ForIterateHeader) _Stat:stat
   ;
 
 _OtherStats
@@ -52,8 +72,8 @@ _OtherStats
   ::= "break" ";" as BreakStat
   ::= "continue" ";" as ContinueStat
   ::= "return" [_Expr:expr] ";" as ReturnStat
-  ::= ID:label ":" _Stat:stat as LabelStat
-  ::= "goto" ID:label ";" as GotoStat
+  ::= (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ":" _Stat:stat as LabelStat
+  ::= "goto" (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ";" as GotoStat
   ::= "case" _Expr:expr ":" _Stat:stat as CaseStat
   ::= "default" ":" _Stat:stat as DefaultStat
   ::= "__leave" ";" as __LeaveStat

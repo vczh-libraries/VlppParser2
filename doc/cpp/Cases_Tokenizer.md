@@ -7,9 +7,6 @@
   - Case No.2
   - Case No.3
   - Case No.4
-- Over-Reserved Identifiers
-  - Case No.1
-  - Case No.2
 - Union-of-Versions Keyword Policy
   - Case No.1
   - Case No.2 — Prefer Modern `auto`
@@ -29,10 +26,6 @@
   - Case No.1
 - C++23 Extended Floating-Point Suffixes
   - Case No.1
-- User-Defined Literal Tokens
-  - Case No.1
-  - Case No.2
-  - Case No.3
 - Unicode Identifiers and Universal Character Names
   - Case No.1
   - Case No.2
@@ -122,37 +115,6 @@ void check(int value)
 
 **Implementation suggestion — Structural:** Add one lexer token for each missing spelling, as `Lexer.txt` already does for other reserved words. Put `asm` in `Ast/Decls.txt` and `DeclarationOthers.txt::_AsmDecl` so block scope reaches it through declaration-statement routing; put `export` in template/module routing, `constinit` in the shared declaration-specifier family, `co_await` in unary expressions and `QualifiedName.txt::_OperatorName`, `co_yield` at the assignment-expression layer, `co_return` in statements, and `contract_assert` in statements. Historical name use should reuse these same token kinds through the shared identifier rule when that does not introduce a competing modern parse; do not create edition-specific token streams.
 
-## Over-Reserved Identifiers
-
-`final` and `override` are identifiers with special meaning only in their grammar positions. `abstract` is not a standard special identifier at all. They are currently unconditional lexer tokens and `_NameIdentifier` accepts only `ID`, so valid ordinary identifier uses are rejected before the parser can apply context.
-
-`module`, `import`, `pre`, and `post` correctly remain identifiers and should be recognized with conditional literals or equivalent grammar rules.
-
-### Case No.1
-
-```C++
-int abstract;
-int final;
-int override;
-
-struct S
-{
-    void final();
-    int override;
-};
-```
-
-### Case No.2
-
-```C++
-int module;
-int import;
-int pre;
-int post;
-```
-
-**Implementation suggestion — Structural:** Keep the dedicated tokens so grammar rules can request these spellings directly, and add them to the one `_NameIdentifier` family used by all name consumers. A post-declarator virt-specifier family should consume `final` and `override`, while the class-head family also consumes `final`; they should not remain in the generic pre-arrow `_FunctionKeyword` list. `abstract` stays available both to the explicitly supported extension rule and to `_NameIdentifier`. This shared-token design avoids both conditional-literal copies and context-specific identifier rules.
-
 ## Union-of-Versions Keyword Policy
 
 The indexer should accept a spelling as an identifier in editions before that spelling became a keyword, unless doing so creates an unnecessary competing interpretation for modern syntax. Dedicated keyword tokens can still participate in the shared `_NameIdentifier` rule; they do not need to be downgraded to `ID` or branched by edition.
@@ -238,9 +200,11 @@ int values<:2:> = <% 1, 2 %>;
 
 ## Composite Punctuators
 
-`Lexer.txt` has no dedicated token for `<=`, `>=`, `<<`, `>>`, `<<=`, `>>=`, or `##`. C++26 also adds `^^`, `[:`, and `:]`. The current grammar deliberately composes comparison and shift operators from smaller tokens. For an indexer this is the desired representation, not a fidelity gap.
+The lexer gives adjacent `<=` and `>=` their own tokens, `LE` and `GE`. The longer `<=>` still produces `COMPARE`. A space in `T> = value` leaves a closing angle and an assignment, so a speculative comparison cannot join them.
 
-The same practical decomposition can be extended to the C++26 punctuators. `##` belongs only to the preprocessing boundary marked **WON'T FIX** below.
+The grammar composes shifts from `LT LT` and `GT GT`, and shift assignments from `LT LE` and `GT GE`. The same spellings apply to binary operators, folds and operator names. This permits separated shifts. In `value<C<int>>>=0`, two `GT` tokens close the lists before `GE` starts the comparison. See [Syntax Design](SyntaxDesign.md#comparison-and-shift-tokens).
+
+The remaining C++26 spellings are `^^`, `[:` and `:]`. Token pasting with `##` belongs to preprocessing.
 
 ### Case No.1
 
@@ -257,7 +221,7 @@ constexpr auto info = ^^int;
 using Reflected = [:info:];
 ```
 
-**Implementation suggestion — Additive:** Keep comparisons and shifts exactly as the existing individual-token sequences consumed by `Expressions.txt`, `QualifiedName.txt`, and template closing. Define reflection and splice grammar rules with the equally orthogonal `^` `^`, `[` `:`, and `:` `]` sequences. This deliberately accepts separated spellings and needs no composite-token provenance. Do not add `##` to phase-7 grammar.
+**Implementation suggestion — Additive:** Keep the current comparison and shift tokens. Define reflection and splice grammar rules with the `^` `^`, `[` `:`, and `:` `]` sequences. This deliberately accepts separated spellings and needs no composite-token provenance. Do not add `##` to phase-7 grammar.
 
 ## C++26 Basic-Character Additions and Fallback Tokens
 
@@ -311,41 +275,6 @@ auto BF16 = 1.0BF16;
 ```
 
 **Implementation suggestion — Additive:** Extract a new `$CPP_FLOAT_SUFFIX` fragment containing the ordinary and conditionally supported fixed-width spellings, then reuse it from `$CPP_FLOAT_POSTFIX` and `$CPP_FLOATHEX_POSTFIX`. Preserve the decimal form's optional exponent and the hexadecimal form's mandatory `p` exponent; only the suffix is shared. The AST can continue to retain the literal spelling, with type support deferred.
-
-## User-Defined Literal Tokens
-
-The lexer does not form combined user-defined integer, floating, character, string, or raw-string literal tokens. A practical alternative is to consume a literal followed by an `ID` in the grammar and ignore adjacency. That accepts every valid form while deliberately also accepting whitespace-separated invalid forms.
-
-Standard-library suffixes without a leading underscore must also be accepted; the underscore restriction is semantic and depends on which literal operator is declared.
-
-### Case No.1
-
-```C++
-auto integer = 42_tag;
-auto floating = 1.25_tag;
-auto character = 'x'_tag;
-auto string = "x"_tag;
-auto raw = R"(x)"_tag;
-```
-
-### Case No.2
-
-```C++
-using namespace std::literals;
-auto value = "text"s;
-```
-
-### Case No.3
-
-The shared string-fragment representation should retain every suffix position without reproducing edition-specific concatenation validation.
-
-```C++
-auto suffixOnLast = "A" "B"_tag;
-auto suffixOnFirst = "A"_tag "B";
-auto repeatedSuffix = "A"_tag "B"_tag;
-```
-
-**Implementation suggestion — Structural:** Add one shared literal-suffix rule that consumes `_NameIdentifier` after any numeric, character, ordinary-string, or raw-string token and deliberately ignores adjacency. Let numeric/character literals use one small user-defined-literal wrapper, and let each existing `StringLiteralFragment` retain an optional suffix while `StringLiteral` continues to own the fragment sequence. This accepts whitespace-separated and repeatedly suffixed invalid forms, but it covers every valid literal uniformly without a phase-5 concatenation engine or edition-specific suffix propagation.
 
 ## Unicode Identifiers and Universal Character Names
 
@@ -410,7 +339,7 @@ auto maxDelimiter = R"abcdefghijklmnop(text)abcdefghijklmnop";
 auto adjacent = R"(first)" u8R"tag(second)tag";
 ```
 
-The expression grammar keeps one fragment per source literal. User-defined suffixes are covered separately. [User-defined literal tokens](#user-defined-literal-tokens)
+The expression grammar keeps one fragment per source literal. Each [literal suffix](SyntaxDesign.md#literal-suffixes) belongs to its own fragment.
 
 ## Historical Trigraph Translation Requires a Scanner
 
@@ -530,7 +459,7 @@ The following are not tokenizer gaps under the requested policy:
 - Ordinary `u8`, `u`, `U`, and `L` character/string prefixes exist.
 - C++23 delimited and named escape spellings inside ordinary strings and characters are swallowed by the deliberately broad escape regex. Exact escape validation is not needed for verified input.
 - [File preparation](SyntaxDesign.md#file-input-attachments-and-lookup) joins continued lines before tokenization, so `//` covers the continued text. A backslash and newline inside a raw string remain literal. MSVC handles preprocessing directives.
-- Split comparisons, shifts, and shift assignments already implement the desired practical behavior.
+- Dedicated comparisons and split shifts and shift assignments preserve closing angles next to an initializer.
 - `module`, `import`, `pre`, and `post` remaining `ID` tokens is desirable.
 - Composite-token adjacency and original punctuator provenance are intentionally not retained.
 - `auto` keeps only its preferred modern syntax roles instead of also entering the identifier/type path.

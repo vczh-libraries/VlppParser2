@@ -247,9 +247,9 @@ TEST_FILE
 		runParser.operator()<CppTypeOrExprToResolve>(L"TypeOrExpr", L"CallOrCast", [&]() { return GetCppParser().Parse_TypeOrExpr(L"(T)(a)"); });
 	});
 	
-	TEST_CASE(L"T*{a}")
+	TEST_CASE(L"T*U{a}")
 	{
-		runParser.operator()<CppBinaryExpr>(L"TypeOrExpr", L"Multiply", [&]() { return GetCppParser().Parse_TypeOrExpr(L"T*{a}"); });
+		runParser.operator()<CppBinaryExpr>(L"TypeOrExpr", L"Multiply", [&]() { return GetCppParser().Parse_TypeOrExpr(L"T*U{a}"); });
 	});
 	
 	TEST_CASE(L"A<B>::C")
@@ -418,9 +418,10 @@ TEST_FILE
 		auto control = L"template<typename T," + lines.Right(lines.Length() - prefix.Length());
 		RequireCppNode<CppOrdinaryGenericParameter>(traceTemplate(L"TemplateRequiresControl", control));
 		auto first = traceTemplate(L"TemplateRequires", lines);
-		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(first);
-		TEST_ASSERT(choice->candidates.Count() == 2);
-		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(first);
+		AssertName(vars->type, CppQualifiedNameKinds::Context, { L"std", L"regular" });
+		auto declarator = AssertPrefix(FirstPart(vars)->declarator, {});
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(declarator->id)->name.value == L"T");
 	});
 
 	TEST_CASE(L"template<typename T = X()> struct S{};")
@@ -453,7 +454,7 @@ TEST_FILE
 		WString input = L"class __declspec(dllimport) _Lockit {};";
 		auto file = traceFile(L"ClassHeadImport", input);
 		auto cls = RequireCppNode<CppClassDeclaration>(file->decls[0]);
-		TEST_ASSERT(cls->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(cls->name->id)->name.value == L"_Lockit" && cls->headKeywords.Count() == 1);
 		TEST_ASSERT(cls->keywords.Count() == 0 && cls->headAttributes.Count() == 0);
 		AssertSource(input, cls->headKeywords[0]->payload, L"(dllimport)");
 	});
@@ -672,16 +673,17 @@ TEST_FILE
 		RequireCppNode<CppVarBraceInit>(FirstPart(direct)->init);
 	});
 
-	TEST_CASE(L"Localize a constrained parameter after an ordinary one")
+	TEST_CASE(L"Keep one declaration for a parameter with a dependent type")
 	{
 		auto control = traceFile(L"ParameterControl", L"template<typename T, int Value> auto Id = Value;");
 		auto file = traceFile(L"ParameterChoice", L"template<typename T, T Value> auto Id = Value;");
 		RequireCppNode<CppVariablesDeclaration>(RequireCppNode<CppTemplateDeclaration>(control->decls[0])->genericHeader->parameters[1]);
 		auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
 		RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[0]);
-		auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(header->parameters[1]);
-		TEST_ASSERT(choice->candidates.Count() == 2);
-		AssertAmbiguousBranches<CppConstrainedGenericParameter, CppVariablesDeclaration>::AssertCandidates(choice->candidates);
+		auto vars = RequireCppNode<CppVariablesDeclaration>(header->parameters[1]);
+		AssertName(vars->type, CppQualifiedNameKinds::Context, { L"T" });
+		auto declarator = AssertPrefix(FirstPart(vars)->declarator, {});
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(declarator->id)->name.value == L"Value");
 	});
 
 	TEST_CASE(L"Attachment, template terminals, parentheses and allocation")
@@ -723,6 +725,409 @@ TEST_FILE
 		traceExpr(L"CompareBoth", L"f<T>(a) <=> f<T>(b)");
 		traceExpr(L"CompareParens", L"(f<T>(a)) <=> (f<T>(b))");
 		traceExpr(L"CompareForward", L"::std::forward<_Ty1>(_Left) <=> ::std::forward<_Ty2>(_Right)");
+	});
+
+	TEST_CASE(L"Class head names and final")
+	{
+		traceFile(L"NestedClassHead", L"struct Outer::Inner {};");
+		auto file = traceFile(L"NestedClassFinal", L"struct Outer::Inner final {};");
+		auto cls = RequireCppNode<CppClassDeclaration>(file->decls[0]);
+		AssertName(cls->name, CppQualifiedNameKinds::Context, { L"Outer", L"Inner" });
+		TEST_ASSERT(cls->body && cls->finalKeyword.value == L"final");
+		auto partial = traceFile(L"PartialClassFinal", L"template<class T> struct Box<T*> final {};");
+		auto box = RequireCppNode<CppClassDeclaration>(RequireCppNode<CppTemplateDeclaration>(partial->decls[0])->decl);
+		TEST_ASSERT(box->name->arguments->arguments.Count() == 1 && box->finalKeyword.value == L"final");
+		auto heads = traceFile(L"ClassBoundary", L"struct S final {}; class Console abstract {}; struct final {}; S final{}; struct S *final{};");
+		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(heads->decls[0])->finalKeyword.value == L"final");
+		TEST_ASSERT(RequireCppNode<CppClassDeclaration>(heads->decls[1])->abstractKeyword.value == L"abstract");
+		AssertName(RequireCppNode<CppClassDeclaration>(heads->decls[2])->name, CppQualifiedNameKinds::Context, { L"final" });
+		for (vint i : { 3, 4 })
+		{
+			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(heads->decls[i]));
+			RequireCppNode<CppVarBraceInit>(part->init);
+		}
+	});
+
+	TEST_CASE(L"Default and delete after the declarator")
+	{
+		traceFile(L"ConstraintOnly", L"struct S { S() requires C<T>; };");
+		traceFile(L"DefaultOnly", L"struct S { S() = default; };");
+		traceFile(L"ConstrainedDefault", L"struct S { S() requires C<T> = default; };");
+		traceFile(L"ReturnConstrainedDefault", L"auto operator=(T) -> S& requires C<T> = default;");
+	});
+
+	TEST_CASE(L"Commas in brace lists")
+	{
+		traceExpr(L"PointPlain", L"Point{1, 2}");
+		auto call = RequireCppNode<CppCallExpr>(traceExpr(L"PointComma", L"Point{1, 2,}"));
+		auto list = RequireCppNode<CppBraceExprCommon>(call->braces);
+		TEST_ASSERT(list->arguments.Count() == 2);
+		AssertSource(L"Point{1, 2,}", list, L"{1, 2,}");
+	});
+
+	TEST_CASE(L"Static specifiers in lambda headers")
+	{
+		traceExpr(L"LambdaPlain", L"[]() {}");
+		for (auto node : { traceExpr(L"StaticWithParameters", L"[]() static {}"),
+			traceExpr(L"StaticNoParameters", L"[] static {}"),
+			traceExpr(L"StaticGeneric", L"[]<class T>(T t) static { return t; }") })
+		{
+			auto lambda = RequireCppNode<CppLambdaExpr>(node);
+			auto header = RequireCppNode<CppDeclaratorFunctionPartCommon>(lambda->functionHeader);
+			TEST_ASSERT(header->keywords[0]->keyword.value == L"static");
+		}
+	});
+
+	TEST_CASE(L"Pragma ownership at a closing brace")
+	{
+		traceFile(L"PragmaNext", L"void f() { ++x; __pragma(warning(pop)) ++y; }");
+		auto file = traceFile(L"PragmaEnd", L"void f() { ++x; __pragma(warning(pop)) }");
+		auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[0]));
+		auto body = RequireCppNode<CppVarStatInit>(part->init)->stat;
+		TEST_ASSERT(body->statements.Count() == 1 && body->trailingPragmas.Count() == 1);
+		TEST_ASSERT(RequireCppNode<CppExprStat>(body->statements[0])->trailingPragmas.Count() == 0);
+	});
+
+	TEST_CASE(L"Structured bindings and declarators")
+	{
+		traceFile(L"BindingArray", L"int values[2] = {1, 2};");
+		auto file = traceFile(L"BindingConst", L"const auto& [x, y] = pair;");
+		auto decl = RequireCppNode<CppStructuredBindingDeclaration>(file->decls[0]);
+		TEST_ASSERT(decl->reference.value == L"&" && decl->bindings.Count() == 2);
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->bindings[1])->name.value == L"y");
+		RequireCppNode<CppVarValueInit>(decl->init);
+		traceFile(L"BindingRange", L"void f() { for (auto [x, y] : pairs) {} }");
+		traceFile(L"BindingLambda", L"auto f = [x, y] {};");
+	});
+
+	TEST_CASE(L"User-defined suffixes stay on each fragment")
+	{
+		traceExpr(L"LiteralPlain", L"\"0b\"");
+		auto first = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralFirst", L"\"A\"_tag \"B\""));
+		auto last = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralLast", L"\"A\" \"B\"_tag"));
+		TEST_ASSERT(first->fragments[0]->suffix && !first->fragments[1]->suffix);
+		TEST_ASSERT(!last->fragments[0]->suffix && last->fragments[1]->suffix);
+		auto builtin = RequireCppNode<CppNumericExprLiteral>(traceExpr(L"LiteralBuiltin", L"42ULL"));
+		TEST_ASSERT(!builtin->suffix && builtin->literal.value == L"42ULL");
+		auto sv = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralView", L"\"0b\"sv"));
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(sv->fragments[0]->suffix)->name.value == L"sv");
+		auto both = RequireCppNode<CppStringLiteral>(traceExpr(L"LiteralPair", L"\"A\"_tag \"B\"_tag"));
+		TEST_ASSERT(both->fragments.Count() == 2 && both->fragments[0]->suffix && both->fragments[1]->suffix);
+		auto number = RequireCppNode<CppNumericExprLiteral>(traceExpr(L"LiteralInteger", L"42_tag"));
+		TEST_ASSERT(number->literal.value == L"42");
+		TEST_ASSERT(RequireCppNode<CppNameIdentifier>(number->suffix)->name.value == L"_tag");
+	});
+
+	TEST_CASE(L"Designators in braced lists")
+	{
+		traceExpr(L"DesignatorsPlain", L"Point{1, 2}");
+		WString code = L"Point{.x{1}, .y = {2},}";
+		auto node = traceExpr(L"DesignatorsMixed", code);
+		auto list = RequireCppNode<CppBraceExprCommon>(RequireCppNode<CppCallExpr>(node)->braces);
+		TEST_ASSERT(list->arguments.Count() == 2);
+		for (auto&& [element, i] : indexed(list->arguments))
+		{
+			auto item = RequireCppNode<CppDesignatedInitializer>(element);
+			TEST_ASSERT(item->assign.value.Length() == i);
+			AssertSource(code, item->name, i ? L"y" : L"x");
+			AssertSource(code, item, i ? L".y = {2}" : L".x{1}");
+			RequireCppNode<CppBraceExprCommon>(item->value);
+		}
+		traceFile(L"DesignatorsNested", L"Cell c{.character = {.c = ch, .style = opt.style},};");
+	});
+
+	TEST_CASE(L"Base access and virtuality")
+	{
+		traceFile(L"BasePlain", L"struct D : public B {};");
+		auto file = traceFile(L"BasePack", L"struct D : B, virtual C, [[attr]] virtual protected Base<T>..., decltype(expr) {};");
+		auto& bases = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->inheritances;
+		TEST_ASSERT(bases.Count() == 4 && bases[0]->virtualKeyword.value.Length() == 0);
+		TEST_ASSERT(bases[1]->accessor == CppClassAccessor::Default && bases[1]->virtualKeyword.value == L"virtual");
+		TEST_ASSERT(bases[2]->attributes.Count() == 1 && bases[2]->accessor == CppClassAccessor::Protected);
+		TEST_ASSERT(bases[2]->variadic.value == L"..." && bases[2]->virtualKeyword.value == L"virtual");
+		TEST_ASSERT(AssertName(bases[2]->type, CppQualifiedNameKinds::Context, { L"Base" })->arguments);
+		TEST_ASSERT(RequireCppNode<CppQualifiedName>(bases[3]->type)->kind == CppQualifiedNameKinds::Decltype);
+		for (auto file : { traceFile(L"VirtualFirst", L"struct D : virtual public B {};"),
+			traceFile(L"AccessFirst", L"struct D : public virtual B {};") })
+		{
+			auto base = RequireCppNode<CppClassDeclaration>(file->decls[0])->body->inheritances[0];
+			TEST_ASSERT(base->accessor == CppClassAccessor::Public && base->virtualKeyword.value == L"virtual");
+			AssertName(base->type, CppQualifiedNameKinds::Context, { L"B" });
+		}
+	});
+
+	TEST_CASE(L"Names and contextual specifiers")
+	{
+		traceFile(L"LocalOrdinaryName", L"void f() { auto x = a[i]; switch (x) {} }");
+		traceFile(L"LocalFinalName", L"void f() { auto final = a[i]; switch (final) {} }");
+		AssertName(traceExpr(L"MemberFinal", L"ns::final"), CppQualifiedNameKinds::Context, { L"ns", L"final" });
+		traceFile(L"VirtSpecifiers", L"struct C final : B { void final() override final; };");
+		auto file = traceFile(L"ElaboratedFinal", L"struct S final = {};");
+		auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[0]));
+		auto name = RequireCppNode<CppNameIdentifier>(AssertPrefix(part->declarator, {})->id);
+		TEST_ASSERT(name->kind == CppNameKinds::Normal && name->name.value == L"final");
+		RequireCppNode<CppBraceExprCommon>(RequireCppNode<CppVarValueInit>(part->init)->expr);
+	});
+
+	TEST_CASE(L"Variable template arguments end before the initializer")
+	{
+		traceFile(L"NestedPartialControl", L"template<class T, class U> constexpr bool f<C<T, U>> = (f<T>);");
+		traceFile(L"ArrayPartialControl", L"template<class T, int N> constexpr bool f<T[N]> = (f<T>);");
+		for (auto file : {
+			traceFile(L"NestedPartialValue", L"template<class T, class U> constexpr bool f<C<T, U>> = f<T>;"),
+			traceFile(L"ArrayPartialValue", L"template<class T, int N> constexpr bool f<T[N]> = f<T>;") })
+		{
+			auto decl = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->decl;
+			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(decl));
+			auto target = RequireCppNode<CppDeclaratorCommon>(part->declarator);
+			TEST_ASSERT(target->arguments && target->arguments->arguments.Count() == 1);
+			auto init = RequireCppNode<CppVarValueInit>(part->init);
+			auto rhs = AssertName(init->expr, CppQualifiedNameKinds::Context, { L"f" });
+			TEST_ASSERT(rhs->arguments && rhs->arguments->arguments.Count() == 1);
+		}
+	});
+
+	TEST_CASE(L"Nested template arguments and outer separators")
+	{
+		traceFile(L"DelegatingControl", L"S() : S{(A<B<X, Y>>{}), 0} {}");
+		auto ctor = traceFile(L"DelegatingNested", L"S() : S{A<B<X, Y>>{}, 0} {}");
+		auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(ctor->decls[0]));
+		auto init = RequireCppNode<CppVarStatInit>(part->init);
+		TEST_ASSERT(init->initItems.Count() == 1);
+		auto list = RequireCppNode<CppVarBraceInit>(init->initItems[0]->init);
+		auto args = RequireCppNode<CppBraceExprCommon>(list->braces);
+		TEST_ASSERT(args->arguments.Count() == 2);
+		auto check = [](Ptr<CppTypeOrExpr> operand)
+		{
+			auto name = AssertName(operand, CppQualifiedNameKinds::Context, { L"A" });
+			TEST_ASSERT(name->arguments->arguments.Count() == 1);
+			auto inner = AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
+			TEST_ASSERT(inner->arguments->arguments.Count() == 2);
+			AssertName(inner->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"X" });
+			AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"Y" });
+		};
+		check(RequireCppNode<CppCallExpr>(args->arguments[0])->operand);
+		for (auto node : { traceExpr(L"ConsumeTwo", L"consume(A<B<X>>{})"),
+			traceExpr(L"ConsumeThree", L"consume(A<B<C<X>>>{})") })
+		{
+			auto call = RequireCppNode<CppCallExpr>(node);
+			TEST_ASSERT(call->arguments.Count() == 1);
+			TEST_ASSERT(RequireCppNode<CppCallExpr>(call->arguments[0])->kind == CppCallKinds::Brace);
+		}
+		traceFile(L"QualifiedElementControl", L"void f() { int v{(A<B<X, Y>>::value)}; }");
+		WString code = L"void f() { int v{A<B<X, Y>>::value}; }";
+		auto file = traceFile(L"QualifiedElement", code);
+		auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[0]));
+		auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
+		auto local = RequireCppNode<CppDeclStat>(body->statements[0]);
+		auto var = FirstPart(RequireCppNode<CppVariablesDeclaration>(local->decl));
+		auto lists = RequireCppNode<CppBraceExprToResolve>(RequireCppNode<CppVarBraceInit>(var->init)->braces);
+		TEST_ASSERT(lists->candidates.Count() == 2);
+		bool single = false, split = false;
+		for (auto candidate : lists->candidates)
+		{
+			AssertSource(code, candidate, L"{A<B<X, Y>>::value}");
+			auto items = RequireCppNode<CppBraceExprCommon>(candidate);
+			if (items->arguments.Count() == 1)
+			{
+				auto values = RequireCppNode<CppTypeOrExprToResolve>(items->arguments[0]);
+				auto value = From(values->candidates).FindType<CppQualifiedName>().First();
+				AssertSource(code, value->id, L"value");
+				check(value->parent);
+				single = true;
+			}
+			else
+			{
+				TEST_ASSERT(items->arguments.Count() == 2);
+				AssertSource(code, items->arguments[0], L"A<B<X");
+				AssertSource(code, items->arguments[1], L"Y>>::value");
+				split = true;
+			}
+		}
+		TEST_ASSERT(single && split);
+	});
+
+	TEST_CASE(L"Adjacent unnamed non-type defaults")
+	{
+		traceFile(L"OneDefaultNT", L"template<class T, class U = T, A<U> = 0> void f();");
+		traceFile(L"NamedDefaultNT", L"template<class T, class U = T, A<U> a = 0, B<T> b = 0> void f();");
+		traceFile(L"FirstNamedNT", L"template<class T, class U = T, A<U> a = 0, B<T> = 0> void f();");
+		traceFile(L"SecondNamedNT", L"template<class T, class U = T, A<U> = 0, B<T> b = 0> void f();");
+		WString code = L"template<class T, class U = T, A<U> = 0, B<T> = 0> void f();";
+		auto file = traceFile(L"UnnamedDefaultNT", code);
+		auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
+		TEST_ASSERT(header->parameters.Count() == 4);
+		for (vint i : { 2, 3 })
+		{
+			auto param = RequireCppNode<CppVariablesDeclaration>(header->parameters[i]);
+			AssertSource(code, param->type, i == 2 ? L"A<U>" : L"B<T>");
+			auto part = FirstPart(param);
+			TEST_ASSERT(!part->declarator);
+			AssertSource(code, param, i == 2 ? L"A<U> = 0" : L"B<T> = 0");
+			AssertSource(code, part->init, L"= 0");
+			AssertSource(code, RequireCppNode<CppVarValueInit>(part->init)->expr, L"0");
+		}
+	});
+
+	TEST_CASE(L"Shared template parameter syntax")
+	{
+		auto check = [&](const wchar_t* label, const WString& input)
+		{
+			auto file = traceFile(label, input);
+			auto header = RequireCppNode<CppTemplateDeclaration>(file->decls[0])->genericHeader;
+			TEST_ASSERT(header->parameters.Count() == 2);
+			RequireCppNode<CppOrdinaryGenericParameter>(header->parameters[0]);
+			auto vars = RequireCppNode<CppVariablesDeclaration>(header->parameters[1]);
+			AssertSource(input, vars->type, L"A<T>");
+			auto part = FirstPart(vars);
+			auto decl = AssertPrefix(part->declarator, {});
+			TEST_ASSERT(RequireCppNode<CppNameIdentifier>(decl->id)->name.value == L"U");
+			return part;
+		};
+		auto plain = check(L"SharedParameter", L"template<class T, A<T> U> struct X {};");
+		TEST_ASSERT(!plain->init);
+		WString code = L"template<class T, A<T> U = int*> struct X {};";
+		auto typed = check(L"SharedTypeDefault", code);
+		auto expr = RequireCppNode<CppVarValueInit>(typed->init)->expr;
+		AssertSource(code, RequireCppNode<CppDeclaratorType>(expr), L"int*");
+		auto named = check(L"SharedNameDefault", L"template<class T, A<T> U = T> struct X {};");
+		AssertName(RequireCppNode<CppVarValueInit>(named->init)->expr, CppQualifiedNameKinds::Context, { L"T" });
+	});
+
+	TEST_CASE(L"A local declaration and an expression share a fork")
+	{
+		traceFile(L"NestedDeclNamespace", L"template<class T, class U> A<B<C<T>, U>> h;");
+		traceFile(L"NestedDeclShallow", L"void f() { A<B<T, U>> h; }");
+		auto& parser = GetCppParser();
+		WString core = L"A<B<C<T>, U>> h";
+		TEST_ASSERT(parser.MeasureRecognition(ParserStates::_DeclNeedSemicolon, core, L"Decl_NestedOnly"));
+		runParser.operator()<CppDeclaration>(L"Decl", L"NestedOnly", [&]() { return parser.Parse_DeclNeedSemicolon(core); });
+		auto statement = [&](const wchar_t* label, const WString& code)
+		{
+			auto file = traceFile(label, code);
+			auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[0]));
+			auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
+			TEST_ASSERT(body->statements.Count() == 1);
+			return RequireCppNode<CppStatementToResolve>(body->statements[0]);
+		};
+		auto local = statement(L"NestedDeclLocal", L"void f() { A<B<C<T>, U>> h; }");
+		auto decl = From(local->candidates).FindType<CppDeclStat>().First();
+		auto vars = RequireCppNode<CppVariablesDeclaration>(decl->decl);
+		auto id = RequireCppNode<CppNameIdentifier>(AssertPrefix(FirstPart(vars)->declarator, {})->id);
+		TEST_ASSERT(id->name.value == L"h");
+		auto outer = AssertName(vars->type, CppQualifiedNameKinds::Context, { L"A" });
+		TEST_ASSERT(outer->arguments->arguments.Count() == 1);
+		auto inner = AssertName(outer->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"B" });
+		TEST_ASSERT(inner->arguments->arguments.Count() == 2);
+		AssertName(inner->arguments->arguments[1], CppQualifiedNameKinds::Context, { L"U" });
+
+		bool found = false;
+		for (auto expr : From(local->candidates).FindType<CppExprStat>())
+		{
+			auto choices = expr->expr.Cast<CppTypeOrExprToResolve>();
+			if (!choices) continue;
+			for (auto binary : From(choices->candidates).FindType<CppBinaryExpr>())
+			{
+				if (binary->op != CppOperators::Comma) continue;
+				auto shift = RequireCppNode<CppBinaryExpr>(binary->right);
+				TEST_ASSERT(shift->op == CppOperators::RightShift);
+				AssertName(shift->left, CppQualifiedNameKinds::Context, { L"U" });
+				AssertName(shift->right, CppQualifiedNameKinds::Context, { L"h" });
+				auto left = RequireCppNode<CppTypeOrExprToResolve>(binary->left);
+				for (auto less : From(left->candidates).FindType<CppBinaryExpr>())
+				{
+					auto first = less->left.Cast<CppBinaryExpr>();
+					if (!first || first->op != CppOperators::LT || less->op != CppOperators::LT) continue;
+					AssertName(first->left, CppQualifiedNameKinds::Context, { L"A" });
+					AssertName(first->right, CppQualifiedNameKinds::Context, { L"B" });
+					auto name = AssertName(less->right, CppQualifiedNameKinds::Context, { L"C" });
+					AssertName(name->arguments->arguments[0], CppQualifiedNameKinds::Context, { L"T" });
+					found = true;
+				}
+			}
+		}
+		TEST_ASSERT(found);
+
+		WString code = L"void f() { A<B<C<T>, U>> k(C<T>{}, value); }";
+		auto call = statement(L"NestedDeclCall", code);
+		auto k = From(call->candidates).FindType<CppDeclStat>().First();
+		auto init = FirstPart(RequireCppNode<CppVariablesDeclaration>(k->decl))->init;
+		auto args = RequireCppNode<CppVarParanthesisInitCommon>(init);
+		TEST_ASSERT(args->arguments.Count() == 2);
+		AssertSource(code, RequireCppNode<CppCallExpr>(args->arguments[0]), L"C<T>{}");
+		AssertSource(code, args->arguments[1], L"value");
+	});
+
+	TEST_CASE(L"Comparisons and closing angles")
+	{
+		traceExpr(L"OrThree", L"a < b || c < d || a >= b");
+		traceExpr(L"OrGroup", L"(a < b) || c < d || a >= b || c >= d");
+		auto result = traceExpr(L"OrFour", L"a < b || c < d || a >= b || c >= d");
+		for (auto op : { CppOperators::GE, CppOperators::GE, CppOperators::LT })
+		{
+			auto node = RequireCppNode<CppBinaryExpr>(result);
+			TEST_ASSERT(node->op == CppOperators::Or);
+			TEST_ASSERT(RequireCppNode<CppBinaryExpr>(node->right)->op == op);
+			result = node->left;
+		}
+		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(result)->op == CppOperators::LT);
+		auto check = [&](const wchar_t* label, const WString& input, CppOperators op)
+		{
+			TEST_ASSERT(RequireCppNode<CppBinaryExpr>(traceExpr(label, input))->op == op);
+		};
+		check(L"LessEqual", L"a <= b", CppOperators::LE);
+		check(L"GreaterEqual", L"a >= b", CppOperators::GE);
+		check(L"SplitShift", L"a > > b", CppOperators::RightShift);
+		check(L"LeftAssign", L"a <<= 1", CppOperators::LeftShiftAssign);
+		check(L"RightAssign", L"a >>= 1", CppOperators::RightShiftAssign);
+		WString code = L"value<C<int>>>=0";
+		auto nested = traceExpr(L"NestedComparison", code);
+		auto comparison = nested.Cast<CppBinaryExpr>();
+		if (auto choice = nested.Cast<CppTypeOrExprToResolve>())
+		{
+			for (auto candidate : choice->candidates)
+			{
+				auto binary = candidate.Cast<CppBinaryExpr>();
+				if (binary && binary->op == CppOperators::GE) comparison = binary;
+			}
+		}
+		TEST_ASSERT(comparison && comparison->op == CppOperators::GE);
+		AssertSource(code, comparison->left, L"value<C<int>>");
+		traceFile(L"ComparisonArgument", L"template<int N> using X = Flag<N >= 0>;");
+		traceFile(L"ClippingCondition", L"void f() { if (clip.x1 >= clip.x2 || x2 < clip.x1 || y2 < clip.y1 || x1 >= clip.x2 || y1 >= clip.y2) return; }");
+	});
+
+	TEST_CASE(L"Declaration or expression in one for initializer")
+	{
+		traceFile(L"LoopAuto", L"void f() { for (auto* p = first; p; ++p) break; }");
+		traceFile(L"LoopPointer", L"void f() { for (T* p = first; p; ++p) break; }");
+		traceFile(L"LoopReference", L"void f() { for (T& y = x; ; ) break; }");
+		traceFile(L"LoopTemplate", L"void f() { for (Count<T> i = 0; i < 2; ++i) {} }");
+	});
+
+	TEST_CASE(L"Keep sizeof operands local to the if condition")
+	{
+		traceFile(L"SizeofBuiltin", L"template<class T> void f() { if (sizeof(int) > 0) {} }");
+		traceFile(L"SizeofElse", L"template<class T> void f() { if (sizeof(T) > 0) {} else {} }");
+		traceFile(L"SizeofParens", L"template<class T> void f() { if ((sizeof(T) > 0)) {} }");
+		WString code = L"template<class T> void f() { if (sizeof(T) > 0) {} }";
+		auto file = traceFile(L"SizeofBare", code);
+		auto top = RequireCppNode<CppTemplateDeclaration>(file->decls[0]);
+		auto fn = FirstPart(RequireCppNode<CppVariablesDeclaration>(top->decl));
+		auto body = RequireCppNode<CppVarStatInit>(fn->init)->stat;
+		TEST_ASSERT(body->statements.Count() == 1);
+		auto branch = RequireCppNode<CppIfElseStat>(body->statements[0]);
+		auto cond = RequireCppNode<CppBinaryExpr>(branch->condition);
+		auto size = RequireCppNode<CppSizeofExpr>(cond->left);
+		AssertName(size->argument, CppQualifiedNameKinds::Context, { L"T" });
+		AssertSource(code, size, L"sizeof(T)");
+		traceFile(L"SizeofConstexpr", L"template<class T> void f() { if constexpr (sizeof(T) < sizeof(unsigned int)) {} }");
+		auto index = RequireCppNode<CppSizeofExpr>(traceExpr(L"SizeofIndex", L"sizeof (p)[i]"));
+		RequireCppNode<CppIndexExpr>(index->argument);
+		auto member = RequireCppNode<CppSizeofExpr>(traceExpr(L"SizeofMember", L"sizeof (x).member"));
+		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(member->argument)->op == CppOperators::Member);
+		auto call = RequireCppNode<CppSizeofExpr>(traceExpr(L"SizeofCall", L"sizeof (fn)(x)"));
+		TEST_ASSERT(RequireCppNode<CppCallExpr>(call->argument)->arguments.Count() == 1);
 	});
 
 	GetCppParser().OnError.Remove(handlerOnError);

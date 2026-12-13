@@ -2,6 +2,35 @@
 
 TEST_FILE
 {
+	TEST_CASE(L"Only the classic for initializer needs lookup")
+	{
+		for (WString init : { L"T* p = first", L"T& y = x", L"Count<T> i = 0" })
+		{
+			auto code = L"for (" + init + L"; keep; next) break;";
+			auto loop = RequireCppNode<CppForStat>(GetCppParser().Parse_Stat(code));
+			auto header = RequireCppNode<CppForStatLoopCondition>(loop->conditionPart);
+			auto choice = RequireCppNode<CppTypeOrExprOrOthersToResolve>(header->varsDecl);
+			AssertAmbiguousBranches<CppVariablesDeclaration, CppBinaryExpr>::AssertCandidates(choice->candidates);
+			TEST_ASSERT(choice->candidates.Count() == 2);
+			for (auto candidate : choice->candidates) AssertSource(code, candidate, init);
+			auto assignment = From(choice->candidates).FindType<CppBinaryExpr>().First();
+			TEST_ASSERT(assignment->op == CppOperators::Assign);
+			auto left = RequireCppNode<CppBinaryExpr>(assignment->left);
+			if (init[0] == L'C')
+			{
+				TEST_ASSERT(left->op == CppOperators::GT);
+				TEST_ASSERT(RequireCppNode<CppBinaryExpr>(left->left)->op == CppOperators::LT);
+			}
+			else
+			{
+				TEST_ASSERT(left->op == (init[1] == L'*' ? CppOperators::Mul : CppOperators::BitwiseAnd));
+			}
+			AssertSource(code, header->condition, L"keep");
+			AssertSource(code, header->sideEffect, L"next");
+			RequireCppNode<CppBreakStat>(loop->stat);
+		}
+	});
+
 	TEST_CASE(L"Block semicolons are statements")
 	{
 		auto& parser = GetCppParser();
@@ -13,7 +42,10 @@ TEST_FILE
 		RequireCppNode<CppEmptyStat>(branch->trueStat);
 		TEST_ASSERT(branch->falseStat);
 		RequireCppNode<CppEmptyStat>(RequireCppNode<CppWhileStat>(parser.Parse_Stat(L"while (ok);"))->stat);
-		RequireCppNode<CppEmptyStat>(RequireCppNode<CppForStat>(parser.Parse_Stat(L"for (;;);"))->stat);
+		auto loop = RequireCppNode<CppForStat>(parser.Parse_Stat(L"for (;;);"));
+		RequireCppNode<CppEmptyStat>(loop->stat);
+		auto header = RequireCppNode<CppForStatLoopCondition>(loop->conditionPart);
+		TEST_ASSERT(!header->varsDecl && !header->condition && !header->sideEffect);
 	});
 
 	TEST_CASE(L"Statement attributes, labels and nearest else")

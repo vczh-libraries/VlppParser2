@@ -365,6 +365,66 @@ TEST_FILE
 {
 	json::Parser jsonParser;
 
+	TEST_CASE(L"A single-argument call bypasses the first argument's merge")
+	{
+		using namespace genericambiguity;
+		ModuleParser parser;
+		auto root = parser.ParseModule(L"f(a<b>(c),d>(e))");
+		auto choice = root->expr.Cast<ExprToResolve>();
+		TEST_ASSERT(choice && choice->candidates.Count() == 2);
+		for (auto candidate : choice->candidates)
+		{
+			TEST_ASSERT(candidate->codeRange.start.index == 0 && candidate->codeRange.end.index == 15);
+		}
+		auto split = choice->candidates[0].Cast<CallExpr>();
+		auto single = choice->candidates[1].Cast<CallExpr>();
+		TEST_ASSERT(split && split->args.Count() == 2);
+		TEST_ASSERT(single && single->args.Count() == 1);
+
+		// Both a<b>(c) and (a < b) > (c) reach the comma in the outer call.
+		auto inner = split->args[0].Cast<ExprToResolve>();
+		TEST_ASSERT(inner && inner->candidates.Count() == 2);
+		TEST_ASSERT(inner->codeRange.start.index == 2 && inner->codeRange.end.index == 8);
+		auto call = inner->candidates[0].Cast<CallExpr>();
+		TEST_ASSERT(call && call->func.Cast<GenericExpr>()->name.value == L"a");
+		auto comparison = inner->candidates[1].Cast<BinaryExpr>();
+		TEST_ASSERT(comparison && comparison->op == BinaryOp::GT);
+		TEST_ASSERT(comparison->left.Cast<BinaryExpr>()->op == BinaryOp::LT);
+		TEST_ASSERT(split->args[1].Cast<BinaryExpr>()->op == BinaryOp::GT);
+
+		// The bypass uses that same comma inside a<b>(c),d>.
+		auto generic = single->args[0].Cast<CallExpr>()->func.Cast<GenericExpr>();
+		TEST_ASSERT(generic && generic->name.value == L"a" && generic->args.Count() == 2);
+		TEST_ASSERT(generic->args[0].Cast<BinaryExpr>()->op == BinaryOp::GT);
+		TEST_ASSERT(generic->args[1].Cast<RefExpr>()->name.value == L"d");
+	});
+
+	TEST_CASE(L"Different argument merges share a start and a fork")
+	{
+		using namespace genericambiguity;
+		ModuleParser parser;
+		auto root = parser.ParseModule(L"f(a<b<c>(d),e>(f))");
+		auto outer = root->expr.Cast<ExprToResolve>();
+		TEST_ASSERT(outer && outer->candidates.Count() == 2);
+		auto split = outer->candidates[0].Cast<CallExpr>();
+		auto single = outer->candidates[1].Cast<CallExpr>();
+		TEST_ASSERT(split && split->args.Count() == 2);
+		TEST_ASSERT(single && single->args.Count() == 1);
+		auto shortArg = split->args[0].Cast<ExprToResolve>();
+		auto longArg = single->args[0].Cast<ExprToResolve>();
+		TEST_ASSERT(shortArg && shortArg->candidates.Count() == 3);
+		TEST_ASSERT(longArg && longArg->candidates.Count() == 2);
+		TEST_ASSERT(shortArg->codeRange.start.index == 2 && shortArg->codeRange.end.index == 10);
+		TEST_ASSERT(longArg->codeRange.start.index == 2 && longArg->codeRange.end.index == 16);
+		auto generic = longArg->candidates[0].Cast<CallExpr>()->func.Cast<GenericExpr>();
+		TEST_ASSERT(generic && generic->args.Count() == 2);
+		auto nested = generic->args[0].Cast<ExprToResolve>();
+		TEST_ASSERT(nested && nested->candidates.Count() == 2);
+		TEST_ASSERT(nested->candidates[0].Cast<CallExpr>());
+		TEST_ASSERT(nested->candidates[1].Cast<BinaryExpr>());
+		TEST_ASSERT(longArg->candidates[1].Cast<BinaryExpr>()->op == BinaryOp::LT);
+	});
+
 #define ENABLE_PARSER(UPPERCASE, LOWERCASE, VISITOR, ...)													\
 	TestParser<LOWERCASE::ModuleParser, LOWERCASE::json_visitor::VISITOR##Visitor, LOWERCASE::json_reader::VISITOR##Visitor>(\
 		jsonParser,																							\

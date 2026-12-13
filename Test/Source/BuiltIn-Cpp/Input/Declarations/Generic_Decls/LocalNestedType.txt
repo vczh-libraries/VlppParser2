@@ -1,0 +1,9 @@
+template<class> struct A {};
+template<class, class> struct B {};
+template<class> struct C {};
+template<class T, class U> A<B<C<T>, U>> global;
+template<class T, class U> void f()
+{
+    A<B<C<T>, U>> h;
+    A<B<C<T>, U>> k(C<T>{}, value);
+}

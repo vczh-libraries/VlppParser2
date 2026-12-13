@@ -1,0 +1,24 @@
+template<class T> void f() { if (sizeof(T) > 0) {} }
+template<class T, class U> void convert()
+{
+    if constexpr (sizeof(T) > sizeof(U)) { return; }
+}
+template<class T> void ceil()
+{
+    if constexpr (sizeof(T) < sizeof(unsigned int)) {}
+}
+template<class T> void control()
+{
+    if (sizeof(T) > 0) {} else {}
+    if ((sizeof(T) > 0)) {}
+    if (sizeof(int) > 0) {}
+}
+void postfix() {
+    sizeof (x).member;
+    sizeof (p)[i];
+    sizeof (fn)(x);
+    sizeof (n)++;
+    sizeof (*p);
+    sizeof ((a + b));
+    sizeof (int) * p;
+}

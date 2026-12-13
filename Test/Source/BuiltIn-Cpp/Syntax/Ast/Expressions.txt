@@ -30,6 +30,7 @@ class NumericExprLiteral : ExprOnly
 {
     var kind : NumericExprLiteralKinds;
     var literal : token;
+    var suffix : Identifier;
 }
 
 enum StringLiteralKinds
@@ -42,6 +43,7 @@ class StringLiteralFragment
 {
     var kind : StringLiteralKinds;
     var literal : token;
+    var suffix : Identifier;
 }
 
 class StringLiteral : ExprOnly
@@ -140,7 +142,14 @@ class ParenthesisExpr : ExprOnly
     var expr : TypeOrExpr;
 }
 
-class BraceExpr : ExprOnly
+class DesignatedInitializer : ExprOnly
+{
+    var name : Identifier;
+    var assign : token;
+    var value : TypeOrExpr;
+}
+
+@public @sealed @ambiguous class BraceExpr : ExprOnly
 {
     var arguments : TypeOrExpr[];
 }
@@ -230,6 +239,7 @@ enum CallKinds
 class CallExpr : ExprOnly
 {
     var kind : CallKinds;
+    var braces : BraceExpr;
     var operand : TypeOrExpr;
     var arguments : TypeOrExpr[];
 }

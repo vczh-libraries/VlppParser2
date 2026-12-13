@@ -6,6 +6,7 @@ switch allow_GT, allow_global, allow_brace, !allow_unnamed_bitfield;
 
 @public @parser _Type
   ::= !_QualifiedTypeName
+  ::= !_ElaboratedClassName
   ::= !_TypeExceptSharedName
   ;
 
@@ -22,7 +23,7 @@ _TypeExceptSharedName
 // Expr
 //////////////////////////////////////////////////////////////////
 
-@public _Expr_NoComma            ::= !( allow_GT, allow_brace; !_Expr_NoComma_Raw);
+@public _Expr_NoComma            ::= !( allow_GT; !_Expr_NoComma_Raw);
 @public @parser _Expr            ::= !( allow_GT, allow_brace; !_Expr_Raw);
 
 @public _Expr_Argument
@@ -44,7 +45,7 @@ _TypeExceptSharedName
   ::= !_TypeExceptSharedName
   ;
 
-@public _TypeOrExpr_NoComma_NoGT ::= !(!allow_GT, allow_brace; !_TypeOrExpr_NoComma_Raw);
+@public _TypeOrExpr_NoComma_NoGT ::= !(!allow_GT; !_TypeOrExpr_NoComma_Raw);
 @public @parser _TypeOrExpr      ::= !( allow_GT, allow_brace; !_TypeOrExpr_Raw);
 
 //////////////////////////////////////////////////////////////////

@@ -11,7 +11,7 @@ _VarNewParanInit
   ;
 
 _VarBraceInit
-  ::= "{" {_Expr_Argument:arguments ; ","} "}" as VarBraceInit
+  ::= _BracedInitList:braces as VarBraceInit
   ;
 
 @public _VarCtorInit
@@ -96,7 +96,17 @@ _CatchParameterVariablePart
       | _TypeBeforeDeclarator_Else:type !(allow_global; _CatchParameterVariablePart:firstVarPart)) as VariablesDeclaration
   ;
 
+_BindingHead
+  ::= _TypeBeforeDeclarator_Else:type ["&":reference | "&&":reference]
+      "[" _NameIdentifier:bindings {"," _NameIdentifier:bindings} "]" as partial StructuredBindingDeclaration
+  ;
+
+_BindingDeclaration
+  ::= _BindingHead _VarInit:init as StructuredBindingDeclaration
+  ;
+
 @public _ExprOrVarCondition
+  ::= {_DeclaratorKeyword:keywords} !_BindingDeclaration
   ::= !_Expr
   ::= {_DeclaratorKeyword:keywords}
       (_TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _DeclaratorVariablePartRequiredInit:firstVarPart)
@@ -104,6 +114,7 @@ _CatchParameterVariablePart
   ;
 
 @public _ForEachParameter
+  ::= _BindingHead as StructuredBindingDeclaration
   ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _DeclaratorVariablePartWithoutInit:firstVarPart) as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type !(allow_global; _DeclaratorVariablePartWithoutInit:firstVarPart) as VariablesDeclaration
   ;
@@ -137,8 +148,19 @@ _MultiVarsDeclVariablePartSecond_Raw
   ::= !_DeclaratorVariablePartOptionalInitSecond ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart]
   ;
 
+_VariableAfterClass
+  ::= _DeclaratorAfterClass:declarator [_VarInit:init] as partial DeclaratorVariablePart
+  ::= _BareClassSpecifier:declarator [_VarValueInit:init | _VarNewParanInit:init] as partial DeclaratorVariablePart
+  ;
+
+_VariableAfterClassFirst
+  ::= _VariableAfterClass ["," _MultiVarsDeclVariablePartSecond:nextVarPart] as DeclaratorVariablePart
+  ;
+
 _MultiVarsDeclWithoutKeyword
-  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _MultiVarsDeclVariablePartFirst:firstVarPart) as VariablesDeclaration
+  ::= !_BindingDeclaration
+  ::= _ElaboratedClassName:type !(!allow_global; _VariableAfterClassFirst:firstVarPart) as VariablesDeclaration
+  ::= _NonClassKeyDeclarationBase:type !(!allow_global; _MultiVarsDeclVariablePartFirst:firstVarPart) as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type !(allow_global; _MultiVarsDeclVariablePartFirst:firstVarPart) as VariablesDeclaration
   ;
 
@@ -177,13 +199,21 @@ _MultiVarsOrTypedFuncDeclVariablePart
   ::= _FunctionDeclarator:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
+_VariableOrFunctionAfterClass
+  ::= (_VariableAfterClass | ?(allow_unnamed_bitfield: _UnnamedBitField:declarator))
+      ["," _MultiVarsDeclVariablePartSecond_Raw:nextVarPart] ";" {_DeclSemicolon} as DeclaratorVariablePart
+  ::= _FunctionDeclarator:declarator _VarStatInit:init {_DeclSemicolon} as DeclaratorVariablePart
+  ;
+
 _UntypedFuncDeclVariablePart
   ::= _DeclaratorUntypedFuncWithoutKeyword:declarator
       (_VarStatInit:init | ";") {_DeclSemicolon} as DeclaratorVariablePart
   ;
 
 _MultiVarsOrFuncDeclWithoutKeyword
-  ::= _TypeBeforeDeclarator_EndingWithQName:type !(!allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
+  ::= !_BindingDeclaration ";" {_DeclSemicolon}
+  ::= _ElaboratedClassName:type !(!allow_global; _VariableOrFunctionAfterClass:firstVarPart) as VariablesDeclaration
+  ::= _NonClassKeyDeclarationBase:type !(!allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
   ::= _TypeBeforeDeclarator_Else:type !(allow_global; _MultiVarsOrTypedFuncDeclVariablePart:firstVarPart) as VariablesDeclaration
   ::= _UntypedFuncDeclVariablePart:firstVarPart as VariablesDeclaration
   ;

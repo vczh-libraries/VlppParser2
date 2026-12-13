@@ -130,6 +130,8 @@ vint CheckTokens(List<RegexToken>& tokens)
 		case CppTokens::COMPARE:
 		case CppTokens::LT:
 		case CppTokens::GT:
+		case CppTokens::LE:
+		case CppTokens::GE:
 		case CppTokens::EQ:
 		case CppTokens::NE:
 		case CppTokens::ASSIGN:
@@ -350,6 +352,33 @@ TEST_FILE
 		data.SeekFromBegin(0);
 		cppLexer = Ptr(new regex::RegexLexer(data));
 	}
+
+	TEST_CASE(L"Comparison tokens, shifts and closing template angles")
+	{
+		auto check = [&](const WString& input, std::initializer_list<CppTokens> expected)
+		{
+			List<RegexToken> tokens;
+			cppLexer->Parse(input).ReadToEnd(tokens);
+			TEST_ASSERT(CheckTokens(tokens) == (vint)expected.size());
+			vint i = 0;
+			for (auto kind : expected)
+			{
+				TEST_ASSERT(tokens[i].token == (vint)kind);
+				i++;
+			}
+		};
+		check(L"<=", { CppTokens::LE });
+		check(L">=", { CppTokens::GE });
+		check(L"<=>", { CppTokens::COMPARE });
+		check(L"<<", { CppTokens::LT, CppTokens::LT });
+		check(L">>", { CppTokens::GT, CppTokens::GT });
+		check(L"<<=", { CppTokens::LT, CppTokens::LE });
+		check(L">>=", { CppTokens::GT, CppTokens::GE });
+		check(L">>>=", { CppTokens::GT, CppTokens::GT, CppTokens::GE });
+		check(L"< =", { CppTokens::LT, CppTokens::SPACE, CppTokens::ASSIGN });
+		check(L"> =", { CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN });
+		check(L">> =", { CppTokens::GT, CppTokens::GT, CppTokens::SPACE, CppTokens::ASSIGN });
+	});
 
 	TEST_CASE(L"Form feed is part of a whitespace run")
 	{

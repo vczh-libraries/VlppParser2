@@ -1,0 +1,19 @@
+struct Pair { int first; int second; };
+Pair pair{};
+auto [a, b] = pair;
+auto& [c, d] = pair;
+auto&& [e, f](Pair{});
+const auto [g, h]{pair};
+static auto [pg, ph] = pair;
+thread_local auto [tg, th] = pair;
+void iterate()
+{
+    Pair pairs[1]{};
+    for (auto [x, y] : pairs) {}
+    for (const auto& [x, y] : pairs) {}
+    const auto [next, valid] = decode();
+    auto [p, n, capacity] = release();
+    static auto [s, t] = pair;
+    thread_local auto [u, v] = pair;
+    if (auto [i, j] = pair; i) {}
+}

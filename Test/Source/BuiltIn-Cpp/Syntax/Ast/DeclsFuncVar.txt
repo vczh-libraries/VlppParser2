@@ -18,7 +18,7 @@ class VarValueInit : VarInit
 
 class VarBraceInit : VarInit
 {
-    var arguments : TypeOrExpr[];
+    var braces : BraceExpr;
 }
 
 class VarStatInitItem
@@ -39,6 +39,14 @@ class VarStatInit : VarInit
     var declarator : Declarator;
     var init : VarInit;
     var nextVarPart : DeclaratorVariablePart;
+}
+
+@public @sealed class StructuredBindingDeclaration : Declaration
+{
+    var type : TypeOrExpr;
+    var reference : token;
+    var bindings : Identifier[];
+    var init : VarInit;
 }
 
 @public @sealed class VariablesDeclaration : Declaration

@@ -2,11 +2,16 @@
 // Class Body
 //////////////////////////////////////////////////////////////////
 
+_BaseAccess
+  ::= "private" as partial ClassInheritance {accessor = Private}
+  ::= "protected" as partial ClassInheritance {accessor = Protected}
+  ::= "public" as partial ClassInheritance {accessor = Public}
+  ;
+
 _ClassInheritance
-  ::= {_AttributeSpecifier:attributes}             _Type:type ["...":variadic] as ClassInheritance {accessor = Default}
-  ::= {_AttributeSpecifier:attributes} "private"   _Type:type ["...":variadic] as ClassInheritance {accessor = Private}
-  ::= {_AttributeSpecifier:attributes} "protected" _Type:type ["...":variadic] as ClassInheritance {accessor = Protected}
-  ::= {_AttributeSpecifier:attributes} "public"    _Type:type ["...":variadic] as ClassInheritance {accessor = Public}
+  ::= {_AttributeSpecifier:attributes}
+      ["virtual":virtualKeyword [_BaseAccess] | _BaseAccess ["virtual":virtualKeyword]]
+      _QualifiedTypeName:type ["...":variadic] as ClassInheritance {accessor ?= Default}
   ;
 
 _ClassMemberPartFirst
@@ -46,10 +51,10 @@ _ClassHead
   ;
 
 @public _ClassDecl
-  ::= _ClassHead [ID:name [_GenericArguments:arguments] ["abstract":abstractKeyword]]
+  ::= _ClassHead [_QualifiedTypeName:name ["abstract":abstractKeyword] ["final":finalKeyword]]
       _ClassBody:body as ClassDeclaration
   ;
 
 @public _ClassForwardDecl
-  ::= _ClassHead ID:name [_GenericArguments:arguments] as ClassDeclaration
+  ::= _ClassHead _QualifiedTypeName:name as ClassDeclaration
   ;

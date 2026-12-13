@@ -368,7 +368,7 @@ During construction, `ExecutionStep::parent` represents a reverse linked list or
 
 ### Building one ambiguity
 
-`TraceManager::BuildStepListForAmbiguity` emits this logical shape:
+`TraceManager::BuildStepListThroughAmbiguity` places one synthetic frame around the alternatives.
 
 ```mermaid
 flowchart LR
@@ -386,47 +386,35 @@ flowchart LR
 
 The trace graph can share a prefix among several candidates. Candidate construction cannot share its mutable AST execution, so the builder first represents alternatives as an `ExecutionStepTree`, then `ConvertStepTreeToList` duplicates shared ancestors once per leaf. Each candidate receives an independent execution of every instruction in its semantic range.
 
-`TraceManager::BuildStepLeafsForAmbiguityBranch`:
-
-1. walks one successor of `branchTrace` toward `mergeTrace`;
-2. recursively expands any raw fork belonging to the same ambiguity;
-3. includes a suffix from the merge to the semantic end when needed;
-4. appends `RA_Branch`;
-5. records the resulting leaf.
-
-The `prefixExtra` and `postfixExtra` calculations handle ambiguity boundaries located uniformly in branch successors or merge predecessors rather than directly inside the recorded first/last trace.
+The prefix and postfix delimit the object in the instruction stream. A prefix can extend from the fork into each outgoing trace. A postfix can start on each incoming trace before the merge. The builder emits the common instructions outside the synthetic frame and leaves only the candidate instructions inside. It uses the actual incoming arm to find the instruction before a shared postfix.
 
 ### Nested ambiguities
 
-An inner ambiguity can begin before the outer ambiguity's visible fork because left recursion moved the inner object's earliest dependency into a shared prefix. Conversely, an outer branch can continue through traces also used while describing the inner ambiguity.
+A fork can lead to several merges. In `f(a<b>(c),d>(e))` the first argument has a call and a comparison reading. A third route uses the comma inside a template argument list and reaches the outer call without finishing that first argument. Both interpretations of the comma must survive.
 
-`NestedAmbiguityInfo` records:
+```mermaid
+flowchart LR
+    F["shared prefix"] --> A["call"]
+    F --> B["comparison"]
+    A --> I["first argument"]
+    B --> I
+    I --> T["two arguments"]
+    F --> S["one argument"]
+    T --> O["outer call"]
+    S --> O
+```
 
-- nested `TraceAmbiguity` objects from outermost to innermost;
-- their owning branch traces;
-- which successor selections connect one nested branch context to another.
+`BSL_Guidance` carries the active ambiguity, its candidate tree and a set of eligible forward segments. The ordinary case takes every successor and needs no set. When regions overlap, `CollectAmbiguityPaths` walks backwards from the semantic end to the start. Each step jumps to the head of a straight segment and considers every incoming arm there. This includes earlier joins recorded in `overridedAmbiguity`. A nested walk intersects its segments with the enclosing selection. A topological index can discard a segment before the start, but only the predecessor walk establishes that an edge leads to the selected end.
 
-`BSL_Guidance` tells an ordinary range walk which branch successor to follow and which ambiguity records to treat as already handled. `BSLA_Guidance` tracks the next nested ambiguity during recursive expansion.
+At each critical trace, `BuildStepList` scans the whole list of starts until it finds an eligible region. It skips the active record even on a shared prefix. Other regions with the same starting trace or fork can still contribute. For example, both a shorter and a longer first argument can be ambiguous in `f(a<b<c>(d),e>(f))`. An intermediate join whose reported object ends on a sibling arm cannot resolve that object alone. The segment ancestry of the end must include the reporting merge. A group feeding the same result slot directly at the next join contributes peers to that choice.
 
-Several objects can start at the same instruction. The collector checks the starts on that trace and omits the empty interval between coincident starts. A fork in a nested object's prefix can also have an exit to the enclosing merge. In `Func<Ptr<U>(T)> value;` one interpretation closes the outer argument list after `U`. Replay sends that exit to the statement choice. On the other path it follows the selected successor to assemble the call and function type inside the argument. Both paths retain the instructions that build their shared name.
-
-This guidance prevents two errors:
-
-- executing an unrelated outer branch while building an inner candidate;
-- expanding the same nested ambiguity once as its own region and again as a raw branch.
+For an eligible inner region the builder also walks backwards from the enclosing end with the inner merge excluded. If this walk reaches the shared prefix, its surviving paths bypass the inner choice. The builder continues once through the inner result and once using only those bypass paths. Both continuations inherit the same parent steps. Linearization later copies those instructions for each candidate.
 
 ### Walking ordinary ranges
 
-`TraceManager::BuildStepListUntilFirstRawBranchTrace` starts at an arbitrary `(trace,instruction)` and seeks an arbitrary end boundary.
+`TraceManager::BuildStepList` uses critical links to skip straight stretches. At a fork it visits every eligible successor in order, using the same selection for the initial fork and all later forks. A negative end offset locates the candidate boundary on the predecessor reached by that walk. At the boundary the builder appends one `RA_Branch` leaf. Outside a choice, a fork with no owning region is an error.
 
-- It jumps to the next ambiguity-critical trace in the current forward segment.
-- If a `TraceAmbiguity` begins there, it recursively builds that region.
-- If the critical trace is a branch with a guidance-selected successor, it follows that successor.
-- If the caller is enumerating candidates, an unclaimed raw branch is returned to the caller.
-- Otherwise an unclaimed raw branch is an internal error.
-- Long stretches without semantic boundaries become one `Instruction` step.
-
-Every `Instruction` step is guaranteed to follow a unique-successor path. This keeps final replay simple and makes encountering a branch inside one step a checked failure.
+An instruction range must start at or before its end, and each step follows only unique successors. A missing successor, an unreachable required merge, a missing incoming arm or fewer than two candidates indicates inconsistent replay data.
 
 ### Final linearization
 

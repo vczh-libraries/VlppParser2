@@ -40,6 +40,42 @@ bool CppTestParser::MeasureRecognition(ParserStates state, const WString& input,
 
 TEST_FILE
 {
+	TEST_CASE(L"Only nonempty braced lists allow a trailing comma or a designator")
+	{
+		auto& parser = GetCppParser();
+		for (auto input : { L"{,}", L"{1,,}", L"f(1,)", L"f(.x = 1)", L"U >> {}", L"T*{a}" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_Expr(input); });
+		}
+		for (auto input : { L"auto [] = pair;", L"auto [x, y];" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_File(input); });
+		}
+	});
+
+	TEST_CASE(L"Parentheses and postfix operands of sizeof")
+	{
+		auto& parser = GetCppParser();
+		auto product = RequireCppNode<CppBinaryExpr>(parser.Parse_Expr(L"sizeof (int) * p"));
+		TEST_ASSERT(product->op == CppOperators::Mul);
+		RequireCppNode<CppPrimitiveType>(RequireCppNode<CppSizeofExpr>(product->left)->argument);
+		for (auto code : { L"sizeof...(Ts)", L"sizeof... Ts" })
+		{
+			auto size = RequireCppNode<CppSizeofExpr>(parser.Parse_Expr(code));
+			TEST_ASSERT(size->variadic.value == L"...");
+			AssertName(size->argument, CppQualifiedNameKinds::Context, { L"Ts" });
+		}
+		for (WString code : { L"sizeof(int())", L"sizeof(int(a))" })
+		{
+			auto size = RequireCppNode<CppSizeofExpr>(parser.Parse_Expr(code));
+			auto operand = RequireCppNode<CppTypeOrExprToResolve>(size->argument);
+			AssertAmbiguousBranches<CppCallExpr, CppDeclaratorType>::AssertCandidates(operand->candidates);
+			auto call = From(operand->candidates).FindType<CppCallExpr>().First();
+			TEST_ASSERT(call->arguments.Count() == (code == L"sizeof(int())" ? 0 : 1));
+			if (call->arguments.Count()) AssertSource(code, call->arguments[0], L"a");
+		}
+	});
+
 	TEST_CASE(L"Recognition cost of declaration semicolons")
 	{
 		auto& parser = GetCppParser();
@@ -174,7 +210,7 @@ TEST_FILE
 		array(L"::new Type[3][4]{1, 2}", false, 0, 2);
 		auto global = allocation(L"::new Type[3][4]{1, 2}");
 		TEST_ASSERT(global->scope == CppOperatorScope::Root);
-		TEST_ASSERT(RequireCppNode<CppVarBraceInit>(global->init)->arguments.Count() == 2);
+		TEST_ASSERT(RequireCppNode<CppBraceExprCommon>(RequireCppNode<CppVarBraceInit>(global->init)->braces)->arguments.Count() == 2);
 		auto both = RequireCppNode<CppTypeOrExprToResolve>(parser.Parse_Expr(L"new (T)(x)"));
 		TEST_ASSERT(both->candidates.Count() == 2);
 		for (auto candidate : both->candidates)
@@ -304,7 +340,15 @@ TEST_FILE
 		{
 			auto call = RequireCppNode<CppCallExpr>(ast);
 			TEST_ASSERT(call->kind == kind);
-			TEST_ASSERT(call->arguments.Count() == 1);
+			if (kind == CppCallKinds::Brace)
+			{
+				TEST_ASSERT(RequireCppNode<CppBraceExprCommon>(call->braces)->arguments.Count() == 1);
+				TEST_ASSERT(call->arguments.Count() == 0);
+			}
+			else
+			{
+				TEST_ASSERT(!call->braces && call->arguments.Count() == 1);
+			}
 			AssertAuto(call->operand);
 		};
 		AssertAuto(typeParser.Parse_TypeOrExpr(L"auto"));

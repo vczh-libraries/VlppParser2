@@ -11,10 +11,6 @@
 - Omitted Lambda Parentheses with C++23 Specifiers
   - Case No.1
   - Case No.2
-- Static Lambdas
-  - Case No.1
-  - Case No.2
-  - Case No.3
 - Multidimensional Subscript Expressions
   - Case No.1
   - Case No.2
@@ -141,33 +137,6 @@ BuiltIn-Cpp already accepts several no-parameter-list forms such as `[] mutable 
 ```
 
 **Implementation suggestion — Structural:** Keep `Syntax/Syntax/DeclaratorComponents.txt::_DeclaratorFunctionPartOptionalParameters` as the single optional-parentheses path already composed by `Syntax/Syntax/Expressions.txt::_LambdaExpr`, and add `consteval` and `static` to its shared function-keyword input. No AST flag is needed merely to distinguish `[]()` from `[]` for indexing. Reusing the keyword path deliberately accepts these words in some invalid ordinary-function suffix positions, but adds no ambiguity and is the smaller orthogonal design.
-
-## Static Lambdas
-
-`static` is accepted before ordinary function declarations, but it is absent from `_FunctionKeyword` and therefore from lambda specifier sequences.
-
-### Case No.1
-
-```C++
-[]() static {}
-```
-
-### Case No.2
-
-```C++
-[] static {}
-```
-
-### Case No.3
-
-```C++
-[]<class T>(T value) static
-{
-    return value;
-}
-```
-
-**Implementation suggestion — Structural:** Add `static` to the existing `Syntax/Syntax/DeclaratorComponents.txt::_FunctionKeyword` mapping and let both `_DeclaratorFunctionPart` forms continue to compose the same suffix model used by lambdas. This intentionally also admits `static` in invalid ordinary-function suffix positions; compiler-verified input removes that bounded superset, while a lambda-only specifier hierarchy would duplicate the same parameter, exception, and trailing-return topology.
 
 ## Multidimensional Subscript Expressions
 

@@ -34,7 +34,7 @@
 - Language-Version Preference
   - Case No.1 — Multidimensional Subscript or Comma Expression
 - Deliberate Practical Over-Acceptance
-  - Case No.1 — Split Comparison and Shift Punctuators
+  - Case No.1 — Split Shift Punctuators
   - Case No.2 — Split Operator Names
   - ~~Case No.3 — Longest New-Type-Id Boundary [WON'T FIX]~~
   - Case No.4 — Declarator Keywords as Orthogonal Components
@@ -121,7 +121,7 @@ void explicit_disambiguators(T& object)
 
 `typename` forces a type interpretation and `template` forces a template-id interpretation. Preserve both tokens, or at least their source ranges, so the decision remains explainable in the AST.
 
-**Implementation suggestion — Additive:** Keep the current shared identifier and `_QualifiedName` component chain. `_TypeIdentifier`, `_QualifiedNameAfterTypename`, and the `template` qualified-name fragment already apply the three syntactic restrictions without symbol lookup. Add regression coverage and, only if the index needs the written disambiguator, retain its token or source range on the existing name/type node. Do not add context-specific copies or wrappers around qualified-name recursion.
+**Implementation suggestion — Additive:** Keep the current shared identifier and `_QualifiedName` component chain. `_ElaboratedClassName`, `_QualifiedNameAfterTypename`, and the `template` qualified-name fragment already apply the three syntactic restrictions without symbol lookup. Add regression coverage and, only if the index needs the written disambiguator, retain its token or source range on the existing name/type node. Do not add context-specific copies or wrappers around qualified-name recursion.
 
 ## Standard Declaration Ambiguity
 
@@ -440,33 +440,24 @@ In C++23 this is a two-argument subscript. An earlier edition treats it as a sin
 
 The indexer only receives compiler-verified source, so accepting an additional invalid spelling is harmless when it cannot change the interpretation of valid code.
 
-### Case No.1 — Split Comparison and Shift Punctuators
+### Case No.1 — Split Shift Punctuators
 
-**Expected:** Normalize each split form to the same useful operator node as its adjacent spelling.
+The grammar accepts adjacent and separated shift tokens. A shift assignment keeps the second angle and equals sign together.
 
 ```C++
 left >> right;
 left > > right;
-
 left << right;
 left < < right;
-
-left >= right;
-left > = right;
-
-left <= right;
-left < = right;
-
 left >>= right;
-left > > = right;
-
+left > >= right;
 left <<= right;
-left < < = right;
+left < <= right;
 ```
 
-For example, accepting `a > > b` as a right shift is practically correct even though the standard tokenization differs.
+Each pair produces the same operator. The [comparison tokens](SyntaxDesign.md#comparison-and-shift-tokens) preserve the distinction between `>=` and a closing template angle followed by `=`. A spelling such as `left > = right` no longer forms a comparison.
 
-**Implementation suggestion — Additive:** No acceptance or operator-enum normalization work is required: the existing expression clauses already map both adjacent and split token sequences directly to the same `Operators` values. Only if spelling fidelity becomes necessary, add operator-local provenance at AST assembly so the original token slice is retained without changing precedence rules.
+**Implementation suggestion — Additive:** If spelling fidelity becomes necessary, retain the original operator token slice at AST assembly.
 
 ### Case No.2 — Split Operator Names
 

@@ -16,6 +16,7 @@ class EmptyStat : Statement
 @public @sealed class BlockStat : Statement
 {
     var statements : Statement[];
+    var trailingPragmas : StatementPragma[];
 }
 
 class StatementPragma
@@ -89,7 +90,7 @@ class DoWhileStat : Statement
 class IfElseStat : Statement
 {
     var constexprKeyword : token;
-    var varsDecl : VariablesDeclaration;
+    var varsDecl : Declaration;
     var condition : TypeOrExprOrOthers;
     var trueStat : Statement;
     var falseStat : Statement;
@@ -108,7 +109,7 @@ class ForStatLoopCondition : ForStatConditionPart
 
 class ForStatIterateCondition : ForStatConditionPart
 {
-    var decl : VariablesDeclaration;
+    var decl : Declaration;
     var collection : TypeOrExpr;
 }
 

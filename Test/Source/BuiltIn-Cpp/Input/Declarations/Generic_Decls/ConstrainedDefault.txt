@@ -1,0 +1,15 @@
+template<class T> struct Wrapper
+{
+    Wrapper() requires (sizeof(T) > 1) = default;
+    Wrapper(const Wrapper&) requires Copyable<T> = default;
+    ~Wrapper() requires Destructible<T> = default;
+    Wrapper& operator=(const Wrapper&) requires A<T> && B<T> && C<T> = default;
+    auto operator=(Wrapper&&) -> Wrapper& requires Movable<T> = default;
+};
+struct Interface
+{
+    virtual auto first() -> int = 0;
+    virtual auto second() -> int override;
+    auto removed() -> int = delete;
+    auto operator=(const Interface&) -> Interface& = default;
+};

@@ -2,21 +2,23 @@
 // QualifiedName
 //////////////////////////////////////////////////////////////////
 
+@public _NameToken
+  ::= (ID:name | DECL_FINAL:name | OVERRIDE:name | DECL_ABSTRACT:name) as partial NameIdentifier
+  ;
+
 @public _NameIdentifier
-  ::= ID:name                       as NameIdentifier {kind = Normal}
+  ::= _NameToken as NameIdentifier {kind = Normal}
   ;
 
 @public _DtorIdentifier
-  ::= "~" ID:name                   as NameIdentifier {kind = Dtor}
+  ::= "~" _NameToken                   as NameIdentifier {kind = Dtor}
   ::= "~" "decltype" "(" _Expr:expr ")" as DecltypeDtorIdentifier
   ;
 
-_TypeIdentifier
-  ::= "enum" ID:name                as NameIdentifier {kind = Enum}
-  ::= "enum" "class" ID:name        as NameIdentifier {kind = EnumClass}
-  ::= "class" ID:name               as NameIdentifier {kind = Class}
-  ::= "struct" ID:name              as NameIdentifier {kind = Struct}
-  ::= "union" ID:name               as NameIdentifier {kind = Union}
+_ClassIdentifier
+  ::= "class" _NameToken               as NameIdentifier {kind = Class}
+  ::= "struct" _NameToken              as NameIdentifier {kind = Struct}
+  ::= "union" _NameToken               as NameIdentifier {kind = Union}
   ;
 
 _OperatorIdentifierNewArray
@@ -30,7 +32,7 @@ _OperatorIdentifierDeleteArray
 @public _OperatorName
   ::= "new"    +[_OperatorIdentifierNewArray]    as OperatorIdentifier {op ?= New}
   ::= "delete" +[_OperatorIdentifierDeleteArray] as OperatorIdentifier {op ?= Delete}
-  ::= '""' ID:name       as NameIdentifier {kind = UserDefinedLiteral}
+  ::= '""' _NameToken       as NameIdentifier {kind = UserDefinedLiteral}
   ::= ","                as OperatorIdentifier {op = Comma}
   ::= "(" ")"            as OperatorIdentifier {op = Parantheses}
   ::= "[" "]"            as OperatorIdentifier {op = Bracket}
@@ -63,14 +65,13 @@ _OperatorIdentifierDeleteArray
   ::= "--"               as OperatorIdentifier {op = Decrease}
   ::= "-"                as OperatorIdentifier {op = Minus}
   ::= COMPARE            as OperatorIdentifier {op = Compare}
-  ::= "<" "=" ">"        as OperatorIdentifier {op = Compare}
-  ::= "<" "<" "="        as OperatorIdentifier {op = LeftShiftAssign}
+  ::= "<" "<="           as OperatorIdentifier {op = LeftShiftAssign}
   ::= "<" "<"            as OperatorIdentifier {op = LeftShift}
-  ::= "<" "="            as OperatorIdentifier {op = LE}
+  ::= "<="               as OperatorIdentifier {op = LE}
   ::= "<"                as OperatorIdentifier {op = LT}
-  ::= ">" ">" "="        as OperatorIdentifier {op = RightShiftAssign}
+  ::= ">" ">="           as OperatorIdentifier {op = RightShiftAssign}
   ::= ">" ">"            as OperatorIdentifier {op = RightShift}
-  ::= ">" "="            as OperatorIdentifier {op = GE}
+  ::= ">="               as OperatorIdentifier {op = GE}
   ::= ">"                as OperatorIdentifier {op = GT}
   ;
 
@@ -79,8 +80,9 @@ _OperatorIdentifierDeleteArray
   ;
 
 _Identifier
-  ::= ID:name as NameIdentifier {kind = Normal}
-  ::= !_TypeIdentifier
+  ::= _NameToken as NameIdentifier {kind = Normal}
+  ::= "enum" _NameToken as NameIdentifier {kind = Enum}
+  ::= "enum" "class" _NameToken as NameIdentifier {kind = EnumClass}
   ::= "operator" !_OperatorName
   ;
 
@@ -114,12 +116,30 @@ _NextLevelQualifiedName
   ::= "::" _QualifiedNameFragment as partial QualifiedName {kind = Member}
   ;
 
+@public _ElaboratedClassName
+  ::= _ClassIdentifier:id [_GenericArguments:arguments] as QualifiedName {kind = Context}
+  ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
+  ;
+
+// In a template parameter list, a bare class T declares a type parameter.
+_StructOrUnionIdentifier
+  ::= "struct" _NameToken as NameIdentifier {kind = Struct}
+  ::= "union" _NameToken as NameIdentifier {kind = Union}
+  ;
+
+@public _OtherElaboratedClassName
+  ::= _StructOrUnionIdentifier:id as QualifiedName {kind = Context}
+  ::= _ClassIdentifier:id _GenericArguments:arguments as QualifiedName {kind = Context}
+  ::= _ElaboratedClassName:parent _NextLevelQualifiedName as QualifiedName
+  ;
+
 @public _QualifiedTypeName
   ::= !(allow_global; !_QualifiedName_Raw)
   ;
 
 @public _QualifiedName
   ::= !_QualifiedTypeName
+  ::= !_ElaboratedClassName
   ::= _QualifiedTypeName:parent "::" _MemberQualifiedNameFragment as QualifiedName {kind = Member}
   ;
 
