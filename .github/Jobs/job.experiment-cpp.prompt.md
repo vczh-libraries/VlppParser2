@@ -82,8 +82,9 @@ Pick the first unchecked `*.i` in `## Files for Experimentation`. If every singl
 - Otherwise, run `## Recognize Unsupported Syntax` for the first failed file, stop after processing it, no need to run any other file.
 Feed the file to `Experiment_Cpp` built from `Release|x64`.
 When debugging is needed you are recommended to use `Debug|x64`.
-If it works, tick the check box for the file. If every file under a project is checked, check the project. Commit, push, stop.
-Otherwise continue to execute `## Recognize Unsupported Syntax`, DO NOT tick the file. A tick means the input file is accepted by the C++ parser.
+If it works, tick the check box for the file. If every file under a project is checked, check the project. Continue the next file until the first failed file or all files are checked.
+For the first failed file, execute `## Recognize Unsupported Syntax`, DO NOT tick the file. A tick means the input file is accepted by the C++ parser. Stops after processing it, no need to run any other file.
+commit and push.
 
 **NOTE**: You only need to process one `*.i` per task, no matter if it is accepted or not.
 
