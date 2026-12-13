@@ -233,7 +233,7 @@ In isolated Release runs, the relative class, struct and union declarations plus
 
 # PROPOSALS
 
-- No.1 Preserve scope on the first class-key name and reuse the primitive type rule
+- No.1 Preserve scope on the first class-key name and reuse the primitive type rule [CONFIRMED]
 
 ## No.1 Preserve scope on the first class-key name and reuse the primitive type rule
 
@@ -242,3 +242,77 @@ In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt`,
 In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt`, a complete friend type can currently only be a qualified name. The ordinary function path can read a fundamental or dependent return type but still needs a declarator. Add the disjoint `_PrimitiveType` entry from `Types.txt` to the friend type rule and use the common `TypeOrExpr` field. This admits both built-ins and the existing qualified form after `typename`. Including the full type-id grammar would duplicate named types and introduce abstract declarators. Leave semicolon ownership, declaration keywords and template wrapping in the existing declaration rules.
 
 ### CODE CHANGE
+
+- Under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax`, widened `FriendTypeDeclaration.type` in `Ast/Decls.txt`, factored `_ClassKey` and used `_RootClassIdentifier` in both elaborated-name views in `Syntax/QualifiedName.txt`. Extended `_FriendTypeDecl` with `_PrimitiveType` in `Syntax/DeclarationOthers.txt`.
+- Regenerated through `BuiltInTest_Compiler` and added the paired name, friend declaration and template parameter checks in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp`. Kept the ordinary function and keyword grammar unchanged.
+
+The existing automatic fixture loop checks parsing only. Added a focused check in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestDecls.cpp` for the two keyword orders in `UsingTypes.txt`. It verifies that both keywords stay in source order on a function declaration and that the adjacent `friend X` and `friend struct X` remain friend types.
+
+The syntax guide in `<VlppParser2 repo>/doc/cpp/SyntaxDesign.md` now describes the declaration boundary and both first-component scopes. Removed the resolved section and index entry from `<VlppParser2 repo>/doc/cpp/Cases_17.md`. Kept the original experiment evidence and linked the fixed entry to the guide in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`.
+
+### CONFIRMED
+
+Release x64 `Experiment_Cpp` returned 0 on the original 348,107 lines of `GacUI.i`. The SHA-256 matched the failing input before and after the run. The file still contains 300 `friend class ::` and 486 `friend struct ::` prefixes. Regenerating the 25 experiment inputs changed neither the file list nor any hash.
+
+#### Name and declaration boundaries
+
+Both name traces contain exactly three `FriendTypeDeclaration` objects. The first `N` carries `Class` or `Struct` and the standalone `U` carries `Union`. These three nodes start at `Context` in the relative file and `Root` in the global file. The later `Type` and `Box` nodes are members. The concrete list on `Box` contains the relative name `T`. In the separate parameter trace, `class T` retained its ordinary type-parameter node and `class ::Box<int>` produced a single rooted class name with one primitive argument.
+
+The mixed trace builds friend types at tokens 9, 15 and 25. They contain a primitive `int`, the qualified name `T::Nested` and the member `Rebind` with the `template` token and a concrete list containing `int`. The ordinary function parts for `f` and `visit` end at tokens 32 and 45. At their semicolons the assembler creates variable declarations with the `friend` keyword and retains the template wrapper on `visit`. Both keyword orders in `UsingTypes.txt` passed the new assertions.
+
+Under `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Generated`, `CppAst.h` and the builder use `vl::Ptr<cpp_parser::CppTypeOrExpr>`. In `Cpp_Assembler.cpp`, the unchanged member pointer to `cpp_parser::CppFriendTypeDeclaration::type` makes `vl::glr::AssemblerSetObjectField` in `<VlppParser2 repo>/Source/AstBase.h` deduce the wider field type. The reader in `CppAst_Json.cpp` casts to the same base. The union behind `TypeOrExpr | null` in `CppAst_Json.d.ts` includes both `PrimitiveType` and `QualifiedName`. All four JSON round trips passed without ambiguity wrappers.
+
+#### Recognition cost
+
+`CppTestParser::MeasureRecognition` in `<VlppParser2 repo>/Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp` samples the two allocation pools before replay. Retained counts are distinct IDs in the complete first-phase logs under `<VlppParser2 repo>/Test/ParserLog/BuiltIn-Cpp`.
+
+| Case | Peak paths | Allocated traces | Retained traces | Allocated stacks | Retained stacks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `File_FriendRelative` | 24 | 196 | 74 | 150 | 42 |
+| `File_FriendRoot` | 24 | 202 | 77 | 147 | 42 |
+| `File_FriendTypes` | 38 | 392 | 160 | 300 | 98 |
+| `File_RootClassParameter` | 23 | 133 | 48 | 101 | 27 |
+
+The three additional scope operators cost six allocated traces and three fewer allocated return stacks at the same peak. Only the three token steps were added to the surviving chain. The rooted scope operators after the class keys occur at trace IDs 35, 83 and 170. The three friend semicolons occur at 66, 153 and 186, compared with 64, 149 and 180 for the relative input. All four first-phase graphs are linear. No second path survives a scope operator or semicolon.
+
+Compared every trace header in all 196 pre-existing first-phase logs with the baseline at `16c21048`. The sum of maximum IDs increased from 36,865 to 36,949 (0.23%). Of those logs, 132 were unchanged in maximum ID, 46 increased by one, 17 by two and one by four. In every file the increase equals the number of class-key tokens. The root alternative is available at each key and the next token distinguishes the two starts. No old file retained more traces or return stacks. All 195 previous JSON trees are unchanged. Only the `File_ClassBoundary` and `File_ElaboratedFinal` instruction listings changed, reflecting the slots used by the shared class-key fragment.
+
+| First-phase log | Original maximum | New maximum |
+| --- | ---: | ---: |
+| `File_ClassHeadPlain` | 32 | 33 |
+| `File_ClassBoundary` | 209 | 213 |
+| `File_NestedClassHead` | 52 | 53 |
+| `File_SharedParameter` | 94 | 96 |
+| `File_SimpleAlias` | 98 | 98 |
+| `File_ArgumentLocal` | 973 | 973 |
+
+#### Verification
+
+The twelve Debug x64 test projects passed 3,170 cases in order, with no skipped files or memory leak reports. Rebuilt the solution after each of the five generators. All Debug builds reported zero warnings and errors.
+
+| Project | Passed |
+| --- | ---: |
+| `ParserTest_AstGen` | 3/3 |
+| `ParserTest_AstParserGen` | 44/44 |
+| `ParserTest_LexerAndParser` | 5/5 |
+| `ParserTest_ParserGen` | 152/152 |
+| `ParserTest_ParserGen_Compiler` | 180/180 |
+| `BuiltInTest_Compiler` | 56/56 |
+| `ParserTest_LexerAndParser_Generated` | 29/29 |
+| `ParserTest_ParserGen_Generated` | 477/477 |
+| `BuiltInTest_Json` | 142/142 |
+| `BuiltInTest_Xml` | 25/25 |
+| `BuiltInTest_Workflow` | 861/861 |
+| `BuiltInTest_Cpp` | 1196/1196 |
+
+The first Release link of `BuiltInTest_Cpp` reported LNK4209 for `TestTraced.obj`. Recompiling that file triggered C1001 and LNK1000 during incremental link-time code generation. A clean Release x64 rebuild of the test project and a subsequent solution build both completed with zero warnings and errors. No source or project setting changes were needed. All 1,196 Release cases passed. All 716 generated log files matched Debug by SHA-256 and all 207 recognition measurements agreed.
+
+In `<VlppParser2 repo>/Test/TypeScript`, `prepare.ps1` and `npm run build` passed for JSON, XML and Workflow. An additional strict TypeScript check assigned all 199 C++ JSON trees to their generated types in memory with zero diagnostics.
+
+#### Next experiment result
+
+The Release x64 CLI accepted the full `FriendTypes.txt` fixture. From the first unchecked input, six original files passed in order — `GacUI.i`, `DarkSkin.i`, `DarkSkinReflection.i`, `GacUI.UnitTest.i`, `GacUI.UnitTest.UI.i` and `GacUI.UnitTest.UIReflection.i`.
+
+The next file, `GacUI.Windows.i`, returned 1 at line 438277, column 14 on `__declspec(selectany)` between `const` and a type name. Removing just that specifier exposed the same failure at line 447221, column 14. Removing both let all 594,375 lines parse with exit 0. In isolation both declarations parsed with the specifier moved before `const`. The new example in `<VlppParser2 repo>/doc/cpp/Cases_MSVC.md` passed through its control declaration and stopped at line 3, column 14 on the second spelling.
+
+Restored the input byte for byte (SHA-256 `36E80263DA23249CC26EE9B835F0146CD13806B879DB41FB2FB7B39D06608AC3`) and reproduced the original failure. Recorded the gap in `<VlppParser2 repo>/.github/Jobs/job.experiment-cpp.prompt.md`. Left this file unchecked and stopped there. No parser rule changed for this separate feature.
