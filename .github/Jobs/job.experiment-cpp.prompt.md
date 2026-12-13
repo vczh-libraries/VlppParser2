@@ -110,22 +110,6 @@ Only the file list and content below are subjest to change by this task.
 The "Current Progress" section is for recording recognized unsupported syntax in the input file, it is not part of the instruction.
 -->
 
-## Current Progress: VlppGlrParserCompiler.i
-
-### Ambiguous Nested Template Argument Lists [FIXED]
-
-Described in [`<VlppParser2 repo>/doc/cpp/SyntaxDesign.md`](../../doc/cpp/SyntaxDesign.md#lookup-dependent-choices).
-
-Release x64 `Experiment_Cpp` failed during AST assembly with `Type "cpp_parser::CppGenericArguments" is not configured to allow ambiguity.`
-
-- Line 106500 declares `Array<Pair<Ptr<StateList>, Ptr<EdgeList>>> newStatesAndEdges(rules.map.Count());`.
-
-The debugger showed two [`CppGenericArguments`](../../Test/Source/BuiltIn-Cpp/Generated/CppAst.h) candidates covering columns 10–45, ending just before the final `>`. One assigns the comma to `Array` and gives it two arguments. The other assigns the comma to `Pair` and gives `Array` one argument.
-
-Replacing only `Ptr<EdgeList>` with `EdgeList` on that line let the full file parse with exit code 0. After restoring the original bytes and verifying the SHA-256 hash, we reproduced the same error with exit code 1.
-
-With both lists preserved in `CppGenericArgumentsToResolve`, Release x64 `Experiment_Cpp` returned 0 on the unmodified `VlppGlrParserCompiler.i`. The original SHA-256 hash matched.
-
 ## Current Progress: GacUI.i
 
 ### Complete Friend Type Forms
@@ -137,4 +121,8 @@ Release x64 `Experiment_Cpp` stopped at the semicolon on line 104263, column 55.
 - Line 104263 declares `friend class ::vl::presentation::AutomationService;`.
 - Line 122532 declares `friend struct ::vl::reflection::description::CustomTypeDescriptorSelector<ColorComponentControlConstructor>;`.
 
-Removing the leading `::` from the 300 `friend class` declarations moved the failure to the first `friend struct ::` on line 122527, column 176. Removing it from the 486 `friend struct` declarations as well let the whole file parse with exit code 0. Restoring the original bytes and verifying the SHA-256 hash reproduced the first failure with exit code 1.
+[`_FriendTypeDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) parses the type as a qualified name. [`_ClassIdentifier`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) expects a name token immediately after the class key. Further `::` separators between names are accepted.
+
+Removing only the leading `::` from the 300 `friend class` declarations moved the failure to the first `friend struct ::` declaration on line 122527, column 176. Removing the leading `::` from the 486 `friend struct` declarations as well let the full 348,107-line file parse with exit code 0.
+
+The restored file matched its original SHA-256 hash of `DC65357DE86FAFE027DABA760D62CC1497F08E228AA5BA0BEE602AE128AA2DDC`. The parser again stopped at line 104263, column 55 with exit code 1.
