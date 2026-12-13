@@ -276,3 +276,15 @@ The original index at `ca8d0a68` accepts the four diffs together with `git apply
 - Run the twelve Debug x64 test projects in order with the five required rebuilds, followed by the TypeScript checks. Require zero exit status for the unmodified compiler input before updating the experiment and the C++17 gap. Continue in experiment order to the next unsupported feature or the end of the corpus.
 
 Both x64 builds succeeded with no warnings or errors. Debug `BuiltInTest_Cpp` discovered the fixture and exited 3 on it. Release `Experiment_Cpp` exited 1 on the original 108,664-line `VlppGlrParserCompiler.i` (SHA-256 `6B5800BDA24DDBDA6B9CE907942F71CF23FB524DC5C4007A9025FAECB9ACDFDD`). Both reported `Type "cpp_parser::CppGenericArguments" is not configured to allow ambiguity.` The original nested declaration is present on line 106500.
+
+# PROPOSALS
+
+- No.1 Preserve each complete template argument list
+
+## No.1 Preserve each complete template argument list
+
+In `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt`, `_GenericArguments` recognizes an opening angle bracket, a comma-separated sequence and a closing angle bracket. In the expression branch of the local statement the last `>` compares against `x`. The preceding two closers allow either a comparison of `B` with `C` or one of `D` with `E`. Both paths finish the list at the same token. Only one of them assigns the comma to the outer name. Storing alternative values in a single slot cannot preserve the two arities.
+
+Enable ambiguity at the existing shared list type. The AST compiler in `<VlppParser2 repo>/Source/ParserGen/CompileAst.cpp` creates a concrete subtype for the properties and a sibling for the candidates when a class with fields has `@ambiguous`. This matches the treatment of `VarParanthesisInit` in `<VlppParser2 repo>/Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt`. Both owners can retain their current field type. Lookup can select a reading later. The token transitions, expression priorities and `allow_GT` are independent of this choice and should have the same recognition cost on existing inputs.
+
+### CODE CHANGE
