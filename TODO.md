@@ -119,3 +119,22 @@
   - Offer two options: experiment
   - Map positions between escaped and unescaped text
 - Error if any condition is constantly evaluated to true or false
+
+## Performance Profiling
+
+One `Release|x64` run of `Experiment_Cpp` on `FullOrg.i` produced 4,727,509 tokens. The table covers parsing in `vl::glr::automaton::TraceManager`, declared in [`<VlppParser2 repo>/Source/TraceManager/TraceManager.h`](./Source/TraceManager/TraceManager.h).
+
+| TraceManager phase | Seconds |
+| --- | ---: |
+| Token recognition and `EndOfInput` | 87.11 |
+| `AllocateExecutionData` | 2.27 |
+| `BuildAmbiguityStructures` | **194.53** |
+| `PartialExecuteTraces` | 4.82 |
+| `SummarizeInstructionRange` | 5.23 |
+| `CheckMergeTraces` | 0.40 |
+| `BuildExecutionOrder` | 0.32 |
+| **Total parsing time** | **294.68** |
+
+`BuildAmbiguityStructures` accounted for 66% of parsing time.
+
+Tokenization (0.61 s) and AST construction (7.36 s) are fast enough. Destroying the AST adds a noticeable 1.55 s, about 21% of its construction time. Checking the AST type and releasing the trace manager took a separate 36.61 s.
