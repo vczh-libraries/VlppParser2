@@ -78,8 +78,8 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
   - [x] Test.RemotingHelpers.i
   - [x] TuiSkin.i
   - [x] TuiSkinReflection.i
-- [ ] **FullOrg** Project
-  - [ ] FullOrg.i
+- [x] **FullOrg** Project
+  - [x] FullOrg.i
 
 ## Pick the first File
 
