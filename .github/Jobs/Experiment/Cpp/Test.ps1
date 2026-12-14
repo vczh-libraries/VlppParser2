@@ -32,6 +32,7 @@ $files = @(
     'GacUI\Test.RemotingHelpers.i'
     'GacUI\TuiSkin.i'
     'GacUI\TuiSkinReflection.i'
+    'FullOrg\FullOrg.i'
 )
 
 $repoRoot = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\..\..").Path
