@@ -10,21 +10,39 @@ if (-not $env:VLPP_VSDEVCMD_PATH) {
 $repositories = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\..\..\..").Path
 $devCmd = "call `"$env:VLPP_VSDEVCMD_PATH`" -no_logo -arch=x64 -host_arch=x64"
 $includes = @()
+$fullOrgUnits = @()
 $tempRoot = (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName.TrimEnd('\')
 $staging = (New-Item -ItemType Directory -Path $tempRoot -Name ([guid]::NewGuid().ToString())).FullName
 
 function Invoke-Preprocess($name) {
     $source = (Resolve-Path -LiteralPath "$repositories\$name\Release\IncludeOnly").Path
-    $output = (New-Item -ItemType Directory -Path "$staging\$name").FullName
-    $units = Get-ChildItem -LiteralPath $source -File -Filter '*.cpp'
+    $units = Get-ChildItem -LiteralPath $source -File -Filter '*.cpp' | Sort-Object Name
     if (!$units) {
         throw "No release translation units in $source."
     }
 
     # Each repository depends on the preceding repositories in release order.
-    # /P writes one .i per translation unit in the working directory, retaining #line.
     $script:includes += "/I`"$source`""
-    $files = ($units | ForEach-Object { '"'+ $_.FullName + '"' }) -join ' '
+    $script:fullOrgUnits += @($units.Name) -notlike '*.Linux.*'
+    Invoke-PreprocessFiles $name $units.FullName
+}
+
+function Preprocess-FullOrg {
+    # Preserve release order within both groups, with all Windows sources last.
+    $ordered = ($fullOrgUnits -notlike '*.Windows.*') + ($fullOrgUnits -like '*.Windows.*')
+    $content = ($ordered | ForEach-Object { "#include <$_>`r`n" }) -join ''
+    $source = "$PSScriptRoot\FullOrg\FullOrg.cpp"
+    if (!(Test-Path -LiteralPath $source) -or [IO.File]::ReadAllText($source) -cne $content) {
+        New-Item -ItemType Directory -Force -Path "$PSScriptRoot\FullOrg" | Out-Null
+        [IO.File]::WriteAllText($source, $content)
+    }
+    Invoke-PreprocessFiles 'FullOrg' $source
+}
+
+function Invoke-PreprocessFiles($name, $paths) {
+    # /P writes one .i per translation unit in the working directory, retaining #line.
+    $output = (New-Item -ItemType Directory -Path "$staging\$name").FullName
+    $files = ($paths | ForEach-Object { '"' + $_ + '"' }) -join ' '
     $command = "$devCmd && cl /nologo /std:c++20 /permissive- /utf-8 /MD /DNDEBUG /D_CONSOLE /P $includes $files"
     Push-Location -LiteralPath $output
     try {
@@ -54,6 +72,7 @@ try {
     Preprocess-VlppParser2
     Preprocess-Workflow
     Preprocess-GacUI
+    Preprocess-FullOrg
 
     # cl /utf-8 /P omits the BOM that Experiment_Cpp uses to select its decoder.
     # Reject invalid UTF-8 before MSBuild can replace undecodable bytes.
