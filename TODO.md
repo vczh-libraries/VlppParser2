@@ -10,15 +10,18 @@
     - Decision is made only based on field (including indirect field) types.
   - Generate **ToString** algorithm.
   - Consider how to add formatting options.
+- DSL syntax written in main class/function XML comment.
 
 ### Error Recovery
 
 - Do hints needed in syntax?
+- DSL syntax written in main class/function XML comment.
 
 ### AST Transformation
 
 - `BuiltIn-Cpp`: After parsing, de-ambiguity and translate `Decorator` series AST to a better structure.
   - Is it possible to make a simple functional script with partial pattern matching?
+- DSL syntax written in main class/function XML comment.
 
 ### File Groups
 
