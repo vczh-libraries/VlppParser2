@@ -19,7 +19,16 @@ It only works on Windows, call MSBuild in the same way like `copilotBuild.ps1`.
 Delete any previously generated `*.i` files and run this script. if the file list has changed:
 - Update `## Files for Experimentation` section
 - Update `Test.ps1`, keep the file list the same order with `## Files for Experimentation` section.
+- File `FullOrg.i` in a virtual project `FullOrg` should be included above.
 - commit and push.
+- Update git tracked file `REPO-ROOT/.github/Jobs/Experiment/Cpp/FullOrg/FullOrg.cpp`:
+  - It includes all cpp files to preprocess using `#include <FileName>`, which means while preprocessing it to git untracked file `FullOrg.i` in the same folder, you should offer include directory correctly.
+  - Reference to the order of project lists above:
+    - `*.cpp` files belong to a former project should appear formar.
+    - `*.cpp` files in the same project are ordered alphabetical case insensitive.
+    - `*.Linux.*` files are omitted.
+    - `*.Windows.*` files should appear globally after non-`*.Windows.*` files, but order between them remain.
+  - Preprocess `FullOrg.i`.
 
 ## Test.ps1
 
