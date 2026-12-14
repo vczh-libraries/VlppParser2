@@ -14,7 +14,7 @@
 
 ### Error Recovery
 
-- Do hints needed in syntax?
+- Are hints needed in syntax?
 - DSL syntax written in main class/function XML comment.
 
 ### AST Transformation
