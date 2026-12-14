@@ -13,6 +13,13 @@
 
 ### Error Recovery
 
+- Do hints needed in syntax?
+
+### AST Transformation
+
+- `BuiltIn-Cpp`: After parsing, de-ambiguity and translate `Decorator` series AST to a better structure.
+  - Is it possible to make a simple functional script with partial pattern matching?
+
 ### File Groups
 
 - AST file groups.
