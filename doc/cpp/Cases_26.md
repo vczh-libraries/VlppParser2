@@ -14,10 +14,10 @@
   - Case No.2
   - Case No.3
   - Case No.4
-- Structured-Binding Declarations as Conditions
+- Structured-Binding Declarations as Conditions [Partial]
   - Case No.1
   - Case No.2
-- Constant-Initialization Specifiers on Structured Bindings
+- Constant-Initialization Specifiers on Structured Bindings [Partial]
   - Case No.1
   - Case No.2
   - Case No.3
@@ -91,14 +91,14 @@
   - Case No.1
   - Case No.2
   - Case No.3
-- Indeterminate Attribute
+- Indeterminate Attribute [Implemented]
   - Case No.1
-- Expanded Maybe-Unused Subjects
+- Expanded Maybe-Unused Subjects [Partial]
   - Case No.1
 
-This file contains phase-7 syntax and AST gaps in the current C++26 working draft, N5046. Token formation for `^^`, `[:`, `:]`, `contract_assert`, raw strings, and `#embed` is covered separately in [Tokenizer and Preprocessor Gaps](Cases_Tokenizer.md).
+This file contains phase-7 syntax and AST gaps against the C++26 draft snapshot N5046. Token formation for `^^`, `[:`, `:]`, `contract_assert`, raw strings, and `#embed` is covered separately in [Tokenizer and Preprocessor Gaps](Cases_Tokenizer.md).
 
-C++26 adds several genuinely new grammar families: pack indexing, structured-binding extensions, variadic friends, new template-template parameter kinds, contracts, reflection and splicing, annotations, consteval blocks, and expansion statements. None has a corresponding BuiltIn-Cpp AST today. Semantic evaluation of reflection, constraints, or contracts is outside this audit; the parser only needs to retain their written structure and any syntactic ambiguity.
+C++26 adds several genuinely new grammar families: pack indexing, structured-binding extensions, variadic friends, new template-template parameter kinds, contracts, reflection and splicing, annotations, consteval blocks, and expansion statements. BuiltIn-Cpp already represents [structured binding declarations](SyntaxDesign.md#structured-bindings-and-loop-headers) and [single friend types](SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar). Some extensions below fit those shapes directly. Semantic evaluation of reflection, constraints, or contracts is outside this audit; the parser only needs to retain their written structure and any syntactic ambiguity.
 
 Apply the [C++ Syntax Implementation Philosophy](Philosophy.md) throughout: use a shared type, name, declarator, attribute, or statement path wherever possible; keep lookup-dependent candidates; and leave bounded semantic or cardinality restrictions to compiler-verified input instead of multiplying context-specific productions.
 
@@ -156,7 +156,7 @@ auto [first [[maybe_unused]], second] = value;
 auto [first, second [[maybe_unused]]] = value;
 ```
 
-**Implementation suggestion — Additive:** Add `StructuredBindingDeclaration` and `StructuredBindingItem` to `Syntax/Ast/DeclsFuncVar.txt`, with the attribute list stored on each item, and add canonical `_StructuredBindingDecl` and `_StructuredBindingItem` rules to `Syntax/Syntax/DeclarationVariable.txt`. The item rule should consume the shared `_AttributeSpecifierSeq` owned by a dedicated `Syntax/Syntax/Attributes.txt` box rather than reproducing attribute syntax in the binding grammar.
+`StructuredBindingDeclaration.bindings` in [Ast/DeclsFuncVar.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/DeclsFuncVar.txt) currently holds `Identifier` objects. Introduce a binding item containing the identifier, attributes and optional pack marker. Update `_BindingHead` in [DeclarationVariable.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) to consume those items using the existing `_AttributeSpecifier`.
 
 ## Structured-Binding Packs
 
@@ -206,7 +206,7 @@ void bindMiddle(T value)
 
 ## Structured-Binding Declarations as Conditions
 
-`condition-declaration` gains a structured-binding branch. Coverage should exercise every statement consumer. Whether the decision variable is valid in each example is semantic and intentionally outside the parser.
+`_ExprOrVarCondition` already accepts `_BindingDeclaration`. Both statements in Case No.1 and the `switch` in Case No.2 take that path. Only the middle clause of classic `for` still requires an expression.
 
 ### Case No.1
 
@@ -238,11 +238,11 @@ void f()
 }
 ```
 
-**Implementation suggestion — Structural:** Generalize `_ExprOrVarCondition` in `Syntax/Syntax/DeclarationVariable.txt` into one condition router that accepts expressions, `VariablesDeclaration`, and the new `StructuredBindingDeclaration`, then use it from every declaration-capable condition consumer in `Syntax/Syntax/Statements.txt`. `ForStatLoopCondition.condition` in `Syntax/Ast/Statements.txt` must become `TypeOrExprOrOthers`, matching `IfElseStat`, `WhileStat`, and `SwitchStat`, so the classic-for condition is not patched separately.
+Reuse [`_ExprOrVarCondition`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) for the middle clause. Widen `ForStatLoopCondition.condition` to `TypeOrExprOrOthers` in [Ast/Statements.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt). The existing `_ForInit` covers a different slot, before the first semicolon.
 
 ## Constant-Initialization Specifiers on Structured Bindings
 
-`constexpr` and `constinit` are now permitted in the structured binding's decl-specifier sequence. `constexpr` should also compose with the new binding-pack form; `constinit` composes with its required static or thread storage duration.
+Case No.1 already parses. `constexpr` is a declaration keyword on `StructuredBindingDeclaration`. Case No.2 needs the binding pack. In Case No.3 the tokens can parse, but `constinit` becomes the name of a constraint on `auto` because the lexer emits `ID`.
 
 ### Case No.1
 
@@ -266,7 +266,7 @@ void bindConstexprPack()
 static constinit auto [initializedFirst, initializedSecond] = value;
 ```
 
-**Implementation suggestion — Structural:** Keep one `DeclaratorKeyword` representation in `Syntax/Ast/Types.txt`, add `constinit` to the canonical keyword mapping in `Syntax/Syntax/DeclaratorComponents.txt`, and expose context-specific decl-specifier views over that mapping. The `_StructuredBindingDecl` rule in `Syntax/Syntax/DeclarationVariable.txt` should consume a shared sequence drawn from `static`, `thread_local`, `constexpr`, and `constinit`; deliberately accepting repeated or otherwise incompatible combinations is bounded to those four specifiers and keeps every valid ordering on one path.
+Add [`constinit`](Cases_20.md#constinit-declarations) to the shared keyword path. `_BindingDeclaration` already inherits the caller's declaration keywords. Keep the binding-pack extension local to `_BindingHead`.
 
 ## Deleted-Function Reasons
 
@@ -287,7 +287,7 @@ struct Value
 };
 ```
 
-**Implementation suggestion — Structural:** Extend the existing `= delete` branch of `Syntax/Syntax/DeclaratorComponents.txt::_FunctionKeyword` with an optional parenthesized `_Expr_NoComma`, storing the result in the existing `FunctionKeyword.arguments` collection in `Syntax/Ast/Types.txt`. The standard requires an unevaluated string, but accepting another expression in this syntactically isolated position is a bounded invalid superset. Reusing the current shared suffix representation is preferable to splitting every function keyword into ordered subfamilies solely for this case.
+Extend the `= delete` alternative of `_FunctionSuffixKeyword` in [DeclaratorComponents.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt). Retain the optional reason in `FunctionKeyword.arguments`. Both ordinary suffixes and keywords following a trailing return or constraint reuse that rule.
 
 ## Variadic Friend Type Declarations
 
@@ -321,7 +321,7 @@ struct TemplateFriends
 };
 ```
 
-**Implementation suggestion — Structural:** Replace `FriendTypeDeclaration.type : QualifiedName` in `Syntax/Ast/Decls.txt` with a list of `FriendTypeItem` objects containing a `TypeOrExpr` and a pack marker. Generalize `_FriendTypeDecl` in `Syntax/Syntax/DeclarationOthers.txt` around one `_FriendTypeItem` rule that reuses the canonical type, elaborated-type, and dependent-`typename` paths, then parses the comma-separated list once.
+**Implementation suggestion — Structural:** Replace `FriendTypeDeclaration.type : TypeOrExpr` in `Syntax/Ast/Decls.txt` with a list of `FriendTypeItem` objects containing a `TypeOrExpr` and a pack marker. Generalize `_FriendTypeDecl` in `Syntax/Syntax/DeclarationOthers.txt` around one `_FriendTypeItem` rule that reuses the canonical type, elaborated-type, and dependent-`typename` paths, then parses the comma-separated list once.
 
 ## Variable and Concept Template-Template Parameters
 
@@ -389,7 +389,7 @@ contract_assert(value > 0);
 contract_assert [[ ]] (value > 0);
 ```
 
-**Implementation suggestion — Additive:** Add `ContractAssertStat : Statement` with attributes and predicate fields to `Syntax/Ast/Statements.txt`, then add `_ContractAssertStat` to `Syntax/Syntax/Statements.txt` and route it once through `_Stat`. It should reuse `_AttributeSpecifierSeq` and `_Expr_NoComma`, producing the dedicated node even when the same tokens could be accepted as an identifier call.
+**Implementation suggestion — Additive:** Add `ContractAssertStat : Statement` with attributes and predicate fields to `Syntax/Ast/Statements.txt`, then add `_ContractAssertStat` to `Syntax/Syntax/Statements.txt` and route it once through `_Stat`. It should reuse the existing `_AttributeSpecifier` and `_Expr_NoComma` rules, producing the dedicated node even when the same tokens could be accepted as an identifier call.
 
 ## Function Preconditions and Postconditions
 
@@ -436,7 +436,7 @@ int constrained(T value)
 }
 ```
 
-**Implementation suggestion — Structural:** Add contract-specifier and postcondition-result-binding nodes to `Syntax/Ast/Types.txt`, including their attribute lists, and attach an ordered collection to `DeclaratorFunctionPart`. Refactor `_DeclaratorFunctionPart` and `_DeclaratorFunctionPartOptionalParameters` in `Syntax/Syntax/DeclaratorComponents.txt` to share one tail containing the trailing return, optional requires-clause, and contracts; both ordinary functions and lambdas must reach the same `_ContractSpecifier` rule. Use the existing broad expression family for predicates and leave restrictions involving virtual, deleted, or defaulted functions and predicate types to compiler validation.
+Add contract and result-binding nodes in [Ast/Types.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Types.txt). Both function and lambda suffixes already reach `_FunctionTail` when a return type or constraint is present. Add contracts after that optional tail, including a contracts-only path. Keep the contract slot on function declarations and lambdas to avoid treating it as part of an arbitrary function type.
 
 ## Reflect Expressions
 
@@ -572,7 +572,7 @@ struct Derived : [:base_reflection:]
 };
 ```
 
-**Implementation suggestion — Structural:** Generalize `_PrimitiveType`/`_ShortTypeBeforeDeclarator` in `Syntax/Syntax/Types.txt` to consume the canonical splice-specifier and `typename` splice forms from `Syntax/Syntax/Reflection.txt`, with the result remaining a `TypeOrExpr`. Because `_ClassInheritanceFirst` and `_ClassInheritanceSecond` already consume `_Type`, base classes should receive the feature through that shared type path rather than through class-specific splice productions.
+**Implementation suggestion — Structural:** Generalize `_PrimitiveType`/`_ShortTypeBeforeDeclarator` in `Syntax/Syntax/Types.txt` to consume the canonical splice-specifier and `typename` splice forms from `Syntax/Syntax/Reflection.txt`, with the result remaining a `TypeOrExpr`. The single [`_ClassInheritance`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationClasses.txt) currently takes `_QualifiedTypeName`. Include the shared splice form in its base-type view as well.
 
 ## Computed Destructor Names
 
@@ -637,7 +637,7 @@ concept ReflectedType = requires
 };
 ```
 
-**Implementation suggestion — Additive:** When the missing requires-expression family is added, give `Syntax/Ast/Expressions.txt` a requirement hierarchy with a dedicated splice type-requirement node and add `_SpliceTypeRequirement` beside the other requirement rules in `Syntax/Syntax/Expressions.txt`. That rule should consume the canonical `_SpliceSpecifier` or `_SpliceSpecialization` entry from `Syntax/Syntax/Reflection.txt`, so specialization arguments and splice delimiters are not reimplemented inside requires-expressions.
+Extend `_Requirement` beside its existing `typename` alternative in [Expressions.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt). `TypeRequirement.name` currently takes a `QualifiedName`. Give it a way to retain the splice or splice specialization, reusing the same operand and delimiters as other type contexts.
 
 ## Namespace and Enum Splices
 
@@ -702,7 +702,7 @@ struct Derived : [[=1]] Base
 };
 ```
 
-**Implementation suggestion — Additive:** Create `Syntax/Ast/Attributes.txt` and `Syntax/Syntax/Attributes.txt` as the single attribute responsibility box, with an annotation entry storing its constant expression and optional pack marker as an alternative to an ordinary attribute item. Expose `_AttributeSpecifierSeq` publicly and make every declaration, declarator, statement, and base-specifier attachment point consume it; deliberately leaving per-attribute subject restrictions to compiler validation is bounded to otherwise valid attribute attachment sites and prevents the reflection form from being copied into each owner.
+Extend `_AttributeSpecifierBody` in [DeclarationOthers.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) with a distinct annotation list. Each entry needs an expression and optional expansion marker alongside the existing named items in [Ast/Ast.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt). The shared body reaches both declaration and ordinary attachment rules.
 
 ## Consteval Block Declarations
 
@@ -813,7 +813,7 @@ asm("instruction" (nested) [tokens] {more_tokens});
 asm([: tokens :]);
 ```
 
-**Implementation suggestion — Additive:** Design the wholly absent `AsmDeclaration` in `Syntax/Ast/Decls.txt` with a nonempty payload of the generic balanced-token nodes owned by `Syntax/Ast/Attributes.txt`, then add `_AsmDecl` to `Syntax/Syntax/DeclarationOthers.txt` using the matching balanced-token rule from `Syntax/Syntax/Attributes.txt`. Route it through `Syntax/Syntax/Declarations.txt`; enumerating balanced leaves belongs in that shared token-tree family, not in an asm-only flat token list.
+Reuse `BalancedToken` in [Ast/Ast.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Ast.txt) and `_ParenthesizedTokens` in [DeclarationOthers.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) for the proposed `AsmDeclaration`. Extend the shared balanced groups for splices. The indexer can leave the nonempty payload requirement to the compiler.
 
 ## Indeterminate Attribute
 
@@ -828,7 +828,7 @@ void f([[indeterminate]] int parameter)
 }
 ```
 
-**Implementation suggestion — Additive:** Represent `indeterminate` as an ordinary named item in the shared `Syntax/Ast/Attributes.txt`/`Syntax/Syntax/Attributes.txt` grammar; it needs no keyword-specific AST node. Connect `_AttributeSpecifierSeq` to the leading parameter and declarator attachment points owned by `Syntax/Syntax/DeclarationVariable.txt` and `Syntax/Syntax/DeclaratorConfigurations.txt`; accepting that name at other generic attribute hosts is an explicit bounded relaxation, since it neither changes valid parses nor requires a host-by-attribute matrix.
+**Implemented.** [`_FunctionParameter`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) retains the leading parameter attribute. [`_DeclaratorName`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorConfigurations.txt) stores the local name's attribute in `nameAttributes`. Neither needs to recognize the word `indeterminate` specially.
 
 ## Expanded Maybe-Unused Subjects
 
@@ -845,7 +845,7 @@ void f()
 }
 ```
 
-**Implementation suggestion — Structural:** Add an attribute list to the existing `LabelStat` in `Syntax/Ast/Statements.txt` and make the existing identifier-label alternative in `Syntax/Syntax/Statements.txt` consume `_AttributeSpecifierSeq` before the identifier. Its preferred optional statement tail from the C++23 trailing-label case then covers both ordinary and block-ending labels without a second label representation. Contract result bindings obtain `maybe_unused` through their own result-binding node and the same attribute sequence.
+`[[maybe_unused]] done: return;` already yields an `AttributedStat` around a `LabelStat`, as in the [label fixtures](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/Attributes.txt). This example still needs [trailing labels](Cases_23.md#labels-at-the-end-of-compound-statements). A contract result binding will need its own attachment when contracts are added.
 
 ## Already Covered or Practically Accepted
 
@@ -859,7 +859,7 @@ void f()
 
 ## Standards References
 
-- [N5046 — current C++26 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf)
+- [N5046 — C++26 draft used for this audit](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf)
 - [P2893R3 — variadic friend declarations](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2024/p2893r3.html)
 - [P2841R7 — concept and variable template-template parameters](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p2841r7.pdf)
 - [P2996R13 — static reflection](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p2996r13.html)

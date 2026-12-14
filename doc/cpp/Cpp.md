@@ -6,7 +6,7 @@ This document evaluates whether the **design of VlppParser2** can support the co
 
 The BuiltIn-Cpp target is governed by [C++ Syntax Implementation Philosophy](Philosophy.md). It is a code indexer over compiler-checked input, not a compiler frontend: compatible historical spellings are welcome, reusable grammar is preferred over edition-specific duplication, limited invalid syntax is acceptable when it preserves that reuse, and token-only ambiguity should still be eliminated. The C++26 baseline below audits recognition capability; it does not require compiler-grade rejection or introduce symbol resolution into BuiltIn-Cpp.
 
-The standards baseline is [N5046, Working Draft, Programming Languages — C++ (2026-05-12)](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf). [N5047](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5047.html) identifies N5046 as the current C++26 working draft and the text from which the Draft International Standard is being prepared. Links to `eel.is/c++draft` below provide a navigable rendering of the current draft.
+This assessment uses [N5046, Working Draft, Programming Languages — C++ (2026-05-12)](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf) as a fixed baseline. [N5047](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5047.html) describes that snapshot. Section links to `eel.is/c++draft` follow the evolving draft and can differ from it.
 
 The short answer is:
 
@@ -26,7 +26,7 @@ There are, however, important boundaries:
 | Can it choose the unique interpretation required by lookup, type information, template instantiation, constraints, or reflection evaluation? | **No, intentionally**; BuiltIn-Cpp preserves those candidates instead of adding a symbol resolver. |
 | Can the current implementation be claimed proven for every possible full-C++ ambiguity graph and workload? | Trace-topology limits and potentially severe candidate growth still need testing with a complete grammar. |
 
-The intended result is therefore not an underpowered C++ parser. It is a **pre-semantic C++ AST**: a typed tree containing local `ToResolve` nodes wherever tokens alone do not justify selecting one interpretation.
+BuiltIn-Cpp produces a **pre-semantic C++ AST**. A [local ambiguity node](Ambiguity.md#where-the-parser-stores-alternatives) preserves different trees for one span. A [single syntax node](Ambiguity.md#one-tree-with-several-meanings) can also have several meanings. For instance, `template<C T>` needs the declaration of `C` even when the parameter has only one tree.
 
 ## The correct frontend boundary
 
@@ -81,7 +81,7 @@ expression-statement: (A < B) > C;
 declaration-statement: A<B> C;
 ```
 
-C++ eventually applies rules involving declarations, types, template names, and lookup. VlppParser2 should not invent those facts while recognizing tokens. It should return a `StatementToResolve` with the expression-statement and declaration-statement candidates, and BuiltIn-Cpp should retain that node for indexing. A different consumer that already implements C++ semantics may filter it, but this project does not add that machinery.
+C++ eventually applies rules involving declarations, types, template names, and lookup. VlppParser2 should not invent those facts while recognizing tokens. It should return a `StatementToResolve` with the expression-statement and declaration-statement candidates, and BuiltIn-Cpp should retain that node for indexing. The planned [C++ AST pass](Ambiguity.md#processing-order-for-a-future-pass) can use scope information to filter the candidates. It has not been implemented.
 
 The existing grammar already implements this policy:
 
@@ -148,7 +148,7 @@ The remainder of this section expands the audit so that “all syntax” does no
 
 Ordinary reserved keywords are easy lexer tokens. The hard part is that many grammar categories that look like terminals in the standard—`typedef-name`, `class-name`, `enum-name`, `namespace-name`, `template-name`, and concept/type roles—are actually results of lookup. They should be modeled as identifier-shaped syntax plus unresolved semantic roles, not as facts asserted by the lexer.
 
-The current draft lists `final`, `import`, `module`, `override`, `post`, and `pre` as identifiers with special meaning. A complete frontend should normally lex these spellings as identifiers and use an exact conditional literal or a dedicated normalization step only in their permitted contexts. Tokenizing every contextual spelling as an unconditional keyword would incorrectly reject valid ordinary identifier uses. All six spellings are nevertheless forbidden as macro names by C++26 preprocessing rules. `contract_assert` and `export`, by contrast, are unconditional keywords.
+The [identifier rules](https://eel.is/c++draft/lex.name) list `final`, `import`, `module`, `override`, `post`, and `pre` as identifiers with special meaning. A complete frontend should normally lex these spellings as identifiers and use an exact conditional literal or a dedicated normalization step only in their permitted contexts. Tokenizing every contextual spelling as an unconditional keyword would incorrectly reject valid ordinary identifier uses. The [preprocessor rules](https://eel.is/c++draft/cpp.replace.general) reserve all six spellings against use as macro names. `contract_assert` and `export` are unconditional keywords.
 
 The `_` placeholder/name-independent declaration feature adds no new token shape. Its effect is semantic classification, so the parser simply preserves the identifier spelling.
 
@@ -179,13 +179,13 @@ The delimiters and recursive contents of splices are ordinary grammar material. 
 
 The one direct recognition exception is the empty translation unit. The standard permits the declaration sequence to be absent, but [`CompileSyntax_ValidateStructure.cpp`](../../Source/ParserGen/CompileSyntax_ValidateStructure.cpp) reports `ClauseCouldExpandToEmptySequence` when a complete clause has minimum length zero. The runtime's initial configuration also has no general epsilon-only route to a successful root ending.
 
-The experiment and its tests use [the shared file entry](../../Test/Source/BuiltIn-Cpp/CppFile.h). It checks for lexical errors, returns an empty `CppFile` for a clean empty token list and sends all other lists to the generated parser. MSVC supplies preprocessing. The experiment comments out directive rows in the preprocessed text, preserving physical line numbers and hashes inside raw strings. It does not expand directives or map positions back through line markers.
+The experiment and its tests use [the shared file entry](../../Test/Source/BuiltIn-Cpp/CppFile.h). It checks for lexical errors, returns an empty `CppFile` for a clean empty token list and sends all other lists to the generated parser. MSVC supplies preprocessing. The experiment [joins continued lines and comments out directive rows](SyntaxDesign.md#file-input-attachments-and-lookup) in preprocessed text. A joined run uses its first row and leaves subsequent row numbers intact. Raw strings keep embedded continuations and hashes. It does not expand directives or map positions back through line markers.
 
 **Verdict:** all nonempty written forms are grammar-representable; empty input requires a special case or framework enhancement.
 
 ### Expressions
 
-The expression grammar contains all of the following families:
+The C++26 expression grammar being assessed includes the following families. See [the implementation guide](SyntaxDesign.md#expressionstxt) for the subset available in BuiltIn-Cpp.
 
 - literals, `this`, parenthesized expressions, unqualified and qualified IDs, operator/conversion/literal/destructor names, and template-ids;
 - lambdas with captures, explicit template parameters, specifiers, `noexcept`, attributes, return types, constraints, and contracts;
@@ -278,7 +278,7 @@ Class syntax includes class keys and heads, optional names and attributes, base 
 
 These are combinations of the declaration, qualified-name, type, expression, and template subsystems. Recursion and ambiguity occur in the reused subsystems rather than in a new class-only algorithm. Whether a name denotes a base class, whether an override is valid, access control, injected-class names, member lookup, and special-member-function rules all belong after recognition.
 
-Current N5046 no longer contains the earlier `trivially_relocatable_if_eligible` or `replaceable_if_eligible` class-property syntax; it was removed from C++26 by [P3920R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p3920r0.html). It should not be treated as part of the target grammar.
+N5046 omits the class-property syntax `trivially_relocatable_if_eligible` and `replaceable_if_eligible` removed by [P3920R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p3920r0.html).
 
 **Verdict:** every current class surface form is grammar-representable through the declaration/type/template machinery.
 
@@ -314,7 +314,7 @@ This is the most ambiguous domain, but ambiguity is not lack of parser power. Th
 4. Dependent names postpone classification until instantiation.
 5. Constraint satisfaction and fold-expanded constraint identity are semantic.
 
-The local `allow_GT` specialization demonstrates one grammar-level technique: suppress ordinary greater-than parsing inside a template argument context, while lexing angle brackets separately. A production frontend must additionally preserve whether adjacent angle characters came from one `>>` punctuator or from spaced `>` tokens. For example, it can encode one original `>>` as two generated parser-token-part kinds: template-closer rules accept the appropriate parts, while a shift rule accepts only that genuine paired encoding. `>>=` remains a distinct unsplit punctuator for this purpose.
+The local `allow_GT` specialization demonstrates one grammar-level technique: suppress ordinary greater-than parsing inside a template argument context, while lexing angle brackets separately. BuiltIn-Cpp uses [separate angle tokens and adjacent comparisons](SyntaxDesign.md#comparison-and-shift-tokens), including `GT GE` for `>>=`. A conforming frontend must additionally preserve whether adjacent angle characters came from one `>>` punctuator or from spaced `>` tokens. For example, it can encode one original `>>` as two generated parser-token-part kinds: template-closer rules accept the appropriate parts, while a shift rule accepts only that genuine paired encoding. `>>=` remains a distinct unsplit punctuator for this purpose.
 
 The current runtime consumes one complete token on each token edge. Its input is one deterministic token list, not a token lattice, and it cannot partially consume one `>>` token as a single `>` before later consuming the remainder. Alternative token boundaries must therefore be resolved or encoded by the external scanner/token-normalization contract before parsing.
 
@@ -341,6 +341,8 @@ One implementation detail needs an explicit design. VlppParser2 rules name concr
 - enumerate all ordinary token kinds in a `BalancedLeaf` rule; or
 - have the scanner map otherwise irrelevant tokens to a generic balanced-payload token while preserving their text and source metadata.
 
+BuiltIn-Cpp takes the enumeration approach in [DeclarationOthers.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt). `_BalancedToken` recurses through parentheses, brackets and braces and shares its leaf vocabulary across attributes, `__declspec` and `__pragma`. Splice delimiters and standard `asm` remain gaps.
+
 Ambiguity candidates must be AST objects, not raw token or enum values. If balanced payloads must survive AST construction as structured items, use small AST wrapper objects or preserve a source/token range on the containing node.
 
 **Verdict:** grammar-representable with deliberate token and AST representation; there is no identified intrinsic grammar blocker.
@@ -365,7 +367,7 @@ The local sample lexer discards whitespace and newlines, which is sufficient for
 
 ## C++26-specific surface changes
 
-The complete grammar audit above includes inherited C++ syntax. The following table highlights current C++26 changes that materially affect tokens or productions. Purely semantic and library changes are omitted unless they affect the parser boundary.
+The complete grammar audit above includes inherited C++ syntax. The following table highlights C++26 changes in N5046 that affect tokens or productions. Purely semantic and library changes are omitted unless they affect the parser boundary.
 
 | Change | Representative spelling or grammar effect | Parser assessment |
 | --- | --- | --- |
@@ -381,7 +383,7 @@ The complete grammar audit above includes inherited C++ syntax. The following ta
 | Deleted-function reason | `= delete("reason");` | Straightforward function-body alternative. |
 | Structured-binding extensions | per-binding attributes, one binding pack, use in conditions, `constexpr` legality | Surface grammar representable; pack shape and initialization are semantic. |
 | Variadic friends | `friend T..., U;`-shaped type lists | Ordinary list/pack grammar. |
-| Comma-less trailing ellipsis | `parameter-declaration-list ...` remains alongside the comma form | Preserve two parses: the parameter's type determines whether `...` belongs to its abstract declarator or is the varargs ellipsis. |
+| Comma-less trailing ellipsis | `parameter-declaration-list ...` remains alongside the comma form | Preserve the ellipsis and where it was written. [Classifying it](Ambiguity.md#packs-and-ellipsis) depends on the parameter type. |
 | Expanded template-template parameters | variable-template and concept template parameters | Reuses template parameter grammar; name roles are semantic. |
 | Placeholder variable `_` | `_` may introduce a name-independent declaration in specified contexts | No new syntax token; classify later. |
 | Preprocessor embedding | `#embed`, `__has_embed(...)`, resource parameters | Dedicated preprocessor responsibility. |
@@ -423,7 +425,7 @@ Pointers, references, pointer-to-members, nested parentheses, functions, arrays,
 
 The grammar should preserve binding structure directly rather than flatten a declaration into a list of tokens. A reusable declarator component model also prevents separate, subtly inconsistent grammars for variables, parameters, fields, type-ids, conversion types, and new-expressions.
 
-C++26 retains a specific declarator ambiguity when an ellipsis ends a parameter-declaration-clause without a preceding comma. The ellipsis belongs to the parameter's abstract declarator when that parameter type names an unexpanded template parameter pack or contains `auto`; otherwise it is the function's varargs ellipsis. A symbol-blind parser should retain both object shapes. Applying that type-dependent rule is outside BuiltIn-Cpp.
+C++26 retains a specific declarator ambiguity when an ellipsis ends a parameter-declaration-clause without a preceding comma. The ellipsis belongs to the parameter's abstract declarator when that parameter type names an unexpanded template parameter pack or contains `auto`; otherwise it is the function's varargs ellipsis. BuiltIn-Cpp retains one pack-shaped declarator for `T...`. A named final parameter followed immediately by `...` remains a [grammar gap](Cases_17.md#comma-less-variadic-parameters). The distinct `T(...)` case can produce [two declarators](Ambiguity.md#declarator).
 
 ### Contextual identifiers
 
@@ -497,7 +499,7 @@ The runtime accepts one token list. It cannot receive two competing tokenization
 
 ### Empty translation unit
 
-A normal generated rule cannot have a completely empty clause. Consequently, the one valid C++ syntax consisting of no phase-7 tokens is a concrete current limitation. A wrapper returning an empty file node is sufficient; without such a wrapper, sentinel, or framework change, the answer for this case is “not doable.”
+A generated entry cannot accept zero tokens. [`ParseCppFile`](../../Test/Source/BuiltIn-Cpp/CppFile.h) already covers this case for BuiltIn-Cpp by returning an empty file after successful tokenization. A file of semicolons is a different case. It reaches `_File`, which consumes the separators and returns no declarations.
 
 ### Unique standard parse without semantic state
 
@@ -536,7 +538,7 @@ These are framework details a full C++26 implementation must design around or im
 | Branches meeting at one ambiguity merge must have compatible symbolic object/create-stack depths and object dependencies, followed by compatible ambiguity boundaries. | A common `@ambiguous` AST base is necessary but not sufficient; incompatible AST instruction shapes fail during trace preparation. | Design alternatives to construct equivalent local object regions and stress nested/overlapping cases. |
 | Every semantically distinct candidate surviving explicit grammar priorities is intentionally retained. | Highly dependent code can cause severe trace and AST candidate growth. | Benchmark, share prefixes aggressively, and prune only through explicit later resolution. |
 
-The trace-topology restriction still needs testing with a complete grammar. No specific C++26 production is known to require that topology.
+The [nested ambiguity tests](../../Test/UnitTest/BuiltInTest_Cpp/TestTraced.cpp) exercise overlapping expression and declaration alternatives and competing template argument lists. [Replay](../AmbiguityAndAstExecution.md#nested-ambiguities) restricts each candidate to paths reaching its own merge. A complete grammar would still need further stress testing. No specific C++26 production is known to require that topology.
 
 ## Recommended grammar and AST organization
 
@@ -563,7 +565,7 @@ A scalable AST should distinguish:
 1. **Lexical/source objects**: token spelling, normalized kind, source and macro provenance.
 2. **Shared name/type/expression prefixes**: identifiers, qualified-name components, template argument syntax, and splice components that should not be cloned before interpretations diverge.
 3. **Syntactic category objects**: declarations, statements, expressions, types, declarators, requirements, attributes, module declarations, and preprocessing artifacts if those are exposed.
-4. **Local ambiguity objects**: broad `@ambiguous` bases such as `TypeOrExpr`, `Declaration`, `Statement`, and possibly name/template-argument/declarator bases.
+4. **Local ambiguity objects**: broad `@ambiguous` bases such as `TypeOrExpr`, `Declaration`, `Statement`, and [specialized declarator, initializer and argument-list wrappers](Ambiguity.md#where-the-parser-stores-alternatives).
 5. **Optional consumer overlays**: a compiler-like consumer may store resolved entities, types, scopes, constraints, instantiated nodes, and reflection products separately from immutable syntax. BuiltIn-Cpp does not require this layer.
 
 Broad common bases must be intentional. If two viable branches have no ambiguity-enabled common AST base, the runtime cannot construct the requested local `ToResolve` node even though recognition succeeded. Even with a common base, their symbolic AST stack depths, dependencies, and instruction boundaries must be compatible at the merge.
@@ -588,7 +590,7 @@ The standard's grammar is a specification aid, not an implementation grammar. No
 
 ### Indexer pipeline boundary
 
-The BuiltIn-Cpp syntax pipeline should be explicit and short:
+The current grammar ends at step 1. The remaining steps describe a possible pipeline as coverage grows. The [ambiguity catalog](Ambiguity.md) records the inputs to the planned C++ AST pass.
 
 1. Parse the prepared parser-token encoding of the phase-7 stream and retain every semantically distinct candidate that survives explicit syntax priorities.
 2. Apply mandatory token-only preferences such as longest reflect-expression, unevaluated-string `static_assert` messages, and token-context splice categories.
@@ -602,14 +604,14 @@ The answer depends on where “the parser” begins and ends:
 
 - **As a raw-source C++26 compiler frontend:** no. VlppParser2 does not supply the conforming scanner, preprocessor, name lookup, template/constraint engine, reflection evaluator, or final semantic validity checks.
 - **As the phase-7 ambiguity-preserving syntactic engine:** architecturally yes—no nonempty C++26 surface construct has been identified as exceeding the normalized generalized pushdown/typed-AST model. Expressions, declarators, templates, constraints, modules, contracts, reflection spellings, splices, annotations, structured-binding extensions, and expansion statements all fit that model. This is a design assessment, not yet an end-to-end proof over every runtime merge shape.
-- **As currently implemented without wrappers or further hardening:** the empty translation unit is a real unsupported syntax edge, and trace/ambiguity implementation constraints must be fixed or stress-validated before claiming production completeness.
+- **In BuiltIn-Cpp today**, the file wrapper covers empty input. The [case catalog](Index.md#phase-7-syntax-and-ast-gaps) records unimplemented productions and AST gaps. Passing the Windows [experiment corpus](../../.github/Jobs/job.experiment-cpp.prompt.md) measures recognition on those inputs. It cannot establish complete C++26 coverage or semantic correctness.
 
 Most of C++'s notorious “parsing problems” are not failures of context-free recognition. They are questions about which of several syntactically viable interpretations the program's declarations and instantiations authorize. Under the requested policy, VlppParser2 should preserve those interpretations. `A<B>C;` becoming a local ambiguity node is not a deficiency—it is the central design working as intended.
 
 ## Standards references
 
 - [N5046 — C++26 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf)
-- [N5047 — editors' report identifying the current draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5047.html)
+- [N5047 — editors' report on N5046](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5047.html)
 - [Annex A grammar summary](https://eel.is/c++draft/gram)
 - [Phases of translation](https://eel.is/c++draft/lex.phases)
 - [Preprocessing tokens](https://eel.is/c++draft/lex.pptoken)

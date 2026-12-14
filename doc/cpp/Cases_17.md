@@ -53,7 +53,7 @@ This file contains phase-7 syntax and AST gaps in `Test/Source/BuiltIn-Cpp` for 
 
 Most sections describe spellings the current parser rejects. A few are called out as **AST fidelity gaps**: the token sequence is accepted, but the resulting generic node does not identify the standard construct well enough for a code indexer. Cases containing a complete declaration are intended for the `_File` entry; cases explicitly described as expressions are intended for `_TypeOrExpr` or `_Expr`.
 
-The main missing families are nullable translation-unit/declaration forms, the standard attribute system, complete specifier/declarator forms, several expression and statement productions, namespace and class-head variants, and template declarations that do not use an ordinary template header.
+The [file wrapper](SyntaxDesign.md#file-input-attachments-and-lookup) already handles clean empty input. The grammar accepts declaration separators, anonymous namespaces, standard attributes at many attachment points, `alignas`, fold expressions, structured bindings, qualified class heads, virtual bases, using-declarator lists and explicit instantiations. The cases below describe narrower gaps.
 
 Implementation notes use two categories:
 
@@ -64,7 +64,7 @@ Apply the [C++ Syntax Implementation Philosophy](Philosophy.md) in its stated pr
 
 ## Complete Decl-Specifier Ordering and Fundamental Type Sequences
 
-BuiltIn-Cpp separates declaration keywords from the base type and generally requires non-CV keywords before the type. Standard decl-specifiers can be interleaved, and the fundamental type grammar permits valid combinations and orders not represented by `_PrimitiveType`.
+BuiltIn-Cpp accepts keywords before the base, in the declarator prefix (`int static *p;`), and some specifiers [after leading qualifiers](SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar). It still treats fundamental-type sequences as a unit. Standard decl-specifiers can be interleaved, and the fundamental type grammar permits valid combinations and orders not represented by `_PrimitiveType`.
 
 ### Case No.1
 
@@ -151,7 +151,7 @@ using Choice = enum
 
 ## Complete Classic-For Init-Statements
 
-Classic `for` accepts an expression or `_MultiVarsDecl`, not every standard simple-declaration. A typedef declaration is a compact regression case.
+Classic `for` accepts an empty initializer or `_ForInit`, which joins `_Expr` and `_MultiVarsDecl`. The latter includes structured bindings. A [local choice](Ambiguity.md#typeorexprorothers) preserves both readings of `T* p = first`. Other simple-declarations are missing. A typedef declaration is a compact regression case.
 
 ### Case No.1
 
@@ -191,7 +191,7 @@ void function()
 
 ## C++17 Selection-Statement Initializers
 
-`if` supports only an ordinary multi-variable declaration initializer. Expression and empty init-statements are missing, other simple-declarations are missing, and `switch` has no initializer branch at all.
+`if` takes `_MultiVarsDecl` as its initializer, including `if (auto [i, j] = pair; i)`. Expression and empty init-statements are missing, other simple-declarations are missing, and `switch` has no initializer branch at all.
 
 ### Case No.1
 
@@ -318,7 +318,7 @@ enum struct Forward : unsigned;
 
 ## Qualified Enum Definitions
 
-An enum head can use a nested-name-specifier when defining a previously declared member enum. The current grammar accepts only a single optional `ID`.
+An enum head can use a nested-name-specifier when defining a previously declared member enum. The current grammar accepts a single name token, including contextual words. The name may be omitted in an unscoped definition.
 
 ### Case No.1
 
@@ -474,7 +474,7 @@ struct Derived : Base
 
 ## Comma-Less Variadic Parameters
 
-The standard retains the deprecated `parameter-declaration-list ...` alternative in addition to the comma form. The current parser rejects a named final parameter followed immediately by the ellipsis. An unnamed non-placeholder spelling can be accepted with a pack-shaped AST, which is an AST fidelity issue for a union-of-versions indexer.
+The standard retains the deprecated `parameter-declaration-list ...` alternative in addition to the comma form. The current parser rejects a named final parameter followed immediately by the ellipsis. An unnamed spelling such as `int...` reaches a pack-shaped declarator. [Pack or varargs](Ambiguity.md#packs-and-ellipsis) describes the later classification.
 
 ### Case No.1
 
@@ -488,7 +488,16 @@ void log(const char* format...);
 void function(int...);
 ```
 
-**Implementation suggestion — Structural:** Give the parameter-clause AST in `Syntax/Ast/Types.txt` an explicit C-style variadic-tail representation, including whether a comma token was present, and generalize `DeclaratorComponents.txt::_DeclaratorFunctionParameters` to accept both spellings. Keep the unnamed `int...` parse ambiguous with an abstract parameter-pack declarator instead of collapsing the two structures.
+**Implementation suggestion — Structural**
+
+Extend `_DeclaratorFunctionParameters` in [DeclaratorComponents.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclaratorComponents.txt) for the missing named tail. `DeclaratorFunctionPart.variadic` already records `(...)` and `(int, ...)`. Retain the source and the single `Declarator.variadic` for `int...` or `T...`. The syntax layer need not create duplicate candidates.
+
+## Implemented forms worth preserving
+
+- [`_NewType`](SyntaxDesign.md#allocation-and-deletion) accepts `new int*[n]`, `new (int[4])` and placement forms. A full `_Type` inside parentheses is distinct from an unparenthesized allocation declarator.
+- [Member initializers](../../Test/Source/BuiltIn-Cpp/Input/Declarations/GenericMember_Decls/Initializers.txt) keep qualification, braced or parenthesized initialization and pack expansion. [Historical in-class constructor template-ids](SyntaxDesign.md#untyped-function-shaped-declarators) are enabled only on the ordinary-name member path.
+- [Friend types](SyntaxDesign.md#declaration-keywords-participate-in-the-shared-declarator-grammar) include `friend int;`, `friend typename T::Nested;` and `friend class ::N::C;`. The [C++26 list extension](Cases_26.md#variadic-friend-type-declarations) remains open.
+- [`DeleteExpr`](SyntaxDesign.md#allocation-and-deletion) accepts both delete forms. Its array flag remains unset, an AST fidelity gap for consumers without the source.
 
 ## Standards References
 

@@ -8,7 +8,7 @@
 - If-Consteval Statements
   - Case No.1
   - Case No.2
-- Omitted Lambda Parentheses with C++23 Specifiers
+- Omitted Lambda Parentheses with C++23 Specifiers [Implemented]
   - Case No.1
   - Case No.2
 - Multidimensional Subscript Expressions
@@ -28,7 +28,7 @@
   - Case No.2
 - Attributes on Concept Definitions
   - Case No.1
-- Assume Attribute
+- Assume Attribute [Implemented in statements]
   - Case No.1
   - Case No.2
 
@@ -122,7 +122,7 @@ constexpr int g()
 
 ## Omitted Lambda Parentheses with C++23 Specifiers
 
-BuiltIn-Cpp already accepts several no-parameter-list forms such as `[] mutable {}`, `[] constexpr {}`, `[] noexcept {}`, and `[] -> int {}`. The C++23 omission rule also exposes specifiers and clauses that are otherwise missing.
+**Implemented.** `_DeclaratorFunctionPartOptionalParameters` accepts a keyword sequence without a parameter list. As with `mutable`, `constexpr` and `noexcept`, the keyword is retained on the function part.
 
 ### Case No.1
 
@@ -136,7 +136,7 @@ BuiltIn-Cpp already accepts several no-parameter-list forms such as `[] mutable 
 [] static {}
 ```
 
-**Implementation suggestion — Structural:** Keep `Syntax/Syntax/DeclaratorComponents.txt::_DeclaratorFunctionPartOptionalParameters` as the single optional-parentheses path already composed by `Syntax/Syntax/Expressions.txt::_LambdaExpr`, and add `consteval` and `static` to its shared function-keyword input. No AST flag is needed merely to distinguish `[]()` from `[]` for indexing. Reusing the keyword path deliberately accepts these words in some invalid ordinary-function suffix positions, but adds no ambiguity and is the smaller orthogonal design.
+See [static lambda fixtures](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/StaticLambdas.txt) and [lambda expressions](../../Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_LambdaExprs.txt). Recover whether the empty parentheses were written from the source range when needed.
 
 ## Multidimensional Subscript Expressions
 
@@ -201,7 +201,7 @@ C++23 adds an attribute-specifier sequence between the lambda introducer or expl
 }
 ```
 
-**Implementation suggestion — Structural:** Reuse the canonical `AttributeSpecifier` family from `Syntax/Ast/Attributes.txt` and `Syntax/Syntax/Attributes.txt`, but give `Syntax/Ast/Expressions.txt::LambdaExpr` distinct front-attribute and declarator-attribute fields. Update `Syntax/Syntax/Expressions.txt::_LambdaExpr` at the two actual attachment points so source position and meaning are retained instead of collecting all lambda attributes into an undifferentiated token list.
+The existing suffix position works in `[]() [[attr]] {}`. Add a separate front attachment to `LambdaExpr` in [Ast/Expressions.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt). Reuse [`_AttributeSpecifier`](SyntaxDesign.md#attribute-attachment) after the introducer or template head, keeping the existing function-type attachment separate.
 
 ## Alias Declarations in Init-Statements
 
@@ -275,7 +275,7 @@ void g(int value)
 
 ## Attributes on Concept Definitions
 
-CWG 2428 added the attribute position after a concept name. It was adopted during the C++23 cycle. This case depends on both the missing concept AST and the missing general attribute grammar.
+The concept and attribute grammars both exist. [`_ConceptDecl`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) still expects `=` immediately after the name. CWG 2428 permits an attribute sequence there.
 
 ### Case No.1
 
@@ -284,13 +284,15 @@ template<class T>
 concept C [[deprecated]] = true;
 ```
 
-**Implementation suggestion — Additive:** In the canonical concept/constraint boxes (`Syntax/Ast/Constraints.txt` and `Syntax/Syntax/Constraints.txt`), give `ConceptDeclaration` an attribute sequence immediately after its name and consume the shared `AttributeSpecifier` family from the attribute boxes. Keeping the attachment on the concept node avoids treating `deprecated` as part of either the name or constraint expression.
+Add a name-attribute sequence to `ConceptDeclaration` in [Ast/Decls.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Decls.txt), following the example of `UsingTypeDeclaration.nameAttributes`. Reuse `_AttributeSpecifier` before `=`.
 
 ## Assume Attribute
 
-`[[assume]]` needs no special production once generic balanced-token attributes exist, but it is a currently rejected standard C++23 case and should have a version-specific regression.
+**Implemented in statements.** `assume` is an ordinary attribute name. Its parenthesized argument remains balanced token data.
 
 ### Case No.1
+
+Use the statement entry for this fragment.
 
 ```C++
 [[assume(value >= 0)]];
@@ -305,7 +307,7 @@ void f(int value)
 }
 ```
 
-**Implementation suggestion — Additive:** Implement `assume` through the generic balanced-token nodes in `Syntax/Ast/Attributes.txt` and `Syntax/Syntax/Attributes.txt`, and add the shared attribute attachment to the empty-statement/attribute-declaration hosts in `Syntax/Ast/Statements.txt`, `Syntax/Syntax/Statements.txt`, and the declaration router. No `assume`-specific expression production is needed: its argument remains attribute-token data for indexing.
+Both statement forms produce an `AttributedStat` whose child is `EmptyStat`. At file scope the same tokens form a [discarded declaration separator](SyntaxDesign.md#declaration-separators). The entry point therefore matters.
 
 ## Already Covered or Practically Accepted
 

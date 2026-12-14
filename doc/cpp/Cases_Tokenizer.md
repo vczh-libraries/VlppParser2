@@ -117,7 +117,7 @@ void check(int value)
 
 ## Union-of-Versions Keyword Policy
 
-The indexer should accept a spelling as an identifier in editions before that spelling became a keyword, unless doing so creates an unnecessary competing interpretation for modern syntax. Dedicated keyword tokens can still participate in the shared `_NameIdentifier` rule; they do not need to be downgraded to `ID` or branched by edition.
+The indexer should accept a spelling as an identifier in editions before it became a keyword, unless that adds an unnecessary competing interpretation to modern syntax. Existing contextual tokens show how this can work. `_NameIdentifier` reuses `_NameToken`, as do declarator names and qualified name components.
 
 | Valid as an identifier before | Spellings that later became keywords |
 | --- | --- |
@@ -140,9 +140,11 @@ int contract_assert; // Valid through C++23.
 auto value = factory();
 ```
 
-This has only the modern placeholder-type interpretation. BuiltIn-Cpp does not also treat `auto` as an identifier-shaped type, because that historical accommodation would add a duplicate declaration candidate.
+Before C++11 `auto` was a storage-class specifier. It was already reserved. BuiltIn-Cpp keeps only the modern placeholder meaning, as explained in [the historical case](Cases_17.md#historical-auto-storage-class-specifier-wont-fix).
 
-**Implementation suggestion — Structural:** Add the version-changing keyword token kinds to the shared `_NameIdentifier` alternatives, then give every exact modern keyword construct token-only preference and exclude the identifier alternative whenever both would cover the same construct. `auto` is the canonical example, not the only exclusion. Outside such a collision, exact keyword syntax requests the dedicated token directly and historical name use continues through `_NameIdentifier`. This accepts historical names orthogonally without manufacturing keyword/name ambiguity or requiring an edition setting.
+**Implementation suggestion — Structural**
+
+Consider each new token in the shared `_NameToken` rule in [QualifiedName.txt](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt). Keep the dedicated token for the modern construct and exclude an identifier reading where it would duplicate or compete with that construct. Check consumers with their own token lists, including namespace and concept names.
 
 ## Alternative Operator Spellings
 
@@ -247,7 +249,7 @@ $ @ `
 
 ## C++23 Integer Size Suffixes
 
-The `z`/`Z` size suffix and all standard combinations with `u`/`U` are missing.
+The lexer lacks a built-in size suffix. These spellings already parse via the [literal suffix rule](SyntaxDesign.md#literal-suffixes). For `1z` the tokens are `INT(1) ID(z)`, for `1uz` they are `INT(1u) ID(z)`, and for `1zu` they are `INT(1) ID(zu)`. The separate identifier is misleading for a standard suffix.
 
 ### Case No.1
 
@@ -257,11 +259,11 @@ The `z`/`Z` size suffix and all standard combinations with `u`/`U` are missing.
 1zu; 1zU; 1Zu; 1ZU;
 ```
 
-**Implementation suggestion — Additive:** Add the `z`/`Z` suffix and its `u`/`U` orderings to the common integer-suffix fragment used by every integer token family in `Lexer.txt`. A single suffix definition should feed decimal, octal, hexadecimal, and binary literals instead of duplicating combinations across regexes.
+**Implementation suggestion — Additive:** Add the `z`/`Z` suffix and its `u`/`U` orderings to the `$CPP_NUMBER_POSTFIX` fragment used by every integer token family in `Lexer.txt`. A single suffix definition should feed decimal, octal, hexadecimal, and binary literals instead of duplicating combinations across regexes.
 
 ## C++23 Extended Floating-Point Suffixes
 
-The conditionally-supported suffixes `f16`, `F16`, `f32`, `F32`, `f64`, `F64`, `f128`, `F128`, `bf16`, and `BF16` are absent.
+The conditionally-supported suffixes `f16`, `F16`, `f32`, `F32`, `f64`, `F64`, `f128`, `F128`, `bf16`, and `BF16` are absent from the built-in token patterns. Longest match consumes `1.0f` in `1.0f16` and leaves an integer token, so the expression fails. `1.0bf16` can pass through `FLOAT(1.0) ID(bf16)` as if it had a user-defined suffix.
 
 ### Case No.1
 
@@ -274,7 +276,7 @@ auto bf16 = 1.0bf16;
 auto BF16 = 1.0BF16;
 ```
 
-**Implementation suggestion — Additive:** Extract a new `$CPP_FLOAT_SUFFIX` fragment containing the ordinary and conditionally supported fixed-width spellings, then reuse it from `$CPP_FLOAT_POSTFIX` and `$CPP_FLOATHEX_POSTFIX`. Preserve the decimal form's optional exponent and the hexadecimal form's mandatory `p` exponent; only the suffix is shared. The AST can continue to retain the literal spelling, with type support deferred.
+**Implementation suggestion — Additive:** Extract a new `$CPP_FLOAT_SUFFIX` fragment containing the ordinary and conditionally supported fixed-width spellings, then use it in place of the inline `[fFlL]?` endings of `FLOAT` and `FLOATHEX`. Preserve the decimal form's optional exponent and the hexadecimal form's mandatory `p` exponent; only the suffix is shared. The AST can continue to retain the literal spelling, with type support deferred.
 
 ## Unicode Identifiers and Universal Character Names
 
@@ -352,7 +354,7 @@ C++14 and earlier replace trigraphs before token recognition. They were removed 
 | `??'` | `^` |
 | `??(` | `[` |
 | `??)` | `]` |
-| `??!` | `|` |
+| `??!` | `\|` |
 | `??<` | `{` |
 | `??>` | `}` |
 | `??-` | `~` |
@@ -429,7 +431,7 @@ extern int incomplete[:>;
 
 ## Source Decoding and Normalization Require a Source Layer
 
-Ordinary raw-source support needs UTF-8 decoding, CRLF/CR normalization, leading BOM removal, and Unicode scalar handling. `WString` input begins after this work has conceptually happened, so these are source-reader responsibilities rather than additional token regexes. Implementation-selected legacy encodings and NFC/XID validation are not required by the syntax indexer.
+The Windows [experiment preparation](SyntaxDesign.md#file-input-attachments-and-lookup) validates preprocessed UTF-8 and supplies a BOM. A general raw-source reader still needs decoding, CRLF/CR normalization, BOM handling and Unicode scalar handling. `WString` input begins after this work has conceptually happened, so these are source-reader responsibilities rather than additional token regexes. Implementation-selected legacy encodings and NFC/XID validation are not required by the syntax indexer.
 
 ### Case No.1
 
@@ -456,6 +458,7 @@ auto physicalNull = R"(before<U+0000>after)";
 The following are not tokenizer gaps under the requested policy:
 
 - Decimal, octal, binary and hexadecimal integers and both floating token families accept separators between digit groups.
+- [User-defined literal fixtures](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/LiteralSuffixes.txt) exercise suffix identifiers on numeric, character and individual ordinary or raw string fragments. The grammar also accepts whitespace before the suffix.
 - Ordinary `u8`, `u`, `U`, and `L` character/string prefixes exist.
 - C++23 delimited and named escape spellings inside ordinary strings and characters are swallowed by the deliberately broad escape regex. Exact escape validation is not needed for verified input.
 - [File preparation](SyntaxDesign.md#file-input-attachments-and-lookup) joins continued lines before tokenization, so `//` covers the continued text. A backslash and newline inside a raw string remain literal. MSVC handles preprocessing directives.
@@ -469,5 +472,5 @@ The following are not tokenizer gaps under the requested policy:
 - [N4659 — C++17 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2017/n4659.pdf)
 - [N4861 — C++20 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/n4861.pdf)
 - [N4950 — final C++23 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2023/n4950.pdf)
-- [N5046 — current C++26 working draft](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf)
+- [N5046 — C++26 draft used for this audit](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5046.pdf)
 - [N4086 — removing trigraphs](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2014/n4086.html)

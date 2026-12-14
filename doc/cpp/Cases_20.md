@@ -12,7 +12,7 @@
   - Case No.7
   - Case No.8
   - Case No.9
-- Lambda Constraints
+- Lambda Constraints [Implemented]
   - Case No.1
   - Case No.2
 - Coroutines
@@ -23,7 +23,7 @@
   - Case No.5
   - Case No.6
   - Case No.7
-- Array-Bound Deduction in New Expressions
+- Array-Bound Deduction in New Expressions [Implemented]
   - Case No.1
 - Range-For Init-Statements
   - Case No.1
@@ -31,9 +31,9 @@
   - Case No.3
 - Constinit Declarations
   - Case No.1
-- Nested Inline Namespace Components
+- Nested Inline Namespace Components [Implemented]
   - Case No.1
-- C++20 Standard Attribute Uses
+- C++20 Standard Attribute Uses [Implemented]
   - Case No.1
   - Case No.2
   - Case No.3
@@ -43,7 +43,7 @@
 
 This file contains phase-7 syntax and AST gaps introduced by C++20. It assumes the input has already passed through a C++ scanner and preprocessor; missing keyword tokens, header-name recognition, and preprocessing are recorded in [Tokenizer and Preprocessor Gaps](Cases_Tokenizer.md).
 
-The largest missing families are modules, constraints/requires syntax, coroutines, and new declaration specifiers. Several C++20 spellings happen to fit an older generic BuiltIn-Cpp production. Those cases are marked as **AST fidelity gaps** because accepting text as the wrong kind of declaration is not enough for a code indexer.
+Modules, coroutines, `constinit`, range-for initializers and parts of `using enum` remain open. [Concepts and requires-expressions](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/Concepts.txt) cover constrained placeholders, abbreviated parameters and all four requirement kinds. Entries marked **[Implemented]** serve as controls. An **AST fidelity gap** means the tokens parse but the tree still needs classification.
 
 Implementation categories used below:
 
@@ -128,7 +128,7 @@ export
 
 ## Lambda Constraints
 
-Explicit lambda template parameter lists are already accepted. The requires-clause after that list, constrained lambda template parameters, and the trailing lambda requires-clause are missing.
+**Implemented.** `_LambdaExpr` composes `_GenericHeader` with `_DeclaratorFunctionPartOptionalParameters`. Each has its own `constraint` field. The [shared parameter](Ambiguity.md#template-parameters-and-arguments) in `<Any T>` needs lookup to establish that `Any` is a concept.
 
 ### Case No.1
 
@@ -157,7 +157,7 @@ auto noFunctionParameters = []<typename T> requires Any<T>
 };
 ```
 
-**Implementation suggestion — Structural:** Store the template-head requires-clause on `GenericHeader` in `Syntax/Ast/Ast.txt` and the trailing requires-clause on `DeclaratorFunctionPart` in `Syntax/Ast/Types.txt`. Generalize `Syntax/Syntax/Generic.txt::_GenericHeader` and `DeclaratorComponents.txt::_DeclaratorFunctionPartOptionalParameters`, then let `Syntax/Syntax/Expressions.txt::_LambdaExpr` compose those shared pieces without lambda-only constraint productions.
+In Case No.1 the parameter list separates the two constraints. In Case No.2 the grammar also accepts the lone clause as a parameterless function tail. Both `LambdaExpr` candidates survive inside [`TypeOrExprToResolve`](Ambiguity.md#typeorexpr). The template-head reading is available even without `()`.
 
 ## Coroutines
 
@@ -212,7 +212,7 @@ struct Awaitable
 
 ## Array-Bound Deduction in New Expressions
 
-C++20 permits an omitted first array bound when an initializer supplies the size. The current new-expression rule requires an expression in every pair of brackets. The rest of the full new-type-id gap is documented in [C++17 and Earlier Missing Features](Cases_17.md).
+**Implemented.** [`_NewDeclarator`](SyntaxDesign.md#allocation-and-deletion) reuses `_DeclaratorArrayPart`. Empty brackets produce an array part with a null `argument`.
 
 ### Case No.1
 
@@ -220,7 +220,7 @@ C++20 permits an omitted first array bound when an initializer supplies the size
 new Type[]{first, second, third}
 ```
 
-**Implementation suggestion — Structural:** Replace `Syntax/Ast/Expressions.txt::NewExpr.arrayArguments` with explicit new-declarator/bound nodes whose first bound can be absent, and remodel `Syntax/Syntax/Expressions.txt::_NewExpr` around the same declarator dimensions used by `DeclaratorComponents.txt`. An omitted bound must be represented structurally, not encoded by a special empty-expression patch.
+The parser keeps the omitted bound and the initializer. Deduction of the element count belongs to a later phase.
 
 ## Range-For Init-Statements
 
@@ -272,7 +272,7 @@ void function()
 
 ## Constinit Declarations
 
-`constinit` is absent from declaration specifiers and must compose with `thread_local` and static local declarations.
+`constinit` still lexes as `ID`. In `constinit auto x = 1;` it occupies the constraint field of a `ConstrainedPlaceholder`. A real specifier must compose with `thread_local` and static local declarations.
 
 ### Case No.1
 
@@ -290,7 +290,7 @@ void function()
 
 ## Nested Inline Namespace Components
 
-C++17 nested namespace definitions are already accepted, but C++20 permits `inline` on individual nested components. `_NsDecl` accepts only identifiers separated by `::`.
+**Implemented.** [`_NsName`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) keeps an optional `inlineKeyword` on each `NamespaceName`. A leading `inline namespace` sets `NamespaceDeclaration.inlineKeyword` instead.
 
 ### Case No.1
 
@@ -304,11 +304,11 @@ namespace Library::Version2::inline Detail
 }
 ```
 
-**Implementation suggestion — Structural:** Change `Syntax/Ast/Decls.txt::NamespaceName` from a flat identifier path to components that each carry their own optional `inline` marker (and can later carry attributes). Then rewrite `Syntax/Syntax/DeclarationOthers.txt::_NsName`/`_NsDecl` around that component list, avoiding separate productions for every position at which `inline` can occur.
+The [namespace fixtures](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/NamespacesAndEmptyDeclarations.txt) exercise both positions, including empty bodies.
 
 ## C++20 Standard Attribute Uses
 
-Generic attribute syntax is an earlier missing feature, but these C++20-standardized uses exercise new valid programs and attachment positions. They should become ordinary attribute nodes rather than feature-specific grammar rules.
+**Implemented.** The shared [attribute grammar](SyntaxDesign.md#attribute-attachment) handles these positions. The payload stays a tree of balanced tokens.
 
 ### Case No.1
 
@@ -343,11 +343,11 @@ int choose(bool condition)
 }
 ```
 
-**Implementation suggestion — Additive:** Introduce generic `AttributeSpecifier`/attribute-token nodes and balanced-token grammar in dedicated `Syntax/Ast/Attributes.txt` and `Syntax/Syntax/Attributes.txt` boxes. Add attachment fields at the declaration, declarator, and statement owners in `Syntax/Ast/Decls*.txt`, `Types.txt`, and `Statements.txt`, and let their syntax boxes consume the shared attribute sequence; `no_unique_address`, `nodiscard`, `likely`, and `unlikely` should remain data, not dedicated productions.
+Case No.1 attaches to a member declaration and Case No.2 to the function declaration. In Case No.3 each branch owns an `AttributedStat` wrapping its return statement. The parser leaves the attribute names and their effects to consumers.
 
 ## Using-Enum AST Classification
 
-This is an **AST fidelity gap** rather than a text-acceptance gap. `using enum Color;` can be consumed as `UsingValueDeclaration` because the qualified-name grammar has an enum-shaped identifier. The explicit `enum` keyword makes reclassification possible without lookup, but a dedicated node is preferable for indexing.
+Case No.1 is an **AST fidelity gap**. `_UsingValueDecl` records a `UsingDeclarator` whose name starts with `NameKinds::Enum`. Case No.2 still fails. [`_RootClassIdentifier`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) admits `class`, `struct` and `union` before `::`, while the enum alternative of `_Identifier` requires a name immediately after the key.
 
 ### Case No.1
 
@@ -373,7 +373,7 @@ enum class Color
 using enum ::Color;
 ```
 
-**Implementation suggestion — Structural:** Add a `UsingEnumDeclaration` node beside the other using declarations in `Syntax/Ast/Decls.txt`, with a dedicated `_UsingEnumDecl` in `Syntax/Syntax/DeclarationOthers.txt`, and route it from `Syntax/Syntax/Declarations.txt` before the generic `_UsingValueDecl`. The explicit `enum` token provides a lookup-free structural discriminator, so the qualified-name parser can still be shared.
+A later pass can reclassify the existing enum-shaped target. Extend the shared name grammar for `enum ::Color` and preserve the root and enum token. Avoid adding a second parse for the already accepted form.
 
 ## Already Covered or Practically Accepted
 
@@ -381,7 +381,9 @@ The following C++20 features do not need missing-case entries:
 
 - `char8_t` and `<=>` expressions already have grammar support.
 - Explicit lambda template parameter lists and lambda init-capture packs are accepted.
-- `[=, this]`, bit-field default initializers, and lambdas in unevaluated operands fit existing productions.
+- `[=, this]` and lambdas in unevaluated operands fit existing productions.
+- Bit-field default initializers parse. The [width and initializer boundary](Ambiguity.md#declaratorvariablepart) can still require a syntax-only choice.
+- Designated initializers, conditional `explicit` and `consteval` function specifiers are represented directly.
 - Parenthesized aggregate initialization is already accepted as a type-shaped call; aggregate validity is semantic.
 - Class-type non-type template parameter spellings use the existing type/expression template parameter model.
 - Plain defaulted `operator==` declarations are accepted.

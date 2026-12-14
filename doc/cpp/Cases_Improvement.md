@@ -29,7 +29,7 @@
 - AST Reclassification Without Lookup
   - Case No.1 — Deduction Guide
   - Case No.2 — Using-Enum Declaration
-  - Case No.3 — Constrained or Non-Type Template Parameter
+  - Case No.3 — Shared Template Parameter Syntax [Lookup required]
   - ~~Case No.4 — Comma-Less Ellipsis Classification [WON'T FIX]~~
 - Language-Version Preference
   - Case No.1 — Multidimensional Subscript or Comma Expression
@@ -40,7 +40,7 @@
   - Case No.4 — Declarator Keywords as Orthogonal Components
 - C++26 Reflection Boundary
 
-This document describes improvements around the C++ syntax and AST produced by [`Test/Source/BuiltIn-Cpp`](../../Test/Source/BuiltIn-Cpp). It does not propose changes to the parser generator. The examples are a design corpus for manual AST postpasses that run after parsing.
+This document describes improvements around the C++ syntax and AST produced by [`Test/Source/BuiltIn-Cpp`](../../Test/Source/BuiltIn-Cpp). It does not propose changes to the parser generator. The examples are proposals for a future pass. [Ambiguity in BuiltIn-Cpp](Ambiguity.md) describes the current parser output, including the cases where there is only one spelling tree.
 
 This audit applies the priorities in [C++ Syntax Implementation Philosophy](Philosophy.md). Some names are deliberately undeclared. BuiltIn-Cpp preserves ambiguity instead of performing symbol resolution, so a case does not need to be a complete compiler test. The input reaching the indexer is assumed to have already been accepted by a compiler.
 
@@ -66,7 +66,7 @@ Both categories may use bounded practical over-acceptance: accept a small, docum
 2. Apply the standard's syntax-only declaration and type-id ambiguity rules.
 3. Reclassify generic nodes whose token shape identifies a newer standard construct.
 4. Preserve every choice that still depends on lookup or pack binding; for identical cross-version spellings, prefer the new-standard representation.
-5. Publish every remaining lookup-dependent ambiguity node as part of the final index result.
+5. Retain unresolved candidates and unclassified roles on shared nodes. A later consumer may have the missing facts.
 
 This order prevents an early semantic guess from destroying a valid parse candidate.
 
@@ -88,7 +88,7 @@ qname_fixture /* comment */ :: A /* comment */ :: B;
 
 The first line is the exact `A ::B` regression shape. Treating whitespace as a name boundary would incorrectly split every form in this case.
 
-**Implementation suggestion — Additive:** First add a regression assertion that this input already produces one `_QualifiedName` parent chain; discarded whitespace/comments do not change the `ID SCOPE ID` token sequence. If duplicate candidates are actually observed, let the existing ambiguity-cleanup layer deduplicate structurally equal names only within that source occurrence while preserving its `codeRange`. No rule rewrite, punctuation reconstruction, or cross-occurrence AST interning is needed.
+The current chain already has this structure. The [base-type boundary](SyntaxDesign.md#why-base-types-and-declarators-are-separate) also prevents an initial `::` from starting a second global name immediately after a name-ending base. Preserve the individual occurrence's range when normalizing.
 
 ### Case No.2 — Complete Member-Pointer Qualifiers
 
@@ -119,7 +119,7 @@ void explicit_disambiguators(T& object)
 }
 ```
 
-`typename` forces a type interpretation and `template` forces a template-id interpretation. Preserve both tokens, or at least their source ranges, so the decision remains explainable in the AST.
+Here `typename` introduces a type. `template` marks the following name as a template. The current `QualifiedName.templateKeyword` retains the latter token. `_TypenameType` returns the name directly, so recovering the former can require the source. A `using` target has a separate `typenameKeyword`.
 
 **Implementation suggestion — Additive:** Keep the current shared identifier and `_QualifiedName` component chain. `_ElaboratedClassName`, `_QualifiedNameAfterTypename`, and the `template` qualified-name fragment already apply the three syntactic restrictions without symbol lookup. Add regression coverage and, only if the index needs the written disambiguator, retain its token or source range on the existing name/type node. Do not add context-specific copies or wrappers around qualified-name recursion.
 
@@ -265,7 +265,7 @@ X<int()> type_id_template_argument;
 X<int(1)> expression_template_argument;
 ```
 
-**Implementation suggestion — Additive:** Add a type-or-expression classifier that consumes the normalized declarator binding tree. A nameless function declarator selects the type-id candidate; a call with an expression argument selects the expression candidate. Run it uniformly on `_GenericArgument` rather than adding template-specific type productions.
+**Implementation suggestion — Additive:** Add a type-or-expression classifier that consumes the normalized declarator binding tree. In a template argument, prefer the viable type-id for `int()`. In `int(1)` the literal cannot declare a parameter. Run it uniformly on `_GenericArgument` rather than adding template-specific type productions.
 
 ### Case No.2 — `sizeof` Operands
 
@@ -275,12 +275,9 @@ sizeof(int(unsigned(a)));
 sizeof(int(a));
 ```
 
-The expected outcomes are:
+[TestTypeExpr.cpp](../../Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp) requires both `CallExpr` and `DeclaratorType` inside `SizeofExpr.argument` for `int()` and `int(a)`. The name `a` could itself denote a type.
 
-- `sizeof(int())` and `sizeof(int(unsigned(a)))` select the type-id interpretation. Whether the resulting function type is semantically permitted is outside this pass.
-- `sizeof(int(a))` selects the expression interpretation because a named declarator cannot occur in that type-id.
-
-**Implementation suggestion — Additive:** Route the `sizeof` candidate pair through the same type-or-expression classifier used by template arguments. The `SizeofExpr` node should retain its operand source range and selected syntactic category; no `sizeof`-specific declarator grammar is needed.
+Keep the standard baseline explicit. [CWG 2228](https://cplusplus.github.io/CWG/issues/2228.html) changed the wording after N5046. Under the [revised rule](https://eel.is/c++draft/dcl.ambig.res), `sizeof` takes an expression or a `nofun-type-id`. The function-type readings of these three examples are excluded there. Template arguments still permit function types. The current BuiltIn-Cpp grammar uses the broader union in both positions.
 
 ### Case No.3 — Cast or Parenthesized Expression
 
@@ -290,7 +287,7 @@ The expected outcomes are:
 (int(a)) + 1;
 ```
 
-The first two operands select the type-id interpretation. `int(a)` selects the expression interpretation.
+Under the [revised cast rule](https://eel.is/c++draft/expr.cast), a direct function type is excluded from the C-style cast target. These examples have a grouped expression plus `1`. The spelling `(T)+1` still needs lookup of `T`.
 
 **Implementation suggestion — Additive:** Apply the shared type-or-expression classifier before deciding whether the parenthesized prefix is a cast. Once the inner candidate is classified, retain the cast or ordinary parenthesized-expression branch. Keep this in the post-parse pass so `_AllPrefixUnaryExpr` and `_PrimitiveExpr` remain orthogonal consumers of `_Type` and `_Expr`.
 
@@ -304,7 +301,7 @@ typeid(T);
 X<T> value;
 ```
 
-**Implementation suggestion — Additive:** Canonicalize candidates that contain the same normalized `QualifiedName` node and source range into one spelling object with deferred semantic roles. The ambiguity layer should distinguish different syntax trees, not duplicate a structurally identical name merely because it may denote a type or value.
+The [shared name path](SyntaxDesign.md#lookup-dependent-choices) already produces this representation. Carry the enclosing context into classification. A tree walk restricted to ambiguity wrappers would skip all three cases.
 
 ## Lookup-Dependent Ambiguities That Must Remain
 
@@ -323,9 +320,9 @@ T(indexed)[5];
 (T)(value);
 ```
 
-`A<B>C;` can be a declaration or a relational-expression statement. The other lines similarly depend on whether `T` denotes a type.
+`A<B>C;` can be a declaration or a relational-expression statement. The lines beginning with `T` also need its role. The final `(T)(value);` has two expression readings, call and cast. It is not a declaration beginning with a type specifier.
 
-**Implementation suggestion — Additive:** Add an ambiguity-audit pass that records the unavailable lookup facts required by each candidate—type-name, template-name, or value-name—without selecting one. It should flatten nested `ToResolve` wrappers, deduplicate equivalent candidates, and publish the declaration/expression alternatives in the final index.
+**Implementation suggestion — Additive:** Add an ambiguity-audit pass that records the unavailable lookup facts required by each candidate—type-name, template-name, or value-name—without selecting one. Only combine equivalent choices for the same span and field. Keep an inner choice attached to the candidate in which it occurs, especially when the comma or a closing angle has different owners.
 
 ### Case No.2 — Template-Id or Relational Operators
 
@@ -340,17 +337,21 @@ Name<a < b>;
 
 ### Case No.3 — Call, Binary Expression, or Function Type
 
-**Expected:** Preserve all candidates already represented by BuiltIn-Cpp coverage.
+Use `Parse_TypeOrExpr` on this input, without a statement terminator.
 
 ```C++
-A<B>(C);
+A<B>(C)
 ```
 
-**Implementation suggestion — Additive:** Keep all call, binary-expression, and function-type candidates in one local ambiguity node after structural deduplication. The audit pass should verify that each candidate covers the same source range, expose its unavailable lookup facts, and publish the unresolved node without a selection step.
+The [three-way fixture](../../Test/Source/BuiltIn-Cpp/Input/TypeOrExpr_Ambiguous_CBF.txt) admits a call, a comparison and a function type. In a block, `A<B>(C);` instead admits a declaration of `C` alongside the call and comparison. The [statement entry](Ambiguity.md#statement) changes the possible candidates.
+
+**Implementation suggestion — Additive**
+
+Keep the local alternatives for each entry. The audit pass should verify their source ranges and record what must be known about `A`, `B` and `C` to distinguish the candidates.
 
 ## AST Reclassification Without Lookup
 
-Some newer constructs already pass through older generic productions. Their explicit tokens and surrounding shape make a dedicated AST identity possible without resolving symbols.
+The first two cases can be identified by their written form. The last two show the limit of syntax-only reclassification.
 
 ### Case No.1 — Deduction Guide
 
@@ -389,16 +390,20 @@ The explicit `enum` token makes lookup unnecessary.
 
 **Implementation suggestion — Additive:** Add `UsingEnumDeclaration` beside the other using declarations in `Ast/Decls.txt`, then reclassify currently accepted forms when the target's `NameIdentifier.kind` is `Enum`; the AST already retains the discriminator, so no raw-token reconstruction is needed. Keep `_QualifiedName` as the one target-name rule. This postpass does not cover the currently rejected root-qualified spelling `using enum ::Color;`, whose structural grammar extension remains in [C++20 Missing Features](Cases_20.md).
 
-### Case No.3 — Constrained or Non-Type Template Parameter
-
-**Expected:** Preserve ambiguity. Unlike the previous cases, only lookup can determine whether `C` is a concept or a type.
+### Case No.3 — Shared Template Parameter Syntax [Lookup required]
 
 ```C++
-template<C T>
-struct constrained_or_nontype_parameter;
+namespace types {
+    using C = int;
+    template<C T> struct X {};
+}
+namespace constraints {
+    template<class> concept C = true;
+    template<C T> struct X {};
+}
 ```
 
-**Implementation suggestion — Structural:** Generalize the generic-parameter AST into ambiguity-enabled parameter kinds sharing one spelling range: type parameter, non-type parameter, constrained type parameter, and constrained placeholder. Add a constraint-prefix rule in `Generic.txt` that reuses `_QualifiedName`/generic arguments and combines with the existing declarator-based non-type parameter path. Preserve both candidates for `C T`; do not decide that `C` is a concept in the grammar.
+[`_TypedGenericParameter`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Generic.txt) produces one `VariablesDeclaration` in each header. `T` is a constant parameter in the first and a constrained type parameter in the second. A consumer with lookup can classify [the same shared shape](Ambiguity.md#template-parameters-and-arguments) without duplicating the grammar. A default may independently contain `TypeOrExprToResolve`.
 
 ### Case No.4 — Comma-Less Ellipsis Classification [WON'T FIX]
 
@@ -420,7 +425,9 @@ A binder-aware postpass could classify these by resolving the surrounding parame
 - A built-in type cannot be a pack pattern, so `int...` is varargs.
 - A placeholder followed by an ellipsis declares a parameter pack.
 
-**Reason for not fixing:** Even a binder-local pass is symbol resolution, which BuiltIn-Cpp deliberately does not introduce. Keep the ellipsis and its source range in the shared declarator representation as the final index result; neither the syntax nor a mandatory syntax postpass chooses among pack expansion, pack declaration, and C-style varargs.
+**Reason for not fixing in the grammar**
+
+BuiltIn-Cpp does no name lookup. Preserve the ellipsis and its source range in the shared declarator. The planned [C++ AST pass](Ambiguity.md#packs-and-ellipsis) can use the parameter declarations to classify it.
 
 ## Language-Version Preference
 
@@ -481,7 +488,7 @@ new int * i;
 
 The standard consumes `*` as the pointer new-declarator and then rejects the stray `i`; it does not parse `(new int) * i`. Accepting the multiplication-shaped overparse is tolerable under the practical policy because the complete standard input is already invalid.
 
-**Reason for not fixing:** The example is invalid and the accepted multiplication-shaped interpretation cannot misread compiler-verified input. [Complete New-Expression Type Syntax](Cases_17.md#complete-new-expression-type-syntax) separately adds valid allocated types by reusing shared type/declarator components in a new-expression view. That view must not gain extra machinery solely to reject this invalid boundary. Bounded over-acceptance is the intended outcome.
+**Reason for not fixing:** The example is invalid and the accepted multiplication-shaped interpretation cannot misread compiler-verified input. [Allocation syntax](SyntaxDesign.md#allocation-and-deletion) already reuses the shared type and declarator components. That view must not gain extra machinery solely to reject this invalid boundary. Bounded over-acceptance is the intended outcome.
 
 ### Case No.4 — Declarator Keywords as Orthogonal Components
 
