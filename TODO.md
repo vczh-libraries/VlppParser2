@@ -2,6 +2,17 @@
 
 ## Current Release
 
+### ToString
+
+- AST `ToString`:
+  - Escaping and Unescaping pairs (instead of only unescaping).
+  - Calculate ambiguous **ToString** cases.
+    - Decision is made only based on field (including indirect field) types.
+  - Generate **ToString** algorithm.
+  - Consider how to add formatting options.
+
+### Error Recovery
+
 ### File Groups
 
 - AST file groups.
@@ -24,15 +35,6 @@
 - Add union type and remove `TypeOrExprOrOthers` in C++.
   - Consider what does `@ambiguous union` mean.
 - When `XToResolve` is in another `XToResolve`, flatten them.
-
-### ToString
-
-- AST `ToString`:
-  - Escaping and Unescaping pairs (instead of only unescaping).
-  - Calculate ambiguous **ToString** cases.
-    - Decision is made only based on field (including indirect field) types.
-  - Generate **ToString** algorithm.
-  - Consider how to add formatting options.
 
 ## Logging
 
@@ -103,7 +105,6 @@
   - Priority in left recursive transition (which clause starts this competition?)
   - Priority in loop
 - Custom error in syntax.
-- Error recovering.
 - Escaping and unescaping functions
   - Offer two options: experiment
   - Map positions between escaped and unescaped text
