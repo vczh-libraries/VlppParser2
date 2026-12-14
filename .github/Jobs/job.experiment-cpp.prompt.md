@@ -142,20 +142,4 @@ Removing only the first `__declspec(selectany)` moved the failure to line 447221
 
 The [leading qualifier rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) now keep the specifier and its balanced payload inside the qualified type. Release x64 `Experiment_Cpp` returned 0 on all 594,375 original lines with both specifiers in place. The SHA-256 matched the restored input before and after parsing.
 
-## Current Progress: TuiSkin.i
-
-### Source Decoding and Normalization Require a Source Layer [FIXED IN EXPERIMENT]
-
-Described in [`<VlppParser2 repo>/doc/cpp/Cases_Tokenizer.md`](../../doc/cpp/Cases_Tokenizer.md#source-decoding-and-normalization-require-a-source-layer), case No.1.
-
-Release x64 `Experiment_Cpp` originally reported an unrecognized token at line 184466, column 160. MSVC produced UTF-8 without a byte-order mark. [`ReadAllLinesByBom`](../../Test/UnitTest/Experiment_Cpp/Main.cpp) fell back to Windows thread code page 936, which consumed the closing quotes of two wide string literals before tokenization.
-
-- Line 183282 contains `L"▶"`, the first non-ASCII literal.
-- Line 184466 contains `L"•"` at the first reported error.
-- Line 185730 contains `L"▼"` at column 125, where the error moved when either earlier glyph was removed alone.
-
-Removing all 12 non-ASCII glyphs let the file parse. Adding only the UTF-8 byte-order mark also gave exit code 0 on all 196,280 lines with every glyph intact. Restoring the original bytes reproduced the first error with exit code 1. The restored SHA-256 was `BF1178265E7F35414B5CC7BA6491035C182BE06B808FC3762DAD5B8C25F08C01`.
-
-Both `<GacUI repo>/Release/IncludeOnly/TuiSkin.cpp` and `<GacUI repo>/Source/Skins/TuiSkin/Source/TuiSkinPartialClasses.cpp` use UTF-8 with a BOM. The latter contains all 12 glyphs. MSVC `cl /utf-8 /P` preserved those glyphs and began every preprocessed file with `#line`.
-
-[`Preprocess.ps1`](Experiment/Cpp/Preprocess.ps1) now validates every staged file as UTF-8 before MSBuild writes it with `WriteLinesToFile` and `Encoding="UTF-8"`. All 25 files gained exactly one BOM and retained their original SHA-256 after excluding those three bytes. Release x64 `Experiment_Cpp` returned 0 on `TuiSkin.i`, `TuiSkinReflection.i` and `GacUI.i`. The reader and grammar are unchanged.
+## Current Progress:
