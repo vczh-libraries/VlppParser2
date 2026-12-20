@@ -18,8 +18,6 @@
   - Before calling the generated `ToString` algorithm we also call manual maintains to unescape from `field` to `fieldRaw`.
   - This makes `field` always stores escaped content and `fieldRaw` stores the original token from the text to parse.
   - Users generated parser and tostring won't call these visitors automatically, their API maintainer is responsible to do this by themselves.
-- We may need to support coroutine on `LazyList`, rewriting all operators with coroutine if apprioriate, and eventually removing `Clone` and `Reset`.
-  - Callers of `Clone` and `Reset` are all verified and can be refactored easily.
 - Different rules and clauses could producr the same AST class, I expect the generated tostring to deal with such ambiguity automatically.
   - When it can't, an error should be generated during generating the tostring C++ algorithm unless user provides its implementation or hint with our DSL.
 - The same DSL is going to handle AST transform (no side effect) but this feature is non-scope, we just need to be prepared when designing the DSL.
@@ -27,6 +25,10 @@
 - The DSL is expected to be function with pattern matching.
 - Generated tostring algorithm should support formatting and eventually replace the JSON and XML formattable printers.
 - The design should be able to handle syntax in BuiltIn-Cpp and BuiltIn-Workflow.
+
+## Update
+
+`LazyList` already supports coroutine.
 
 ## Design
 
