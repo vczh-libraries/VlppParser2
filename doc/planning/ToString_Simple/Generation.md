@@ -1,0 +1,148 @@
+# Generating a printer from syntax
+
+Start with the [printer definitions](Examples.md). The generator follows the grammar to select clauses and traverse children. The author chooses a layout when entering a rule and places whitespace directly in the syntax. A printer can use application-defined decisions without defining functions or traversals in the DSL.
+
+## Entry rules
+
+`@printer JValue;` exposes a printing entry for the inferred AST type of `JValue` and requests implementations of its reachable rules. A declaration can name several entries and include directives in braces. The [XML example](Examples.md#xml) uses three entries and two directives. A parser with no printer declaration keeps its current API.
+
+For disjoint entry results, also generate a common dispatch entry over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
+
+| Directive | Meaning |
+| --- | --- |
+| `infix SetQuery @@" ";` | Put the same hint on both sides of the operator in clauses of the form child, fixed operator, child. |
+| `wrap SetQuery;` | Use the grouping production for this class even when grouping is optional. |
+| `use Element.name for Element.closingName;` | Read the first field wherever the second is requested. Ignore the second as evidence for choosing a branch. Both fields must be compatible tokens or members of the same enum type. |
+| `prefer Element "/>";` | Resolve a tie in favor of the alternative containing this literal. |
+
+A rule name followed by a sequence of guarded assignments has a different purpose. It selects formatting for each invocation of that rule, including recursive calls. For example, the [JSON printer](Examples.md#choosing-a-layout) exposes `JValue` and selects formatting at `JObject` and `JArray`.
+
+## Declared predicates
+
+Declare each application-defined boolean test once. At every use site the predicate is an ordinary name.
+
+```text
+@predicate IsEmpty;
+@predicate IsCompact;
+
+@printer JObject, JArray
+    multilineOption == SingleLine || IsEmpty { multiline = false, commaSpace = spaceAfterComma }
+    multilineOption == MultiLine            { multiline = true,  commaSpace = false }
+    IsCompact                               { multiline = false, commaSpace = spaceAfterComma }
+    else                                    { multiline = true,  commaSpace = false }
+```
+
+This is the longer, equivalent form of the JSON example. The first matching branch wins. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
+
+A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `wrap BinaryExpression if NeedParentheses;` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
+
+ParserGen resolves predicate names from declarations and rejects unknown or ambiguous names. Generated C++ declares the external functions with `extern` and calls them directly. The application supplies the definitions at link time. The C++ naming and signature conventions remain open.
+
+## Formatting scope
+
+`@format` declares the printer's options. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
+
+1. On entry to a rule, inherit the current formatting values.
+2. Test the rule's guards in source order against the inherited values and current node. Apply the first matching set of assignments to the local `@internal` fields. A final `else` supplies a fallback. Unassigned fields keep their inherited values.
+3. Emit the selected clause. Child calls inherit this local formatting and may make their own decisions.
+4. On return, restore the caller's values before printing any following separator, sibling or closing delimiter.
+
+The recursive calls form a stack. In the [nested JSON example](Examples.md#nested-containers), the array in field `a` temporarily changes `multiline` from true to false and `commaSpace` from false to true. When it returns, the comma after the array belongs to the outer object again. The public `spaceAfterComma` option remains true throughout.
+
+### Conditions
+
+Guards support boolean fields, declared predicates, comparisons of enum options with their values, parentheses and the logical operators `!`, `&&` and `||`. Evaluate conjunction and disjunction left to right with short-circuiting. Assignments copy a compatible field or set a literal value. AST inspection and list traversal for a predicate belong in the application.
+
+The ordering follows the idea of [grammar switches](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#switches). Formatting decisions happen at print time, once per invocation of the selected rule. They have no effect on parser acceptance or ambiguity resolution.
+
+## Layout in syntax
+
+| Hint | Effect |
+| --- | --- |
+| `@@" "` | Emit one space at this position. |
+| `@@" "(spaceAfterColon)` | Emit the space when the named flag is true. |
+| `@line(multiline)` | When enabled, start a new line at the current indentation. |
+| `@indent(indentation, multiline) { ... }` | When enabled, add one copy of the string field `indentation` for the entire repetition. |
+| `@indent(indentation) ( ... )` | Unconditionally indent the grouped syntax. |
+
+`@indent` scopes the indentation change to the next syntax item. Push the extra indentation on entry and pop it on exit. A false condition skips only the indentation change. The enclosed syntax still prints. `@line` emits a CRLF and the next content starts at the caller's base indentation plus the active indentation units. Indenting alone never inserts a line break.
+
+In [`JArray`](Examples.md#placing-spaces-and-line-breaks), the first `@line` is inside the repetition. It runs once per item. The comma and its optional space are in the separator. The closing `@line` is outside the indented region. The grammar author controls all three positions. The [Workflow block](Examples.md#layout-inside-a-clause) uses an unconditional closing break even when its list of statements is empty.
+
+`@@NAME` requires a discarded token with a single fixed, nonempty spelling. `@@"text"` requires exactly one complete discarded token spanning the decoded string. With `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+
+Erase layout hints when building the parser and keep the syntax item governed by `@indent`. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
+
+## Choosing an output
+
+Work on [validated grammar rules](../../SyntaxValidation.md) after switch specialization, while the generator can still identify each source alternative and field capture. Keep the original repetition and separator together. Do this before automaton optimizations erase the structure needed for printing.
+
+The unit of dispatch is **the requested rule and the current node**. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
+
+1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
+2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element. A branch cannot drop nonempty children. Fields outside the grammar, such as a compiler's cached expansion, contribute no constraints.
+3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
+4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. Two semicolons in one arm of the Workflow constructor are fine. A preferred arm that cannot represent the data is ineligible.
+
+An optional without recoverable presence, a lost token spelling, or two incompatible ways to split one list can make a decision impossible. Fail printer generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
+
+For example, removing `prefer Element "/>"` after redirecting `closingName` gives a useful diagnostic.
+
+```text
+XSubNode -> XElement, Element with empty subNodes
+Both "/>" and ">" ... "</" NAME ">" can print the same fields.
+Choose a spelling with prefer or implement Element in C++.
+```
+
+Separate this from malformed input at print time. A missing required child, an invalid enum value or an unresolved ambiguity node supplied by the caller must fail explicitly if no hook handles it.
+
+### Parentheses
+
+In a layered expression grammar, follow bare reuse edges to find the clauses directly available in each operand position. Treat a grouping production such as `"(" !_Expression ")"` as a separate way to reach the inner rule. It produces no new AST node.
+
+For example, Workflow declares subtraction with `_Exp3:first` and `_Exp2:second`. The generated body with infix spacing amounts to
+
+```cpp
+Print_Exp3(node->first.Obj());
+Space();
+Literal(L"-");
+Space();
+Print_Exp2(node->second.Obj());
+```
+
+`_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
+
+Prefer a direct path. If the position requires grouping or a `wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per node and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
+
+This derivation covers the layered examples. A general GLR grammar can have competing wrappers or a child that absorbs a following operator. Where the grammar does not establish a safe choice, require a preference for a valid path or an explicit implementation. The AST cannot recover redundant parentheses from the input.
+
+## Custom printing
+
+A predicate chooses between layouts that the DSL already describes. An `@custom` declaration gives an application-defined printer responsibility for a particular repetition or node. The selector and the external name occur together in the declaration.
+
+- [`@custom Array.items = Rows;`](Examples.md#a-layout-decision-that-requires-c) controls the repetition inside the brackets. The surrounding indentation and closing break still belong to `JArray`.
+- [`@custom VirtualCfeExpression, VirtualCseExpression = Expanded;`](Examples.md#printing-an-expanded-expression) controls a whole node. If an expansion replaces it, preserve the incoming grammar rule and keep the original node's range around the replacement.
+
+Custom printing shares the enclosing printer's formatting scope, lexical boundaries and range tracking. The application can delegate to a generated default where the grammar and hints determine one. External printers follow the same direct-call model as [declared predicates](#declared-predicates).
+
+## Preparing the AST
+
+Keep the [two directions](Facts.md#escaped-fields) explicit. The public parse wrapper decodes `fieldRaw` into `field`. Before printing, the API maintainer runs a handwritten visitor in the opposite direction. It encodes the current `field.value` into a complete `fieldRaw.value`, including quotes or delimiters, on every print. The generated printer only reads that spelling. Neither generated entry invokes a conversion visitor.
+
+For example, the API prepares JSON string values and keys with `JsonEscapeString` and double quotes. It prepares XML attribute values with `XmlEscapeValue` and double quotes, text with `XmlEscapeValue` alone and the two delimited bodies with `XmlEscapeCData` and `XmlEscapeComment`. The raw spelling can be a fragment containing several lexer tokens. Empty decoded data is valid.
+
+If the public API must preserve source spellings, prepare a working copy or temporarily save and restore the raw values. A working copy needs a mapping back to the caller's objects for range reporting and for hooks keyed by node identity, such as `Rows`. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep the original child spans within that run when recording ranges.
+
+## Output and positions
+
+Use one output session per print. Every generated call and C++ hook appends to it. Buffer intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
+
+If a retained token would change, try a separating space validated as one discarded token, or a fixed discarded spelling provided by the grammar. Recheck the affected suffix. Report a conflict if no legal separator works. Preserve the interior of prepared fragments.
+
+With `updateRanges` off, leave original positions alone. With it on, commit node and token `codeRange` values against the final characters, including inserted separators, indentation and CRLF. Queue range markers alongside pending text. A later space belongs **between** tokens. Mark a node once across reuse and grouping, including its parentheses. Use inclusive ends and the caller's `codeIndex`. Keep token kind and input token index separate from the new output positions.
+
+For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range. Multiple occurrences of a shared node need a recorder that accepts each occurrence if the caller wants all of them. An AST member alone can hold only one range.
+
+For example, printing `{"k": 1}` puts the key at indices 1–3 and the number at 6. Turning off the colon space moves the number to 5. Toggling range updates alone must leave the text identical. Preserve the existing [Workflow node recorder](Facts.md#positions) even when the caller chooses to keep original AST ranges.
+
+Reserve the point before each node is emitted for a future decision to copy an unchanged source slice. This version defines no edit marks, copying algorithm or additional formatting syntax for it.

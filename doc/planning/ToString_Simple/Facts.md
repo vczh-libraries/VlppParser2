@@ -1,0 +1,53 @@
+# Constraints from the existing printers
+
+These observations describe the current C++ implementations. The [printer declarations](Examples.md) and [generation rules](Generation.md) are proposals.
+
+## Escaped fields
+
+The [generated API](../../../.github/KnowledgeBase/KB_VlppParser2_GeneratedApis.md#raw-and-processed-tokens) for `@escaping var field : token;` exposes two `vl::glr::ParsingToken` members for one grammar field. The assembler fills `fieldRaw`. The handwritten parse wrapper copies it to `field` and decodes the spelling. The current handwritten printers encode the processed value directly while writing.
+
+In [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h), the boolean conversion of a token tests the length of its value. An empty decoded JSON string or XML attribute is valid. An edited or programmatically constructed node may have a stale or missing raw token.
+
+### JSON
+
+[`JsonPrint`](../../../Source/Json/GlrJson.cpp) accepts any `JsonNode`. [`JRoot`](../../../Source/Json/Syntax/Syntax.txt) accepts objects and arrays. `JValue` also covers the three scalar classes. `JsonFormatting` in [`GlrJson.h`](../../../Source/Json/GlrJson.h) has four boolean flags and an indentation string initialized to two spaces by the constructor.
+
+With `crlf` and `compact` enabled, the visitors test the immediate items of arrays and the values of object fields. A nonempty child container forces the parent onto multiple lines. The child's own decision is independent. Empty lists stay empty and compact. A space after a comma is emitted only when the next entry stays on the same line.
+
+### XML
+
+[`XmlUnescapeVisitor`](../../../Source/Xml/GlrXml.cpp) recovers a run of text spanning multiple tokens and the intervening whitespace, merges the nodes and decodes entities once. The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt) share one field. A single original token kind cannot describe all possible output text.
+
+`XmlPrintVisitor` writes one space before each attribute, double quotes its value and uses the opening name for both tags. `XmlElementWriter` can construct an element without setting `closingName`. Two calls to `Text` can also create adjacent children whose contents are printed without separators. `XmlPrintContent` emits the children alone.
+
+## Workflow
+
+In `<Workflow repo>/Source/Parser/Syntax/Syntax/Expressions.txt`, the production `"(" !_Expression ")"` returns the inner expression. The following four productions all create `BinaryExpression`.
+
+| `op` | Rule | `first` | `second` |
+| --- | --- | --- | --- |
+| `Index` | `_ExpPrimitive` | `_ExpPrimitive` | `_Expression` |
+| `Mul` | `_Exp2` | `_Exp2` | `_Exp1` |
+| `Sub` | `_Exp3` | `_Exp3` | `_Exp2` |
+| `Assign` | `_Exp11` | `_Exp10` | `_Exp11` |
+
+In `<Workflow repo>/Source/Parser/WfExpression.cpp`, `WfPrint` wraps unary expressions and every binary expression except indexing. Constructors put a semicolon after every argument, including the last. A block uses four spaces per level, prints an optional end label followed by `:;` and puts the closing brace on its own line. The virtual expression and statement visitors print their expansions when available.
+
+Two cases distinguish exact legacy output from printing a string that parses back into the same AST.
+
+- **Unary negation is a printer bug.** The unary `Not` case writes `!`. The grammar and `<Workflow repo>/Source/Parser/Syntax/Lexer.txt` spell the operator `not`. The only operator starting with `!` is `!=`. In [`ParserBase::Tokenize`](../../../Source/SyntaxBase.h), an incomplete token triggers `UnrecognizedToken` and is skipped by default. A caller that ignores the error can read `(!a)` back as `a` and silently lose the negation. The [proposed printer](Examples.md#workflow) uses `not` in all styles.
+- The range visitor selects both delimiters using `beginBoundary`. The grammar stores `beginBoundary` and `endBoundary` separately. A range parsed from `range [a, b)` prints as `range [a, b]`.
+
+A comparison against existing output must include these cases. A parse-after-print test alone would miss changes in compatibility or attribute them to the wrong component.
+
+## InstanceQuery
+
+`<GacUI repo>/Source/Compiler/InstanceQuery/Syntax/Syntax.txt` builds a `PrimaryQuery` through reuse clauses carrying separate enum assignments. `QPrimary` also accepts `"(" !QueryRoot ")"`. The two precedence levels `Query1` and `Query2` both create `SetQuery`. The lexer uses the same asterisk for a wildcard and intersection.
+
+`GuiIqPrintVisitor` in `<GacUI repo>/Source/Compiler/InstanceQuery/GuiInstanceQuery.cpp` wraps every set operation and pads each operator with one space on both sides. It concatenates the two parts of a cascade. This parser disables all five optional AST utilities in `<GacUI repo>/Source/Compiler/InstanceQuery/Syntax/Parser.xml`.
+
+## Positions
+
+[`vl::glr::ParsingWriter`](../../../Source/AstPrint.h) uses paired `BeforePrint` and `AfterPrint` calls. Its [implementation](../../../Source/AstPrint.cpp) tracks the first and last character, including the last character in the range. The existing recorder interface receives AST nodes. A token has its own `codeRange` but does not have a corresponding recorder callback.
+
+In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, the emitter uses `WfPrint` with both an original-location recorder and a generated-location recorder for debugger information. A string assembled separately for each subtree would lose the nested events unless it also preserved and translated their positions.

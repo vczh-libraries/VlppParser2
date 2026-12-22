@@ -24,3 +24,15 @@
 - Adding new features to ParserGen syntax is acceptable.
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
 - `ToString` will be generated in C++ code.
+
+## Design
+
+1. [Writing a printer](Examples.md) with examples for [JSON](Examples.md#json), [XML](Examples.md#xml), [InstanceQuery](Examples.md#instancequery) and [Workflow](Examples.md#workflow)
+2. [Declaring predicates](Generation.md#declared-predicates), [choosing a layout](Examples.md#choosing-a-layout) and [placing spaces and line breaks](Examples.md#placing-spaces-and-line-breaks)
+3. [Formatting scope](Generation.md#formatting-scope) illustrated by [nested containers](Examples.md#nested-containers)
+4. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
+
+## Facts
+
+- [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
+- [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)

@@ -1,0 +1,307 @@
+# Writing a printer
+
+This is an alternative to the [Mini Haskell examples](../ToString/Examples.md). All printer syntax and generated APIs on this page are proposals. The examples start with the existing AST, lexer and syntax files. Only the additions are shown.
+
+## JSON
+
+The smallest printer that accepts every JSON value, including a single number, is
+
+```text
+@printer JValue;
+```
+
+The [grammar](../../../Source/Json/Syntax/Syntax.txt) already supplies the brackets, commas, child order and literal spellings. Use `JValue` as the entry because `JsonPrint` accepts scalars as well as the objects and arrays accepted by `JRoot`.
+
+### Choosing a layout
+
+Keep the entry above. To support formatting, add the following declarations.
+
+```text
+enum MultilineOption
+{
+    SingleLine,
+    MultiLine,
+    Auto,
+}
+
+@format JsonFormatting
+{
+    var spaceAfterColon : bool = false;
+    var spaceAfterComma : bool = false;
+    var multilineOption : MultilineOption = SingleLine;
+    var indentation : string = "  ";
+
+    @internal var multiline : bool = false;
+    @internal var commaSpace : bool = false;
+}
+
+@predicate IsEmpty;
+@predicate IsCompact;
+
+@printer JObject, JArray
+    multilineOption == SingleLine
+    || IsEmpty
+    || (multilineOption == Auto && IsCompact)
+    {
+        multiline = false,
+        commaSpace = spaceAfterComma,
+    }
+    else
+    {
+        multiline = true,
+        commaSpace = false,
+    }
+```
+
+The caller chooses the four public options. Each invocation of `JObject` or `JArray` chooses its own `multiline` and `commaSpace`. Both are private to the printer. An outer object can turn off its comma spaces without changing the caller's `spaceAfterComma` preference for an inner array.
+
+`@predicate` declares a boolean decision supplied by the application. Use its name directly in a condition. `IsEmpty` tests the current container. `IsCompact` is true when every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
+
+The proposed `multilineOption` represents the three combinations that affect the output of today's [`JsonFormatting`](../../../Source/Json/GlrJson.h).
+
+| Existing options | `multilineOption` |
+| --- | --- |
+| `crlf` off, either value of `compact` | `SingleLine` |
+| `crlf` on, `compact` off | `MultiLine` |
+| Both on | `Auto` |
+
+### Placing spaces and line breaks
+
+Only three syntax rules need layout hints. Each still has a single production for all layouts.
+
+```text
+JField
+    ::= STRING:name ":" @@" "(spaceAfterColon) JValue:value as ObjectField
+    ;
+
+JObject
+    ::= "{"
+        @indent(indentation, multiline)
+        {
+            @line(multiline) JField:fields
+            ; "," @@" "(commaSpace)
+        }
+        @line(multiline)
+        "}" as Object
+    ;
+
+JArray
+    ::= "["
+        @indent(indentation, multiline)
+        {
+            @line(multiline) JValue:items
+            ; "," @@" "(commaSpace)
+        }
+        @line(multiline)
+        "]" as Array
+    ;
+```
+
+On a single line, only the two space hints can contribute whitespace. On multiple lines, `@indent` adds one indentation unit for the repetition. The first `@line` runs before each item, including the first. The second runs after the repetition, back at the enclosing indentation. Empty containers always print as `[]` and `{}`.
+
+### Nested containers
+
+With the defaults the output is `{"a":[1,2],"b":[3,{"x":4,"y":5}],"c":[]}`. With both space options enabled, `Auto` and the default two-space indentation, it is
+
+```json
+{
+  "a": [1, 2],
+  "b": [
+    3,
+    {"x": 4, "y": 5}
+  ],
+  "c": []
+}
+```
+
+The [formatting stack](Generation.md#formatting-scope) restores the outer decision as soon as a child returns. The object inside `b` fits on one line but its presence makes `b` multiline.
+
+| Active scope | `multiline` | `commaSpace` | Indent depth |
+| --- | --- | --- | --- |
+| Root fields | true | false | 1 |
+| Items of `a` | false | true | 1 |
+| Back at the root comma after `a` | true | false | 1 |
+| Items of `b` | true | false | 2 |
+| Fields of the object inside `b` | false | true | 2 |
+| Back in `b`, after leaving its indented repetition | true | false | 1 |
+| Back at the root comma after `b` | true | false | 1 |
+
+The API maintainer [prepares escaped tokens](Generation.md#preparing-the-ast) before either printer runs. Editing a decoded string to empty therefore prints `""`. An ordinary number token such as `1.00` keeps its spelling.
+
+## XML
+
+These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every concrete `XmlNode` accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions.
+
+```text
+@printer XDocument, XInstruction, XSubNode
+{
+    use Element.name for Element.closingName;
+    prefer Element "/>";
+}
+
+XAttribute
+    ::= @@" " NAME:name "=" ATTVALUE:value as Attribute
+    ;
+```
+
+`use` makes the opening name the source of both spellings. A stale or missing `closingName` no longer influences the branch choice. When there are children, only the long form can consume them. With no children both forms work and `prefer` selects the short one.
+
+| Operation | Text |
+| --- | --- |
+| Parse | `<p id='1'>a &amp; <b></b> c</p>` |
+| Print | `<p id="1">a &amp; <b/> c</p>` |
+| Change `name.value` to `section` and print | `<section id="1">a &amp; <b/> c</section>` |
+| Print only the children | `a &amp; <b/> c` |
+
+`XmlPrintContent` can call the generated `XSubNode` entry for each child in the same output session. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`. No layout operation runs between text and child elements.
+
+## InstanceQuery
+
+The [GacUI query printer](Facts.md#instancequery) surrounds every set operation with parentheses and spaces its operator. The following declaration reproduces that style.
+
+```text
+@printer QueryRoot
+{
+    infix SetQuery @@" ";
+    wrap SetQuery;
+}
+```
+
+`infix` applies to the literal between the two operands. It leaves the wildcard in `/*` alone. The grammar already distinguishes `/` from `//`, remembers the optional attribute qualifier and supplies the dot before a reference name.
+
+| Tree described by input | With `wrap` | With the `wrap` line removed |
+| --- | --- | --- |
+| `/A + /B * /C` | `(/A + (/B * /C))` | `/A + /B * /C` |
+| `(/A + /B) * /C` | `((/A + /B) * /C)` | `(/A + /B) * /C` |
+| `/A - (/B - /C)` | `(/A - (/B - /C))` | `/A - (/B - /C)` |
+
+Removing a style preference cannot remove parentheses required by the [operand's grammar rule](Generation.md#parentheses).
+
+## Workflow
+
+These are excerpts for [Workflow](Facts.md#workflow). They illustrate the decisions a printer author has to make for expressions and statements. A complete migration also needs the other type, declaration, module and statement layouts.
+
+```text
+@format WfFormatting
+{
+    var fullParentheses : bool = true;
+    var indentation : string = "    ";
+}
+
+@predicate NeedParentheses;
+@custom VirtualCfeExpression, VirtualCseExpression = Expanded;
+
+@printer _Expression, _Statement
+{
+    infix BinaryExpression @@" ";
+    wrap UnaryExpression if fullParentheses;
+    wrap BinaryExpression if NeedParentheses;
+    prefer ConstructorExpression ";";
+}
+```
+
+`WfFormatting` is a proposed C++ type. Unary expressions use the `fullParentheses` flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. Indexing has a closing bracket after the second operand, so the infix spacing rule skips it.
+
+| AST | `fullParentheses = true` | `fullParentheses = false` |
+| --- | --- | --- |
+| `Sub(Sub(a,b),c)` | `((a - b) - c)` | `a - b - c` |
+| `Sub(a,Sub(b,c))` | `(a - (b - c))` | `a - (b - c)` |
+| `Assign(a,Assign(b,c))` | `(a = (b = c))` | `a = b = c` |
+| `Index(a,Sub(b,c))` | `a[(b - c)]` | `a[b - c]` |
+| `Not(a)` | `(not a)` | `not a` |
+
+Use the grammar spelling of unary negation in both styles. The [existing spelling bug](Facts.md#workflow) is excluded from output compatibility. Put the space in the unary clause so that `not (a - b)` also has a space when the lexer would accept the two adjacent tokens.
+
+```text
+    ::= "not" @@" " _Exp0:operand as UnaryExpression {op = Not}
+```
+
+The two partial rules for a range normally select their delimiters independently. If a caller needs to reproduce the old range printer exactly, the same field substitution as in XML can express that choice.
+
+```text
+    use RangeExpression.beginBoundary for RangeExpression.endBoundary;
+```
+
+Omit this substitution to preserve mixed boundaries such as `range [a, b)` when reparsing.
+
+### Layout inside a clause
+
+The optional return value owns its leading space. The block owns each statement's preceding line break, including the optional label's. A closing brace always starts a line, even for an empty block.
+
+```text
+    ::= "return" [@@" " _Expression:expression] ";" as ReturnStatement
+
+@public _Block
+    ::= "{" @indent(indentation) (
+            {@line _Statement:statements}
+            [@line NAME:endLabel ":" ";"]
+        ) @line "}" as BlockStatement
+    ;
+
+_ElseStat
+    ::= @line !_Block
+    ::= @@" " !_If
+    ;
+
+_If
+    ::= "if" @@" " "("
+            ["var" @@" " NAME:name @@" " ":" @@" " _Type:type @@" " "=" @@" "]
+            _Expression:expression ")"
+        @line _Block:trueBranch
+        +[@line "else" _ElseStat:falseBranch] as IfStatement
+    ;
+```
+
+`_If` puts a break before `else`. The decision about what follows `else` lives in `_ElseStat`, where the grammar already distinguishes the two alternatives. With a four-space indent they give
+
+```text
+if (a)
+{
+    return;
+}
+else if (b)
+{
+    return x;
+}
+else
+{
+}
+```
+
+The constructor grammar accepts two ways of separating arguments. The `prefer` line selects the one with semicolons. Add a space **inside** the repeated separator and around the optional colon to obtain `{a; b : c;}` without a space before the closing brace.
+
+```text
+_CtorFragment
+    ::= _Expression:key [@@" " ":" @@" " _Expression:value] as ConstructorArgument
+    ;
+
+    ::= "{" [
+            _CtorFragment:arguments
+            ({_CtorFragment:arguments} | {";" @@" " _CtorFragment:arguments} ";")
+        ] "}" as ConstructorExpression
+```
+
+### Printing an expanded expression
+
+`@predicate` declares a decision such as `NeedParentheses`. `@custom` declares a printer such as `Expanded` for the selected nodes. When `expandedExpression` exists, print it under the rule requested by the parent. Otherwise continue with the generated printer for the original node. Both paths keep the original node's output range open.
+
+For example, if the right operand of `a - x` expands to `b - c`, the result with minimal parentheses is `a - (b - c)`.
+
+## A layout decision that requires C++
+
+Suppose an application stores a column count for certain JSON arrays in a separate table. The AST for `[1,2,3,4]` has no way to tell a row of four numbers from a two-by-two matrix. The per-container `multiline` flag cannot select individual row breaks. Add one declaration alongside the JSON printer.
+
+```text
+@custom Array.items = Rows;
+```
+
+`Rows` controls the layout inside the repetition. In `MultiLine` mode it can break before each row and use the public `spaceAfterComma` option within rows. With a width of two and that option enabled, the result is
+
+```json
+[
+  1, 2,
+  3, 4
+]
+```
+
+The enclosing `JArray` rule still supplies the brackets, indentation scope and closing line break. The custom layout can reuse the grammar's comma and `JValue` traversal. Nested arrays consult the same table. Unlisted arrays use the original repetition and its layout hints.
