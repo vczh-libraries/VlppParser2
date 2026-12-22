@@ -70,7 +70,7 @@ The [shared baseline](../../../Test/Source/TestCase_IfElse/Output/IfElseSwitch4.
 | Grammar | How the grammar prevents A from taking the last `else` |
 | --- | --- |
 | [IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) | The preferred optional `+[]` at C wins when it can take the suffix. |
-| [IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) | B must be closed before A can take an `else`. B calls `If` directly for C with `allow_half_if` still off. |
+| [IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) | B must be closed before A can take an `else`. B's `ElseBranch` passes `allow_half_if` to C with the switch still off. |
 | [IfElseManual](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) | Before C takes the last `else`, B is an `IfWithOpenElse`. Only a `CompleteIf` can precede A's `else`. |
 
 [IfElseSwitch5](../../../Test/Source/TestCase_IfElse/Input/IfElseSwitch5.txt) varies the same input in three ways. Removing the last `else do;` leaves A and C without an `else`. B has an `else` and remains open through C. Appending a third `else do;` matches all three. Putting the unmatched C inside braces lets A take the final `else` and adds a [real block to the AST](../../../Test/Source/TestCase_IfElse/Output/IfElseSwitch5.json).

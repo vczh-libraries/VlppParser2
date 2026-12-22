@@ -322,19 +322,21 @@ Then `if cond then { if cond then do; } else do;` would recover `I(I(D,-),D)`. T
 
 #### Reading the same constraint from ordinary rules
 
-[IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) expresses the same rule without `+[]`. In the [specialized grammar](../../../Test/Source/IfElseSwitch/Syntax/SyntaxRewritten.txt), compare these two clauses for a nested `if` in the then branch.
+[IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) expresses the same rule without `+[]`. Compare the two [specializations](../../../Test/Source/IfElseSwitch/Syntax/SyntaxRewritten.txt) for a nested `if` in the then branch. The `thenBranch` reference stays the same while the `ElseBranch` reference changes with the caller's setting.
 
 ```text
 IfTail_SWITCH_0allow_half_if
   ::= If_SWITCH_0allow_half_if:thenBranch "else"
-      (OtherStat:elseBranch | If_SWITCH_0allow_half_if:elseBranch) as partial IfStat
+      ElseBranch_SWITCH_0allow_half_if as partial IfStat
 
 IfTail_SWITCH_1allow_half_if
   ::= If_SWITCH_0allow_half_if:thenBranch "else"
-      (OtherStat:elseBranch | If_SWITCH_1allow_half_if:elseBranch) as partial IfStat
+      ElseBranch_SWITCH_1allow_half_if as partial IfStat
 ```
 
-Both clauses require a closed then branch. If the else branch starts with another `if`, that `if` inherits the caller's setting. With `allow_half_if` off, every exposed `if` along that path must have an `else`. The single `Stat` rule always enables `allow_half_if`. Both `Module` and `Block` use it because the end of the input or the closing brace protects the statement from an outside `else`.
+Both clauses require a closed then branch. The parser consumes `else` once along either path. The next token selects an alternative of the partial rule `ElseBranch`. A `do` or `{` selects the shared `OtherStat` clause. An `if` selects the `If` specialization that inherits the caller's setting.
+
+With `allow_half_if` off, every exposed `if` along the else branch must have an `else`. The single `Stat` rule enables `allow_half_if` at module and block boundaries, where the end of the input or the closing brace protects the statement from an outside `else`.
 
 The [manual grammar](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) distinguishes three cases for an `IfStat` in the then branch. Only a `CompleteIf` permits the caller to print its own `else` immediately afterwards.
 
