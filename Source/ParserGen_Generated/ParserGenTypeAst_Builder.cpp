@@ -63,6 +63,12 @@ MakeClass
 MakeClassProp
 ***********************************************************************/
 
+	MakeClassProp& MakeClassProp::attEscaping(const vl::WString& value)
+	{
+		node->attEscaping.value = value;
+		return *this;
+	}
+
 	MakeClassProp& MakeClassProp::name(const vl::WString& value)
 	{
 		node->name.value = value;

@@ -30,6 +30,7 @@ namespace vl::glr::parsergen::copy_visitor
 
 	void TypeAstVisitor::CopyFields(GlrClassProp* from, GlrClassProp* to)
 	{
+		to->attEscaping = from->attEscaping;
 		to->name = from->name;
 		to->propType = from->propType;
 		to->propTypeName = from->propTypeName;

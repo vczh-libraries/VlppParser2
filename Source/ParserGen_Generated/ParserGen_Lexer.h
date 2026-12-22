@@ -49,9 +49,10 @@ namespace vl::glr::parsergen
 		SPACE = 33,
 		COMMENT = 34,
 		ATT_SEALED = 35,
+		ATT_ESCAPING = 36,
 	};
 
-	constexpr vl::vint ParserGenTokenCount = 36;
+	constexpr vl::vint ParserGenTokenCount = 37;
 	extern bool ParserGenTokenDeleter(vl::vint token);
 	extern const wchar_t* ParserGenTokenId(ParserGenTokens token);
 	extern const wchar_t* ParserGenTokenDisplayText(ParserGenTokens token);

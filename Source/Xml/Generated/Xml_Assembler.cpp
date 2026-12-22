@@ -65,11 +65,11 @@ XmlAstInsReceiver : public vl::glr::AstInsReceiverBase
 		case XmlFields::Attribute_name:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlAttribute::name, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::Attribute_value:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlAttribute::value, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlAttribute::valueRaw, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::CData_content:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlCData::content, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlCData::contentRaw, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::Comment_content:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlComment::content, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlComment::contentRaw, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::Element_closingName:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlElement::closingName, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::Element_name:
@@ -77,7 +77,7 @@ XmlAstInsReceiver : public vl::glr::AstInsReceiverBase
 		case XmlFields::Instruction_name:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlInstruction::name, object, field, token, tokenIndex, cppFieldName);
 		case XmlFields::Text_content:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlText::content, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::xml::XmlText::contentRaw, object, field, token, tokenIndex, cppFieldName);
 		default:
 			return vl::glr::AssemblyThrowFieldNotToken(field, cppFieldName);
 		}
@@ -146,9 +146,9 @@ XmlAstInsReceiver : public vl::glr::AstInsReceiverBase
 	{
 		const wchar_t* results[] = {
 			L"vl::glr::xml::XmlAttribute::name",
-			L"vl::glr::xml::XmlAttribute::value",
-			L"vl::glr::xml::XmlCData::content",
-			L"vl::glr::xml::XmlComment::content",
+			L"vl::glr::xml::XmlAttribute::valueRaw",
+			L"vl::glr::xml::XmlCData::contentRaw",
+			L"vl::glr::xml::XmlComment::contentRaw",
 			L"vl::glr::xml::XmlDocument::prologs",
 			L"vl::glr::xml::XmlDocument::rootElement",
 			L"vl::glr::xml::XmlElement::attributes",
@@ -157,7 +157,7 @@ XmlAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"vl::glr::xml::XmlElement::subNodes",
 			L"vl::glr::xml::XmlInstruction::attributes",
 			L"vl::glr::xml::XmlInstruction::name",
-			L"vl::glr::xml::XmlText::content",
+			L"vl::glr::xml::XmlText::contentRaw",
 		};
 		vl::vint index = (vl::vint)field;
 		return 0 <= index && index < 13 ? results[index] : nullptr;

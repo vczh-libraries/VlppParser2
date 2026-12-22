@@ -156,6 +156,8 @@ ParserGenAstInsReceiver : public vl::glr::AstInsReceiverBase
 			return vl::glr::AssemblerSetTokenField(&vl::glr::parsergen::GlrClass::attSealed, object, field, token, tokenIndex, cppFieldName);
 		case ParserGenFields::Class_baseClass:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::parsergen::GlrClass::baseClass, object, field, token, tokenIndex, cppFieldName);
+		case ParserGenFields::ClassProp_attEscaping:
+			return vl::glr::AssemblerSetTokenField(&vl::glr::parsergen::GlrClassProp::attEscaping, object, field, token, tokenIndex, cppFieldName);
 		case ParserGenFields::ClassProp_name:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::parsergen::GlrClassProp::name, object, field, token, tokenIndex, cppFieldName);
 		case ParserGenFields::ClassProp_propTypeName:
@@ -302,6 +304,7 @@ ParserGenAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"Class::attSealed",
 			L"Class::baseClass",
 			L"Class::props",
+			L"ClassProp::attEscaping",
 			L"ClassProp::name",
 			L"ClassProp::propType",
 			L"ClassProp::propTypeName",
@@ -347,7 +350,7 @@ ParserGenAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"UseSyntax::name",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 55 ? results[index] : nullptr;
+		return 0 <= index && index < 56 ? results[index] : nullptr;
 	}
 
 	const wchar_t* ParserGenCppFieldName(ParserGenFields field)
@@ -365,6 +368,7 @@ ParserGenAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"vl::glr::parsergen::GlrClass::attSealed",
 			L"vl::glr::parsergen::GlrClass::baseClass",
 			L"vl::glr::parsergen::GlrClass::props",
+			L"vl::glr::parsergen::GlrClassProp::attEscaping",
 			L"vl::glr::parsergen::GlrClassProp::name",
 			L"vl::glr::parsergen::GlrClassProp::propType",
 			L"vl::glr::parsergen::GlrClassProp::propTypeName",
@@ -410,7 +414,7 @@ ParserGenAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"vl::glr::parsergen::GlrUseSyntax::name",
 		};
 		vl::vint index = (vl::vint)field;
-		return 0 <= index && index < 55 ? results[index] : nullptr;
+		return 0 <= index && index < 56 ? results[index] : nullptr;
 	}
 
 	vl::Ptr<vl::glr::ParsingAstBase> ParserGenAstInsReceiver::ResolveAmbiguity(vl::vint32_t type, vl::collections::Array<vl::Ptr<vl::glr::ParsingAstBase>>& candidates)

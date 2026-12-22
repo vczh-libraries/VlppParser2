@@ -11,18 +11,21 @@ namespace vl::glr::xml::copy_visitor
 	void AstVisitor::CopyFields(XmlAttribute* from, XmlAttribute* to)
 	{
 		to->name = from->name;
+		to->valueRaw = from->valueRaw;
 		to->value = from->value;
 	}
 
 	void AstVisitor::CopyFields(XmlCData* from, XmlCData* to)
 	{
 		CopyFields(static_cast<XmlNode*>(from), static_cast<XmlNode*>(to));
+		to->contentRaw = from->contentRaw;
 		to->content = from->content;
 	}
 
 	void AstVisitor::CopyFields(XmlComment* from, XmlComment* to)
 	{
 		CopyFields(static_cast<XmlNode*>(from), static_cast<XmlNode*>(to));
+		to->contentRaw = from->contentRaw;
 		to->content = from->content;
 	}
 
@@ -68,6 +71,7 @@ namespace vl::glr::xml::copy_visitor
 	void AstVisitor::CopyFields(XmlText* from, XmlText* to)
 	{
 		CopyFields(static_cast<XmlNode*>(from), static_cast<XmlNode*>(to));
+		to->contentRaw = from->contentRaw;
 		to->content = from->content;
 	}
 

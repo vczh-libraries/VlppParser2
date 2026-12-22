@@ -47,6 +47,9 @@ namespace vl::glr::parsergen
 		}
 		void TypeAstVisitor::PrintFields(GlrClassProp* node)
 		{
+			BeginField(vl::WString::Unmanaged(L"attEscaping"));
+			WriteToken(node->attEscaping);
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"name"));
 			WriteToken(node->name);
 			EndField();
@@ -258,6 +261,7 @@ namespace vl::glr::parsergen
 				}
 				else if (typeName == L"ClassProp")
 				{
+					fieldFound = fieldFound || name == L"attEscaping";
 					fieldFound = fieldFound || name == L"name";
 					fieldFound = fieldFound || name == L"propType";
 					fieldFound = fieldFound || name == L"propTypeName";
@@ -346,6 +350,12 @@ namespace vl::glr::parsergen
 
 		void TypeAstVisitor::FillFields(GlrClassProp* node)
 		{
+			if (auto value = FindField(vl::WString::Unmanaged(L"attEscaping")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"attEscaping\" must be a string.");
+				node->attEscaping.value = jsonString->content.value;
+			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"name")))
 			{
 				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);

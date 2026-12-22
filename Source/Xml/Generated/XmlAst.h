@@ -41,6 +41,7 @@ namespace vl::glr::xml
 	class XmlText : public XmlNode, vl::reflection::Description<XmlText>
 	{
 	public:
+		vl::glr::ParsingToken contentRaw;
 		vl::glr::ParsingToken content;
 
 		void Accept(XmlNode::IVisitor* visitor) override;
@@ -49,6 +50,7 @@ namespace vl::glr::xml
 	class XmlCData : public XmlNode, vl::reflection::Description<XmlCData>
 	{
 	public:
+		vl::glr::ParsingToken contentRaw;
 		vl::glr::ParsingToken content;
 
 		void Accept(XmlNode::IVisitor* visitor) override;
@@ -58,12 +60,14 @@ namespace vl::glr::xml
 	{
 	public:
 		vl::glr::ParsingToken name;
+		vl::glr::ParsingToken valueRaw;
 		vl::glr::ParsingToken value;
 	};
 
 	class XmlComment : public XmlNode, vl::reflection::Description<XmlComment>
 	{
 	public:
+		vl::glr::ParsingToken contentRaw;
 		vl::glr::ParsingToken content;
 
 		void Accept(XmlNode::IVisitor* visitor) override;

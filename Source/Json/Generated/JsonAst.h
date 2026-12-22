@@ -55,6 +55,7 @@ namespace vl::glr::json
 	class JsonString : public JsonNode, vl::reflection::Description<JsonString>
 	{
 	public:
+		vl::glr::ParsingToken contentRaw;
 		vl::glr::ParsingToken content;
 
 		void Accept(JsonNode::IVisitor* visitor) override;
@@ -79,6 +80,7 @@ namespace vl::glr::json
 	class JsonObjectField : public vl::glr::ParsingAstBase, vl::reflection::Description<JsonObjectField>
 	{
 	public:
+		vl::glr::ParsingToken nameRaw;
 		vl::glr::ParsingToken name;
 		vl::Ptr<JsonNode> value;
 	};

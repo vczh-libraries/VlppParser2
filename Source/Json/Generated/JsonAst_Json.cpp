@@ -69,6 +69,9 @@ namespace vl::glr::json
 			BeginField(vl::WString::Unmanaged(L"name"));
 			WriteToken(node->name);
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"nameRaw"));
+			WriteToken(node->nameRaw);
+			EndField();
 			BeginField(vl::WString::Unmanaged(L"value"));
 			Print(node->value.Obj());
 			EndField();
@@ -77,6 +80,9 @@ namespace vl::glr::json
 		{
 			BeginField(vl::WString::Unmanaged(L"content"));
 			WriteToken(node->content);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"contentRaw"));
+			WriteToken(node->contentRaw);
 			EndField();
 		}
 
@@ -250,6 +256,7 @@ namespace vl::glr::json
 				else if (typeName == L"String")
 				{
 					fieldFound = fieldFound || name == L"content";
+					fieldFound = fieldFound || name == L"contentRaw";
 				}
 				else if (typeName == L"Number")
 				{
@@ -262,6 +269,7 @@ namespace vl::glr::json
 				else if (typeName == L"ObjectField")
 				{
 					fieldFound = fieldFound || name == L"name";
+					fieldFound = fieldFound || name == L"nameRaw";
 					fieldFound = fieldFound || name == L"value";
 				}
 				else if (typeName == L"Object")
@@ -358,6 +366,12 @@ namespace vl::glr::json
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"name\" must be a string.");
 				node->name.value = jsonString->content.value;
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"nameRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"nameRaw\" must be a string.");
+				node->nameRaw.value = jsonString->content.value;
+			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"value")))
 			{
 				if (IsNull(value))
@@ -382,6 +396,12 @@ namespace vl::glr::json
 				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"content\" must be a string.");
 				node->content.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"contentRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"contentRaw\" must be a string.");
+				node->contentRaw.value = jsonString->content.value;
 			}
 		}
 

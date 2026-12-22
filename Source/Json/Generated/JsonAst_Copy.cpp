@@ -44,6 +44,7 @@ namespace vl::glr::json::copy_visitor
 
 	void AstVisitor::CopyFields(JsonObjectField* from, JsonObjectField* to)
 	{
+		to->nameRaw = from->nameRaw;
 		to->name = from->name;
 		to->value = CopyNode(from->value.Obj());
 	}
@@ -51,6 +52,7 @@ namespace vl::glr::json::copy_visitor
 	void AstVisitor::CopyFields(JsonString* from, JsonString* to)
 	{
 		CopyFields(static_cast<JsonNode*>(from), static_cast<JsonNode*>(to));
+		to->contentRaw = from->contentRaw;
 		to->content = from->content;
 	}
 

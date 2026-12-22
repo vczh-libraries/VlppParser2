@@ -18,17 +18,26 @@ namespace vl::glr::xml
 			BeginField(vl::WString::Unmanaged(L"value"));
 			WriteToken(node->value);
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"valueRaw"));
+			WriteToken(node->valueRaw);
+			EndField();
 		}
 		void AstVisitor::PrintFields(XmlCData* node)
 		{
 			BeginField(vl::WString::Unmanaged(L"content"));
 			WriteToken(node->content);
 			EndField();
+			BeginField(vl::WString::Unmanaged(L"contentRaw"));
+			WriteToken(node->contentRaw);
+			EndField();
 		}
 		void AstVisitor::PrintFields(XmlComment* node)
 		{
 			BeginField(vl::WString::Unmanaged(L"content"));
 			WriteToken(node->content);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"contentRaw"));
+			WriteToken(node->contentRaw);
 			EndField();
 		}
 		void AstVisitor::PrintFields(XmlDocument* node)
@@ -99,6 +108,9 @@ namespace vl::glr::xml
 		{
 			BeginField(vl::WString::Unmanaged(L"content"));
 			WriteToken(node->content);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"contentRaw"));
+			WriteToken(node->contentRaw);
 			EndField();
 		}
 
@@ -282,19 +294,23 @@ namespace vl::glr::xml
 				if (typeName == L"Text")
 				{
 					fieldFound = fieldFound || name == L"content";
+					fieldFound = fieldFound || name == L"contentRaw";
 				}
 				else if (typeName == L"CData")
 				{
 					fieldFound = fieldFound || name == L"content";
+					fieldFound = fieldFound || name == L"contentRaw";
 				}
 				else if (typeName == L"Attribute")
 				{
 					fieldFound = fieldFound || name == L"name";
 					fieldFound = fieldFound || name == L"value";
+					fieldFound = fieldFound || name == L"valueRaw";
 				}
 				else if (typeName == L"Comment")
 				{
 					fieldFound = fieldFound || name == L"content";
+					fieldFound = fieldFound || name == L"contentRaw";
 				}
 				else if (typeName == L"Element")
 				{
@@ -331,6 +347,12 @@ namespace vl::glr::xml
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"value\" must be a string.");
 				node->value.value = jsonString->content.value;
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"valueRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"valueRaw\" must be a string.");
+				node->valueRaw.value = jsonString->content.value;
+			}
 		}
 
 		void AstVisitor::FillFields(XmlCData* node)
@@ -342,6 +364,12 @@ namespace vl::glr::xml
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"content\" must be a string.");
 				node->content.value = jsonString->content.value;
 			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"contentRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"contentRaw\" must be a string.");
+				node->contentRaw.value = jsonString->content.value;
+			}
 		}
 
 		void AstVisitor::FillFields(XmlComment* node)
@@ -352,6 +380,12 @@ namespace vl::glr::xml
 				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"content\" must be a string.");
 				node->content.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"contentRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"contentRaw\" must be a string.");
+				node->contentRaw.value = jsonString->content.value;
 			}
 		}
 
@@ -490,6 +524,12 @@ namespace vl::glr::xml
 				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
 				if (!jsonString) throw vl::Exception(L"AST JSON field \"content\" must be a string.");
 				node->content.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"contentRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"contentRaw\" must be a string.");
+				node->contentRaw.value = jsonString->content.value;
 			}
 		}
 

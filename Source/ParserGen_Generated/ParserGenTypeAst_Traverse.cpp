@@ -83,6 +83,7 @@ namespace vl::glr::parsergen::traverse_visitor
 		if (!node) return;
 		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
 		Traverse(static_cast<GlrClassProp*>(node));
+		Traverse(node->attEscaping);
 		Traverse(node->name);
 		Traverse(node->propTypeName);
 		Finishing(static_cast<GlrClassProp*>(node));

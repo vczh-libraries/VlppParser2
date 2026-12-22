@@ -59,6 +59,7 @@ namespace vl::glr::parsergen
 	class GlrClassProp : public vl::glr::ParsingAstBase, vl::reflection::Description<GlrClassProp>
 	{
 	public:
+		vl::glr::ParsingToken attEscaping;
 		vl::glr::ParsingToken name;
 		GlrPropType propType = GlrPropType::UNDEFINED_ENUM_ITEM_VALUE;
 		vl::glr::ParsingToken propTypeName;

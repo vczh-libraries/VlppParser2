@@ -72,6 +72,7 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<vl::glr::parsergen::GlrClassProp>(), NO_PARAMETER)
 
+		CLASS_MEMBER_FIELD(attEscaping)
 		CLASS_MEMBER_FIELD(name)
 		CLASS_MEMBER_FIELD(propType)
 		CLASS_MEMBER_FIELD(propTypeName)

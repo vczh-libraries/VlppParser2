@@ -31,6 +31,7 @@ namespace vl::glr::parsergen::builder
 	class MakeClassProp : public vl::glr::ParsingAstBuilder<GlrClassProp>
 	{
 	public:
+		MakeClassProp& attEscaping(const vl::WString& value);
 		MakeClassProp& name(const vl::WString& value);
 		MakeClassProp& propType(GlrPropType value);
 		MakeClassProp& propTypeName(const vl::WString& value);

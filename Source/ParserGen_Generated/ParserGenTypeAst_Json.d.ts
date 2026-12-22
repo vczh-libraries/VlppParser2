@@ -19,6 +19,7 @@ export interface Enum extends Type_Common {
 
 export interface ClassProp {
     $ast: "ClassProp";
+    attEscaping: string;
     name: string;
     propType: PropType;
     propTypeName: string;

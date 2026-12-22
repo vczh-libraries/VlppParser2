@@ -59,9 +59,9 @@ JsonAstInsReceiver : public vl::glr::AstInsReceiverBase
 		case JsonFields::Number_content:
 			return vl::glr::AssemblerSetTokenField(&vl::glr::json::JsonNumber::content, object, field, token, tokenIndex, cppFieldName);
 		case JsonFields::ObjectField_name:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::json::JsonObjectField::name, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::json::JsonObjectField::nameRaw, object, field, token, tokenIndex, cppFieldName);
 		case JsonFields::String_content:
-			return vl::glr::AssemblerSetTokenField(&vl::glr::json::JsonString::content, object, field, token, tokenIndex, cppFieldName);
+			return vl::glr::AssemblerSetTokenField(&vl::glr::json::JsonString::contentRaw, object, field, token, tokenIndex, cppFieldName);
 		default:
 			return vl::glr::AssemblyThrowFieldNotToken(field, cppFieldName);
 		}
@@ -131,9 +131,9 @@ JsonAstInsReceiver : public vl::glr::AstInsReceiverBase
 			L"vl::glr::json::JsonLiteral::value",
 			L"vl::glr::json::JsonNumber::content",
 			L"vl::glr::json::JsonObject::fields",
-			L"vl::glr::json::JsonObjectField::name",
+			L"vl::glr::json::JsonObjectField::nameRaw",
 			L"vl::glr::json::JsonObjectField::value",
-			L"vl::glr::json::JsonString::content",
+			L"vl::glr::json::JsonString::contentRaw",
 		};
 		vl::vint index = (vl::vint)field;
 		return 0 <= index && index < 7 ? results[index] : nullptr;
