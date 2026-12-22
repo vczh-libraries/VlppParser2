@@ -2,8 +2,8 @@
 
 # Orders
 
+- Verify generated artifacts with downstream consumer checks [40]
 - Proactively remove code made redundant by refactoring [38]
-- Verify generated artifacts with downstream consumer checks [38]
 - Keep design documentation aligned with code after refactoring [35]
 - Process staged tasks one by one with verification [29]
 - Extract abstractions only for real shared behavior [27]
@@ -11,19 +11,19 @@
 - Verify and localize portability on every target OS [22]
 - Fix behavior at the owning state instead of patching symptoms [18]
 - Crash early instead of adding error-tolerance fallbacks [18]
-- Validate expectations against implementation and existing tests [17]
+- Validate expectations against implementation and existing tests [18]
 - Make `Stop()` drain asynchronous work before returning [8]
-- Respect explicitly limited verification scope [7]
+- Respect explicitly limited verification scope [8]
 - Treat environment correlation as evidence, not a cause [6]
 - Do not assume async callback owners are heap allocated [5]
 - Use `vl::Exception` for expected semantic failures and `CHECK_ERROR` for invariants [5]
 - Isolate traversal costs in performance comparisons [5]
+- Exercise each distinct semantic and runtime failure independently [5]
 - Use `WString::IndexOf` with `wchar_t` (not `const wchar_t*`) [4]
 - Use `collections::BinarySearchLambda` on contiguous buffers (guard empty) [4]
 - Use explicit positive compiler and platform guards [4]
 - Use RAII scope cleanup instead of manual catch cleanup [4]
 - Sort serialization metadata by deterministic keys, not pointer addresses [4]
-- Exercise each distinct semantic and runtime failure independently [4]
 - Don't assume observable changes are batched [3]
 - Keep encoding and exception adapters at the C++/JavaScript boundary [3]
 - Treat Debug memory leak dumps as required failures [3]
@@ -78,6 +78,7 @@
 - Preserve active browser hosts during DOM reconciliation [1]
 - Distinguish a missing remote snapshot from a valid empty snapshot [1]
 - Check the decoder for generated UTF-8 input on Windows [1]
+- Preserve source spelling separately from editable text [1]
 
 # Refinements
 
@@ -334,6 +335,8 @@ Include the optimized amalgamated downstream application when verifying conversi
 For a packaged application, verify the final deployment through its own launcher and route after all builds and staging finish. A development launcher can install dependencies that the public launcher omits. Compare deployed artifacts with the final verified inputs, and repeat deployment verification if a later build replaces the staged output.
 
 Check which generated files the consumer actually loads. A passing schema build can omit the changed artifact. For a new variant or a widened field, pass real examples of each shape through the generated reader and writer, then type-check those examples against the regenerated declarations.
+
+When a generated data model gains a field, check every enabled writer, reader and type declaration together. Include historical fixtures that a downstream schema check still reads, even when the current generator no longer selects those inputs. Verify distinct field values, missing fields in older data and invalid field types.
 
 ## `vl::regex` separator regex: `L"[\\/\\\\]+"`
 
@@ -642,3 +645,7 @@ When a connection can substitute a remote service for a local one, define when t
 ## Check the decoder for generated UTF-8 input on Windows
 
 When non-ASCII text breaks parsing, compare the original bytes with the decoded text before changing the lexer. `vl::filesystem::File::ReadAllLinesByBom` in `<VlppOS repo>/Source/FileSystem.cpp` uses `vl::stream::BomDecoder` in `<VlppOS repo>/Source/Encoding/CharFormat/BomEncoding.cpp`. Without a byte order mark it falls back to the multibyte decoder, which uses the Windows thread code page. For a producer that promises UTF-8 to this reader, validate the bytes strictly before conversion and emit the UTF-8 BOM. A control that changes only the BOM can isolate a decoding failure.
+
+## Preserve source spelling separately from editable text
+
+Keep the original token and its location available when decoding changes its length or removes delimiters. Initialize the processed token from the original before replacing the text. Print from the current processed value, including after an edit to an empty string. Falling back to the original spelling would undo that edit. For a programmatically created node, leave unavailable source text unset.

@@ -2,16 +2,17 @@
 
 # Orders
 
-- Run Parser2 generator test projects in dependency order [13]
+- Run Parser2 generator test projects in dependency order [14]
 - Compare BuiltIn-Cpp recognition cost on matched inputs [12]
-- Verify generated JSON schemas with a TypeScript type-checking package [11]
-- Verify the original C++ experiment input before marking it complete [10]
+- Verify generated JSON schemas with a TypeScript type-checking package [12]
+- Verify the original C++ experiment input before marking it complete [11]
 - Limit C++ grammar alternatives to their attachment sites [9]
 - Keep lookup choices on the smallest complete C++ syntax node [8]
-- Preserve source provenance in preprocessed C++ fixtures [3]
+- Preserve source provenance in preprocessed C++ fixtures [4]
 - Keep reduced compiler regressions independent of BuiltIn-Cpp [3]
-- Check generator stability with repeated and reordered inputs [2]
+- Check generator stability with repeated and reordered inputs [3]
 - Exercise both Calculator parser paths against independent baselines [1]
+- Test raw assembly separately from wrapper decoding [1]
 
 # Refinements
 
@@ -55,6 +56,8 @@ In a syntax fix, preserve the requested progress history and file limit. Mark ve
 
 Use each dependency's `<dependency repo>/Release/IncludeOnly` directory in order and check that the line markers lead back to the original source headers. Verify the encoding at the reader, especially for non-ASCII input. Join continuations before filtering residual directives, keep consumed rows empty and protect raw-string content. Exercise the same preparation path as the experiment and assert the next declaration's physical row. Macro expansion belongs to the compiler preprocessor.
 
+Build the combined input in `<VlppParser2 repo>/.github/Jobs/Experiment/Cpp/Preprocess.ps1` by preprocessing the include list once with every include directory available. Keep individual inputs, including the Linux wrappers. For the combined input, omit Linux wrappers and put Windows wrappers last, preserving project and filename order within each group. Compare the include list, compiler line markers, runner and checklist against the release inventory.
+
 ## Check generator stability with repeated and reordered inputs
 
 Reproduce order sensitivity with a small graph built in opposite insertion orders. Compare state identities at compaction and cross-referencing, then repeat generation with unchanged input and compare the tables, instructions, traces and JSON. If compressed bytes differ, inspect the decoded targets and return descriptors to separate renumbering from changed behavior.
@@ -66,3 +69,7 @@ Write expected JSON by hand for the same input in the manual and grammar-defined
 ## Keep reduced compiler regressions independent of BuiltIn-Cpp
 
 Use a small grammar to trigger the original compiler or replay failure even if the current C++ grammar avoids it. Check the rewrite, symbols and the exact failing path there. Keep the realistic C++ input only when it remains relevant to indexing valid code.
+
+## Test raw assembly separately from wrapper decoding
+
+Inspect a generated receiver before post-processing and assert the spelling, unassigned processed token and rejection of a repeated assignment. Then check the public wrapper with a known decoded value and compare token kind, index and source range, including an empty result. Check text merging, edits and printing before a round trip. For mirrored grammars, compare the meaning of the same token in the downstream parser.
