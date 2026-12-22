@@ -99,6 +99,8 @@ For a multiline array, `@indent_push` adds one level. The `@indent` at the start
 
 For a single-line array, `multiline` is false. All three [indentation hints](Generation.md#layout-in-syntax) do nothing and `commaSpace` controls the space after each comma. The same rules keep empty containers as `[]` and `{}` even in `MultiLine` mode.
 
+This printer needs no `@lexical` block. If a shared style later adds a space after every colon, the [explicit hint](Generation.md#local-overrides) in `JField` still decides that gap. With `spaceAfterColon` off it gives `"a":1`, and with the option on it gives `"a": 1` with exactly one space.
+
 ### Nested containers
 
 With the defaults the output is `{"a":[1,2],"b":[3,{"x":4,"y":5}],"c":[]}`. With both space options enabled, `Auto` and the default two-space indentation, it is
@@ -191,6 +193,16 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
 @predicate NeedParentheses;
 @custom VirtualCfeExpression, VirtualCseExpression = Expanded;
 
+@lexical
+{
+    "return" @@! ";";
+    "," @@" ";
+    (":" | "=") @@" ";
+    @@" " (":" | "=");
+    ("not" | "return") @@" ";
+    "if" @@" " "(";
+}
+
 @printer _Expression, _Statement
 {
     newline "\r\n";
@@ -213,10 +225,10 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
 | `Index(a,Sub(b,c))` | `a[(b - c)]` | `a[b - c]` |
 | `Not(a)` | `(not a)` | `not a` |
 
-Use the grammar spelling of unary negation in both styles. The [existing spelling bug](Facts.md#workflow) is excluded from output compatibility. Put the space in the unary clause so that `not (a - b)` also has a space when the lexer would accept the two adjacent tokens.
+Use the grammar spelling of unary negation in both styles. The [existing spelling bug](Facts.md#workflow) is excluded from output compatibility. The [lexical rules](Generation.md#lexical-formatting) above cover these excerpts. The rule after `not` produces `not (a - b)` even though the lexer would accept the tokens touching. The unary clause stays unchanged.
 
 ```text
-    ::= "not" @@" " _Exp0:operand as UnaryExpression {op = Not}
+    ::= "not" _Exp0:operand as UnaryExpression {op = Not}
 ```
 
 The two partial rules for a range normally select their delimiters independently. If a caller needs to reproduce the old range printer exactly, the same field substitution as in XML can express that choice.
@@ -229,33 +241,33 @@ Omit this substitution to preserve mixed boundaries such as `range [a, b)` when 
 
 ### Layout inside a clause
 
-Workflow specifies a literal four-space unit and omits the `if` condition, so all three indentation hints run unconditionally. The optional return value owns its leading space. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
+Workflow specifies a literal four-space unit and omits the `if` condition, so all three indentation hints run unconditionally. The first lexical rule keeps `return;` tight. A return value gets a leading space from the later rule. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
 
 ```text
-    ::= "return" [@@" " _Expression:expression] ";" as ReturnStatement
+    ::= "return" [_Expression:expression] ";" as ReturnStatement
 
 @public _Block
     ::= "{" @indent_push
             {@indent _Statement:statements}
-            [@indent NAME:endLabel ":" ";"]
+            [@indent NAME:endLabel @@! ":" @@! ";"]
         @indent_pop @indent "}" as BlockStatement
     ;
 
 _ElseStat
     ::= @indent !_Block
-    ::= @@" " !_If
+    ::= !_If
     ;
 
 _If
-    ::= "if" @@" " "("
-            ["var" @@" " NAME:name @@" " ":" @@" " _Type:type @@" " "=" @@" "]
+    ::= "if" "("
+            ["var" NAME:name ":" _Type:type "="]
             _Expression:expression ")"
         @indent _Block:trueBranch
         +[@indent "else" _ElseStat:falseBranch] as IfStatement
     ;
 ```
 
-`_If` puts a break before `else`. In `_ElseStat`, a standalone `@indent` starts the block on a new line at the caller's depth. This rule needs no push or pop. The other alternative inserts a space, keeping `else if` on one line.
+`_If` puts a break before `else`. In `_ElseStat`, a standalone `@indent` starts the block on a new line at the caller's depth. The other alternative relies on the lexer to separate `else if`. In `_Block`, the two `@@!` hints cancel the usual colon spacing on both sides of the label's colon, giving `done:;`.
 
 ```text
 if (a)
@@ -271,18 +283,22 @@ else
 }
 ```
 
-The constructor grammar accepts two ways of separating arguments. The `prefer` line selects the one with semicolons. Add a space **inside** the repeated separator and around the optional colon to obtain `{a; b : c;}` without a space before the closing brace.
+### A space between terminated items
+
+In `{a; b;}` each item ends in a semicolon. Write the space as a [printer-only separator](Generation.md#printer-only-separators). The `prefer` directive selects the second arm for printing. The first preserves the [other accepted spelling](Workflow.md#constructor-separators).
 
 ```text
 _CtorFragment
-    ::= _Expression:key [@@" " ":" @@" " _Expression:value] as ConstructorArgument
+    ::= _Expression:key [":" _Expression:value] as ConstructorArgument
     ;
 
-    ::= "{" [
-            _CtorFragment:arguments
-            ({_CtorFragment:arguments} | {";" @@" " _CtorFragment:arguments} ";")
-        ] "}" as ConstructorExpression
+    ::= "{" (
+            _CtorFragment:arguments {_CtorFragment:arguments}
+          | {_CtorFragment:arguments ";" ; @@" "}
+        ) "}" as ConstructorExpression
 ```
+
+The parser sees `{_CtorFragment:arguments ";"}` in the second arm. The printer adds the separator only when another argument follows. A key with a value gets the default colon spacing, giving `{a; b : c;}`.
 
 ### Printing an expanded expression
 

@@ -1,6 +1,6 @@
 # Generating a printer from syntax
 
-Start with the [printer definitions](Examples.md). The generator follows the grammar to select clauses and traverse children. The author chooses a layout when entering a rule and places whitespace directly in the syntax. A printer can use application-defined decisions without defining functions or traversals in the DSL.
+Start with the [printer definitions](Examples.md). The generator follows the grammar to select clauses and traverse children. Put common token spacing in `@lexical`, mark exceptions in the syntax and choose a layout on entry to a rule. A printer can use application-defined decisions without defining functions or traversals in the DSL.
 
 ## Entry rules
 
@@ -58,6 +58,46 @@ Guards support boolean fields, declared predicates, comparisons of enum options 
 
 The ordering follows the idea of [grammar switches](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#switches). Formatting decisions happen at print time, once per invocation of the selected rule. They have no effect on parser acceptance or ambiguity resolution.
 
+## Lexical formatting
+
+An optional `@lexical` block in `Printer.txt` supplies defaults for all entries. Write the desired insertion between the tokens that select it. Here is a subset of the [Workflow rules](Workflow.md#printertxt).
+
+```text
+@lexical
+{
+    ("return" | "raise" | COROUTINE_OPERATOR) @@! (";" | ")");
+    "," @@" ";
+    ":" @@" ";
+    @@" " ":";
+    ("return" | "raise" | COROUTINE_OPERATOR) @@" ";
+    ("if" | "new") @@" " "(";
+    @@" " "not" "in";
+}
+```
+
+For each gap between consecutive visible tokens, try the rules in source order. **The first match wins.** The first rule above keeps `return;`, `$Await;` and `$switch (return)` tight. The later rule gives `return (x + y);`. Two matching rules still produce at most one insertion.
+
+- Each rule has one action. `@@NAME` or `@@"text"` inserts one [output token](#explicit-output-tokens). `@@!` ends the search with no insertion.
+- Each side is a sequence of token names, quoted spellings or groups of alternatives such as `("if" | "new")`. Each group matches one token. Match the left side against the suffix before the gap and the right side against the prefix after it. Either side may be omitted. Require at least one token of context overall.
+- A name matches a lexer token kind. A quoted spelling matches one complete token with that spelling. For example, `":"` cannot match part of `"::"`. Patterns see visible tokens across rule calls, including parentheses added by the printer. They never inspect AST fields, split a token or match inside a prepared fragment.
+- Match against the stream **before** lexical insertions. Inserted tokens never trigger another rule. The longest right side bounds the lookahead needed for formatting. At the start and end of the stream there is no gap to format.
+
+### Local overrides
+
+Resolve a position by looking at what the selected syntax emits there. Two adjacent grammar symbols can produce many tokens, or none.
+
+| What the syntax does | Effect on lexical formatting |
+| --- | --- |
+| Reaches `@@!` | Suppress every lexical insertion at this gap, including a visible token. Keep all explicit output. |
+| Reaches a discarded token hint such as `@@" "(spaceAfterColon)` | Reserve the gap even when the condition is false. Turning off the space must keep the default from putting it back. |
+| Emits a visible token such as `@@"("` | Replace the old gap with two new gaps. Each has its own token context and can have its own override. A disabled visible hint leaves the original gap intact. |
+| Emits a line break or explicit layout from `infix` or a custom printer | Keep the requested layout without adding lexical output in the same gap. |
+| Pushes or pops indentation, skips a disabled `@indent` or skips an entire optional branch | Leave the gap available. |
+
+For example, `"new" @@"(" _Type:type @@")" "(" ")"` prints `new (Button)()` for the type `Button`. Disabling the formatter on both sides of every explicit token would lose the space after `new`. To request tight spacing on the left alone, write `"new" @@! @@"("`. For `@meta:id`, use `"@" NAME:category @@! ":" @@! NAME:name` to override both colon defaults.
+
+Keep multiple explicit hints in execution order. The [lexer safety check](#output-and-positions) always runs last. Even `"var" @@! NAME:name` needs a separator if joining the spellings would produce one identifier.
+
 ## Layout in syntax
 
 The printer definition supplies the line ending and indentation unit once for its entries and all reachable rules. The syntax marks where to change depth and where to write whitespace. A child starts at the depth of its call site.
@@ -66,6 +106,7 @@ The printer definition supplies the line ending and indentation unit once for it
 | --- | --- |
 | `@@" "` | Emit one space at this position. |
 | `@@" "(spaceAfterColon)` | Emit the space when the named flag is true. |
+| `@@!` | Suppress [lexical formatting](#local-overrides) at this position. Write nothing. |
 | `@@"(" _Type:returnType @@")"` | Always put the return type in parentheses. |
 | `@@"("(flag) _Type:returnType @@")"(flag)` | Add those parentheses when `flag` is true. Always print the type. |
 | `@indent_push` | Increase the depth by one without writing text. |
@@ -88,11 +129,23 @@ Consecutive pops can span several rule returns. Only the next enabled `@indent` 
 
 Erase all printer hints when building the parser. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
 
+### Printer-only separators
+
+In `{A ; B}`, keep `B` in the print plan even if it consists entirely of printer hints. When erasing the hints leaves an empty separator, remove the separator **and** its introducing `;` from the parser grammar. Validate the remaining `{A}` normally. The repeated body must still consume input.
+
+| Syntax | Parser sees | Two items print as |
+| --- | --- | --- |
+| `{E:items ; "," @@" "}` | `{E:items ; ","}` | `a, b` |
+| `{E:items ";" ; @@" "}` | `{E:items ";"}` | `a; b;` |
+| `{E:items ";" ; @@!}` | `{E:items ";"}` | `a;b;` |
+
+Execute the separator only between successive items, exactly once per gap. Empty and singleton lists execute it zero times. Putting the space in the body instead would leave a trailing space in [Workflow constructors](Workflow.md#constructor-separators).
+
 ### Explicit output tokens
 
-`@@` emits one token at the marked position. With no condition after the token, it always runs. In `@@"("(flag)`, the quoted `"("` is the spelling to print and the following `(flag)` is the condition.
+`@@` followed by a name or quoted spelling emits one token at the marked position. With no condition after the token, it always runs. In `@@"("(flag)`, the quoted `"("` is the spelling to print and the following `(flag)` is the condition. In syntax, resolve this condition in the current formatting scope. Lexical rules use token context alone.
 
-`@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With `discard SPACE:\s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+`@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a nonempty spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With [Workflow's](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
 
 Visible tokens participate in lexical boundary checks and output positions. The author must choose a spelling valid at that position. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
 
@@ -113,7 +166,7 @@ The unit of dispatch is **the requested rule and the current node**. Derive the 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element. A branch cannot drop nonempty children. Fields outside the grammar, such as a compiler's cached expansion, contribute no constraints.
 3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
-4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. Two semicolons in one arm of the Workflow constructor are fine. A preferred arm that cannot represent the data is ineligible.
+4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preferred arm that cannot represent the data is ineligible.
 
 An optional without recoverable presence, a lost token spelling, or two incompatible ways to split one list can make a decision impossible. Fail printer generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
 
@@ -166,7 +219,7 @@ If the public API must preserve source spellings, prepare a working copy or temp
 
 ## Output and positions
 
-Use one output session per print. Every generated call and C++ hook appends to it. Buffer intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
+Use one output session per print. Every generated call and C++ hook appends to it. Once [lexical formatting](#lexical-formatting) has decided a gap, buffer the intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
 
 If a retained token would change, try a separating space validated as one discarded token, or a fixed discarded spelling provided by the grammar. Recheck the affected suffix. Report a conflict if no legal separator works. Preserve the interior of prepared fragments.
 

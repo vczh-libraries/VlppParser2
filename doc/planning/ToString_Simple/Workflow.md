@@ -1,8 +1,8 @@
 # A complete Workflow printer
 
-[Printer.txt](#printertxt) takes 25 nonblank lines. The five syntax files below contain **all 74 rules and 218 clauses** of Workflow. Of those clauses, 84 carry inline hints and 134 need no changes. The [size breakdown](#size) separates the cost of spaces, parentheses, line breaks and indentation.
+[Printer.txt](#printertxt) defines 13 lexical rules for the whole language. The five syntax files contain **74 rules and 218 clauses**. Only **42 clauses** carry inline hints, down from 84 with explicit spacing throughout. The grammar now has six `@@" "` hints and nine `@@!` overrides. See the [size breakdown](#size).
 
-[Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
+[Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
 The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. Keep the lexer and AST files unchanged. This is a [design example](Generation.md) for ParserGen. The external functions are declared here and their implementations are outside the sample.
 
@@ -28,6 +28,24 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 @custom NamespaceDeclaration.declarations, NewInterfaceExpression.declarations = DeclarationList;
 @custom Module = ModuleLayout;
 
+@lexical
+{
+    "." "observe" @@! "(";
+    ("const" | "observe") @@! ("," | "}");
+    ("return" | "raise" | COROUTINE_OPERATOR) @@! (";" | ")");
+
+    "," @@" ";
+    ("=" | "|" | ":" | "as" | "on" | "of" | "in" | "is") @@" ";
+    @@" " ("=" | "|" | ":" | "as" | "on" | "of" | "in" | "is");
+    @@" " "not" "in";
+    ("not" | "reversed" | "using" | "range" | "cast" | "case" | "delete") @@" ";
+    ("return" | "raise" | COROUTINE_OPERATOR | "const" | "observe") @@" ";
+    ("func" | "new" | "if" | "switch" | "$switch" | "for" | "while" | "catch") @@" " "(";
+    "new" "*" @@" " "(";
+    "cast" "*" @@" ";
+    ("$goto_state" | "$push_state" | "$state_input" | "$state" | "$interface") @@" ";
+}
+
 @printer _Attribute, _Type, _Expression, _Statement, _CoProvider,
          _Declaration, _StateMachine, _Module
 {
@@ -49,7 +67,34 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 
 The `use` directive deliberately reproduces the [old range printer](Facts.md#workflow). Remove that one line to honor `endBoundary` independently and preserve mixed ranges. The output examples below distinguish these choices.
 
-The listings use `@@" "` where the style needs a space even if the tokens could touch. Adjacent words such as `"static" "func"` and `"var" NAME:name` already need a [lexical separator](Generation.md#output-and-positions). In Workflow the separator is one space.
+## Spacing
+
+Read each [lexical rule](Generation.md#lexical-formatting) at the gap marked by `@@`. The first match wins. A comma normally adds a space, even when the next token comes from a child call. A line break before the next enum item already occupies that gap. The comma adds nothing there.
+
+| Output | How the gap is decided |
+| --- | --- |
+| `f(x, y)`, `if (x)` | The comma rule applies in both argument lists and parameter lists. The keyword `if` requests a space before `(`. A function name leaves that gap empty. |
+| `x.observe(a on b)`, `observe (func () : (int))[]` | The leading `.` distinguishes the member form. The first rule stops the later space after `observe`. |
+| `return;`, `return (x + y);`, `$switch (continue, return)` | The next token distinguishes a missing operand from a parenthesized one. |
+| `x : int`, `@meta:id`, `done:;` | Colons normally have spaces on both sides. The attribute and end label each mark both gaps with `@@!`. |
+| `new (Button)()` | The explicit `@@"("` becomes a visible token. The `"new"` rule sees it. Suppressing formatting beside every `@@` would give `new(Button)()`. |
+| `cast (T) (a + b)`, `new (T)()` | The same `)` and `(` meet in both. Only the strong cast requests a space after its type. |
+| `a ? b : c`, `T?` | Only the conditional expression adds spaces around `?`. |
+| `static func`, `else if` | The [lexer check](Generation.md#output-and-positions) separates words that would merge. |
+
+The six explicit spaces cover the constructor separator, the operand of a strong cast, both sides of the conditional `?`, inline parameter attributes and the configuration of an automatic property. The nine `@@!` hints keep punctuation tight in attributes, labels, switch cases and base constructor calls.
+
+## Constructor separators
+
+For `{a; b;}`, the semicolon belongs to **each argument**. The space belongs **between arguments**. The selected arm of [`_ExpPrimitive`](#expressions) is
+
+```syntax
+"{" {_CtorFragment:arguments ";" ; @@" "} "}"
+```
+
+The quoted `";"` is a Workflow token. The unquoted `;` introduces a [printer-only separator](Generation.md#printer-only-separators). Removing the separator for parsing leaves `{_CtorFragment:arguments ";"}`. The printer runs it zero times for `{}` and `{a;}`, once for `{a; b;}` and twice for `{a; b; c;}`. No global rule after `;` is needed.
+
+The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) factors out the first argument. With `A` standing for one `_CtorFragment:arguments`, its contents are `[A ({A} | {";" A} ";")]`. The listing below regroups them as `A {A} | {A ";" ; @@" "}`. The first arm still accepts a nonempty sequence without semicolons. Only the second accepts an empty sequence. Both capture the same ordered list. For a nonempty list, `prefer ConstructorExpression ";"` chooses the second spelling.
 
 ## Types
 
@@ -68,16 +113,16 @@ The listings use `@@" "` where the style needs a space even if the tokens could 
     ::= "char" as PredefinedType {name = Char}
     ::= "bool" as PredefinedType {name = Bool}
     ::= NAME:name as ReferenceType
-    ::= @@"(" "func" @@" " "(" {_Type:arguments ; "," @@" "} ")"
-        @@" " ":" @@" " @@"(" _Type:result @@")" @@")" as FunctionType
-    ::= "variant" "<" {_Type:arguments ; "," @@" "} ">" as VariantType
+    ::= @@"(" "func" "(" {_Type:arguments ; ","} ")"
+        ":" @@"(" _Type:result @@")" @@")" as FunctionType
+    ::= "variant" "<" {_Type:arguments ; ","} ">" as VariantType
     ::= _Type:element "*" as RawPointerType
     ::= _Type:element "^" as SharedPointerType
     ::= _Type:element "?" as NullableType
     ::= _Type:element "{" "}" as EnumerableType
     ::= _Type:value "[" [_Type:key] "]" as MapType {writability = Writable}
-    ::= "observe" @@" " _Type:element "[" "]" as ObservableListType
-    ::= "const" @@" " _Type:value "[" [_Type:key] "]" as MapType {writability = Readonly}
+    ::= "observe" _Type:element "[" "]" as ObservableListType
+    ::= "const" _Type:value "[" [_Type:key] "]" as MapType {writability = Readonly}
     ::= _Type:parent "::" NAME:name as ChildType
     ::= "::" NAME:name as TopQualifiedType
     ::= "(" !_Type ")"
@@ -88,22 +133,20 @@ The listings use `@@" "` where the style needs a space even if the tokens could 
 
 [Syntax/Expressions.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) keeps the precedence ladder intact. `@@"(" _Type:type @@")"` applies to a particular occurrence, so `new (Button)()` and `typeof(int)` can use the same `_Type` rule. The two `@escaping` fields use their prepared token spellings, including the dollar sign on `FORMATSTRING`.
 
-`prefer ConstructorExpression ";"` selects the branch with a trailing semicolon. The space belongs to the repeated separator, so the last semicolon touches the closing brace.
-
 ```text
 _CtorFragment
-    ::= _Expression:key [@@" " ":" @@" " _Expression:value] as ConstructorArgument
+    ::= _Expression:key [":" _Expression:value] as ConstructorArgument
     ;
 
 _LetVariable
-    ::= NAME:name @@" " "=" @@" " _Expression:value as LetVariable
+    ::= NAME:name "=" _Expression:value as LetVariable
     ;
 
 _VirtualExpression
     ::= FORMATSTRING:value as FormatExpression
     ::= "bind" "(" _Expression:expression ")" as BindExpression
     ::= "$coroutine" ["(" NAME:name ")"] @indent _Block:statement as NewCoroutineExpression
-    ::= "new" @@" " @@"(" _Type:type @@")" "(" "using" @@" " _Expression:expression ")"
+    ::= "new" @@"(" _Type:type @@")" "(" "using" _Expression:expression ")"
         as MixinCastExpression
     ::= "$" "." NAME:name as CoOperatorExpression
     ;
@@ -136,46 +179,46 @@ _ExpPrimitive
     ::= "(" !_Expression ")"
     ::= "[" _Expression:body "]" as OrderedLambdaExpression
     ::= _Function:function as FunctionExpression
-    ::= "let" _LetVariable:variables {"," @@" " _LetVariable:variables}
-        @@" " "in" @@" " "(" _Expression:expression ")" as LetExpression
-    ::= "range" @@" " _BeginBoundary _Expression:begin "," @@" " _Expression:end _EndBoundary
+    ::= "let" _LetVariable:variables {"," _LetVariable:variables}
+        "in" "(" _Expression:expression ")" as LetExpression
+    ::= "range" _BeginBoundary _Expression:begin "," _Expression:end _EndBoundary
         as RangeExpression
-    ::= "{" [
-            _CtorFragment:arguments
-            ({_CtorFragment:arguments} | {";" @@" " _CtorFragment:arguments} ";")
-        ] "}" as ConstructorExpression
-    ::= "new" @@" " @@"(" _Type:type @@")" "(" {_Expression:arguments ; "," @@" "} ")"
+    ::= "{" (
+            _CtorFragment:arguments {_CtorFragment:arguments}
+          | {_CtorFragment:arguments ";" ; @@" "}
+        ) "}" as ConstructorExpression
+    ::= "new" @@"(" _Type:type @@")" "(" {_Expression:arguments ; ","} ")"
         as NewClassExpression
-    ::= "new" @@" " @@"(" _Type:type @@")" @indent "{" @indent_push
+    ::= "new" @@"(" _Type:type @@")" @indent "{" @indent_push
             {@indent _Declaration:declarations}
         @indent_pop @indent "}" as NewInterfaceExpression
     ::= _ExpPrimitive:parent "." "observe" "(" _Expression:expression
-            [@@" " "on" @@" " _Expression:events {"," @@" " _Expression:events}]
+            ["on" _Expression:events {"," _Expression:events}]
         ")" as ObserveExpression {observeType = SimpleObserve}
     ::= _ExpPrimitive:parent "." "observe" "as" NAME:name "(" _Expression:expression
-            [@@" " "on" @@" " _Expression:events {"," @@" " _Expression:events}]
+            ["on" _Expression:events {"," _Expression:events}]
         ")" as ObserveExpression {observeType = ExtendedObserve}
-    ::= _ExpPrimitive:function "(" [_Expression:arguments {"," @@" " _Expression:arguments}] ")"
+    ::= _ExpPrimitive:function "(" [_Expression:arguments {"," _Expression:arguments}] ")"
         as CallExpression
     ::= _ExpPrimitive:parent "." NAME:name as MemberExpression
     ::= _ExpPrimitive:parent "::" NAME:name as ChildExpression
     ::= _ExpPrimitive:first "[" _Expression:second "]" as BinaryExpression {op = Index}
-    ::= _ExpPrimitive:element @@" " _SetTestingOperator @@" " _Expression:collection
+    ::= _ExpPrimitive:element _SetTestingOperator _Expression:collection
         as SetTestingExpression
-    ::= _ExpPrimitive:expression @@" " "of" @@" " @@"(" _Type:type @@")" as InferExpression
-    ::= _ExpPrimitive:expression @@" " "is" @@" " @@"(" _Type:type @@")"
+    ::= _ExpPrimitive:expression "of" @@"(" _Type:type @@")" as InferExpression
+    ::= _ExpPrimitive:expression "is" @@"(" _Type:type @@")"
         as TypeTestingExpression {test = IsType}
-    ::= _ExpPrimitive:expression @@" " "is" "not" @@" " @@"(" _Type:type @@")"
+    ::= _ExpPrimitive:expression "is" "not" @@"(" _Type:type @@")"
         as TypeTestingExpression {test = IsNotType}
-    ::= _ExpPrimitive:expression @@" " "is" "null" as TypeTestingExpression {test = IsNull}
-    ::= _ExpPrimitive:expression @@" " "is" "not" "null" as TypeTestingExpression {test = IsNotNull}
-    ::= _ExpPrimitive:expression @@" " "as" @@" " @@"(" _Type:type @@")"
+    ::= _ExpPrimitive:expression "is" "null" as TypeTestingExpression {test = IsNull}
+    ::= _ExpPrimitive:expression "is" "not" "null" as TypeTestingExpression {test = IsNotNull}
+    ::= _ExpPrimitive:expression "as" @@"(" _Type:type @@")"
         as TypeCastingExpression {strategy = Weak}
-    ::= _ExpPrimitive:expression @@" " "as" @@" " "*" as ExpectedTypeCastExpression {strategy = Weak}
+    ::= _ExpPrimitive:expression "as" "*" as ExpectedTypeCastExpression {strategy = Weak}
     ::= "typeof" "(" _Type:type ")" as TypeOfTypeExpression
     ::= "type" "(" _Expression:expression ")" as TypeOfExpressionExpression
-    ::= "attach" "(" _Expression:event "," @@" " _Expression:function ")" as AttachEventExpression
-    ::= "detach" "(" _Expression:event "," @@" " _Expression:handler ")" as DetachEventExpression
+    ::= "attach" "(" _Expression:event "," _Expression:function ")" as AttachEventExpression
+    ::= "detach" "(" _Expression:event "," _Expression:handler ")" as DetachEventExpression
     ::= "::" NAME:name as TopQualifiedExpression
     ::= !_VirtualExpression
     ;
@@ -184,11 +227,11 @@ _Exp0
     ::= !_ExpPrimitive
     ::= "+" _Exp0:operand as UnaryExpression {op = Positive}
     ::= "-" _Exp0:operand as UnaryExpression {op = Negative}
-    ::= "not" @@" " _Exp0:operand as UnaryExpression {op = Not}
-    ::= "variant" "in" @@" " _Exp0:operand as UnaryExpression {op = VariantExtract}
-    ::= "cast" @@" " @@"(" _Type:type @@")" @@" " _Exp0:expression
+    ::= "not" _Exp0:operand as UnaryExpression {op = Not}
+    ::= "variant" "in" _Exp0:operand as UnaryExpression {op = VariantExtract}
+    ::= "cast" @@"(" _Type:type @@")" @@" " _Exp0:expression
         as TypeCastingExpression {strategy = Strong}
-    ::= "cast" @@" " "*" @@" " _Exp0:expression as ExpectedTypeCastExpression {strategy = Strong}
+    ::= "cast" "*" _Exp0:expression as ExpectedTypeCastExpression {strategy = Strong}
     ;
 
 _Exp1
@@ -249,7 +292,7 @@ _Exp9
 
 _Exp10
     ::= !_Exp9
-    ::= _Exp9:condition @@" " "?" @@" " _Exp10:trueBranch @@" " ":" @@" " _Exp10:falseBranch
+    ::= _Exp9:condition @@" " "?" @@" " _Exp10:trueBranch ":" _Exp10:falseBranch
         as IfExpression
     ;
 
@@ -265,28 +308,28 @@ _Exp11
 
 ## Statements
 
-[Syntax/Statements.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) puts the first break inside the loop and the closing break after the pop. `_ElseStat` chooses the layout after `else`. For a coroutine operator, each argument owns its leading space. Zero arguments give `$Await;` and two give `$Await a, b;`.
+[Syntax/Statements.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) puts the first break inside the loop and the closing break after the pop. `_ElseStat` chooses the layout after `else`. The lexical rules for `COROUTINE_OPERATOR` and `","` give `$Await;` for zero arguments and `$Await a, b;` for two.
 
 ```text
 _SwitchCase
-    ::= "case" @@" " _Expression:expression ":" @indent _Block:statement as SwitchCase
+    ::= "case" _Expression:expression @@! ":" @indent _Block:statement as SwitchCase
     ;
 
 @public _Block
     ::= "{" @indent_push
             {@indent _Statement:statements}
-            [@indent NAME:endLabel ":" ";"]
+            [@indent NAME:endLabel @@! ":" @@! ";"]
         @indent_pop @indent "}" as BlockStatement
     ;
 
 _ElseStat
     ::= @indent !_Block
-    ::= @@" " !_If
+    ::= !_If
     ;
 
 _If
-    ::= "if" @@" " "("
-            ["var" NAME:name @@" " ":" @@" " _Type:type @@" " "=" @@" "]
+    ::= "if" "("
+            ["var" NAME:name ":" _Type:type "="]
             _Expression:expression ")"
         @indent _Block:trueBranch
         +[@indent "else" _ElseStat:falseBranch] as IfStatement
@@ -298,31 +341,31 @@ _ForOperator
     ;
 
 _VirtualStatement
-    ::= "switch" @@" " "(" _Expression:expression ")"
+    ::= "switch" "(" _Expression:expression ")"
         @indent "{" @indent_push
             {@indent _SwitchCase:caseBranches}
-            [@indent "default" ":" @indent _Block:defaultBranch]
+            [@indent "default" @@! ":" @indent _Block:defaultBranch]
         @indent_pop @indent "}" as SwitchStatement
-    ::= "for" @@" " "(" NAME:name _ForOperator @@" " _Expression:collection ")"
+    ::= "for" "(" NAME:name _ForOperator _Expression:collection ")"
         @indent _Block:statement as ForEachStatement
     ;
 
 _CoStatement
     ::= "$pause" (";" | @indent _Block:statement) as CoPauseStatement
-    ::= ["var" NAME:varName @@" " "=" @@" "] COROUTINE_OPERATOR:opName
-        {@@" " _Expression:arguments ; ","} ";" as CoOperatorStatement
+    ::= ["var" NAME:varName "="] COROUTINE_OPERATOR:opName
+        {_Expression:arguments ; ","} ";" as CoOperatorStatement
     ;
 
 @public @parser _CoProvider
-    ::= ("$" | COROUTINE_OPERATOR:name @@" ") _Block:statement as CoProviderStatement
+    ::= ("$" | COROUTINE_OPERATOR:name) _Block:statement as CoProviderStatement
     ;
 
 _StateSwitchHead
-    ::= "$switch" @@" " "(" "raise" ")" as StateSwitchStatement {type = Default}
-    ::= "$switch" @@" " "(" "continue" ")" as StateSwitchStatement {type = Pass}
-    ::= "$switch" @@" " "(" "continue" "," @@" " "return" ")" as StateSwitchStatement {type = PassAndReturn}
-    ::= "$switch" @@" " "(" ")" as StateSwitchStatement {type = Ignore}
-    ::= "$switch" @@" " "(" "return" ")" as StateSwitchStatement {type = IgnoreAndReturn}
+    ::= "$switch" "(" "raise" ")" as StateSwitchStatement {type = Default}
+    ::= "$switch" "(" "continue" ")" as StateSwitchStatement {type = Pass}
+    ::= "$switch" "(" "continue" "," "return" ")" as StateSwitchStatement {type = PassAndReturn}
+    ::= "$switch" "(" ")" as StateSwitchStatement {type = Ignore}
+    ::= "$switch" "(" "return" ")" as StateSwitchStatement {type = IgnoreAndReturn}
     ;
 
 _StateSwitchArgument
@@ -331,8 +374,8 @@ _StateSwitchArgument
 
 _StateSwitchCase
     ::= "case" NAME:name "("
-            [_StateSwitchArgument:arguments {"," @@" " _StateSwitchArgument:arguments}]
-        ")" ":" @indent _Block:statement as StateSwitchCase
+            [_StateSwitchArgument:arguments {"," _StateSwitchArgument:arguments}]
+        ")" @@! ":" @indent _Block:statement as StateSwitchCase
     ;
 
 _StateStatement
@@ -340,9 +383,9 @@ _StateStatement
         @indent "{" @indent_push
             {@indent _StateSwitchCase:caseBranches}
         @indent_pop @indent "}"
-    ::= "$goto_state" @@" " NAME:name "(" {_Expression:arguments ; "," @@" "} ")" ";"
+    ::= "$goto_state" NAME:name "(" {_Expression:arguments ; ","} ")" ";"
         as StateInvokeStatement {type = Goto}
-    ::= "$push_state" @@" " NAME:name "(" {_Expression:arguments ; "," @@" "} ")" ";"
+    ::= "$push_state" NAME:name "(" {_Expression:arguments ; ","} ")" ";"
         as StateInvokeStatement {type = Push}
     ;
 
@@ -352,13 +395,13 @@ _StateStatement
     ::= _Variable:variable as VariableStatement
     ::= "break" ";" as BreakStatement
     ::= "continue" ";" as ContinueStatement
-    ::= "return" [@@" " _Expression:expression] ";" as ReturnStatement
-    ::= "delete" @@" " _Expression:expression ";" as DeleteStatement
-    ::= "raise" [@@" " _Expression:expression] ";" as RaiseExceptionStatement
+    ::= "return" [_Expression:expression] ";" as ReturnStatement
+    ::= "delete" _Expression:expression ";" as DeleteStatement
+    ::= "raise" [_Expression:expression] ";" as RaiseExceptionStatement
     ::= !_If
-    ::= "while" @@" " "(" _Expression:condition ")" @indent _Block:statement as WhileStatement
+    ::= "while" "(" _Expression:condition ")" @indent _Block:statement as WhileStatement
     ::= "try" @indent _Block:protectedStatement
-        [@indent "catch" @@" " "(" NAME:name ")" @indent _Block:catchStatement]
+        [@indent "catch" "(" NAME:name ")" @indent _Block:catchStatement]
         [@indent "finally" @indent _Block:finallyStatement] as TryStatement
     ::= _Expression:expression ";" as ExpressionStatement
     ::= !_VirtualStatement
@@ -373,11 +416,11 @@ _StateStatement
 
 ```text
 _StateInput
-    ::= "$state_input" @@" " NAME:name "(" {_FunctionArgument:arguments ; "," @@" "} ")" ";" as StateInput
+    ::= "$state_input" NAME:name "(" {_FunctionArgument:arguments ; ","} ")" ";" as StateInput
     ;
 
 _StateDecl
-    ::= "$state" @@" " ("default" | NAME:name) "(" {_FunctionArgument:arguments ; "," @@" "} ")"
+    ::= "$state" ("default" | NAME:name) "(" {_FunctionArgument:arguments ; ","} ")"
         @indent _Block:statement as StateDeclaration
     ;
 
@@ -389,7 +432,7 @@ _StateMachine
     ;
 
 _Attribute
-    ::= "@" NAME:category ":" NAME:name ["(" _Expression:value ")"] as Attribute
+    ::= "@" NAME:category @@! ":" @@! NAME:name ["(" _Expression:value ")"] as Attribute
     ;
 
 _Namespace
@@ -400,11 +443,11 @@ _Namespace
     ;
 
 _FunctionArgument
-    ::= {_Attribute:attributes @@" "} NAME:name @@" " ":" @@" " _Type:type as FunctionArgument
+    ::= {_Attribute:attributes @@" "} NAME:name ":" _Type:type as FunctionArgument
     ;
 
 _FunctionArgumentList
-    ::= "(" {_FunctionArgument:arguments ; "," @@" "} ")" as partial FunctionDeclaration
+    ::= "(" {_FunctionArgument:arguments ; ","} ")" as partial FunctionDeclaration
     ;
 
 _FunctionStat
@@ -413,8 +456,8 @@ _FunctionStat
     ;
 
 _FunctionBody
-    ::= "(" {_FunctionArgument:arguments ; "," @@" "} ")"
-        @@" " ":" @@" " @@"(" _Type:returnType @@")"
+    ::= "(" {_FunctionArgument:arguments ; ","} ")"
+        ":" @@"(" _Type:returnType @@")"
         (@indent _FunctionStat:statement | ";") as partial FunctionDeclaration
     ;
 
@@ -426,21 +469,21 @@ _FunctionKind
 
 @public _Function
     ::= _FunctionKind NAME:name _FunctionBody as FunctionDeclaration {anonymity = Named}
-    ::= _FunctionKind @@" " _FunctionBody as FunctionDeclaration {anonymity = Anonymous}
+    ::= _FunctionKind _FunctionBody as FunctionDeclaration {anonymity = Anonymous}
     ;
 
 @public _Variable
-    ::= "var" NAME:name [@@" " ":" @@" " _Type:type]
-        @@" " "=" @@" " _Expression:expression ";" as VariableDeclaration
+    ::= "var" NAME:name [":" _Type:type]
+        "=" _Expression:expression ";" as VariableDeclaration
     ;
 
 _Event
-    ::= "event" NAME:name "(" {_Type:arguments ; "," @@" "} ")" ";" as EventDeclaration
+    ::= "event" NAME:name "(" {_Type:arguments ; ","} ")" ";" as EventDeclaration
     ;
 
 _Property
-    ::= "prop" NAME:name @@" " ":" @@" " _Type:type
-        "{" NAME:getter ["," @@" " NAME:setter] [@@" " ":" @@" " NAME:valueChangedEvent] "}"
+    ::= "prop" NAME:name ":" _Type:type
+        "{" NAME:getter ["," NAME:setter] [":" NAME:valueChangedEvent] "}"
         as PropertyDeclaration
     ;
 
@@ -449,7 +492,7 @@ _StaticInit
     ;
 
 _BaseConstructorCall
-    ::= _Type:type "(" [_Expression:arguments {"," @@" " _Expression:arguments}] ")"
+    ::= _Type:type "(" [_Expression:arguments {"," _Expression:arguments}] ")"
         as BaseConstructorCall
     ;
 
@@ -459,8 +502,10 @@ _ConstructorType
     ;
 
 _Constructor
-    ::= _ConstructorType @@" " "(" {_FunctionArgument:arguments ; "," @@" "} ")"
-        [@indent_push @indent ":" {_BaseConstructorCall:baseConstructorCalls ; @indent ","} @indent_pop]
+    ::= _ConstructorType "(" {_FunctionArgument:arguments ; ","} ")"
+        [@indent_push
+            @indent ":" @@! {_BaseConstructorCall:baseConstructorCalls ; @indent "," @@!}
+        @indent_pop]
         @indent _Block:statement as ConstructorDeclaration
     ;
 
@@ -469,7 +514,7 @@ _Destructor
     ;
 
 _ClassBody
-    ::= [@@" " ":" @@" " {_Type:baseTypes ; "," @@" "}]
+    ::= [":" {_Type:baseTypes ; ","}]
         @indent "{" @indent_push
             {@indent _Declaration:declarations}
             [@indent _StateMachine:declarations]
@@ -491,16 +536,16 @@ _EnumItemInt
     ;
 
 _EnumItemFlags
-    ::= _EnumItemInt:intersections {@@" " "|" @@" " _EnumItemInt:intersections}
+    ::= _EnumItemInt:intersections {"|" _EnumItemInt:intersections}
         as partial EnumItem {kind = Intersection}
     ;
 
 _EnumItem
-    ::= {_Attribute:attributes @indent} NAME:name @@" " "=" @@" " _EnumItemNumber "," as EnumItem
+    ::= {_Attribute:attributes @indent} NAME:name "=" _EnumItemNumber "," as EnumItem
     ;
 
 _EnumItemWithFlags
-    ::= {_Attribute:attributes @indent} NAME:name @@" " "=" @@" "
+    ::= {_Attribute:attributes @indent} NAME:name "="
         (_EnumItemNumber | _EnumItemFlags) "," as EnumItem
     ;
 
@@ -516,7 +561,7 @@ _Enum
     ;
 
 _StructMember
-    ::= {_Attribute:attributes @indent} NAME:name @@" " ":" @@" " _Type:type ";" as StructMember
+    ::= {_Attribute:attributes @indent} NAME:name ":" _Type:type ";" as StructMember
     ;
 
 _Struct
@@ -536,7 +581,7 @@ _APConfig
     ::= "{" "not" "observe" "}"
             as partial AutoPropertyDeclaration
             {configConst = Writable, configObserve = NotObservable}
-    ::= "{" "const" "," @@" " "not" "observe" "}"
+    ::= "{" "const" "," "not" "observe" "}"
             as partial AutoPropertyDeclaration
             {configConst = Readonly, configObserve = NotObservable}
     ;
@@ -548,12 +593,12 @@ _AutoPropertyKind
     ;
 
 _AutoProperty
-    ::= _AutoPropertyKind NAME:name @@" " ":" @@" " _Type:type
-        [@@" " "=" @@" " _Expression:expression] @@" " _APConfig as AutoPropertyDeclaration
+    ::= _AutoPropertyKind NAME:name ":" _Type:type
+        ["=" _Expression:expression] @@" " _APConfig as AutoPropertyDeclaration
     ;
 
 _CastResultInterface
-    ::= "$interface" @@" " NAME:name @@" " ":" @@" " _Type:baseType "<" _Type:elementType ">" ";"
+    ::= "$interface" NAME:name ":" _Type:baseType "<" _Type:elementType ">" ";"
         as CastResultInterfaceDeclaration
     ;
 
@@ -593,7 +638,7 @@ _UsingItem
     ;
 
 _UsingPath
-    ::= "using" @@" " _UsingItem:items {"::" _UsingItem:items} ";" as ModuleUsingPath
+    ::= "using" _UsingItem:items {"::" _UsingItem:items} ";" as ModuleUsingPath
     ;
 
 _ModuleBody
@@ -694,17 +739,17 @@ The reference is `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExp
 
 ## Size
 
-Count a clause once if it contains any inline printer hint. Count each pair of explicit parentheses as one pair, and each matched push and pop as one scope. The table counts the syntax listings alone.
+Count a clause once if it contains any inline printer hint. The table counts the five syntax listings alone. Each forced pair and each indentation scope contributes two individual hints.
 
-| File | Rules | Clauses | Annotated clauses | Spaces | Forced pairs | `@indent` | Scopes |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Types | 1 | 23 | 4 | 7 | 2 | 0 | 0 |
-| Expressions | 20 | 91 | 27 | 48 | 8 | 4 | 1 |
-| Statements | 13 | 37 | 24 | 30 | 0 | 24 | 3 |
-| Declarations | 35 | 60 | 27 | 45 | 1 | 33 | 7 |
-| Module | 5 | 7 | 2 | 1 | 0 | 4 | 0 |
-| **Total** | **74** | **218** | **84** | **131** | **11** | **65** | **11** |
+| File | Rules | Clauses | Annotated clauses | Spaces | `@@!` | Forced pairs | `@indent` | Scopes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Types | 1 | 23 | 1 | 0 | 0 | 2 | 0 | 0 |
+| Expressions | 20 | 91 | 11 | 4 | 0 | 8 | 4 | 1 |
+| Statements | 13 | 37 | 11 | 0 | 5 | 0 | 24 | 3 |
+| Declarations | 35 | 60 | 18 | 2 | 4 | 1 | 33 | 7 |
+| Module | 5 | 7 | 1 | 0 | 0 | 0 | 4 | 0 |
+| **Total** | **74** | **218** | **42** | **6** | **9** | **11** | **65** | **11** |
 
-The five syntax files contain **240 individual hints**. This counts both halves of each pair. The 131 spaces account for over half of them. From `_Exp1` through `_Exp11`, only the conditional expression in `_Exp10` needs inline hints.
+The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves **124 individual hints**. The shared `@lexical` block adds 16 nonblank lines to `Printer.txt`, bringing it from 25 to **41**. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
 
 `Printer.txt` declares one predicate and seven custom functions. Its eight entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.
