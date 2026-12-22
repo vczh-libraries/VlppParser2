@@ -4,13 +4,7 @@
 
 ### ToString
 
-- AST `ToString`:
-  - Escaping and Unescaping pairs (instead of only unescaping).
-  - Calculate ambiguous **ToString** cases.
-    - Decision is made only based on field (including indirect field) types.
-  - Generate **ToString** algorithm.
-  - Consider how to add formatting options.
-- DSL syntax written in main class/function XML comment.
+- AST `ToString`: [README.md](./doc/planning/ToString/README.md)
 
 ### Error Recovery
 
