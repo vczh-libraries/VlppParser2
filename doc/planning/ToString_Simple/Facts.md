@@ -42,6 +42,21 @@ Several cases distinguish exact legacy output from printing a string that parses
 
 A comparison against existing output must include these cases. A parse-after-print test alone would miss changes in compatibility or attribute them to the wrong component.
 
+## Workflow ambiguity probes
+
+The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) introduce a repetition that can be empty. Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` also preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) stores the two kinds of member in separate arrays.
+
+The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
+
+Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.md#checking-the-algorithm), 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
+
+| Input to `_Expression` | Internal diagnostic | Count with this diagnostic |
+| --- | --- | ---: |
+| `a in b * c + d * e` | `Execution range starts past its end.` | 16 |
+| `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 |
+
+These two examples reproduce unexpected parser failures. Their cause is open. The independent derivation count establishes that the inputs are ambiguous.
+
 ## InstanceQuery
 
 `<GacUI repo>/Source/Compiler/InstanceQuery/Syntax/Syntax.txt` builds a `PrimaryQuery` through reuse clauses carrying separate enum assignments. `QPrimary` also accepts `"(" !QueryRoot ")"`. The two precedence levels `Query1` and `Query2` both create `SetQuery`. The lexer uses the same asterisk for a wildcard and intersection.

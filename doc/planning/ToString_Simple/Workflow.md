@@ -16,16 +16,24 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
     var fullParentheses : bool = true;
 }
 
+// Request extra parentheses in the legacy style, except for indexing.
 @predicate NeedParentheses;
 
+// Print expandedExpression when available, otherwise print the original expression.
 @custom VirtualCfeExpression, VirtualCseExpression = Expanded;
+// Apply the same choice to expandedStatement.
 @custom VirtualCseStatement = ExpandedStatement;
+// Print expandedDeclarations when nonempty. For a raw state machine, print inputs before states.
 @custom VirtualCfeDeclaration, VirtualCseDeclaration = ExpandedDeclarations;
 
+// Omit an empty base-call colon and match the old constructor parameter layout.
 @custom ConstructorDeclaration = ConstructorLayout;
+// Omit an empty base-type colon and leave a blank line between members.
 @custom ClassDeclaration = ClassLayout;
 
+// Only the list needs an extra unindented line break between declarations.
 @custom NamespaceDeclaration.declarations, NewInterfaceExpression.declarations = DeclarationList;
+// Apply the caller's base indentation to content lines and leave blank lines and EOF clean.
 @custom Module = ModuleLayout;
 
 @lexical
@@ -714,11 +722,11 @@ class Counter : system::StateMachine
 
 The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast is a `wrap` preference.
 
-Membership is a limit of the precedence example. The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). In `(a in b) and c`, dropping the inner pair could move `and c` into the collection operand. The listing follows the reference printer for standalone `a in b`. A conservative style can add `wrap SetTestingExpression;` to group every membership test, including standalone ones.
+The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). With extra parentheses disabled, print `(a in b) and c` for one tree and `a in (b and c)` for the other. Both `a in b and c` and `(a in b and c)` are ambiguous. A blanket `wrap SetTestingExpression;` alone would leave the second tree ambiguous. The [selection algorithm](Algorithm.md#when-a-child-can-take-the-next-operator) derives both placements while leaving a standalone `a in b` alone.
 
 ## What still needs the application
 
-The following contracts explain the seven `@custom` declarations. A replacement can call generated child printers at the current depth. The marked grammar remains visible even for nodes with custom behavior, so the ordinary layout and the cost of matching `WfPrint` can be compared.
+The seven names to the right of `=` are application-supplied C++ functions. The first three select compiler expansions. The other four implement spelling and layout choices. Both uses share `@custom` for now. A class selector covers the whole node, including instances of derived classes. A field selector delegates only the indicated repetition. A replacement can call generated child printers at the current depth.
 
 | Name | When the application takes over |
 | --- | --- |
@@ -732,7 +740,7 @@ The following contracts explain the seven `@custom` declarations. A replacement 
 
 Two grammar details account for much of this work.
 
-- Both `_Constructor` and `_ClassBody` have an optional colon followed by a zero-or-more repetition inside the optional. With an empty list the AST cannot distinguish an omitted colon from a bare colon. The [selection rules](Generation.md#choosing-an-output) require that choice to be explicit. The state machine has a different loss of information. Its two arrays cannot reconstruct the source interleaving.
+- Both `_Constructor` and `_ClassBody` have an optional colon followed by a zero-or-more repetition inside the optional. With an empty list the AST cannot distinguish an omitted colon from a bare colon. [Requiring a first element](Algorithm.md#the-optional-colon) would remove this choice in both places. The state machine has a different loss of information. Its two arrays cannot reconstruct the source interleaving.
 - At positive depth, `@indent @indent` would put spaces on an otherwise empty line. `DeclarationList` inserts the extra line ending before the item's `@indent`. A single `@indent` per statement is sufficient for ordinary blocks.
 
 The reference is `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Its constructor and state parameter loops omit parameter attributes. For exact compatibility, `ConstructorLayout` and the state machine branch of `ExpandedDeclarations` follow those loops. The common `_FunctionArgument` rule shows how to retain the attributes instead. The same source spells unary negation as `!` and omits the dollar signs from `$switch` and `$push_state`. This sample keeps all three grammar spellings.
@@ -750,6 +758,6 @@ Count a clause once if it contains any inline printer hint. The table counts the
 | Module | 5 | 7 | 1 | 0 | 0 | 0 | 4 | 0 |
 | **Total** | **74** | **218** | **42** | **6** | **9** | **11** | **65** | **11** |
 
-The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves **124 individual hints**. The shared `@lexical` block adds 16 nonblank lines to `Printer.txt`, bringing it from 25 to **41**. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
+The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves **124 individual hints**. The shared `@lexical` block adds 16 lines of code to `Printer.txt`, bringing it from 25 to **41** excluding comments and blank lines. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
 
 `Printer.txt` declares one predicate and seven custom functions. Its eight entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.

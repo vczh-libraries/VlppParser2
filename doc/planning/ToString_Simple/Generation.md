@@ -147,7 +147,7 @@ Execute the separator only between successive items, exactly once per gap. Empty
 
 `@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a nonempty spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With [Workflow's](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
 
-Visible tokens participate in lexical boundary checks and output positions. The author must choose a spelling valid at that position. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
+Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
 
 ### Checking indentation balance
 
@@ -165,8 +165,10 @@ The unit of dispatch is **the requested rule and the current node**. Derive the 
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element. A branch cannot drop nonempty children. Fields outside the grammar, such as a compiler's cached expansion, contribute no constraints.
-3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
-4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preferred arm that cannot represent the data is ineligible.
+3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check that the complete spelling parses back to the intended tree in context. Account for competing parses and priorities. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
+4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preference cannot make an unsafe spelling eligible. Within the chosen form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
+
+The [selection algorithm](Algorithm.md) details how to combine field writes, partition lists and establish safety for supported grammar fragments. The generated printer can choose between proven plans without running the parser at print time.
 
 An optional without recoverable presence, a lost token spelling, or two incompatible ways to split one list can make a decision impossible. Fail printer generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
 
@@ -196,9 +198,9 @@ Print_Exp2(node->second.Obj());
 
 `_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
 
-Prefer a direct path. If the position requires grouping or a `wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per node and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
+For this ladder, choose the direct path when available. If the position requires grouping or a `wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
 
-This derivation covers the layered examples. A general GLR grammar can have competing wrappers or a child that absorbs a following operator. Where the grammar does not establish a safe choice, require a preference for a valid path or an explicit implementation. The AST cannot recover redundant parentheses from the input.
+Keep competing placements when direct reachability leaves a forward ambiguity. Workflow permits both trees for `a in b and c`. The [infix algorithm](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) chooses `(a in b) and c` or `a in (b and c)` from the target tree. Enclosing the whole expression helps neither. A general GLR grammar can also have [trees with no unique spelling](Algorithm.md#a-tree-with-no-unique-spelling).
 
 ## Custom printing
 

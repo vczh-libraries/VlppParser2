@@ -191,6 +191,7 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
 }
 
 @predicate NeedParentheses;
+// Use the compiler's expandedExpression if available, otherwise print the original node.
 @custom VirtualCfeExpression, VirtualCseExpression = Expanded;
 
 @lexical
@@ -332,6 +333,7 @@ Each block balances its own push. If `run()` is the last statement in the file, 
 Suppose an application stores a column count for certain JSON arrays in a separate table. The AST for `[1,2,3,4]` has no way to tell a row of four numbers from a two-by-two matrix. The per-container `multiline` flag cannot select individual row breaks. Add one declaration alongside the JSON printer.
 
 ```text
+// Use the application's column count for the items. JArray still prints both brackets.
 @custom Array.items = Rows;
 ```
 

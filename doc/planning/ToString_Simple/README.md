@@ -34,8 +34,10 @@
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
 6. [Lexical formatting](Generation.md#lexical-formatting), [local overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators)
 7. [Complete Workflow printer](Workflow.md) with [spacing rules](Workflow.md#spacing), [constructor separators](Workflow.md#constructor-separators), [all five syntax files](Workflow.md#types), [application hooks](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
+8. [Choosing syntax from an AST](Algorithm.md), including [optional punctuation](Algorithm.md#the-optional-colon), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [minimizing parentheses](Algorithm.md#choosing-the-fewest-grouping-pairs) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
 
 ## Facts
 
 - [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
 - [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
+- [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-the-algorithm)
