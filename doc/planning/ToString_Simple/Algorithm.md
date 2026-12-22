@@ -12,6 +12,8 @@ Fix the entry rule, target tree `T` and formatting options. Let `P` be the resul
 
 **The default is `P == T`.** Compare concrete classes, enum and token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. An application that normalizes data must name its target first. For example, [XML](Examples.md#xml) redirects the closing name and the [legacy Workflow range option](Workflow.md#printertxt) deliberately replaces the end boundary. Test these policies against the normalized tree.
 
+With [`@desugar`](#selecting-after-desugaring), `T` is the tree obtained by following the enabled, populated replacement fields at each occurrence. Compare the grammar-owned fields of that tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
+
 | What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
 | Several strings give one tree | `a`, `(a)`, `((a))` | Pick a canonical spelling in context. |
@@ -116,7 +118,7 @@ If a bare colon is a grammar bug, require the first element inside the optional.
 [":" _Type:baseTypes {"," _Type:baseTypes}]
 ```
 
-Now the skip path requires zero elements and the take path requires at least one. The generator can emit a count test with no user code. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original grammar for comparison. Its C++ hooks choose omission today and also handle separate layout details.
+Now the skip path requires zero elements and the take path requires at least one. The generator can emit a count test with no user code. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original grammar for comparison. Its [constructor and class overrides](Workflow.md#what-still-needs-the-application) omit the colon for empty lists and also handle layout.
 
 ### Lists and alternatives
 
@@ -129,6 +131,58 @@ Use one cursor per repeated field for the current object. An alternative sees a 
 For one list, derive the accepted element sequences for each arm using the classes, enum tests and child-rule constraints above. A loop followed by a suffix needs a valid split. For example, `{Item:items} Last:items` may have to reserve the last element even if `Item` accepts it. A greedy loop can consume too much. For a finite set of element tests, a finite automaton over these tests can identify legal splits and detect overlapping output paths. Retain the split's output operations when merging states.
 
 A parser loop can consume tokens without consuming AST data, as in `{","}`. In reverse this gives unbounded choices for the same object. Detect a repeatable path with no field or cursor progress and require an explicit policy before generating a loop. A separator may supply progress even when the item alone does not.
+
+## Selecting after desugaring
+
+Resolve the [replacement field](Generation.md#desugaring) before looking up a body by concrete class. For a **single pointer**, keep the incoming rule and continuation. The parent may have several possible child rules, so test the replacement against each viable slot before committing to an alternative. For an **array**, [rebuild the parent's logical sequence](#splicing-an-array-into-its-parent) before assigning any item to a slot.
+
+```text
+planOccurrence(original, requested, continuation, inherited):
+    node = original
+    while a pointer desugar declaration applies to node:
+        if its condition is false or its field is null: break
+        remember node as the origin of this replacement
+        node = the field value
+        reject a cycle on this active path
+    plans = match(node, requested, continuation, inherited)
+    return plans with the original range markers around the replacement
+```
+
+Do this once per occurrence, before the node's own layout guards, `wrap` tests and `@format` dispatch. Reuse and grouping stay within that occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
+
+Two [Workflow cases](Facts.md#workflow-expansion-fields) illustrate different effects.
+
+| Incoming request | Before expansion | After expansion |
+| --- | --- | --- |
+| `_Exp2` for the right operand of `&` | A format string fits directly as a primitive. | The [new binary expression](Examples.md#printing-an-expanded-expression) needs a group. Recompute both its precedence and the boundary exposed to the parent. |
+| `_FunctionStat` for a function body | A coroutine provider takes the `!_CoProvider` arm. | Its replacement block takes the `!_Block` arm. Committing to `_CoProvider` first would reject a valid function. |
+
+A caller explicitly asking for `_CoProvider` alone cannot print that block under the same rule. A convenience API that accepts any statement can select an entry from the effective node, using `_Statement` for the block. Preserve a caller's explicit entry choice.
+
+Use the effective subtree for operand states and grouping costs. Keep replaced nodes on the active path until the selected subtree is complete. A later sibling can reuse the same object. Cache decisions with the requested context and relevant option values. When emitting, open the original ranges from outermost to innermost, print the selected node once with its own markers, then close in reverse order. The original and replacement can share the same span including necessary parentheses. Skipped children emit no tokens or range events.
+
+### Splicing an array into its parent
+
+For `@desugar C.children;`, the occurrence being replaced is the **owner** of `children`. If a parent holds `[A, X, D]` and `X.children` holds `[B, C]`, its effective array is `[A, B, C, D]`. The [container check](Diagnostics.md#checking-array-replacements) ensures that every occurrence of this owner has an array to receive the new items.
+
+```text
+expandItem(node, inherited, origins):
+    reject a cycle on the active occurrence path
+    link = applicable desugar declaration for node
+    if link is absent, disabled, null or empty:
+        yield (node, origins)
+    else if link is a pointer:
+        expandItem(link.value, inherited, origins + node)
+    else:
+        for child in link.value in order:
+            expandItem(child, inherited, origins + node)
+```
+
+Concatenate these results for all elements of **one field** in the parent's formatting scope. Keep the original AST intact. Use this sequence for every count, presence test, cursor, split and child request involving that field. A yielded occurrence is already resolved. Keep its origin path active when descending into its children. A cyclic expansion is invalid even when the field's declared type allows recursion.
+
+For [Workflow class members](Workflow.md#printing-declaration-lists), a final state machine can expand to ordinary declarations. Matching the optional suffix before this step would commit all of them to the wrong rule. Match the entire new sequence against the repetition and suffix together. A type-correct array can still violate the grammar, for example by leaving a raw state machine before another member.
+
+The parent supplies one separator per gap in the resulting sequence, including both edges of an expansion when neighbors exist. With comma separation the example prints `A, B, C, D`. The range of `X` covers `B, C`, excluding both outside separators. Open its marker at the first replacement and close it after the last. Nested expansions nest their markers. A [format override](Generation.md#custom-printing) receives the same planned items and origins. An override for `X` itself runs only if `X` survives.
 
 ## Checking a child in context
 

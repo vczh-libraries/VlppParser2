@@ -42,6 +42,19 @@ Several cases distinguish exact legacy output from printing a string that parses
 
 A comparison against existing output must include these cases. A parse-after-print test alone would miss changes in compatibility or attribute them to the wrong component.
 
+## Workflow expansion fields
+
+The [expression](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/ExpressionsVirtual.txt) and [statement](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/StatementsVirtual.txt) definitions store a single replacement. Both `VirtualCfeExpression` and `VirtualCseExpression` declare `expandedExpression : Expression`. `VirtualCseStatement` declares `expandedStatement : Statement`. In `<Workflow repo>/Source/Parser/WfExpression.cpp`, the visitor prints the pointed-to node between the original node's `BeforePrint` and `AfterPrint` calls. A null field continues dispatch to the original derived class.
+
+- In `<Workflow repo>/Source/Analyzer/WfAnalyzer_ContextFreeDesugar.cpp`, a format string such as `$"hi $(name)"` becomes a string literal and an expression joined by `WfBinaryOperator::FlagAnd`. Its [`&` production](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L103) requests `_Exp2` for the right operand.
+- In `<Workflow repo>/Source/Analyzer/WfAnalyzer_ExpandStatement.cpp`, a coroutine provider receives a block as its expansion. A [function body](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) admits both forms through `_FunctionStat`.
+
+The [declaration classes](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/DeclsVirtual.txt) instead store `expandedDeclarations : Declaration[]`. The handwritten printer emits the original attributes before dispatch. For a nonempty list it recursively prints each declaration, including its own attributes, with a blank line between entries. An empty list falls through to the original declaration.
+
+Checking the [Workflow AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) for fields capable of holding an `AutoPropertyDeclaration`, `CastResultInterfaceDeclaration` or `StateMachineDeclaration` gives six arrays. Four are named `declarations` on `Module`, `ClassDeclaration`, `NamespaceDeclaration` and `NewInterfaceExpression`. The other two are the expansion fields themselves. The scalar `FunctionExpression.function` and `VariableStatement.variable` fields accept only `FunctionDeclaration` and `VariableDeclaration` respectively. Neither type admits any of the three expandable classes.
+
+An automatic property named `Name` can expand to a declaration named `<prop>Name`. The [source lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt#L114) cannot read that spelling as a single `NAME`. How Workflow should recognize compiler-generated names is a deferred grammar question. The printer design leaves these names outside the round-trip examples and adds no special handling for them.
+
 ## Workflow ambiguity probes
 
 The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) introduce a repetition that can be empty. Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` also preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) stores the two kinds of member in separate arrays.

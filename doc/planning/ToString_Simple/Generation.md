@@ -39,14 +39,14 @@ This is the longer, equivalent form of the JSON example. The first matching bran
 
 A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `wrap BinaryExpression if NeedParentheses;` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
 
-ParserGen resolves predicate names from declarations and rejects unknown or ambiguous names. Generated C++ declares the external functions with `extern` and calls them directly. The application supplies the definitions at link time. The C++ naming and signature conventions remain open.
+ParserGen resolves predicate names from declarations and rejects unknown or ambiguous names. Each predicate becomes a pure virtual `bool` member of the [printer visitor](#the-generated-printer-visitor). Use the most specific common AST base of all its uses. For example, both JSON predicates take `Ptr<JsonNode>` because they apply to `JsonObject` and `JsonArray`. Workflow's `NeedParentheses` takes `Ptr<WfBinaryExpression>`. Require a common type and report incompatible uses at their declarations.
 
 ## Formatting scope
 
-`@format` declares the printer's options. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
+`@format Name { ... }` declares the printer's options. The braces distinguish an options type from a [format override](#custom-printing) such as `@format Module;`. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
 
-1. On entry to a rule, inherit the current formatting values.
-2. Test the rule's guards in source order against the inherited values and current node. Apply the first matching set of assignments to the local `@internal` fields. A final `else` supplies a fallback. Unassigned fields keep their inherited values.
+1. On entry to a rule, inherit the current formatting values. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
+2. Test the rule's guards in source order against the inherited values and the resulting node. Apply the first matching set of assignments to the local `@internal` fields. A final `else` supplies a fallback. Unassigned fields keep their inherited values.
 3. Emit the selected clause. Child calls inherit this local formatting and may make their own decisions.
 4. On return, restore the caller's values before printing any following separator, sibling or closing delimiter.
 
@@ -157,14 +157,37 @@ After expanding defaults, require both ends of a pair to use the same condition.
 
 For example, `{@indent_push JValue:items ; ","} @indent_pop` must fail generation. The push would run once per item while the pop would run once per array. Report the unmatched hint and the boundary it crosses.
 
+## Desugaring
+
+```text
+@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseStatement.expandedStatement;
+@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+```
+
+Each declaration names an AST class and an AST field. It applies to instances of that class and its subclasses. The field name comes directly from the AST definition. A grammar with a field named `Expand` could write `@desugar VirtualCfeExpression.Expand;`. Workflow calls its field [`expandedExpression`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/ExpressionsVirtual.txt).
+
+The optional argument names a boolean formatting field. Omit it to enable the declaration unconditionally. When disabled, leave the node alone. When enabled, the field type determines what happens.
+
+| Field type | No expansion | Populated field |
+| --- | --- | --- |
+| AST pointer | Null keeps the original node. | Use the replacement in the [same slot](Algorithm.md#selecting-after-desugaring). |
+| Array of AST nodes | An empty array keeps the original node. | [Splice the elements](Algorithm.md#splicing-an-array-into-its-parent) in order at the original index of the parent's array. |
+
+The application prepares the expansion. ParserGen follows the links recursively without changing the input AST. The enclosing list supplies the grammar, separators and indentation for all resulting elements. In particular, the empty array convention preserves unexpanded Workflow declarations. It cannot express deletion.
+
+Resolve the field and condition at generation time. Reject conflicting selectors for the same concrete class, unknown fields, non-boolean flags and token or enum targets. For an array, [prove that the owner can occur only as a list element](Diagnostics.md#checking-array-replacements) and that every destination accepts the replacement element type. Check the resulting sequence against the parent's grammar.
+
 ## Choosing an output
 
 Work on [validated grammar rules](../../SyntaxValidation.md) after switch specialization, while the generator can still identify each source alternative and field capture. Keep the original repetition and separator together. Do this before automaton optimizations erase the structure needed for printing.
 
-Start with **the requested rule and the current node**. Retain [the surrounding syntax](Algorithm.md#checking-a-child-in-context) when a child can take tokens from its parent. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
+Start with **the requested rule and the node selected by desugaring**. Retain [the surrounding syntax](Algorithm.md#checking-a-child-in-context) when a child can take tokens from its parent. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
-2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element. A branch cannot drop nonempty children. Fields outside the grammar, such as a compiler's cached expansion, contribute no constraints.
+2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `@desugar`.
 3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
 4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preference cannot make an unsafe spelling eligible. Within the chosen form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
 
@@ -185,11 +208,11 @@ In a layered expression grammar, follow bare reuse edges to find the clauses dir
 For example, Workflow declares subtraction with `_Exp3:first` and `_Exp2:second`. The generated body with infix spacing amounts to
 
 ```cpp
-Print_Exp3(node->first.Obj());
+Print_Exp3(node->first);
 Space();
 Literal(L"-");
 Space();
-Print_Exp2(node->second.Obj());
+Print_Exp2(node->second);
 ```
 
 `_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
@@ -202,12 +225,68 @@ The same [context check for a preferred optional](Algorithm.md#dangling-else-wit
 
 ## Custom printing
 
-A predicate chooses between layouts that the DSL already describes. An `@custom` declaration gives an application-defined printer responsibility for a particular repetition or node. The selector and the external name occur together in the declaration.
+```text
+@format Module;
+@format NamespaceDeclaration.declarations;
+```
 
-- [`@custom Array.items = Rows;`](Examples.md#a-layout-decision-that-requires-c) controls the repetition inside the brackets. The surrounding indentation and closing break still belong to `JArray`.
-- [`@custom VirtualCfeExpression, VirtualCseExpression = Expanded;`](Examples.md#printing-an-expanded-expression) controls a whole node. If an expansion replaces it, preserve the incoming grammar rule and keep the original node's range around the replacement.
+Each `@format` declaration ending in `;` asks for one application override. The selector determines the C++ member name and argument type.
 
-Custom printing shares the enclosing printer's formatting scope, lexical boundaries and range tracking. The application can delegate to a generated default where the grammar and hints determine one. External printers follow the same direct-call model as [declared predicates](#declared-predicates).
+- `@format Class;` delegates the node's output to `FormatClass`. It covers derived nodes. The visitor still owns the incoming rule, indentation, formatting scope and node range.
+- `@format Class.field;` delegates the repetition for that array to `FormatClassField`. Pass the owning node so the application can inspect siblings or consult a side table. The containing clause retains its other tokens and hints. For example, [`@format Array.items;`](Examples.md#a-layout-decision-that-requires-c) leaves both brackets to `JArray`.
+
+Resolve selectors against the effective node after `@desugar`. Diagnose ambiguous overrides, collisions in generated names and fields that cannot identify a repetition. One choice such as the [split across two loops](Algorithm.md#several-safe-spellings) can require a whole-node override.
+
+### The generated printer visitor
+
+The application derives from the generated visitor and implements its pure virtual members. The following excerpt shows two declarations from the [Workflow printer](Workflow.md#printertxt) and the protected helpers available to the implementation. C++ names in these examples are proposed, with `vl::Ptr` in scope.
+
+```cpp
+class WfPrinterVisitor
+{
+protected:
+    virtual bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) = 0;
+    virtual void FormatModule(const WfFormatting& formatter, Ptr<WfModule> node) = 0;
+
+    void FormatModuleDefault(Ptr<WfModule> node);
+    void PrintModuleDeclarations(Ptr<WfModule> node);
+    // Other generated members omitted.
+};
+```
+
+```cpp
+class ApplicationPrinter : public WfPrinterVisitor
+{
+protected:
+    bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) override
+    {
+        return formatter.fullParentheses && node->op != WfBinaryOperator::Index;
+    }
+
+    void FormatModule(const WfFormatting& formatter, Ptr<WfModule> node) override
+    {
+        if (CanUseModuleLayout(formatter, node))
+        {
+            FormatModuleDefault(node);
+            return;
+        }
+        WriteHeaderAndImports(formatter, node);
+        PrintModuleDeclarations(node);
+    }
+
+    // Application helpers and the remaining overrides omitted.
+};
+```
+
+`CanUseModuleLayout` and `WriteHeaderAndImports` belong to the application. The read-only formatter exposes the public options. The visitor supplies the active writer, base indentation, token and layout operations, range tracking and generated rule calls. The [JSON example](Examples.md#a-layout-decision-that-requires-c) shows a complete repetition override.
+
+The owner pointer still refers to the original AST. Use a protected list helper such as `PrintModuleDeclarations` to consume the effective sequence after splicing. For custom layout the visitor also exposes the selected item plans with their origins and a way to emit each item using its selected rule. This lets an override control gaps without walking the unexpanded array, losing range events or expanding an item twice.
+
+Generate a protected `Format…Default` helper whenever the corresponding body has a valid generated plan. It bypasses only the current override, reusing the current scope and open range. Child calls dispatch normally, even to another occurrence of the same override. Calling the public entry on the current node would re-enter the override. Where a decision such as an empty base-list colon blocks the default, expose the usable child printers and let the override supply the missing decision.
+
+Select a plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Predicates may guide planning and must be free of output and side effects. An enabled `@desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
+
+Keep the existing AST `Accept` and `Visit` signatures. The printer can hold the owning pointer while dispatching through those interfaces. A standalone class such as [`WfModule`](../../../Test/Source/BuiltIn-Workflow/Generated/WorkflowAst.h#L1419) needs only the generated entry to reach `FormatModule`.
 
 ## Preparing the AST
 
@@ -215,7 +294,7 @@ Keep the [two directions](Facts.md#escaped-fields) explicit. The public parse wr
 
 For example, the API prepares JSON string values and keys with `JsonEscapeString` and double quotes. It prepares XML attribute values with `XmlEscapeValue` and double quotes, text with `XmlEscapeValue` alone and the two delimited bodies with `XmlEscapeCData` and `XmlEscapeComment`. The raw spelling can be a fragment containing several lexer tokens. Empty decoded data is valid.
 
-If the public API must preserve source spellings, prepare a working copy or temporarily save and restore the raw values. A working copy needs a mapping back to the caller's objects for range reporting and for hooks keyed by node identity, such as `Rows`. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep the original child spans within that run when recording ranges.
+Prepare the raw fields of any replacement subtree that can be printed as well as the original spelling used on fallback. If the public API must preserve source spellings, prepare a working copy or temporarily save and restore the raw values. A working copy needs a mapping back to the caller's objects for range reporting and for overrides keyed by node identity, such as `FormatArrayItems`. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep the original child spans within that run when recording ranges.
 
 ## Output and positions
 

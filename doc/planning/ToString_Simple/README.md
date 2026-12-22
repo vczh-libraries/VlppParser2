@@ -38,6 +38,8 @@
 8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
 9. [Checking a child in context](Algorithm.md#checking-a-child-in-context), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [dangling `else` with `+[]`](Algorithm.md#dangling-else-with-a-preferred-optional) and [minimizing grouping](Algorithm.md#choosing-the-fewest-grouping-pairs)
 10. [Diagnosing printer choices](Diagnostics.md), including [sample diagnostics](Diagnostics.md#what-the-author-sees), [finding a witness](Diagnostics.md#finding-a-witness) and [reporting each decision once](Diagnostics.md#reporting-each-decision-once)
+11. [Desugaring](Generation.md#desugaring), [selecting syntax after replacement](Algorithm.md#selecting-after-desugaring), [the generated printer visitor](Generation.md#the-generated-printer-visitor) and [overriding one JSON repetition](Examples.md#a-layout-decision-that-requires-c)
+12. [Splicing an expansion into its parent](Algorithm.md#splicing-an-array-into-its-parent), [checking array destinations](Diagnostics.md#checking-array-replacements) and [printing Workflow declaration lists](Workflow.md#printing-declaration-lists)
 
 ## Facts
 
@@ -46,3 +48,4 @@
 - [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-infix-expressions)
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
 - [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)
+- [Workflow expansion fields](Facts.md#workflow-expansion-fields)

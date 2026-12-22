@@ -8,13 +8,13 @@ Start with a single declaration.
 
 Before generating C++, ParserGen should list the decisions that the grammar and the current printer definition leave to the author. Show where each decision belongs, a small AST that needs it, and the effect of choosing each alternative. Run the same check again after the author edits the grammar or supplies a policy. Each resolved choice should disappear from the report.
 
-An unresolved decision blocks generation of the affected printer. Skip decisions delegated to a [custom printer](Generation.md#custom-printing) within its declared scope. Still validate any generated child or default implementation the application requests. Grammars without printer entries need no such validation.
+An unresolved decision blocks generation of the affected printer. Skip decisions delegated to an [`@format` override](Generation.md#custom-printing) within its declared scope. Still validate generated child calls and any default implementation the generator exposes. Grammars without printer entries need no such validation.
 
 This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). The diagnostics below illustrate its output.
 
 ## What the author sees
 
-For shorter examples, expose three of the [Workflow entries](Workflow.md#printertxt) directly and leave out their preferences and custom printers.
+For shorter examples, expose three Workflow rules directly with no preferences, overrides or desugaring. The [full printer](Workflow.md#printertxt) uses a list context for declarations because it enables array expansion.
 
 ```text
 @printer _Declaration, _Expression, _StateMachine;
@@ -74,7 +74,7 @@ Related    Syntax/Decls.txt(14,55) advances states
 Choose an order for the two lists or preserve their interleaving in the AST.
 ```
 
-The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The [Workflow hook](Workflow.md#what-still-needs-the-application) prints inputs first. A preference for a literal that occurs in both complete outputs cannot select an interleaving.
+The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The [`FormatStateMachineDeclaration` override](Workflow.md#what-still-needs-the-application) prints inputs first. A preference for a literal that occurs in both complete outputs cannot select an interleaving.
 
 ### A printer directive can create the tie
 
@@ -125,6 +125,38 @@ Reason   The inner and outer suffixes start with the same token.
 For example, [printing a preserved ambiguity](Algorithm.md#printing-a-preserved-ambiguity) can require `a++` to reproduce **both** candidates. Asking which candidate to print would destroy the requested wrapper. A contract requiring a lone `Increment(a)` instead has no exact spelling. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) in the preferred-optional experiment cannot recover their intended `else` binding. The [348 ties](Algorithm.md#checking-infix-expressions) on grouping count already have a winner after comparing enclosed subtree sizes. None of these cases calls for `PrinterChoiceRequired`.
 
 Check coverage against the domain promised by the printer. A printer restricted to parser results need not support every object constructible through the C++ API. Reject an out-of-domain object at print time. Reserve generation errors for obligations the declaration actually makes.
+
+### Replacement paths and overrides
+
+[`@desugar`](Algorithm.md#selecting-after-desugaring) introduces mutually exclusive inputs. Analyze both the original case (disabled, null or empty) and the replacement case (enabled and populated). Keep the requested rule for a pointer and recheck the complete parent sequence for an array. A format string and its expanded expression are never two competing outputs for the same flag and field values. Keep the flag and field presence in a witness when a choice remains within either case.
+
+For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the contract specifically demands `_CoProvider` for that expanded block, show the replacement chain and the failed entry in `PrinterNoRepresentation`. Do not ask the author to choose between the block and the provider.
+
+`@format ClassDeclaration;` delegates the empty base-list choice. `@format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
+
+### Checking array replacements
+
+Validate `@desugar C.items;` with `items : T[]` before looking for ties. The question is where an instance of **`C`** can occur. Inspecting the type of `items` alone misses scalar uses of its owner.
+
+1. Include every concrete subclass of `C`. Index incoming references by the concrete classes their declared types can hold. Include inherited fields, printer roots and replacement links. Follow reuse and partial rules back to the actual storage location. They introduce no new parent.
+2. Require an array destination at every possible use of the owner. A scalar field, including an optional one, or a single-node printer root fails this check. A formatting flag can be turned on, so its default value cannot waive the check. A pointer redirection must preserve the incoming destination through the chain.
+3. For each destination `U[]`, require the replacement type `T` to be assignable to `U`. Check nested replacements against the enclosing array that ultimately receives them. Propagate possible destinations to a fixed point. At print time validate the [effective sequence](Algorithm.md#splicing-an-array-into-its-parent) against all captures of that array.
+
+For example, suppose a grammar adds a scalar field `Header.member : Declaration` alongside the usual declaration lists. The type admits an `AutoPropertyDeclaration`. Report the offending field and the declaration together.
+
+```text
+InvalidDesugarContainer
+    @desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+
+Owner      AutoPropertyDeclaration
+Use        Header.member : Declaration
+Expansion  Declaration[]
+
+Header.member can hold one declaration. An expansion can supply two.
+Use an array or narrow the selector or field type to exclude this case.
+```
+
+This is an invalid declaration, independent of the three output-selection diagnostics. A single-element test input would hide the error. Conversely, Workflow's `[_StateMachine:declarations]` is legal. The optional appends to [`ClassDeclaration.declarations`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/DeclsClass.txt), an array. The surrounding EBNF operator alone cannot determine the storage type. The [Workflow reference check](Facts.md#workflow-expansion-fields) also explains why two scalar declaration fields are harmless.
 
 ## Finding a witness
 

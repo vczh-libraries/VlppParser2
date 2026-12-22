@@ -4,37 +4,46 @@
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
-The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. Keep the lexer and AST files unchanged. This is a [design example](Generation.md) for ParserGen. The external functions are declared here and their implementations are outside the sample.
+The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. Keep the lexer and AST files unchanged. This is a [design example](Generation.md) for ParserGen. The application implements the abstract members of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
 ## Printer.txt
 
-`WfPrint` accepts six kinds of input for each writer type. These are attributes, types, expressions, statements, declarations and modules. Two additional entries cover the coroutine provider used by a function body and the state machine at the end of a class. The grammar reaches `_CoProvider` through `_FunctionStat` and `_StateMachine` through `_ClassBody`. Both need a direct entry when printing one of those nodes on its own.
+`WfPrint` accepts attributes, types, expressions, statements, declarations and modules. For a coroutine provider, the statement API uses `_CoProvider` when the original node survives and `_Statement` when it [expands to a block](Algorithm.md#selecting-after-desugaring). A declaration can expand to several siblings, so the [standalone declaration API](#printing-declaration-lists) uses a list context. Both `_Declaration` and `_StateMachine` remain reachable through the grammar.
 
 ```text
 @format WfFormatting
 {
     var fullParentheses : bool = true;
+    var printExpandedExpression : bool = true;
+    var printExpandedStatement : bool = true;
+    var printExpandedDeclarations : bool = true;
 }
 
 // Request extra parentheses in the legacy style, except for indexing.
 @predicate NeedParentheses;
 
-// Print expandedExpression when available, otherwise print the original expression.
-@custom VirtualCfeExpression, VirtualCseExpression = Expanded;
-// Apply the same choice to expandedStatement.
-@custom VirtualCseStatement = ExpandedStatement;
-// Print expandedDeclarations when nonempty. For a raw state machine, print inputs before states.
-@custom VirtualCfeDeclaration, VirtualCseDeclaration = ExpandedDeclarations;
+// Follow a non-null replacement in the same slot.
+@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseStatement.expandedStatement(printExpandedStatement);
+
+// Splice nonempty expansions into the enclosing declaration list.
+@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+
+// An unexpanded state machine prints inputs before states.
+@format StateMachineDeclaration;
 
 // Omit an empty base-call colon and match the old constructor parameter layout.
-@custom ConstructorDeclaration = ConstructorLayout;
+@format ConstructorDeclaration;
 // Omit an empty base-type colon and leave a blank line between members.
-@custom ClassDeclaration = ClassLayout;
+@format ClassDeclaration;
 
 // Only the list needs an extra unindented line break between declarations.
-@custom NamespaceDeclaration.declarations, NewInterfaceExpression.declarations = DeclarationList;
+@format NamespaceDeclaration.declarations;
+@format NewInterfaceExpression.declarations;
 // Apply the caller's base indentation to content lines and leave blank lines and EOF clean.
-@custom Module = ModuleLayout;
+@format Module;
 
 @lexical
 {
@@ -54,8 +63,7 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
     ("$goto_state" | "$push_state" | "$state_input" | "$state" | "$interface") @@" ";
 }
 
-@printer _Attribute, _Type, _Expression, _Statement, _CoProvider,
-         _Declaration, _StateMachine, _Module
+@printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module
 {
     newline "\r\n";
     indent "    ";
@@ -72,6 +80,8 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 ```
 
 `NeedParentheses` tests `fullParentheses` and excludes `Index`. The single `infix` directive spaces all 21 ordinary binary operators. Indexing uses brackets and keeps its original spacing. The grammar supplies parentheses required by operand position even with `fullParentheses` off.
+
+The three expansion options default to following available [Workflow expansions](Facts.md#workflow-expansion-fields). Turn them off to print the original syntax even on an analyzed tree. The two expression classes have separate fields with the same name. Both follow the same flag. The statement flag covers switches, loops and coroutine providers. The declaration flag controls both kinds of list expansion.
 
 The `use` directive deliberately reproduces the [old range printer](Facts.md#workflow). Remove that one line to honor `endBoundary` independently and preserve mixed ranges. The output examples below distinguish these choices.
 
@@ -715,6 +725,8 @@ class Counter : system::StateMachine
 | `Sub(a, Sub(b, c))` | `(a - (b - c))` | `a - (b - c)` |
 | `Index(a, Add(i, j))` | `a[(i + j)]` | `a[i + j]` |
 | `Not(a)` | `(not a)` | `not a` |
+| `a & $"hi $(name)"` with the [expansion](Examples.md#printing-an-expanded-expression) enabled and present | `(a & ("hi " & name))` | `a & ("hi " & name)` |
+| Same tree with `printExpandedExpression = false` | `(a & $"hi $(name)")` | `a & $"hi $(name)"` |
 | Strong cast of `x` to `int` | `(cast (int) x)` | `cast (int) x` |
 | `new Button()` | `new (Button)()` | `new (Button)()` |
 | `range [0, 10)` with `use` | `range [0, 10]` | `range [0, 10]` |
@@ -724,26 +736,48 @@ The type parentheses in `cast (int) x` survive a change to `fullParentheses` bec
 
 The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). With extra parentheses disabled, print `(a in b) and c` for one tree and `a in (b and c)` for the other. Both `a in b and c` and `(a in b and c)` are ambiguous. A blanket `wrap SetTestingExpression;` alone would leave the second tree ambiguous. The [selection algorithm](Algorithm.md#when-a-child-can-take-the-next-operator) derives both placements while leaving a standalone `a in b` alone.
 
+### Printing declaration lists
+
+The [class body](#declarations) uses the same array for two parts of its syntax.
+
+```text
+{_Declaration:declarations} [_StateMachine:declarations]
+```
+
+Suppose a class contains an ordinary declaration `A` and a final state machine `M` whose `expandedDeclarations` holds two ordinary declarations `B` and `C`.
+
+| `printExpandedDeclarations` | Expansion on `M` | Effective list | Repeated part | Optional suffix |
+| --- | --- | --- | --- | --- |
+| False | `[B,C]` | `[A,M]` | `A` | `M` |
+| True | Empty | `[A,M]` | `A` | `M` |
+| True | `[B,C]` | `[A,B,C]` | `A,B,C` | Absent |
+
+The parent [splices before selecting the split](Algorithm.md#splicing-an-array-into-its-parent). In the last row the state machine override never runs. Each declaration gets the enclosing class's normal layout. The same mechanism works for properties in a module, namespace or `new` interface body.
+
+For the standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload, the application can put that pointer in a temporary `WfClassDeclaration::declarations` array and invoke only the generated member-list helper. Use its item plans at the caller's depth, with a blank line between items. Emit no class header, braces, initial break or synthetic owner range. This gives the caller a declaration fragment, including the possibility of a final raw state machine. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar printer entry that promises to recover one declaration from several.
+
 ## What still needs the application
 
-The seven names to the right of `=` are application-supplied C++ functions. The first three select compiler expansions. The other four implement spelling and layout choices. Both uses share `@custom` for now. A class selector covers the whole node, including instances of derived classes. A field selector delegates only the indicated repetition. A replacement can call generated child printers at the current depth.
+Derive from `WfPrinterVisitor` and implement the following members. Each receives the current `const WfFormatting&` and a typed `Ptr` to the selected node. A field override receives its owner. The five `@desugar` declarations are implemented entirely by the generator.
 
 | Name | When the application takes over |
 | --- | --- |
-| `Expanded` | Print `expandedExpression` under the parent's requested rule when present. Otherwise use the generated spelling of the original expression. |
-| `ExpandedStatement` | Print `expandedStatement` when present. Otherwise use the original switch, loop or coroutine provider. |
-| `ExpandedDeclarations` | Print a nonempty `expandedDeclarations` list with a blank line between declarations. Otherwise use the original declaration. For an unexpanded state machine, print `inputs` first and `states` second, preserving order within each list and separating entries with a blank line. |
-| `ConstructorLayout` | Omit the optional colon when `baseConstructorCalls` is empty. Use the indented leading colon and commas shown in `_Constructor` otherwise. |
-| `ClassLayout` | Omit the optional colon when `baseTypes` is empty. Print the members with a blank line between them, including any final state machine. |
-| `DeclarationList` | Insert one extra line ending between successive declarations in a namespace or `new` interface body. Each declaration still starts at the depth set by its enclosing rule. |
-| `ModuleLayout` | Use the displayed rule for an empty base indentation. For a nonempty base, prefix the header and content lines, leaving blank lines and the end of the file free of trailing spaces. |
+| `NeedParentheses` | Return `formatter.fullParentheses && node->op != WfBinaryOperator::Index`. |
+| `FormatStateMachineDeclaration` | Print `inputs` before `states`, preserving order within each list and separating entries with a blank line. |
+| `FormatConstructorDeclaration` | Omit the optional colon when `baseConstructorCalls` is empty. Use the indented leading colon and commas shown in `_Constructor` otherwise. |
+| `FormatClassDeclaration` | Omit the optional colon when `baseTypes` is empty. Print the members with a blank line between them, including any final state machine. |
+| `FormatNamespaceDeclarationDeclarations` | Insert one extra line ending between successive declarations inside a namespace. |
+| `FormatNewInterfaceExpressionDeclarations` | Use the same list layout in a `new` interface body. The two overrides can share one private helper. |
+| `FormatModule` | Delegate to `FormatModuleDefault` when the generated layout suffices. Otherwise prefix the header and content lines, leaving blank lines and the end of the file free of trailing spaces. |
+
+Use the visitor's effective list and item origins in the four declaration containers. The generated plan prints each replacement's own attributes. For [legacy output](Facts.md#workflow-expansion-fields), emit the replaced declaration's attributes once before the first replacement if needed. This is an application policy. The DSL does not distribute fields of a removed node among its replacements.
 
 Two grammar details account for much of this work.
 
 - Both `_Constructor` and `_ClassBody` have an optional colon followed by a zero-or-more repetition inside the optional. With an empty list the AST cannot distinguish an omitted colon from a bare colon. [Requiring a first element](Algorithm.md#the-optional-colon) would remove this choice in both places. The state machine has a different loss of information. Its two arrays cannot reconstruct the source interleaving.
-- At positive depth, `@indent @indent` would put spaces on an otherwise empty line. `DeclarationList` inserts the extra line ending before the item's `@indent`. A single `@indent` per statement is sufficient for ordinary blocks.
+- At positive depth, `@indent @indent` would put spaces on an otherwise empty line. The list overrides insert the extra line ending before the item's `@indent`. A single `@indent` per statement is sufficient for ordinary blocks.
 
-The reference is `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Its constructor and state parameter loops omit parameter attributes. For exact compatibility, `ConstructorLayout` and the state machine branch of `ExpandedDeclarations` follow those loops. The common `_FunctionArgument` rule shows how to retain the attributes instead. The same source spells unary negation as `!` and omits the dollar signs from `$switch` and `$push_state`. This sample keeps all three grammar spellings.
+The reference is `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Its constructor and state parameter loops omit parameter attributes. For exact compatibility, `FormatConstructorDeclaration` and `FormatStateMachineDeclaration` follow those loops. The common `_FunctionArgument` rule shows how to retain the attributes instead. The same source spells unary negation as `!` and omits the dollar signs from `$switch` and `$push_state`. This sample keeps all three grammar spellings.
 
 ## Size
 
@@ -758,6 +792,6 @@ Count a clause once if it contains any inline printer hint. The table counts the
 | Module | 5 | 7 | 1 | 0 | 0 | 0 | 4 | 0 |
 | **Total** | **74** | **218** | **42** | **6** | **9** | **11** | **65** | **11** |
 
-The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves **124 individual hints**. The shared `@lexical` block adds 16 lines of code to `Printer.txt`, bringing it from 25 to **41** excluding comments and blank lines. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
+The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves **124 individual hints**. The shared `@lexical` block accounts for 16 of the **47** lines of code in `Printer.txt`, excluding comments and blank lines. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
 
-`Printer.txt` declares one predicate and seven custom functions. Its eight entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.
+`Printer.txt` declares five replacement fields and seven abstract members (one predicate and six format overrides). Its six entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.

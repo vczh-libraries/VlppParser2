@@ -63,7 +63,7 @@ The caller chooses the four public options. The `JValue` entry specifies CRLF as
 
 Each invocation of `JObject` or `JArray` chooses its own `multiline` and `commaSpace`. Both are private to the printer. An outer object can turn off its comma spaces without changing the caller's `spaceAfterComma` preference for an inner array.
 
-`@predicate` declares a boolean decision supplied by the application. Use its name directly in a condition. `IsEmpty` tests the current container. `IsCompact` is true when every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
+`@predicate` declares a boolean member of the [generated printer visitor](Generation.md#the-generated-printer-visitor). Use its name directly in a condition. Override `IsEmpty` to test the current container. Override `IsCompact` to test whether every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
 
 The proposed `multilineOption` represents the three combinations that affect the output of today's [`JsonFormatting`](../../../Source/Json/GlrJson.h).
 
@@ -188,11 +188,14 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
 @format WfFormatting
 {
     var fullParentheses : bool = true;
+    var printExpandedExpression : bool = true;
 }
 
 @predicate NeedParentheses;
-// Use the compiler's expandedExpression if available, otherwise print the original node.
-@custom VirtualCfeExpression, VirtualCseExpression = Expanded;
+
+@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+@desugar VirtualCseStatement.expandedStatement;
 
 @lexical
 {
@@ -303,9 +306,31 @@ The parser sees `{_CtorFragment:arguments ";"}` in the second arm. The printer a
 
 ### Printing an expanded expression
 
-`@predicate` declares a decision such as `NeedParentheses`. `@custom` declares a printer such as `Expanded` for the selected nodes. When `expandedExpression` exists, print it under the rule requested by the parent. Otherwise continue with the generated printer for the original node. Both paths keep the original node's output range open.
+The field after the dot is an ordinary AST field. With no condition, follow it whenever it is non-null. For example, these declarations by themselves need no C++ overrides.
 
-For example, if the right operand of `a - x` expands to `b - c`, the result with minimal parentheses is `a - (b - c)`.
+```text
+@desugar VirtualCfeExpression.expandedExpression;
+@desugar VirtualCseExpression.expandedExpression;
+```
+
+The [Workflow excerpt](#workflow) adds a switch to both declarations. Consider `a & $"hi $(name)"` with `fullParentheses` off. The analyzer can put the expression `"hi " & name` in the format string's `expandedExpression` field.
+
+| `printExpandedExpression` | Field | Printed text |
+| --- | --- | --- |
+| False | Populated | `a & $"hi $(name)"` |
+| True | Null | `a & $"hi $(name)"` |
+| True | Populated | `a & ("hi " & name)` |
+
+The right operand of `&` requests `_Exp2`. The original format string fits directly. Its expansion needs parentheses because `&` belongs to `_Exp3`. The [inverse selection algorithm](Algorithm.md#selecting-after-desugaring) sees the replacement before it makes that decision. The original node's range covers the entire parenthesized replacement.
+
+### Expanding one item into several
+
+```text
+@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+```
+
+Suppose a property between `A` and `D` expands to declarations `B` and `C`. The enclosing list prints `A, B, C, D` in that order using its usual layout. With the switch off or an empty expansion it prints `A, property, D`. No override is needed to join the lists. The [state machine example](Workflow.md#printing-declaration-lists) shows how the splice can change the choice of grammar rule.
 
 ## Python-style indentation
 
@@ -334,10 +359,10 @@ Suppose an application stores a column count for certain JSON arrays in a separa
 
 ```text
 // Use the application's column count for the items. JArray still prints both brackets.
-@custom Array.items = Rows;
+@format Array.items;
 ```
 
-`Rows` controls the layout inside the repetition. In `MultiLine` mode it can break before each row and use the public `spaceAfterComma` option within rows. With a width of two and that option enabled, the result is
+Override `FormatArrayItems` on the generated visitor. It receives the current formatter and a `Ptr<JsonArray>` so the application can look up the owning array. In `MultiLine` mode it can break before each row and use the public `spaceAfterComma` option within rows. With a width of two and that option enabled, the result is
 
 ```json
 [
@@ -346,4 +371,26 @@ Suppose an application stores a column count for certain JSON arrays in a separa
 ]
 ```
 
-The enclosing `JArray` rule still supplies the brackets, the `@indent_push` before the repetition and the `@indent_pop @indent` before `]`. The custom layout can reuse the grammar's comma and `JValue` traversal. Nested arrays consult the same table. Unlisted arrays use the original repetition and its layout hints.
+The enclosing `JArray` rule still supplies the brackets, the `@indent_push` before the repetition and the `@indent_pop @indent` before `]`. In the proposed C++ API the application implements just the repetition. Here `Columns` is an application lookup that returns zero for unlisted arrays.
+
+```cpp
+void TablePrinter::FormatArrayItems(const JsonFormatting& formatter, Ptr<JsonArray> node)
+{
+    auto width = Columns(node);
+    if (width <= 0 || formatter.multilineOption != MultilineOption::MultiLine)
+    {
+        FormatArrayItemsDefault(node);
+        return;
+    }
+
+    for (vint i = 0; i < node->items.Count(); i++)
+    {
+        if (i > 0) Literal(L",");
+        if (i % width == 0) Indent();
+        else if (formatter.spaceAfterComma) Space();
+        PrintJValue(node->items[i]);
+    }
+}
+```
+
+`FormatArrayItemsDefault` runs the marked repetition once. `PrintJValue` reuses the generated child printer, including normal dispatch back to this override for nested arrays. Both calls continue in the same output session.
