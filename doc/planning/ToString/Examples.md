@@ -1,22 +1,22 @@
 # Writing the JSON and XML printers
 
-These are two separate printer programs in the proposed DSL. Each example shows the AST declarations and grammar rules that change, followed by the entire printer a grammar author writes. Keep the other declarations and rules as they are. The [Prelude](MiniHaskell.md#prelude) supplies `Printable`, `Doc` and the shared functions.
+These are two separate programs in the proposed printer DSL. Both use the existing [escaped token fields](PrinterFacts.md#escaped-fields) and [coroutine-backed lists](LazyListFacts.md). Each AST excerpt is context. A grammar author adds one spacing hint and writes the printer program below it. The [Prelude](MiniHaskell.md#prelude) supplies `Printable`, `Doc` and the shared functions.
 
 ## JSON
 
-### AST changes
+### AST fields
 
-In [`<VlppParser2 repo>/Source/Json/Syntax/Ast.txt`](../../../Source/Json/Syntax/Ast.txt), mark the two fields that need quoted and escaped spellings.
+In [`<VlppParser2 repo>/Source/Json/Syntax/Ast.txt`](../../../Source/Json/Syntax/Ast.txt), string values and object keys have processed tokens. `Number.content` is an ordinary token so that a number such as `1.00` retains its spelling.
 
 ```text
 class String : Node
 {
-    @escaping token content;
+    @escaping var content : token;
 }
 
 class ObjectField
 {
-    @escaping token name;
+    @escaping var name : token;
     var value : Node;
 }
 ```
@@ -93,32 +93,43 @@ With the default formatter the result is `{"a":[1,{}],"b":[1,{"x":2}]}`. Enable 
 
 The empty object in `a` counts as simple. The nonempty object in `b` forces that array onto multiple lines even though the object itself fits on one line. Both closing brackets use the enclosing indentation.
 
+### Editing a decoded value
+
+Pass `{"\u006b":"A\nB","":""}` to `JsonParse`. The first key becomes `k` and the first string contains a newline. The default printer reads the processed tokens each time.
+
+| Operation | Output |
+| --- | --- |
+| Print the parsed object | `{"k":"A\nB","":""}` |
+| Set the first string's `content.value` to empty and print again | `{"k":"","":""}` |
+
+The original `nameRaw.value` remains `"\u006b"` and `contentRaw.value` remains `"A\nB"` through both prints.
+
 ## XML
 
-### AST changes
+### AST fields
 
-In [`<VlppParser2 repo>/Source/Xml/Syntax/Ast.txt`](../../../Source/Xml/Syntax/Ast.txt), mark the fields whose spellings the API prepares before printing.
+In [`<VlppParser2 repo>/Source/Xml/Syntax/Ast.txt`](../../../Source/Xml/Syntax/Ast.txt), the declarations distinguish attribute values and character data from ordinary name tokens. This is why the element printer can use `Token e.name` for both tags.
 
 ```text
 class Text : Node
 {
-    @escaping token content;
+    @escaping var content : token;
 }
 
 class CData : Node
 {
-    @escaping token content;
+    @escaping var content : token;
 }
 
 class Attribute
 {
     var name : token;
-    @escaping token value;
+    @escaping var value : token;
 }
 
 class Comment : Node
 {
-    @escaping token content;
+    @escaping var content : token;
 }
 ```
 
@@ -165,4 +176,29 @@ For the input `<p id='1'>a &amp; <b></b> c</p>`, printing the element gives
 
 Calling `PrintContent` on the same element gives `a &amp; <b/> c`. Renaming that element to `section` changes both tags, even if `closingName` still says `p`.
 
-See [printer generation and rendering](PrinterHints.md) for the generated overloads, escaping visitors and token boundaries.
+### Entities and literal bodies
+
+Pass the same input to `XmlParseDocument` or `XmlParseElement`.
+
+```xml
+<p a='&amp;'> A &amp; B <b/><![CDATA[&amp;]]><!--&amp;--></p>
+```
+
+Both wrappers produce these strings. The outer double quotes make the spaces in the text run visible.
+
+| AST property | `fieldRaw.value` | `field.value` |
+| --- | --- | --- |
+| `Attribute.value` | `"'&amp;'"` | `"&"` |
+| `Text.content` | `" A &amp; B "` | `" A & B "` |
+| `CData.content` | `"<![CDATA[&amp;]]>"` | `"&amp;"` |
+| `Comment.content` | `"<!--&amp;-->"` | `"&amp;"` |
+
+Printing the element gives
+
+```xml
+<p a="&amp;"> A &amp; B <b/><![CDATA[&amp;]]><!--&amp;--></p>
+```
+
+`XmlGetValue` returns `" A & B &amp;"` before and after printing and reparsing. It joins the direct text and CDATA children.
+
+The same [encoding rules](PrinterHints.md#printing-escaped-fields) work without a source token. Given an `XmlElementWriter` for an empty element named `p`, calling `writer.Text(L"&")` sets only `content.value` on the new child. The result is `<p>&amp;</p>`.

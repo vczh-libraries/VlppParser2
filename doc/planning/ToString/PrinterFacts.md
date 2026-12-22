@@ -1,10 +1,28 @@
 # JSON and XML printer behavior
 
+## Escaped fields
+
+The [examples](Examples.md) and [generation rules](PrinterHints.md#printing-escaped-fields) use the following contract, which supersedes the [original sketch](README.md#background).
+
+`@escaping var field : token;` declares one grammar property backed by two C++ members of type `vl::glr::ParsingToken` from [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h). The original spelling lives in `fieldRaw.value`. Callers read and edit the processed text in `field.value`.
+
+| Stage | `fieldRaw` | `field` |
+| --- | --- | --- |
+| Generated parser and assembler | Capture the source token, including any quotes or delimiters. | Leave the token for post-processing. |
+| Public parse wrapper | Preserve the captured spelling. | Copy the raw token, then replace only `value` with the decoded text. |
+| Printing | Leave the original token untouched. | Encode the current value once, even when it is empty. |
+
+The handwritten visitors in `JsonParse`, `XmlParseDocument` and `XmlParseElement` perform the second step. Calling a generated parser directly stops after the first step. The processed token keeps the source range, code index, token index and token kind even when decoding shortens the text.
+
+The grammar still assigns `STRING:field`. The assembler generator in [`<VlppParser2 repo>/Source/Ast/AstCppGen_Assembler.cpp`](../../../Source/Ast/AstCppGen_Assembler.cpp) passes `&Class::fieldRaw` to `AssemblerSetTokenField`. For example, the single ID `JsonFields::String_content` maps to `String::content` in `JsonFieldName` and to `vl::glr::json::JsonString::contentRaw` in `JsonCppFieldName`. The grammar cannot assign `contentRaw` separately. The modifier applies only to token properties. A declared property that collides with the generated name is an error, including through inheritance.
+
+An AST deep copy preserves both tokens. Reflection, traversal, fluent setters, compact AST JSON serialization and the TypeScript schema expose the processed property. A node built by a caller or read from compact AST JSON can therefore have a value with no original spelling.
+
 ## JSON
 
 [`<VlppParser2 repo>/Source/Json/Syntax/Syntax.txt`](../../../Source/Json/Syntax/Syntax.txt) limits `JRoot` to objects and arrays. The `JsonPrint` and `JsonToString` entry points in [`<VlppParser2 repo>/Source/Json/GlrJson.cpp`](../../../Source/Json/GlrJson.cpp) accept any `JsonNode`, including a single string, number or literal.
 
-`JsonParse` replaces the token text of string values and object keys with decoded characters. Printing quotes and escapes both again. For example, `["\u0041",1.00]` prints as `["A",1.00]` with default options. Number tokens retain their spelling.
+`JsonParse` removes the quotes and decodes escapes in `JsonString::content` and `JsonObjectField::name`. For example, in `["\u0041",1.00]` the string's `contentRaw.value` is `"\u0041"` and its `content.value` is `A`. The default output is `["A",1.00]`. The ordinary token `JsonNumber::content` retains its spelling.
 
 With `crlf` and `compact` enabled, each nonempty container stays on one line if every immediate item or field value is a scalar or an empty container. A nonempty child forces its parent onto multiple lines even when the child itself fits on one line.
 
@@ -18,7 +36,11 @@ Empty containers always print as `[]` or `{}`. With `crlf` alone, every nonempty
 
 ## XML
 
-[`<VlppParser2 repo>/Source/Xml/Syntax/Syntax.txt`](../../../Source/Xml/Syntax/Syntax.txt) maps four different token kinds to `Text.content`. The parse wrappers in [`<VlppParser2 repo>/Source/Xml/GlrXml.cpp`](../../../Source/Xml/GlrXml.cpp) merge adjacent text nodes and recover surrounding whitespace from the input before decoding entities. A single resulting text node can span several tokens. Whitespace alone between tags produces no text node.
+The wrappers in [`<VlppParser2 repo>/Source/Xml/GlrXml.cpp`](../../../Source/Xml/GlrXml.cpp) strip either kind of quote from `XmlAttribute::value` and decode entities. XML names are ordinary tokens. For `XmlCData::content` and `XmlComment::content`, the visitors strip only the delimiters. The body `&amp;` stays five characters long.
+
+[`<VlppParser2 repo>/Source/Xml/Syntax/Syntax.txt`](../../../Source/Xml/Syntax/Syntax.txt) maps four token kinds to `Text.content`. For each run of consecutive text nodes the visitor uses the first and last `contentRaw.index` to recover the full source text, including whitespace between neighboring tokens. It stores that spelling in the merged `contentRaw.value` and decodes entities once into `content.value`. The node and both tokens keep the range from the first token to the last. Whitespace alone between tags produces no text node.
+
+For example, the run `" A &amp; B "` has processed value `" A & B "`. `XmlGetValue` joins the processed contents of direct text and CDATA children, skipping comments and child elements. See the [example with all four escaped fields](Examples.md#entities-and-literal-bodies).
 
 `XmlPrint` and `XmlToString` write prologs and children in order without inserting whitespace. Each attribute has one leading space and a double-quoted value. An empty element prints as `<a/>` even for input `<a></a>`. Both tags of a nonempty element use `name`. The programmatic `XmlElementWriter` can build an element without setting `closingName`.
 

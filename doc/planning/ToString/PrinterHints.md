@@ -36,20 +36,29 @@ Using `JValue` instead of `JLiteral` would also request generated implementation
 
 Use the grammar, the concrete class and the fields available at print time to choose the output.
 
-- Fixed terminals supply their literal spellings. A captured token supplies its field's spelling. A child reference calls `print` with the same formatter.
+- Fixed terminals supply their literal spellings. An ordinary captured token supplies its current spelling. For an `@escaping` property, encode its processed value as described below. A child reference calls `print` with the same formatter.
 - Field assignments constrain the choice of clause. For `Literal`, the three values of `LiteralValue` select `true`, `false` and `null`.
 - A repetition over a list visits its members in order and emits a grammar separator only between members. In `XDocument`, the dynamic type of each prolog selects the instruction or comment branch. Then print the root element.
-- Distinct clauses can yield the same output. All four `XText` clauses emit the prepared spelling of `content`. They require one implementation of `print` for `Text`.
+- Distinct clauses can yield the same output. All four `XText` clauses encode `Text.content.value` the same way. They require one implementation of `print` for `Text`.
 
 An `@generated` request must succeed. If the compiler cannot construct an output or several distinct outputs remain possible for the same input, report the rule, class and relevant clauses during generation. The author can clarify the rule or replace the generated request with a DSL body. For example, the XML program writes `Element` by hand to choose `/>` for an empty element and to use the opening name in both tags.
 
-## Escaping and the C++ API
+## Printing escaped fields
 
-`@escaping token field;` gives the C++ AST a token named `fieldRaw` and a string named `field`. The grammar keeps the original field name. Parsing captures the token in `fieldRaw`. The API's post-parse visitor decodes it into `field`. Before printing, the API's visitor rebuilds the complete source spelling in `fieldRaw` from the current value of `field`.
+For `@escaping var field : token;`, the generated printer reads `field.value` and sends its encoded spelling directly to the output document. Printing leaves [both AST tokens](PrinterFacts.md#escaped-fields) unchanged. The printer needs no preparatory walk over the AST.
 
-For example, JSON string values and keys include their quotes in the prepared spelling. XML attribute values include double quotes, and comments and CDATA include their delimiters. The generated printer uses that spelling once. An ordinary JSON number keeps the original token text, including the trailing zeros in `1.00`.
+The modifier identifies fields that need encoding. The grammar's C++ API supplies the encoding for each declaring class and property. For the [two example programs](Examples.md), reuse the behavior of the handwritten printers.
 
-The API maintainer owns those visitors. The generated parser and printer never invoke them implicitly. The wrapper can pass the resulting document to a text writer or collect the same stream into a string. JSON accepts any `Node`, including a scalar. XML exposes both whole-node printing and the separate `PrintContent` function.
+| Property | Complete output spelling |
+| --- | --- |
+| JSON `String.content`, `ObjectField.name` | Surround the result of `JsonEscapeString` with double quotes. |
+| XML `Attribute.value` | Surround the result of `XmlEscapeValue` with double quotes. |
+| XML `Text.content` | Use `XmlEscapeValue` without quotes. |
+| XML `CData.content`, `Comment.content` | Use `XmlEscapeCData` or `XmlEscapeComment` to restore the delimiters and keep the body literal. |
+
+For example, printing a JSON string edited to the empty value must emit `""`. Testing `ParsingToken::operator bool()` would treat this valid value as missing. Never fall back to `fieldRaw`. It can contain a spelling from before the edit or be absent on a node built by the caller. Likewise, a source token ID alone cannot determine how to encode a field. A merged XML text run can span multiple token kinds.
+
+The public wrapper can send the document to a text writer or collect it into a string. JSON accepts any `Node`, including a scalar. XML exposes both whole-node printing and the separate `PrintContent` function.
 
 An API can normalize an AST before printing. For example, a caller that builds adjacent XML text children and wants their contents joined can combine them in a C++ visitor or its own DSL code. The general printer has no XML-specific rule for adjacent children. See [XML character data](LexerFacts.md#xml-character-data).
 
@@ -88,11 +97,13 @@ The hint controls only its own position. For instance, the XML lexer can disting
 
 ## Rendering a document
 
-A `Doc` is a lazy list of output operations. Concatenation preserves the intended boundaries across function calls. The same characters `1.2` can denote a single float or three requested tokens. Flattening the output into a string before checking the boundaries would lose that distinction.
+A `Doc` is a lazy list of output operations. The renderer takes one traversal of the [coroutine-backed document](MiniHaskell.md#evaluation-and-coroutines). Keep the source AST alive and stable during traversal. After an edit, call `print` again to produce a fresh document.
+
+Concatenation preserves the intended boundaries across function calls. The same characters `1.2` can denote a single float or three requested tokens. Flattening the output into a string before checking the boundaries would lose that distinction.
 
 The renderer consumes operations in order. It maintains the active indentation for `Line` and `Indent` and feeds the resulting spellings to the target lexer. A fixed terminal has a known ID. An ordinary captured token carries its ID and spelling. If a programmatically constructed token lacks an ID, use the grammar's terminal where available or identify the token by lexing its spelling.
 
-For a spelling prepared by an API visitor that spans several tokens, lex the complete spelling to recover its constituent tokens, including discarded text. Preserve the original characters. This also covers a merged XML text field such as `a &amp; `. The lexer may group adjacent discarded spaces into one match. The boundaries that must survive are those of the retained tokens.
+For an escaped field, establish token boundaries from the newly encoded spelling. For example, XML text with processed value `"a & "` produces `"a &amp; "`. Lex that complete output and preserve all its characters, including discarded whitespace. The lexer may group adjacent discarded spaces into one match. The boundaries that must survive are those of the retained tokens.
 
 ## When the printer can release buffered text
 
@@ -113,6 +124,7 @@ Release a prefix only when the lexer cannot extend it, its token IDs and extents
 
 ## Decisions still open
 
+- Define how a grammar's C++ API binds field encoders to generated `print` implementations. The `@escaping` declaration establishes the two token members and the parser assignment, leaving the encoding algorithm to the API.
 - Choose the fallback separator when the first discarded token has no fixed spelling. One candidate is a single space if it lexes as one complete discarded token. All four built-in lexers accept that spelling. An explicit `@@` hint only describes its own position.
 - Specify how to select among several possible insertion points when one match spans many intended tokens. A separator must preserve the intended retained tokens after re-lexing.
 - Define the full clause selection rules for more complex grammars, including switches, partial rules and ambiguity nodes. The examples exercise the ordinary cases and the diagnostics above.

@@ -1,50 +1,38 @@
 # LazyList enumeration and evaluation
 
-## Repeated enumeration
+The [Prelude](MiniHaskell.md#lists) binds the coroutine implementation of `vl::collections::LazyList<T>` in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h). The source declarations and reader types live in `<Vlpp repo>/Source/Collections/OperationEnumerable.h`. The operators live in `<Vlpp repo>/Source/Collections/Operation.h`.
 
-`vl::collections::LazyList<T>` in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h) holds an enumerator prototype. `CreateEnumerator()` clones that prototype. Two traversals can therefore advance independently, and a deferred computation such as `Select` can run again during the second traversal.
+## Independent readers and shared results
 
-The `vl::collections::IEnumerator<T>` contract also covers an enumeration already in progress. After reading the first two elements of `[a, b, c]`, a clone has the same current value `b`. Advancing the clone to `c` leaves the original at `b`. Calling `Reset()` on the clone lets it start again at `a`. The interface is defined in `<Vlpp repo>/Source/Collections/Interfaces.h`.
+Each traversal starts at the beginning with its own position. The source determines whether two traversals recompute or share values.
 
-## Callers of Clone and Reset
-
-The following cases distinguish starting another traversal from continuing at an existing position. They come from a source search across the 17 local repositories, counting imported and amalgamated copies only once.
-
-| Caller | State required |
+| Source | What a new reader does |
 | --- | --- |
-| `LazyList<T>::xs()` in `<Vlpp repo>/Source/Collections/Operation.h` | Clones the stored prototype. The list shares this prototype across copies and never advances it itself. Its public constructors can also accept an existing enumerator. |
-| `RepeatEnumerator<T>::Next()` in `<Vlpp repo>/Source/Collections/OperationSequence.h` | Calls `Reset()` when the input runs out. Each repetition starts at the beginning. |
-| `TypedEnumerator<T>` in `<VlppReflection repo>/Source/Reflection/Wrappers/ContainerWrappers.h` | Calls its own `Reset()` during construction to create the underlying enumerator. Its `Clone()` implementation obtains a new enumerator and advances it to the saved index. |
-| `CppTokenReader` in `<Document repo>/Tools/CppDoc/Core/Source/Lexer.cpp` | Clones a live `IEnumerator<RegexToken>`. The original reader continues scanning while a second reader retains a position for deferred parsing. |
+| A collection viewed through `From(collection)` | Reads the collection from the start. The view can borrow the collection. |
+| A query such as `xs.Select(f)` or a `CoroutineEnumerable<T>` constructed with a factory returning `CoroutineEnumerator<T>` | Creates a suspended reader for this traversal. Its first `Next()` starts the computation. The selector can run again on the next traversal. |
+| A function that uses `co_yield` and directly returns `LazyList<T>` or `CoroutineEnumerable<T>` | Replays the prefix already produced by a single shared coroutine. Reading beyond the cached prefix resumes that producer. |
 
-The other calls in Vlpp collection operators propagate a clone or reset to their inputs. These operators are `Concat`, `Pairwise`, `Select`, `Where`, `Take`, `Skip`, `Repeat`, `Distinct` and the shared `Intersect` / `Except` implementation. The generic checks in `<Vlpp repo>/Test/Source/AssertCollection.h` exercise cloning before and after the first item and resetting both the original and the clone.
+For example, read two items, then start another reader and request three. A factory can compute the first two results twice. A directly returned coroutine produces three results in total. Its replay state keeps those values and any terminal exception for later readers. A reader reaching the failure position observes the same exception.
 
-### An independent pass from the beginning
+`vl::collections::IEnumerator<T>` in `<Vlpp repo>/Source/Collections/Interfaces.h` exposes `Current()`, `Index()`, `Next()` and `Evaluated()`. The interface has no `Clone()` or `Reset()`. `Repeat` traverses its input again for each repetition. A repeated direct coroutine therefore reuses the values that have already been produced.
 
-When copying a `LazyList<T>` into an `Array<T>`, `CopyFromAlgorithm<Ds, Ss, true, false>` in `<Vlpp repo>/Source/Collections/OperationCopyFrom.h` calls `CreateEnumerator()` twice. The first pass counts the items. The second fills the resized destination. A single exhausted enumerator cannot supply both passes.
-
-The lifetime of the source also matters. The pointer overload of `From(begin, end)` in `<Vlpp repo>/Source/Collections/Operation.h` converts a temporary `FromIteratorEnumerable` to a lazy list. Its enumerator in `<Vlpp repo>/Source/Collections/OperationSequence.h` stores the iterators by value. The temporary wrapper is gone when the caller starts iterating.
-
-Workflow already supports repeated enumeration of a coroutine. In `<Workflow repo>/Source/Library/WfLibraryPredefined.cpp`, `CoroutineEnumerable::CreateEnumerator()` gives each new enumerator the creator function. The first `Next()` creates that enumerator's coroutine. The reflected `IValueEnumerator` in `<VlppReflection repo>/Source/Reflection/Predefined/PredefinedTypes.h` exposes only `GetCurrent()`, `GetIndex()` and `Next()`.
-
-### Continuing at a token boundary
-
-In `<Document repo>/Tools/CppDoc/Core/Source/Parser_Declaration_FuncVar_Func.cpp`, `DelayParseFunctionStatement` saves a copy of the cursor before skipping the function body. `CppTokenCursor::Clone` copies both the cached cursor chain and the underlying reader. Later, `EnsureFunctionBodyParsed` in `<Document repo>/Tools/CppDoc/Core/Source/Parser.cpp` resumes at the saved cursor and checks the ending position.
-
-In `<VlppRegex repo>/Source/Regex/RegexTokens.cpp`, `RegexTokenEnumerator<T>` implements `Clone()` by copying the pending token, input position and coordinates. The lexer itself never calls `Clone()`. The only direct call within VlppRegex is in `<VlppRegex repo>/Test/Source/TestLexerExtended.cpp`.
-
-For input `??\n/*x*/!7`, the first `Next()` returns the invalid run `??\n` after reading the comment ahead. The test callback extends the comment through `!`, changes its kind to `Modified` and marks it incomplete. The test clones the enumerator at that point. Both readers see the edited token followed by `7`, with a single callback visit to the comment. A separate `ReadToEnd` pass checks that the discard predicate sees the edited kind.
-
-In the same implementation, `Reset()` rewinds the input pointer, clears the pending-token flag and resets the index. It leaves `rowStart` and `columnStart` unchanged. After reading a one-character token `a` and resetting, the next `a` starts at column 1. A new enumerator starts at column 0.
+The independent reader, interleaved replay, early release and exception cases are exercised in `<Vlpp repo>/Test/Source/TestList_LoopFrom_LazyList.cpp`.
 
 ## When operators inspect their inputs
 
-The following behavior comes from `<Vlpp repo>/Source/Collections/Operation.h` and the copy in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h).
-
 | Expression | Work performed |
 | --- | --- |
-| `xs.Select(f).First()` | On a nonempty input, the selector runs on the first item only. |
-| `xs.SelectMany(f).First()` | `SelectMany` uses `Aggregate` to concatenate the results. It calls `f` for every outer item before `First` requests an inner item. |
-| `xs.All(p)` and `xs.Any(p)` | Both use `Select(p).Aggregate(...)`. They call `p` on every item, even after the answer is known. |
+| `xs.Select(f).First()` | Calls the selector on the first item of a nonempty input. |
+| `xs.SelectMany(f).First()` | Visits outer items until an inner sequence yields its first value. Later outer items remain untouched. |
+| `xs.All(p)`, `xs.Any(p)` | Stop at the first false or first true result, respectively. Empty input gives `true` for `All` and `false` for `Any`. |
+| `xs.IsEmpty()` | Uses a known count when available or requests at most the first item. |
+| `xs.GroupBy(key)` | Defers work until traversal. The first group requires reading the entire input. Groups follow the order of first key occurrence. |
+| `xs.OrderBy(cmp)`, `xs.OrderByKey(key)`, `xs.OrderBySelf()`, `xs.Reverse()` | Snapshot the input when the operator is called. |
+| `xs.Intersect(ys)`, `xs.Except(ys)` | Snapshot the right operand when called and filter the left operand during traversal. |
+| `xs.Evaluate()`, `xs.Evaluate(true)` | The default can reuse an evaluated source. The forced form copies the elements into owned storage. |
 
-For comparison, `JsonIsCompactVisitor` in [`<VlppParser2 repo>/Source/Json/GlrJson.cpp`](../../../Source/Json/GlrJson.cpp) stops checking the direct children of a container as soon as it finds a nonempty array or object. For `[[1], 2, 3]`, the outer compactness check examines only `[1]`. Printing still visits all three children.
+## Consequences for the printers
+
+In the [JSON example](Examples.md#json), the compactness test for `[[1], 2, 3]` stops after examining `[1]`. The subsequent `Select (print f) xs` traverses all three children from the beginning. In the [XML example](Examples.md#xml), `SelectMany (print f) e.subNodes` can supply output from the first child before invoking the printer for the next child.
+
+A reader's `Current()` reference is valid only until that reader advances or is destroyed. A deferred document that needs an AST node later must retain the node or copy the needed value. Copying a borrowed list view alone does not keep the underlying AST alive. A factory keeps its closure alive for its readers, so capturing an owning pointer by value can retain the source for the entire traversal.

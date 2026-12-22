@@ -9,7 +9,7 @@ See the [complete printer examples](Examples.md) for two programs that use the l
 | Spelling | Meaning |
 | --- | --- |
 | `bool`, `int`, `string` | Boolean, signed machine integer and text. The C++ bindings use `bool`, `vl::vint` and `vl::WString`. |
-| `token` | A lexical spelling with token identity when available, backed by `vl::glr::ParsingToken` in [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h). |
+| `token` | A text value with source metadata, backed by `vl::glr::ParsingToken` in [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h). An [escaped field](PrinterFacts.md#escaped-fields) exposes its processed token under the declared name. |
 | `Node`, `Array`, `LiteralValue` | AST class references and enums imported from the current grammar. AST references can be null. |
 | `['a]` | A list of elements of type `'a`. An AST field declared `Node[]` is read as `[Node]`. |
 | `('a, 'b)` | An ordered pair with components of the two indicated types. |
@@ -126,7 +126,7 @@ Compare :: Ord 'a => 'a -> 'a -> Ordering
 
 ### Lists
 
-`['a]` maps to `vl::collections::LazyList<T>` in `<Vlpp repo>/Source/Collections/Operation.h`, also available in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h). These declarations cover all public list operations. Callbacks, counts and defaults precede the source list, so they can be partially applied. Operations on two lists preserve left-to-right operand order.
+`['a]` maps to `vl::collections::LazyList<T>`, declared in `<Vlpp repo>/Source/Collections/OperationEnumerable.h` and implemented in `<Vlpp repo>/Source/Collections/Operation.h`. Both are included in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h). The Prelude exposes all public list operations. Callbacks, counts and defaults precede the source list, so they can be partially applied. Operations on two lists preserve left-to-right operand order.
 
 #### Projection, filtering and grouping
 
@@ -139,7 +139,9 @@ FindType   :: ['a] -> ['b]
 GroupBy    :: Ord 'k => ('a -> 'k) -> ['a] -> [('k, ['a])]
 ```
 
-`Cast` and `FindType` require AST reference types for both type variables. Write `Cast<Text> nodes` or `FindType<Text> nodes` to supply the target type explicitly. `Cast` keeps a null entry for a failed cast. `FindType` keeps only successful casts. `SelectMany` enumerates each selected list in order. `GroupBy` yields keys in first-occurrence order paired with the source items for each key.
+`Cast` and `FindType` require AST reference types for both type variables. Write `Cast<Text> nodes` or `FindType<Text> nodes` to supply the target type explicitly. `Cast` keeps a null entry for a failed cast. `FindType` keeps only successful casts.
+
+`SelectMany` streams one inner list at a time. `GroupBy` builds all groups on the first read, then yields keys in first-occurrence order paired with the source items for each key.
 
 #### Ordering
 
@@ -150,7 +152,7 @@ OrderBySelf :: Ord 'a => ['a] -> ['a]
 Reverse     :: ['a] -> ['a]
 ```
 
-Ordering and reversing can buffer the full input. `OrderBy` supplies a comparison function to the C++ sort. The key and self variants use the ordering of the selected type.
+Ordering and reversing take a snapshot when called. `OrderBy` supplies a comparison function to the C++ sort. The key and self variants use the ordering of the selected type.
 
 #### Reduction and inspection
 
@@ -187,7 +189,7 @@ Evaluate  :: ['a] -> ['a]
 Evaluate  :: bool -> ['a] -> ['a]
 ```
 
-List `++` is `Concat`. `Repeat n xs` repeats the entire input. `Pairwise` stops at the shorter input. The set operations retain first occurrences in traversal order. `Intersect` and `Except` select from the left source. `Union` traverses the left source first. The two forms of `Evaluate` bind the C++ method with its default or explicit `forceCopy` argument.
+List `++` is `Concat`. `Repeat n xs` repeats the entire input. `Pairwise` stops at the shorter input. The set operations retain first occurrences in traversal order. `Intersect` and `Except` snapshot the right source and filter the left source. `Union` traverses the left source first. `Evaluate xs` can reuse an evaluated source. `Evaluate true xs` requests an owned copy of its elements.
 
 #### Sources and iteration
 
@@ -199,7 +201,7 @@ indexed :: ['a] -> [('a, int)]
 
 `Range start count` supplies consecutive integers. `From` adapts a host collection at the binding boundary and is the identity on lists. `indexed` pairs each element with its zero-based index. These are companion functions in Vlpp.
 
-The compiler binds `CreateEnumerator() const` when a list traversal starts. Construction from enumerators, arrays, pointer ranges and containers, copying, moving and assignment belong to the C++ binding. The DSL only exposes immutable list values. There is no mutable cursor in a printer program.
+The C++ binding handles `CreateEnumerator() const`, collection views and ownership. Vlpp operators can read indexed collections directly. The DSL exposes immutable list values and keeps each reader's position private to its traversal.
 
 ### An ordinary Prelude function
 
@@ -224,14 +226,18 @@ Line   :: Doc
 Indent :: string -> Doc -> Doc
 ```
 
-`PrintOp` is an opaque output operation. `Token` keeps the intended token boundary and spelling. In a `Doc` position a quoted literal supplies a token or discarded text validated by the target lexer. For example, `"["` supplies the JSON opening bracket and `" "` supplies a single space. In a `string` position the literal remains ordinary text. `[]` is an empty document.
+`PrintOp` is an opaque output operation. `Token` emits an ordinary token's spelling and preserves its boundary, as in `Token e.name` for an XML element name.
+
+The DSL imports the properties declared in the grammar. For `@escaping var content : token;` on a JSON `String`, the DSL sees `content` of type `token`. The additional `contentRaw` member belongs to the C++ AST. A token passed to `Token` alone carries no field-specific escaping policy. The [generated field printer](PrinterHints.md#printing-escaped-fields) knows the declaring class and field and encodes the current value once.
+
+In a `Doc` position a quoted literal supplies a token or discarded text validated by the target lexer. For example, `"["` supplies the JSON opening bracket and `" "` supplies a single space. In a `string` position the literal remains ordinary text. `[]` is an empty document.
 
 `Line` emits CRLF followed by the current indentation. `Indent s body` adds `s` to the indentation for the lines inside `body`. It emits no line break by itself. The renderer restores the previous indentation when it leaves the body. This keeps the public `print` function at two arguments even for nested formatting.
 
 ## Evaluation and coroutines
 
-Compile list-producing processors to coroutine-backed lazy lists. Each traversal starts a fresh producer. Captured values must remain alive until enumeration ends. Matching a list head inspects only the first element and binds the remaining sequence. A consumer may stop without draining the tail.
+Use Vlpp's existing operators for the registered functions. `First (SelectMany f xs)` reads only through the first item of the first nonempty result. `All p xs` stops at the first false result and `Any p xs` at the first true one. The JSON layout guard can stop checking children early and start a separate traversal to print them.
 
-For `First (SelectMany f xs)`, stop as soon as the first nonempty selected list yields a value. For `All p xs`, stop at the first false result. `Any` stops at the first true result. When the printer tests compactness and later prints the same children, it can start a new traversal. No operation here needs to clone a suspended coroutine.
+Compile list-producing functions to `LazyList<T>` using the same coroutine factory pattern as Vlpp's streaming operators. For a `Doc`, wrap a factory in `vl::collections::CoroutineEnumerable<PrintOp>`. It returns a fresh `vl::collections::CoroutineEnumerator<PrintOp>` for each traversal. This lets the renderer release consumed operations as it goes. Directly returning a `LazyList<PrintOp>` from a function containing `co_yield` would keep the longest requested prefix for replay.
 
-These are the intended semantics of the coroutine implementation. [LazyList enumeration and evaluation](LazyListFacts.md) records the behavior of the current C++ operators.
+Matching `x : xs` inspects the head and leaves the tail lazy. In `Join`, the same traversal can continue with the tail after emitting the first document. Keep captured values and the owners of borrowed AST lists alive across suspensions. See [LazyList enumeration and evaluation](LazyListFacts.md) for the reader lifetime and replay contracts.
