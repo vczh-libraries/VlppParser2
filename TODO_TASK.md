@@ -1,10 +1,44 @@
-- Escaping is current implemented in a way where we don't know if a token in AST has been escaped or not, I am proposing a change to address this.
+- Escaping is currently implemented in a way where we don't know if a token in the AST has been escaped or not. I am proposing a change to address this.
 - Support `@escaping token field;`.
-  - It generates a token field `fieldRaw` and string field `field` in C++ AST classes.
-  - This makes `field` always stores escaped content and `fieldRaw` stores the original token from the text to parse.
-- Currently XML and JSON parsers have manually written visitors to escape things after parsing.
-  - We will keep them manually maintained but instead of changing the token in place, we should escape from `fieldRaw` to `field`.
-  - We need to fix add `@escaping` to JSON and XML parsers and their printers, so that we won't introduce any breaking change.
-  - Although user could have called generated `Parser` classes directly for JSON and XML instead of using our `ParseJson` or `ParseXmlDocument` API to make `field` storing unescaped content, but I decided to ignore this use case when considering breaking changes.
-- The goal is to allow user being able to access `field` for escaped values, and when doing parsing or printing user don't need to care about escaping.
-- After finishing verifying `VlppParser2`, release to `Workflow` and `GacUI`, run unit test there and make sure anything is good. Only Debug|x64 is needed.
+  - It generates two `vl::glr::ParsingToken` fields in C++ AST classes, `fieldRaw` and `field`. Keeping `field` as a token preserves existing uses of `field.value` and `field.codeRange`.
+  - Implement the mapping in the AST builder. For an `@escaping` declaration, `field` in the parser metadata means `fieldRaw` in C++. Every generated parser writes the original token to `fieldRaw` and leaves `field` for post-processing.
+- Currently the XML and JSON parsers have manually written visitors to unescape values after parsing.
+  - Keep these visitors manually maintained. Copy the position information from `fieldRaw` to `field` and put the unescaped text in `field.value`. Leave `fieldRaw` unchanged.
+  - Add `@escaping` to the relevant JSON and XML fields and keep their printers working with `field` so that we won't introduce any breaking change.
+  - I decided to exclude callers that use the generated JSON and XML `Parser` classes directly instead of the public parsing wrappers when considering breaking changes.
+- The goal is to let users access the processed value through `field` without having to handle escaping when parsing or printing.
+- After verifying `VlppParser2`, release it to `Workflow` and `GacUI`, run the unit tests there and make sure everything works. Only Debug|x64 is needed.
+
+## DETAILS
+
+### AST definition and assembly
+
+- Accept `@escaping token field;` alongside the existing `var field : token;` syntax. Append the new lexer token after `@sealed` to preserve existing token IDs. Carry the modifier from `GlrClassProp` to `AstClassPropSymbol` and back through the definition printers. Reject a declared property that collides with the generated name, including through inheritance.
+- Keep one property and one field ID. A syntax rule still assigns `STRING:field`. The generated assembler builds the AST from these IDs. In `<VlppParser2 repo>/Source/Ast/AstCppGen_Assembler.cpp`, pass `&Class::fieldRaw` to `AssemblerSetTokenField` so the existing assignment checks and token capture apply to the raw member.
+- For example, `JsonFields::String_content` still names `String::content` in `JsonFieldName`. Its setter and `JsonCppFieldName` refer to `vl::glr::json::JsonString::contentRaw`. There is no second parser field ID for `contentRaw`.
+- Copy both tokens when cloning an AST. For caller compatibility, keep reflection, traversal, fluent setters and the compact AST JSON reader, writer and TypeScript schema working with the processed `field`. A node built from a value or read from compact AST JSON has no original spelling to put in `fieldRaw`.
+
+### JSON and XML
+
+| Mark with `@escaping` | Processing in the handwritten visitor |
+| --- | --- |
+| `JsonString::content`, `JsonObjectField::name` | Remove the quotes and decode JSON escapes. Leave `JsonNumber::content` as an ordinary token. |
+| `XmlAttribute::value` | Remove either kind of quote and decode entities. Leave XML names as ordinary tokens. |
+| `XmlText::content` | Reconstruct each consecutive text run before decoding entities. |
+| `XmlCData::content`, `XmlComment::content` | Strip the delimiters and preserve literal entity text. |
+
+The public wrappers are `JsonParse`, `XmlParseDocument` and `XmlParseElement`. Copy `fieldRaw` to `field` and replace only `field.value` with the decoded text. Preserve the source range even when decoding shortens the value or produces an empty string. Printers escape the current `field.value` exactly once, including after edits. An empty value must never cause a fallback to the raw spelling.
+
+In `<VlppParser2 repo>/Source/Xml/GlrXml.cpp`, use the original `contentRaw.index` values to locate the first and last tokens of a text run. Keep the existing whitespace recovery from the input between neighboring tokens. Store the full source spelling in the merged node's `contentRaw.value` and preserve the existing first-to-last token range on the node and both tokens.
+
+## VERIFICATION
+
+1. In `ParserTest_ParserGen`, round-trip a definition containing annotated and ordinary tokens through `TypeSymbolToAst` and `TypeAstToCode`. Test invalid modifier placement and a `fieldRaw` collision in both declaration orders. Verify that a grammar can assign `field` and cannot independently assign `fieldRaw`.
+2. Exercise the generated assembler outside JSON and XML. Check the single field ID, both name lookups, the exact raw token and the untouched processed token. Verify reassignment fails and an ordinary token still populates its declared member. Check both tokens survive a deep copy.
+3. Parse `{"\u006b":"A\nB","":""}` with `JsonParse`. Check the quoted raw name and value, decoded key `k` and an actual newline between `A` and `B`. Compare the start and end positions, code index, token index and kind of each pair, including the empty strings. Expect `JsonToString` to emit `{"k":"A\nB","":""}`. Edit the first value to empty and expect `{"k":"","":""}` with the original raw token intact. Retain the embedded NUL and control-character tests.
+4. Use both XML wrappers on `<p a='&amp;'> A &amp; B <b/><![CDATA[&amp;]]><!--&amp;--></p>`. Check the quoted attribute spelling and decoded `&`. The text before `<b/>` has raw value `" A &amp; B "` and processed value `" A & B "`. CDATA and comment bodies both keep literal `&amp;`. Check raw delimiters and positions. Expect `XmlGetValue` to return `" A & B &amp;"` before and after printing and reparsing. Also print nodes built without parsing.
+5. The `TestParser.cpp` cases in `BuiltInTest_Json` and `BuiltInTest_Xml` currently call the generated parsers directly. Check raw assembly separately and use the public wrappers for processed AST JSON round trips. Assert known values before comparing serialized output so two empty values cannot pass unnoticed.
+6. Run the ordered Debug|x64 projects and rebuilds in `<VlppParser2 repo>/Project.md`, then `<VlppParser2 repo>/Test/TypeScript/prepare.ps1` and `npm run build` in `<VlppParser2 repo>/Test/TypeScript`. Inspect generated files and logs, then repeat generation to check stability.
+7. Regenerate the VlppParser2 release with CodePack and copy the runtime and compiler file pairs into `<Workflow repo>/Import` and `<GacUI repo>/Import`. Run the Debug|x64 unit tests in `<Workflow repo>/Project.md` and `<GacUI repo>/Project.md` against those imports. Check Workflow RPC JSON serialization and GacUI XML resource diagnostics for unchanged values and source positions.
+
+## REVIEW COMMENTS
