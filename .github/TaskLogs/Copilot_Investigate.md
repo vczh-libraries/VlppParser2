@@ -58,3 +58,15 @@ Exercise a generated non-DOM receiver with an ordinary token and an escaping tok
 Run the ordered Debug x64 suite with rebuilds, inspect the generated changes and compare repeat generation, then type-check the TypeScript fixtures. Package with CodePack and check the four imports in each consumer. Run the prescribed Workflow and GacUI Debug x64 tests, including RPC JSON and XML diagnostic coverage. Require successful summaries without leak reports.
 
 At `e23902cd`, the new `ParserTest_ParserGen` tests built with zero warnings and errors. The first round trip failed at `errors.Count() == 0` during definition parsing. The definition lexer ends at `ATT_SEALED` and the property rule starts with `var`. The current JSON and XML visitors also overwrite their only token values, losing the original spelling.
+
+# PROPOSALS
+
+- No.1 Keep one grammar property and route its token assignment to the raw member
+
+## No.1 Keep one grammar property and route its token assignment to the raw member
+
+Append the lexer token and give escaping declarations a token-only alternative in the definition grammar. Carry the modifier through the definition AST and property symbol. Check generated names against declared properties after base classes and properties have been resolved so declaration order does not affect diagnostics. Use the existing duplicate-property error.
+
+The member name used for assembly also determines the C++ diagnostic name. Generate the additional storage and copy it independently, leaving the declared property as the only entry in semantic metadata and the only field exposed to ordinary visitors and compact JSON. Normalize in the public wrappers by copying raw tokens before decoding. Recover XML text from neighboring source pointers, using the first raw token for identity and the first and last tokens for the range.
+
+### CODE CHANGE
