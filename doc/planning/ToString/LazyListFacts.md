@@ -33,6 +33,14 @@ The independent reader, interleaved replay, early release and exception cases ar
 
 ## Consequences for the printers
 
-In the [JSON example](Examples.md#json), the compactness test for `[[1], 2, 3]` stops after examining `[1]`. The subsequent `Select (print f) xs` traverses all three children from the beginning. In the [XML example](Examples.md#xml), `SelectMany (print f) e.subNodes` can supply output from the first child before invoking the printer for the next child.
+In the [JSON example](Examples.md#json), the compactness test for `[[1], 2, 3]` stops after examining `[1]`. The subsequent `Select visitor xs` traverses all three children from the beginning. In the [XML example](Examples.md#xml), `SelectMany Fragment (Select emit xs)` can supply output from the first child before invoking the visitor for the next child. Each visit returns a finished string. Only the surrounding list defers work on the remaining children.
 
-A reader's `Current()` reference is valid only until that reader advances or is destroyed. A deferred document that needs an AST node later must retain the node or copy the needed value. Copying a borrowed list view alone does not keep the underlying AST alive. A factory keeps its closure alive for its readers, so capturing an owning pointer by value can retain the source for the entire traversal.
+A reader's `Current()` reference is valid only until that reader advances or is destroyed. A deferred document that needs an AST node later must retain the node or copy the needed value. Copying a borrowed list view alone does not keep the underlying AST alive. A factory keeps its closure alive for its readers, so capturing [the visitor](PrinterFacts.md#visitor-ownership) and the owner of the input by value can retain both across suspensions.
+
+## The cost of splitting a list
+
+`LazyList<T>::Skip` in `<Vlpp repo>/Source/Collections/Operation.h` creates a new query. On traversal it opens a reader and skips the specified number of elements. The reader in `<Vlpp repo>/Source/Collections/OperationEnumerable.h` can jump to an index for an array. For a coroutine source it advances one element at a time.
+
+Consider `ys = Select f [a, b, c]`. Testing `IsEmpty ys`, then evaluating `First ys`, then reading `First (Skip 1 ys)` uses three readers. The selector sees `a` three times and `b` once. A single reader can obtain the same head and next element by calling `Next()` twice. Repeatedly starting over at increasing offsets can turn a linear scan into quadratic work.
+
+If a tail has two consumers, each must see the second element first. Advancing one shared reader for both would give the second consumer the wrong position. A directly returned coroutine can share produced values through replay, at the cost of retaining them. The [proposed code for `Join`](MiniHaskell.md#compiling-list-patterns) takes advantage of a single forward use of the tail.

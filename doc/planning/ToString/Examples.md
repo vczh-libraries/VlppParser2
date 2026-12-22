@@ -1,6 +1,8 @@
 # Writing the JSON and XML printers
 
-These are two separate programs in the proposed printer DSL. Both use the existing [escaped token fields](PrinterFacts.md#escaped-fields) and [coroutine-backed lists](LazyListFacts.md). Each AST excerpt is context. A grammar author adds one spacing hint and writes the printer program below it. The [Prelude](MiniHaskell.md#prelude) supplies `Printable`, `Doc` and the shared functions.
+Each grammar declares its own `print` visitor. JSON passes its formatting options to the visitor constructor. XML needs no constructor arguments. Both return a `string`. The [Prelude](MiniHaskell.md#prelude) supplies the list and rendering functions.
+
+The AST excerpts show the existing [escaped token fields](PrinterFacts.md#escaped-fields). Each grammar author adds one spacing hint and writes the program below it.
 
 ## JSON
 
@@ -43,14 +45,17 @@ struct JsonFormatting
     indentation     :: string = "  "
 }
 
-@generated print :: JsonFormatting -> JLiteral -> Doc
-@generated print :: JsonFormatting -> JField -> Doc
+@visitor PrintJsonVisitor
+print :: JsonFormatting -> @return string
 
-print :: JsonFormatting -> Array -> Doc
-print f a => "[" ++ Items f IsSimple a.items ++ "]"
+@generated print :: JsonFormatting -> JLiteral -> string
+@generated print :: JsonFormatting -> JField -> string
 
-print :: JsonFormatting -> Object -> Doc
-print f o => "{" ++ Items f IsSimpleField o.fields ++ "}"
+@visit print :: JsonFormatting -> Array -> string
+print f a => Render ("[" ++ Items f @visitor IsSimple a.items ++ "]")
+
+@visit print :: JsonFormatting -> Object -> string
+print f o => Render ("{" ++ Items f @visitor IsSimpleField o.fields ++ "}")
 
 IsSimple :: Node -> bool
 IsSimple (Array  { items  = xs }) => IsEmpty xs
@@ -64,18 +69,19 @@ Space :: bool -> Doc
 Space true  => " "
 Space false => []
 
-Items :: Printable JsonFormatting 'a =>
-    JsonFormatting -> ('a -> bool) -> ['a] -> Doc
-Items _ _ [] => []
-Items f simple xs
+Items :: JsonFormatting -> PrintJsonVisitor -> ('a -> bool) -> ['a] -> Doc
+Items _ _ _ [] => []
+Items f visitor simple xs
     | not f.crlf || (f.compact && All simple xs)
         => Join ("," ++ Space f.spaceAfterComma) docs
     | otherwise
         => Indent f.indentation (Line ++ Join ("," ++ Line) docs) ++ Line
     where
         docs :: [Doc]
-        docs = Select (print f) xs
+        docs = Select Fragment (Select visitor xs)
 ```
+
+`print f` constructs a `PrintJsonVisitor`. Inside a case, `@visitor` passes that very instance to `Items`. The array supplies a list of `Node` and the object supplies a list of `ObjectField`. In both cases `Select visitor xs` calls back into the same visitor for each item. `Fragment` brings each child result into the enclosing layout and `Render` returns the finished string.
 
 ### Output
 
@@ -146,25 +152,32 @@ XAttribute
 ### Printer program
 
 ```haskell
-struct XmlFormatting {}
+@visitor PrintXmlVisitor
+print :: @return string
 
-@generated print :: XmlFormatting -> XText -> Doc
-@generated print :: XmlFormatting -> XCData -> Doc
-@generated print :: XmlFormatting -> XComment -> Doc
-@generated print :: XmlFormatting -> XAttribute -> Doc
-@generated print :: XmlFormatting -> XInstruction -> Doc
-@generated print :: XmlFormatting -> XDocument -> Doc
+@generated print :: XText -> string
+@generated print :: XCData -> string
+@generated print :: XComment -> string
+@generated print :: XAttribute -> string
+@generated print :: XInstruction -> string
+@generated print :: XDocument -> string
 
-print :: XmlFormatting -> Element -> Doc
-print f e =>
-    "<" ++ Token e.name ++ SelectMany (print f) e.attributes
+@visit print :: Element -> string
+print e => Render (
+    "<" ++ Token e.name ++ PrintAll @visitor e.attributes
     ++ case e.subNodes of
         [] => "/>"
-        _  => ">" ++ PrintContent f e ++ "</" ++ Token e.name ++ ">"
+        _  => ">" ++ PrintAll @visitor e.subNodes ++ "</" ++ Token e.name ++ ">"
+    )
 
-PrintContent :: XmlFormatting -> Element -> Doc
-PrintContent f e => SelectMany (print f) e.subNodes
+PrintAll :: ('a -> string) -> ['a] -> Doc
+PrintAll emit xs => SelectMany Fragment (Select emit xs)
+
+PrintContent :: Element -> string
+PrintContent e => Render (PrintAll print e.subNodes)
 ```
+
+The XML constructor takes no arguments, so `print` already has type `PrintXmlVisitor`. The `Element` case passes its current visitor to `PrintAll` as a callback for attributes and children. The standalone `PrintContent` function starts a fresh visitor with `print`.
 
 ### Output
 

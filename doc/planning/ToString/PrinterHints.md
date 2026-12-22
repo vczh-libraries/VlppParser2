@@ -2,33 +2,75 @@
 
 This design describes what the compiler supplies for the [JSON and XML programs](Examples.md). The [language and Prelude](MiniHaskell.md) define the functions available to their authors.
 
-## One printer per program
+## Visitor generation and coverage
 
-The compiler registers the following built-in class.
+The [visitor declaration](MiniHaskell.md#visitor-declarations) supplies everything needed to check a case. For example, the JSON program begins with
 
 ```haskell
-class Printable 'f 'a where
-    print :: 'f -> 'a -> Doc
+@visitor PrintJsonVisitor
+print :: JsonFormatting -> @return string
 ```
 
-One printer program defines one family of `print` overloads. Check the explicitly declared signatures together. The first argument must be the same formatter struct throughout the program. Its name has no special meaning. An empty `XmlFormatting` works just as well as a struct with options. The second argument selects a concrete AST class after expanding any rule names. The result is always `Doc`.
+This declares the type `PrintJsonVisitor` and its constructor `print`. The visitor checker takes the constructor parameters in order, inserts one concrete AST class and appends the declared visit result. The same check works with any number of constructor parameters and any result type. It needs no knowledge of the names `print` or `JsonFormatting`.
 
-For each concrete class in the program's AST, require exactly one implementation. A signature with `@generated` asks the compiler to supply the body. A signature without it needs DSL equations. Several equations under the same signature are one implementation. Report missing implementations, duplicate implementations and inconsistent formatter types at generation time.
+| Case declaration | Effect |
+| --- | --- |
+| `@visit print :: JsonFormatting -> Array -> string` | Use the following DSL equations for `Array`. |
+| `@generated print :: JsonFormatting -> JLiteral -> string` | Derive a case for each concrete result of the grammar rule. |
+| `@discard print :: JsonFormatting -> Array -> string` | Generate a case whose entire body throws. This would replace the handwritten `Array` case in a visitor that deliberately rejects arrays. |
 
-For an abstract argument such as JSON `Node`, the compiler supplies dispatch through the existing C++ `IVisitor` interfaces. Follow intermediate abstract classes down to the leaves. The call `print f node` works for a variable of type `Node`, including inside a partially applied function such as `Select (print f) xs`. The author does not write an extra `Node` overload. Also check standalone concrete classes such as `ObjectField` and `Attribute`, which have no entry in the node visitor.
+Require exactly one case per leaf of the parser's AST for each visitor, including standalone classes such as `ObjectField` and `Attribute`. Several equations under one `@visit` signature count as one case. An omitted case is an error. An explicit `@discard` satisfies coverage and throws only when reached. Both `@discard` and `@generated` take no equations.
+
+Reject a mismatched parameter prefix or result, an unknown visitor, a missing or duplicate case, and an abstract class such as `Node` in a leaf declaration. The expression `visitor node` is valid when the variable has static type `Node`. The call selects one visitor instance. Its dispatch reaches the concrete case.
+
+## Generated C++ and recursion
+
+Generate one C++ class named by the identifier after `@visitor`. Its constructor stores the declared arguments. Its dedicated `result` member holds the value produced by a completed visit. The generated class implements the parser's [existing visitor interfaces](PrinterFacts.md#rule-results-and-visitor-coverage). In JSON, `print f` constructs a `vl::Ptr<PrintJsonVisitor>` and `(print f) node` invokes that instance.
+
+For a JSON `Node`, call `node->Accept(this)` and let the concrete class select `Visit`. Forward intermediate abstract branches through their own visitor interfaces until a leaf is reached. For standalone leaves such as `JsonObjectField`, the generated class calls the corresponding case directly. Both paths return the declared result by value.
+
+The following excerpt shows the result handling inside `PrintJsonVisitor`. Here `RenderArray` stands for the compiled body of the `Array` equation, which can visit children through the passed instance.
+
+```cpp
+JsonFormatting formatting;
+vl::WString result;
+
+explicit PrintJsonVisitor(const JsonFormatting& options)
+    : formatting(options)
+{
+}
+
+vl::WString Apply(vl::glr::json::JsonNode* node)
+{
+    node->Accept(this);
+    return std::move(result);
+}
+
+void Visit(vl::glr::json::JsonArray* node) override
+{
+    auto value = RenderArray(formatting, vl::Ptr<PrintJsonVisitor>(this), node);
+    result = std::move(value);
+}
+```
+
+Evaluate a case into locals and assign `result` only after the expression finishes. For `[1,2]`, the first nested call returns `"1"` to the caller before the second writes `"2"`. The outer call finally stores `"[1,2]"`. No caller keeps a reference into the shared member. A throwing case propagates the exception without reading a previous result.
+
+The expression `@visitor` denotes the current instance. A direct call can use `this`. A helper, partial application or coroutine that outlives the call keeps an owning `vl::Ptr<PrintJsonVisitor>`. See [visitor ownership](PrinterFacts.md#visitor-ownership). The call path in JSON is `Array` → `Items` → `Select visitor xs` → the child's case. Passing the instance through ordinary values handles indirect recursion without analyzing the call graph.
 
 ## What `@generated` requests
 
 In the AST argument position of an `@generated` declaration, a rule name selects the concrete results of that rule. Collect the types created by its clauses and follow result reuse through `!Rule` until the set stops growing. Count a class only once within a declaration. A reference such as `JValue:value` fills a field and leaves the enclosing result type unchanged.
 
-| Program | Declaration or DSL body | Concrete overloads |
+Expand the rule into leaf cases before checking coverage. The printer generator supplies a body for each case. In both examples the body builds a document from the clause and renders it to the declared `string` result. Each generated body goes through the same signature check as a handwritten case.
+
+| Program | Declaration | Leaf cases |
 | --- | --- | --- |
 | JSON | `@generated` for `JLiteral` | `String`, `Number`, `Literal` |
 | JSON | `@generated` for `JField` | `ObjectField` |
-| JSON | DSL bodies | `Array`, `Object` |
+| JSON | `@visit` | `Array`, `Object` |
 | XML | `@generated` for `XText`, `XCData`, `XComment` | `Text`, `CData`, `Comment` |
 | XML | `@generated` for `XAttribute`, `XInstruction`, `XDocument` | `Attribute`, `Instruction`, `Document` |
-| XML | DSL body | `Element` |
+| XML | `@visit` | `Element` |
 
 Using `JValue` instead of `JLiteral` would also request generated implementations of `Array` and `Object`, colliding with the two DSL bodies. Both rules have the same common return type. See [rule results and visitor coverage](PrinterFacts.md#rule-results-and-visitor-coverage).
 
@@ -36,7 +78,7 @@ Using `JValue` instead of `JLiteral` would also request generated implementation
 
 Use the grammar, the concrete class and the fields available at print time to choose the output.
 
-- Fixed terminals supply their literal spellings. An ordinary captured token supplies its current spelling. For an `@escaping` property, encode its processed value as described below. A child reference calls `print` with the same formatter.
+- Fixed terminals supply their literal spellings. An ordinary captured token supplies its current spelling. For an `@escaping` property, encode its processed value as described below. A child reference visits the child using the current instance, equivalent to `@visitor child`.
 - Field assignments constrain the choice of clause. For `Literal`, the three values of `LiteralValue` select `true`, `false` and `null`.
 - A repetition over a list visits its members in order and emits a grammar separator only between members. In `XDocument`, the dynamic type of each prolog selects the instruction or comment branch. Then print the root element.
 - Distinct clauses can yield the same output. All four `XText` clauses encode `Text.content.value` the same way. They require one implementation of `print` for `Text`.
@@ -58,7 +100,7 @@ The modifier identifies fields that need encoding. The grammar's C++ API supplie
 
 For example, printing a JSON string edited to the empty value must emit `""`. Testing `ParsingToken::operator bool()` would treat this valid value as missing. Never fall back to `fieldRaw`. It can contain a spelling from before the edit or be absent on a node built by the caller. Likewise, a source token ID alone cannot determine how to encode a field. A merged XML text run can span multiple token kinds.
 
-The public wrapper can send the document to a text writer or collect it into a string. JSON accepts any `Node`, including a scalar. XML exposes both whole-node printing and the separate `PrintContent` function.
+The public wrapper returns the resulting string or writes it to a text writer. JSON accepts any `Node`, including a scalar. XML exposes both whole-node printing and the separate `PrintContent` function.
 
 An API can normalize an AST before printing. For example, a caller that builds adjacent XML text children and wants their contents joined can combine them in a C++ visitor or its own DSL code. The general printer has no XML-specific rule for adjacent children. See [XML character data](LexerFacts.md#xml-character-data).
 
@@ -91,17 +133,19 @@ For `discard SPACE:[ ]`, both `@@SPACE` and `@@" "` emit a single space. For `di
 
 ### Formatter fields
 
-Either form can take a single optional field name, as in `@@SPACE(spaceAfterColon)` or `@@" "(spaceAfterColon)`. Resolve the name against the formatter shared by the program's `print` overloads. The field must exist and have type `bool`. An omitted condition always emits the text. A false condition omits this hint and leaves lexical separation to the printer.
+Either form can take a single optional field name, as in `@@SPACE(spaceAfterColon)` or `@@" "(spaceAfterColon)`. In the JSON visitor the sole constructor argument is a `JsonFormatting` struct. Resolve `spaceAfterColon` against that argument and check that the field has type `bool`. A false condition omits this hint and leaves lexical separation to the printer. An unconditional hint always emits its text and requires no constructor argument, as in XML.
 
 The hint controls only its own position. For instance, the XML lexer can distinguish the end of a quoted attribute from the following name even when no space separates them. The hint still prints a space there. Container layout that depends on the children belongs in an ordinary function such as `Items`.
 
 ## Rendering a document
 
-A `Doc` is a lazy list of output operations. The renderer takes one traversal of the [coroutine-backed document](MiniHaskell.md#evaluation-and-coroutines). Keep the source AST alive and stable during traversal. After an edit, call `print` again to produce a fresh document.
+A `Doc` is a list of output operations. `Render` takes one traversal of the [coroutine-backed document](MiniHaskell.md#evaluation-and-coroutines) and returns a complete string. Keep the source AST alive and stable during traversal. Visiting an edited node again reads its current fields.
 
-Concatenation preserves the intended boundaries across function calls. The same characters `1.2` can denote a single float or three requested tokens. Flattening the output into a string before checking the boundaries would lose that distinction.
+Document concatenation preserves the intended token boundaries. Ordinary string concatenation loses that information. For example, `Fragment "1.2"` supplies a single BuiltIn-Workflow float. The document `Fragment "1" ++ Fragment "." ++ Fragment "2"` requests three tokens. The renderer must protect both boundaries.
 
-The renderer consumes operations in order. It maintains the active indentation for `Line` and `Indent` and feeds the resulting spellings to the target lexer. A fixed terminal has a known ID. An ordinary captured token carries its ID and spelling. If a programmatically constructed token lacks an ID, use the grammar's terminal where available or identify the token by lexing its spelling.
+Each child visit has already checked its own boundaries. `Fragment` lexes that finished child string in isolation to recover the intended tokens, including discarded text. Then the parent checks the combined stream. For example, the child string `"1"` can still interact with a following dot and digit. A fixed terminal has a known ID. An ordinary captured token carries its ID and spelling. If a programmatically constructed token lacks an ID, use the grammar's terminal where available or identify the token by lexing its spelling.
+
+`Line` and `Indent` control layout. In a multiline JSON parent, apply the active indentation after each CRLF in a child fragment's discarded whitespace, ahead of the child's own indentation. This preserves the relative indentation of nested arrays and objects. Keep characters inside retained tokens intact. The XML visitor adds no indentation.
 
 For an escaped field, establish token boundaries from the newly encoded spelling. For example, XML text with processed value `"a & "` produces `"a &amp; "`. Lex that complete output and preserve all its characters, including discarded whitespace. The lexer may group adjacent discarded spaces into one match. The boundaries that must survive are those of the retained tokens.
 
@@ -124,6 +168,8 @@ Release a prefix only when the lexer cannot extend it, its token IDs and extents
 
 ## Decisions still open
 
+- Specify how a conditional `@@` hint identifies its source when several visitor constructor arguments have a field of the same name.
+- Investigate avoiding repeated string allocation and lexing in deeply nested printers. Any optimization must preserve the observable string result, indentation and token boundaries of each case.
 - Define how a grammar's C++ API binds field encoders to generated `print` implementations. The `@escaping` declaration establishes the two token members and the parser assignment, leaving the encoding algorithm to the API.
 - Choose the fallback separator when the first discarded token has no fixed spelling. One candidate is a single space if it lexes as one complete discarded token. All four built-in lexers accept that spelling. An explicit `@@` hint only describes its own position.
 - Specify how to select among several possible insertion points when one match spans many intended tokens. A separator must preserve the intended retained tokens after re-lexing.

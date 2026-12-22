@@ -16,7 +16,7 @@ The handwritten visitors in `JsonParse`, `XmlParseDocument` and `XmlParseElement
 
 The grammar still assigns `STRING:field`. The assembler generator in [`<VlppParser2 repo>/Source/Ast/AstCppGen_Assembler.cpp`](../../../Source/Ast/AstCppGen_Assembler.cpp) passes `&Class::fieldRaw` to `AssemblerSetTokenField`. For example, the single ID `JsonFields::String_content` maps to `String::content` in `JsonFieldName` and to `vl::glr::json::JsonString::contentRaw` in `JsonCppFieldName`. The grammar cannot assign `contentRaw` separately. The modifier applies only to token properties. A declared property that collides with the generated name is an error, including through inheritance.
 
-An AST deep copy preserves both tokens. Reflection, traversal, fluent setters, compact AST JSON serialization and the TypeScript schema expose the processed property. A node built by a caller or read from compact AST JSON can therefore have a value with no original spelling.
+An AST deep copy preserves both tokens. Reflection, traversal and fluent setters expose the processed property. The generated [JSON AST reader and writer](../../../Source/Json/Generated/JsonAst_Json.cpp) and [TypeScript schema](../../../Source/Json/Generated/JsonAst_Json.d.ts) include both names. The compact reader accepts older input with no raw field. Such a node, like one built by a caller, can have a processed value with no original spelling.
 
 ## JSON
 
@@ -60,3 +60,11 @@ For `<p id='1'>a &amp; <b></b> c</p>`, the full output is `<p id="1">a &amp; <b/
 [`<VlppParser2 repo>/Source/Ast/AstCppGen_Classes.cpp`](../../../Source/Ast/AstCppGen_Classes.cpp) emits an `IVisitor` for each AST class with derived classes, with one `Visit` overload per direct subclass. A deeper hierarchy requires following those subclasses to reach every leaf.
 
 In [`<VlppParser2 repo>/Source/Json/Generated/JsonAst.h`](../../../Source/Json/Generated/JsonAst.h), `JsonNode::IVisitor` covers all five results of `JValue`. In [`<VlppParser2 repo>/Source/Xml/Generated/XmlAst.h`](../../../Source/Xml/Generated/XmlAst.h), `XmlNode::IVisitor` also covers `XmlDocument` and `XmlInstruction` beyond the four results of `XSubNode`. The standalone classes `JsonObjectField` and `XmlAttribute` have no entry in either visitor.
+
+Each generated `Accept` returns `void`. For example, `JsonArray::Accept` in [`<VlppParser2 repo>/Source/Json/Generated/JsonAst.cpp`](../../../Source/Json/Generated/JsonAst.cpp) calls `visitor->Visit(this)`. A visitor returning a value to a DSL caller needs somewhere to store that result across dispatch. The [generated C++ example](PrinterHints.md#generated-c-and-recursion) uses a member for this purpose.
+
+## Visitor ownership
+
+Both generated `IVisitor` interfaces inherit from `vl::reflection::IDescriptable`. Through `vl::reflection::Description` they share the virtual base `vl::reflection::DescriptableObject`. The specialization of `vl::ReferenceCounterOperator` in [`<VlppParser2 repo>/Import/VlppReflection.h`](../../../Import/VlppReflection.h) uses the reference counter stored on that object.
+
+For a heap-allocated `PrintJsonVisitor` already owned by a `vl::Ptr`, constructing `vl::Ptr<PrintJsonVisitor>(this)` inside a visit shares that counter. The same reasoning applies to `PrintXmlVisitor`. A class with only standalone AST cases might implement no such interface. In that situation retain the original owning pointer or provide the same reference-counted base. The default pointer policy in [`<VlppParser2 repo>/Import/Vlpp.h`](../../../Import/Vlpp.h) allocates a separate counter each time it wraps a raw pointer.
