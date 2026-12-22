@@ -109,6 +109,73 @@ LR"AST(
 		}
 	});
 
+	TEST_CATEGORY(L"Escaping token properties")
+	{
+		const wchar_t* definition = L"class A { @escaping var field : token; var other : token; }";
+
+		TEST_CASE(L"Round trip an escaping token next to an ordinary token")
+		{
+			List<ParsingError> errors;
+			auto handler = InstallDefaultErrorMessageGenerator(parser, errors);
+			auto file = parser.ParseFile(WString::Unmanaged(definition));
+			parser.OnError.Remove(handler);
+			TEST_ASSERT(errors.Count() == 0);
+			TEST_ASSERT(file);
+
+			ParserSymbolManager global;
+			AstSymbolManager astManager(global);
+			auto astDefFile = astManager.CreateFileGroup(L"FileGroup")->CreateFile(L"Ast");
+			CompileAst(astManager, astDefFile, file);
+			TEST_ASSERT(global.Errors().Count() == 0);
+			for (auto generated : { false, true })
+			{
+				auto ast = TypeSymbolToAst(astManager, generated);
+				auto code = GenerateToStream([&](TextWriter& writer) { TypeAstToCode(ast, writer); });
+				TEST_ASSERT(code == L"class A\r\n{\r\n  @escaping var field : token;\r\n  var other : token;\r\n}\r\n\r\n");
+			}
+		});
+
+		TEST_CASE(L"Only allow @escaping immediately before var on a token")
+		{
+			const wchar_t* invalid[] = {
+				L"@escaping class A {}",
+				L"class A { var @escaping field : token; }",
+				L"class A { var field : @escaping token; }",
+				L"class A { @escaping @escaping var field : token; }",
+				L"class A { @escaping var field : A; }",
+				L"class A { @escaping var field : A[]; }",
+			};
+			for (auto input : invalid)
+			{
+				List<ParsingError> errors;
+				auto handler = InstallDefaultErrorMessageGenerator(parser, errors);
+				auto file = parser.ParseFile(WString::Unmanaged(input));
+				parser.OnError.Remove(handler);
+				TEST_ASSERT(!file);
+				TEST_ASSERT(errors.Count() > 0);
+			}
+		});
+
+		TEST_CASE(L"Reserve the generated raw member in either order and across inheritance")
+		{
+			auto duplicate = ParserErrorWithoutLocation{ ParserErrorType::DuplicatedClassProp,L"Ast0",L"A",L"fieldRaw" };
+			ExpectError(parser, L"class A { @escaping var field : token; var fieldRaw : token; }", duplicate);
+			ExpectError(parser, L"class A { var fieldRaw : token; @escaping var field : token; }", duplicate);
+			ExpectError(parser, L"class B { @escaping var field : token; } class A : B { var fieldRaw : token; }", duplicate);
+			ExpectError(parser, L"class A : B { @escaping var field : token; } class B { var fieldRaw : token; }", duplicate);
+		});
+
+		TEST_CASE(L"Only the declared name is assignable in syntax")
+		{
+			RuleParser ruleParser;
+			const wchar_t* lexer = L"STRING:[a-z]+";
+			const wchar_t* syntax = L"Root ::= STRING:field as A;";
+			TestRewrite(parser, ruleParser, definition, lexer, syntax, syntax);
+			ExpectError(parser, ruleParser, definition, lexer, L"Root ::= STRING:fieldRaw as A;",
+				{ ParserErrorType::FieldNotExistsInClause,L"Root",L"A",L"fieldRaw" });
+		});
+	});
+
 	TEST_CASE(L"DuplicatedClassProp")
 	{
 		const wchar_t* input =
