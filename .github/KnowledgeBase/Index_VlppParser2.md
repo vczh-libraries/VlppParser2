@@ -22,6 +22,7 @@ GlrParserGen compiles AST, lexer, and syntax definitions into typed C++ APIs plu
 
 - Define paths, namespaces, AST groups, optional utilities, and the output directory in `<owning repo>/<syntax folder>/Parser.xml`; all paths resolve from that file.
 - Use `@public` to share an enum or class within its AST group. Use `@public @sealed` to share a class as a field type while keeping direct inheritance within its defining file. [AST definitions](./manual/vlppparser2/ast.md)
+- Use `@escaping var field : token;` to capture the source spelling in `fieldRaw` while exposing the processed `field` to AST consumers. [Token properties](./manual/vlppparser2/ast.md#class)
 - Match a tagged string with `begin` and `end`, or skip a block comment by putting `discard` on both lines. [Extended tokens](./KB_VlppParser2_Design_GlrParserGen.md#extended-tokens)
 - Compile the core AST, assembler, lexer, and parser pairs together, and add only the generated builder/visitor/JSON families that consumers need.
 - Regenerate the complete flat artifact set whenever an input definition or generator contract changes.

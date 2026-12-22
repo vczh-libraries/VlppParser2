@@ -29,17 +29,21 @@ XmlUnescapeVisitor
 			protected:
 				void Traverse(XmlAttribute* node) override
 				{
-					node->value.value = XmlUnescapeValue(node->value.value.Sub(1, node->value.value.Length() - 2));
+					node->value = node->valueRaw;
+					auto&& raw = node->valueRaw.value;
+					node->value.value = XmlUnescapeValue(raw.Sub(1, raw.Length() - 2));
 				}
 
 				void Traverse(XmlCData* node) override
 				{
-					node->content.value = XmlUnescapeCData(node->content.value);
+					node->content = node->contentRaw;
+					node->content.value = XmlUnescapeCData(node->contentRaw.value);
 				}
 
 				void Traverse(XmlComment* node) override
 				{
-					node->content.value = XmlUnescapeComment(node->content.value);
+					node->content = node->contentRaw;
+					node->content.value = XmlUnescapeComment(node->contentRaw.value);
 				}
 
 				void Traverse(XmlElement* node) override
@@ -62,8 +66,9 @@ XmlUnescapeVisitor
 						}
 						if (begin != -1 && end != -1)
 						{
-							vint beginTokenIndex = node->subNodes[begin].Cast<XmlText>()->content.index;
-							vint endTokenIndex = node->subNodes[end].Cast<XmlText>()->content.index;
+							auto xmlText = node->subNodes[begin].Cast<XmlText>();
+							vint beginTokenIndex = xmlText->contentRaw.index;
+							vint endTokenIndex = node->subNodes[end].Cast<XmlText>()->contentRaw.index;
 
 							auto& beginToken = tokens[beginTokenIndex];
 							auto& endToken = tokens[endTokenIndex];
@@ -83,16 +88,16 @@ XmlUnescapeVisitor
 								textEnd = nextToken.reading;
 							}
 
-							WString text = WString::CopyFrom(textBegin, vint(textEnd - textBegin));
-							ParsingTextRange range(&beginToken, &endToken);
+							xmlText->codeRange = ParsingTextRange(&beginToken, &endToken);
+							xmlText->contentRaw.codeRange = xmlText->codeRange;
+							xmlText->contentRaw.value = WString::CopyFrom(textBegin, vint(textEnd - textBegin));
+							xmlText->content = xmlText->contentRaw;
+							xmlText->content.value = XmlUnescapeValue(xmlText->contentRaw.value);
 
-							auto xmlText = Ptr(new XmlText);
-							xmlText->codeRange = range;
-							xmlText->content.codeRange = range;
-							xmlText->content.value = XmlUnescapeValue(text);
-
-							node->subNodes.RemoveRange(begin, end - begin + 1);
-							node->subNodes.Insert(begin, xmlText);
+							if (begin < end)
+							{
+								node->subNodes.RemoveRange(begin + 1, end - begin);
+							}
 
 							begin = -1;
 							end = -1;

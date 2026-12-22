@@ -88,7 +88,8 @@ The generator maps definition types as follows:
 | Definition | Generated C++ |
 | --- | --- |
 | enum | `enum class` with `UNDEFINED_ENUM_ITEM_VALUE = -1` |
-| token field | `vl::glr::ParsingToken` |
+| `var field : token;` | One `vl::glr::ParsingToken` named `field` |
+| `@escaping var field : token;` | Two `vl::glr::ParsingToken` members named `fieldRaw` and `field` |
 | enum field | enum value |
 | class field | `vl::Ptr<T>` |
 | class array | `vl::collections::List<vl::Ptr<T>>` |
@@ -96,6 +97,8 @@ The generator maps definition types as follows:
 | derived class | derives from its AST base |
 
 Every class also derives from `vl::reflection::Description<T>`, but parsing does not require reflection.
+
+For an escaping token, the generated parser fills only `fieldRaw`. A handwritten post-processing pass copies it into `field` and replaces `field.value` with the decoded text. This preserves positions even for an empty result. Reflection, traversal and builders expose only `field`. A builder leaves `fieldRaw` at its default. The copy visitor preserves both tokens.
 
 ### Visitor shape
 
@@ -169,6 +172,8 @@ This gives algorithms such as JSON/XML post-processing a predictable enter/child
 
 The same `_Json.h/.cpp` pair also emits a sibling `json_reader::{AstGroup}Visitor`. Its public `ReadJson(vl::glr::json::JsonObject*)` function converts compact, range-free writer output back to `Ptr<ParsingAstBase>`. The input must contain a string `$ast` naming a concrete generated class. Generated dispatch constructs that exact class without reflection, fills base fields before derived fields, recursively converts object and array fields, preserves null pointers/items, and requires nested nodes to match their declared AST types.
 
+An `@escaping` token contributes both `field` and `fieldRaw` to the writer, reader and TypeScript interface. The compact representation stores two independent strings. Reading an older object without `fieldRaw` leaves its spelling empty. The reader never tries to reconstruct a spelling from the processed text.
+
 Missing ordinary fields are accepted: tokens stay empty, objects stay null, arrays stay empty, and enums are initialized to their first declared item (or remain `UNDEFINED_ENUM_ITEM_VALUE` when the enum is empty). Malformed type tags, unknown or duplicate properties, wrong JSON kinds, unknown enum items, and incompatible nested types throw `vl::Exception`. Reader input deliberately excludes range-enabled output and output written with `printAstType = false`; source ranges and token metadata keep their normal constructed defaults.
 
 Only the optional `_Json.h` utility imports the generated JSON DOM declarations needed by the reader. The core AST header remains independent of this dependency, and blocking `Json` removes the writer, reader, and TypeScript schema together.
@@ -204,6 +209,8 @@ Lookup functions expose both source-like and fully qualified C++ names:
 - `{Parser}FieldName` and `{Parser}CppFieldName`.
 
 These names turn a compact integer failure into a useful diagnostic without storing C++ type information in the generic automaton.
+
+An escaping token still has one field ID. For example, `JsonFieldName(JsonFields::String_content)` returns `String::content`. The assembler passes `&vl::glr::json::JsonString::contentRaw` to `AssemblerSetTokenField`, so the original token and the reassignment check use the same member. `JsonCppFieldName` reports that member's fully qualified name.
 
 ### `AstInsReceiverBase` subclass
 
@@ -410,7 +417,7 @@ They generate literals, strings, numbers, arrays, object fields, and objects. `J
 
 [`GlrJson.cpp`](../Source/Json/GlrJson.cpp) supplies semantics that should not be hard-coded into the generic generator:
 
-- `JsonUnescapeVisitor` removes string delimiters and calls `JsonUnescapeString` for string values and object member names.
+- `JsonUnescapeVisitor` copies `JsonString::contentRaw` and `JsonObjectField::nameRaw` into `content` and `name`, removes quotes and calls `JsonUnescapeString` on the bodies. `JsonNumber::content` remains an ordinary token.
 - `JsonParse` calls the generated `Parser::ParseJRoot` and post-processes the tree.
 - `JsonPrintVisitor` escapes strings and supports spaces after colons/commas, CRLF formatting, indentation, and optional compact formatting for flat containers.
 - `JsonPrint` and `JsonToString` expose serialization.
@@ -431,15 +438,13 @@ The generated parser exposes `ParseXElement` and `ParseXDocument`. Public caller
 
 ### Why XML needs post-processing
 
-The XML lexer discards whitespace, but whitespace inside element content is data. `XmlUnescapeVisitor` receives the original `RegexToken` list and:
+The XML lexer discards whitespace, but whitespace inside element content is data. Both wrappers tokenize explicitly and call the token-list parser overload so `XmlUnescapeVisitor` can use the original `RegexToken` list.
 
-- strips quotes and unescapes attribute values;
-- strips CDATA and comment delimiters;
-- finds consecutive `XmlText` nodes;
-- uses token `reading` and `length` pointers to recover the exact source span, including discarded gaps;
-- replaces the run with one unescaped `XmlText`.
+The visitor copies `XmlAttribute::valueRaw` to `value`, removes either kind of quote and decodes entities in the value. For CDATA and comments it copies the token and removes the delimiters from `content.value`, keeping entity text literal.
 
-That is why the wrapper tokenizes explicitly and calls the token-list parser overload. The generated grammar stays small, while the public XML API preserves text that generic discarded-token handling would lose.
+Each consecutive run of `XmlText` nodes merges into its first node. The original `contentRaw.index` values identify the first and last tokens. The node and both tokens span those token endpoints. The visitor uses the neighboring tokens' `reading` and `length` to recover discarded whitespace, including any just outside the endpoints. It stores the full spelling in `contentRaw.value` before decoding entities into `content.value`.
+
+Both XML and JSON printers use the current processed values, including an empty value after an edit. Neither printer reads the original spelling.
 
 ### XML utilities
 

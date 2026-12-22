@@ -32,6 +32,11 @@ WriteCopyFieldFunctionBody
 					switch (propSymbol->propType)
 					{
 					case AstPropType::Token:
+						if (propSymbol->isEscaping)
+						{
+							auto rawName = propSymbol->AssemblerFieldName();
+							writer.WriteLine(prefix + L"\tto->" + rawName + L" = from->" + rawName + L";");
+						}
 						writer.WriteLine(prefix + L"\tto->" + propSymbol->Name() + L" = from->" + propSymbol->Name() + L";");
 						break;
 					case AstPropType::Array:

@@ -49,5 +49,18 @@ Here are a list of supported field types:
 - **class type**: vl::Ptr\<ClassType\>
 - **array to class type**: vl::collections::List\<vl::Ptr\<ClassType\>\>
 
+To preserve a spelling that needs decoding, put `@escaping` immediately before `var` on a token field.
+
+```AST
+class String
+{
+    @escaping var content : token;
+}
+```
+
+Assign `STRING:content` in the grammar. The generated parser fills `contentRaw` with the original token and leaves `content` empty. In a handwritten visitor, copy `contentRaw` to `content` and decode only `content.value` so both tokens keep the source position. A declaration of `contentRaw` in this class, a base or a subclass would conflict with the generated member. Syntax rules cannot assign it independently.
+
+Builders, reflection and traversal use `content`. The copy visitor preserves both tokens. The generated AST JSON writer, reader and TypeScript declarations include both `content` and `contentRaw`. An omitted raw field in older JSON stays empty. Use `JsonParse`, `XmlParseDocument` and `XmlParseElement` to obtain decoded values from the built-in parsers.
+
 A **@ambiguous** can be used before a class definition, indicating that any syntax rule of exactly this type is allow to produce results with ambiguity. The type of such rule is rewritten to **ClassTypeToResolve**, with a member **var candidates : ClassType[];** to store all results that could be produced from the same input. A rule of a sub type to an ambiguous type is not automatically allowed to be ambiguous, but you can explicitly specific the type to make such rule use the ambiguous base type.
 

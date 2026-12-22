@@ -1,4 +1,7 @@
+#include "../../Source/Calculator/Generated/CalculatorExprAst_Builder.h"
+#include "../../Source/Calculator/Generated/CalculatorExprAst_Copy.h"
 #include "../../Source/Calculator/Generated/CalculatorExprAst_Json.h"
+#include "../../Source/Calculator/Generated/CalculatorExprAst_Traverse.h"
 #include "../../Source/Calculator/Generated/CalculatorModuleParser.h"
 #include "../../Source/IfElseAmbiguity/Generated/IfElseAmbiguityStatAst_Json.h"
 #include "../../Source/IfElseAmbiguity/Generated/IfElseAmbiguityModuleParser.h"
@@ -364,6 +367,82 @@ using namespace TestParser_Generated_TestObjects;
 TEST_FILE
 {
 	json::Parser jsonParser;
+
+	TEST_CASE(L"Escaping tokens use one parser field and two C++ members")
+	{
+		using namespace calculator;
+		constexpr auto field = CalculatorFields::ValuePair_field;
+		constexpr auto other = CalculatorFields::ValuePair_other;
+		TEST_ASSERT((vint)other == (vint)field + 1);
+		TEST_ASSERT(WString::Unmanaged(CalculatorFieldName(field)) == L"ValuePair::field");
+		TEST_ASSERT(WString::Unmanaged(CalculatorCppFieldName(field)) == L"calculator::ValuePair::fieldRaw");
+		TEST_ASSERT(WString::Unmanaged(CalculatorCppFieldName(other)) == L"calculator::ValuePair::other");
+
+		class Receiver : public CalculatorAstInsReceiver
+		{
+		public:
+			using CalculatorAstInsReceiver::SetField;
+		};
+
+		Receiver receiver;
+		ModuleParser parser;
+		WString input = L"other R\"(x)\"";
+		List<RegexToken> tokens;
+		parser.Tokenize(input, tokens, 42);
+		TEST_ASSERT(tokens.Count() == 2);
+		auto pair = Ptr(new ValuePair);
+		receiver.SetField(pair.Obj(), (vint32_t)field, tokens[1], 1);
+		receiver.SetField(pair.Obj(), (vint32_t)other, tokens[0], 0);
+		TEST_ASSERT(pair->fieldRaw.value == L"R\"(x)\"");
+		TEST_ASSERT(!pair->field && pair->field.index == -1 && pair->field.token == -1);
+		TEST_ASSERT(pair->field.codeRange.start.IsInvalid() && pair->field.codeRange.end.IsInvalid());
+		TEST_ASSERT(pair->other.value == L"other" && pair->other.index == 0);
+		TEST_EXCEPTION(receiver.SetField(pair.Obj(), (vint32_t)field, tokens[1], 1), AstInsException, [](const AstInsException& e)
+		{
+			TEST_ASSERT(e.error == AstInsErrorType::FieldReassigned);
+			TEST_ASSERT(e.paramTypeOrField == (vint32_t)CalculatorFields::ValuePair_field);
+		});
+
+		pair->field = pair->fieldRaw;
+		pair->field.value = L"x";
+		auto copy = copy_visitor::ExprAstVisitor().CopyNode(pair.Obj());
+		TEST_ASSERT(copy != pair);
+		AssertEscapingToken(copy->fieldRaw, copy->field, L"R\"(x)\"", L"x", 6, 11, 1, CalculatorTokens::STRING, 42);
+		TEST_ASSERT(copy->other.value == L"other");
+
+		class Tokens : public traverse_visitor::ExprAstVisitor
+		{
+		public:
+			List<WString> values;
+
+			void Traverse(ParsingToken& token) override
+			{
+				values.Add(token.value);
+			}
+		};
+		Tokens visitor;
+		visitor.InspectInto(copy.Obj());
+		TEST_ASSERT(visitor.values.Count() == 2 && visitor.values[0] == L"x" && visitor.values[1] == L"other");
+
+		Ptr<ValuePair> built = builder::MakeValuePair().field(L"x").other(L"other");
+		TEST_ASSERT(built->field.value == L"x" && !built->fieldRaw);
+		auto compact = PrintAstJson<json_visitor::ExprAstVisitor>(copy);
+		TEST_ASSERT(compact != PrintAstJson<json_visitor::ExprAstVisitor>(built));
+		auto object = json::JsonParse(compact, jsonParser).Cast<json::JsonObject>();
+		TEST_ASSERT(object && object->fields.Count() == 4);
+		auto restored = json_reader::ExprAstVisitor().ReadJson(object.Obj()).Cast<ValuePair>();
+		TEST_ASSERT(restored && restored->field.value == L"x" && restored->fieldRaw.value == L"R\"(x)\"");
+		TEST_ASSERT(restored->other.value == L"other");
+
+		auto legacy = json::JsonParse(LR"({"$ast":"ValuePair","field":"old"})", jsonParser).Cast<json::JsonObject>();
+		auto oldPair = json_reader::ExprAstVisitor().ReadJson(legacy.Obj()).Cast<ValuePair>();
+		TEST_ASSERT(oldPair && oldPair->field.value == L"old" && !oldPair->fieldRaw);
+		auto invalid = json::JsonParse(LR"({"$ast":"ValuePair","fieldRaw":42})", jsonParser).Cast<json::JsonObject>();
+		TEST_EXCEPTION(json_reader::ExprAstVisitor().ReadJson(invalid.Obj()), Exception, [](const Exception& e)
+		{
+			TEST_ASSERT(e.Message() == L"AST JSON field \"fieldRaw\" must be a string.");
+		});
+	});
 
 	TEST_CASE(L"A single-argument call bypasses the first argument's merge")
 	{

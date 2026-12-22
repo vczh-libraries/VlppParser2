@@ -57,7 +57,10 @@ CreateParserGenTypeSyntax
 				auto _classPropType = _classPropType_Token | _classPropType_Type | _classPropType_Array;
 
 				// "var" ID:name ":" ClassPropType ";" as ClassProp
-				Clause{ _classProp } = create(tok(T::VAR) + tok(T::ID, F::ClassProp_name) + tok(T::COLON) + _classPropType + tok(T::SEMICOLON), C::ClassProp);
+				// "@escaping" "var" ID:name ":" "token" ";" as ClassProp
+				auto _classPropName = tok(T::VAR) + tok(T::ID, F::ClassProp_name) + tok(T::COLON);
+				Clause{ _classProp } = create(_classPropName + _classPropType + tok(T::SEMICOLON), C::ClassProp);
+				Clause{ _classProp } = create(tok(T::ATT_ESCAPING, F::ClassProp_attEscaping) + _classPropName + _classPropType_Token + tok(T::SEMICOLON), C::ClassProp);
 
 				// ID:name [":" ID:baseClass] "{" {ClassProp} "}" as partial Class
 				auto _classBody = (tok(T::ID, F::Type_name) + opt(tok(T::COLON) + tok(T::ID, F::Class_baseClass)) + tok(T::OPEN_CURLY) + loop(rule(_classProp, F::Class_props)) + tok(T::CLOSE_CURLY));

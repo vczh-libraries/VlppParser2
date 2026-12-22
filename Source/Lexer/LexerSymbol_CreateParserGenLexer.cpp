@@ -59,6 +59,7 @@ CreateParserGenAst
 
 				// Keep the existing definition-language token IDs stable.
 				manager.CreateToken(L"ATT_SEALED", L"@sealed");
+				manager.CreateToken(L"ATT_ESCAPING", L"@escaping");
 			}
 		}
 	}

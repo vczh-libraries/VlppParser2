@@ -72,7 +72,7 @@ namespace vl::glr::parsergen
 				writer.WriteLine(L"{");
 				for (auto prop : node->props)
 				{
-					writer.WriteString(L"  var ");
+					writer.WriteString(prop->attEscaping ? L"  @escaping var " : L"  var ");
 					writer.WriteString(prop->name.value);
 					writer.WriteString(L" : ");
 					switch (prop->propType)

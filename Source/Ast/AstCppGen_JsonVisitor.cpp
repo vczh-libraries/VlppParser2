@@ -16,19 +16,35 @@ namespace vl
 WriteVisitFieldFunctionBody
 ***********************************************************************/
 
+			template<typename TNames>
+			List<Pair<WString, AstClassPropSymbol*>> GetJsonFields(AstClassSymbol* classSymbol, const TNames& names)
+			{
+				List<Pair<WString, AstClassPropSymbol*>> fields;
+				for (auto name : names)
+				{
+					auto prop = classSymbol->Props()[name];
+					fields.Add({ name, prop });
+					if (prop->isEscaping)
+					{
+						fields.Add({ prop->AssemblerFieldName(), prop });
+					}
+				}
+				return fields;
+			}
+
 			void WritePrintFieldsFunctionBody(AstDefFileGroup* group, AstClassSymbol* fieldSymbol, const WString& prefix, stream::StreamWriter& writer)
 			{
-				for (auto propSymbol : fieldSymbol->Props().Values())
+				for (auto&& [propName, propSymbol] : GetJsonFields(fieldSymbol, fieldSymbol->Props().Keys()))
 				{
-					writer.WriteLine(prefix + L"\tBeginField(vl::WString::Unmanaged(L\"" + propSymbol->Name() + L"\"));");
+					writer.WriteLine(prefix + L"\tBeginField(vl::WString::Unmanaged(L\"" + propName + L"\"));");
 					switch (propSymbol->propType)
 					{
 					case AstPropType::Token:
-						writer.WriteLine(prefix + L"\tWriteToken(node->" + propSymbol->Name() + L");");
+						writer.WriteLine(prefix + L"\tWriteToken(node->" + propName + L");");
 						break;
 					case AstPropType::Array:
 						writer.WriteLine(prefix + L"\tBeginArray();");
-						writer.WriteLine(prefix + L"\tfor (auto&& listItem : node->" + propSymbol->Name() + L")");
+						writer.WriteLine(prefix + L"\tfor (auto&& listItem : node->" + propName + L")");
 						writer.WriteLine(prefix + L"\t{");
 						writer.WriteLine(prefix + L"\t\tBeginArrayItem();");
 						writer.WriteLine(prefix + L"\t\tPrint(listItem.Obj());");
@@ -39,7 +55,7 @@ WriteVisitFieldFunctionBody
 					case AstPropType::Type:
 						if (auto enumPropSymbol = dynamic_cast<AstEnumSymbol*>(propSymbol->propSymbol))
 						{
-							writer.WriteLine(prefix + L"\tswitch (node->" + propSymbol->Name() + L")");
+							writer.WriteLine(prefix + L"\tswitch (node->" + propName + L")");
 							writer.WriteLine(prefix + L"\t{");
 							for (auto enumItemSymbol : enumPropSymbol->Items().Values())
 							{
@@ -55,7 +71,7 @@ WriteVisitFieldFunctionBody
 						}
 						if (dynamic_cast<AstClassSymbol*>(propSymbol->propSymbol))
 						{
-							writer.WriteLine(prefix + L"\tPrint(node->" + propSymbol->Name() + L".Obj());");
+							writer.WriteLine(prefix + L"\tPrint(node->" + propName + L".Obj());");
 						}
 						break;
 					}
@@ -317,15 +333,15 @@ WriteJsonVisitorCppFile
 				}
 			}
 
-			void CollectClassProps(AstClassSymbol* classSymbol, List<AstClassPropSymbol*>& props)
+			void WriteJsonReaderKnownFields(AstClassSymbol* classSymbol, const WString& prefix, stream::StreamWriter& writer)
 			{
 				if (classSymbol->baseClass)
 				{
-					CollectClassProps(classSymbol->baseClass, props);
+					WriteJsonReaderKnownFields(classSymbol->baseClass, prefix, writer);
 				}
-				for (auto propName : classSymbol->PropOrder())
+				for (auto&& field : GetJsonFields(classSymbol, classSymbol->PropOrder()))
 				{
-					props.Add(classSymbol->Props()[propName]);
+					writer.WriteLine(prefix + L"\t\t\tfieldFound = fieldFound || name == L\"" + field.key + L"\";");
 				}
 			}
 
@@ -338,9 +354,8 @@ WriteJsonVisitorCppFile
 					writer.WriteLine(L"*>(node));");
 				}
 
-				for (auto propName : classSymbol->PropOrder())
+				for (auto&& [propName, propSymbol] : GetJsonFields(classSymbol, classSymbol->PropOrder()))
 				{
-					auto propSymbol = classSymbol->Props()[propName];
 					if (auto enumPropSymbol = dynamic_cast<AstEnumSymbol*>(propSymbol->propSymbol))
 					{
 						if (enumPropSymbol->ItemOrder().Count() > 0)
@@ -500,12 +515,7 @@ WriteJsonVisitorCppFile
 					if (!classSymbol || classSymbol->derivedClasses.Count() > 0) continue;
 					writer.WriteLine(prefix + (firstClass ? L"\t\tif" : L"\t\telse if") + L" (typeName == L\"" + classSymbol->Name() + L"\")");
 					writer.WriteLine(prefix + L"\t\t{");
-					List<AstClassPropSymbol*> props;
-					CollectClassProps(classSymbol, props);
-					for (auto prop : props)
-					{
-						writer.WriteLine(prefix + L"\t\t\tfieldFound = fieldFound || name == L\"" + prop->Name() + L"\";");
-					}
+					WriteJsonReaderKnownFields(classSymbol, prefix, writer);
 					writer.WriteLine(prefix + L"\t\t}");
 					firstClass = false;
 				}
@@ -719,9 +729,8 @@ WriteJsonVisitorDtsFile
 								writer.WriteString(L" extends " + ancestor->Name() + L"_Common");
 							}
 							writer.WriteLine(L" {");
-							for (auto propName : classSymbol->PropOrder())
+							for (auto&& [propName, propSymbol] : GetJsonFields(classSymbol, classSymbol->PropOrder()))
 							{
-								auto propSymbol = classSymbol->Props()[propName];
 								writer.WriteString(L"    " + propName + L": ");
 								WriteDtsPropType(group, propSymbol, writer);
 								writer.WriteLine(L";");
@@ -755,9 +764,8 @@ WriteJsonVisitorDtsFile
 							}
 							writer.WriteLine(L" {");
 							writer.WriteLine(L"    $ast: \"" + classSymbol->Name() + L"\";");
-							for (auto propName : classSymbol->PropOrder())
+							for (auto&& [propName, propSymbol] : GetJsonFields(classSymbol, classSymbol->PropOrder()))
 							{
-								auto propSymbol = classSymbol->Props()[propName];
 								writer.WriteString(L"    " + propName + L": ");
 								WriteDtsPropType(group, propSymbol, writer);
 								writer.WriteLine(L";");

@@ -203,6 +203,12 @@ WriteTypeDefinitions
 						for (auto propName : classSymbol->PropOrder())
 						{
 							auto propSymbol = classSymbol->Props()[propName];
+							if (propSymbol->isEscaping)
+							{
+								writer.WriteString(prefix + L"\t");
+								PrintFieldType(group, propSymbol->propType, propSymbol->propSymbol, writer);
+								writer.WriteLine(L" " + propSymbol->AssemblerFieldName() + L";");
+							}
 							writer.WriteString(prefix);
 							writer.WriteString(L"\t");
 							PrintFieldType(group, propSymbol->propType, propSymbol->propSymbol, writer);

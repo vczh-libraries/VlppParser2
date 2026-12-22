@@ -1,5 +1,6 @@
 #include "../../Source/BuiltIn-Workflow/Generated/WorkflowParser.h"
 #include "../../Source/BuiltIn-Workflow/Generated/WorkflowAst_Json.h"
+#include "../../Source/BuiltIn-Workflow/Generated/WorkflowAst_Traverse.h"
 #include "../../Source/LogTrace.h"
 
 using namespace vl::regex;
@@ -7,6 +8,43 @@ using namespace vl::glr::workflow;
 
 extern WString GetSourcePath();
 extern FilePath GetOutputDir(const WString& parserName);
+
+class WorkflowUnescapeVisitor : public traverse_visitor::AstVisitor
+{
+protected:
+	void Decode(ParsingToken& value, const ParsingToken& raw, vint prefix)
+	{
+		value = raw;
+		value.value = GenerateToStream([&](StreamWriter& writer)
+		{
+			for (vint i = prefix; i < raw.value.Length() - 1; i++)
+			{
+				auto c = raw.value[i];
+				if (c == L'\\')
+				{
+					c = raw.value[++i];
+					switch (c)
+					{
+					case L'r': c = L'\r'; break;
+					case L'n': c = L'\n'; break;
+					case L't': c = L'\t'; break;
+					}
+				}
+				writer.WriteChar(c);
+			}
+		});
+	}
+
+	void Traverse(WfStringExpression* node) override
+	{
+		Decode(node->value, node->valueRaw, 1);
+	}
+
+	void Traverse(WfFormatExpression* node) override
+	{
+		Decode(node->value, node->valueRaw, 2);
+	}
+};
 
 TEST_FILE
 {
@@ -64,6 +102,26 @@ TEST_FILE
 		});
 #endif
 
+	TEST_CASE(L"Workflow string tokens preserve quotes and escapes")
+	{
+		auto literal = parser.Parse_Expression(L"'a\\nb'", 17).Cast<WfStringExpression>();
+		auto format = parser.Parse_Expression(L"$\"x\\ty\"", 17).Cast<WfFormatExpression>();
+		TEST_ASSERT(literal && !literal->value && format && !format->value);
+		WorkflowUnescapeVisitor visitor;
+		visitor.InspectInto(literal.Obj());
+		visitor.InspectInto(format.Obj());
+		AssertEscapingToken(literal->valueRaw, literal->value, L"'a\\nb'", L"a\nb", 0, 5, 0, WorkflowTokens::STRING, 17);
+		AssertEscapingToken(format->valueRaw, format->value, L"$\"x\\ty\"", L"x\ty", 0, 6, 0, WorkflowTokens::FORMATSTRING, 17);
+	});
+
+	auto saveAst = [&](auto ast)
+	{
+		WorkflowUnescapeVisitor().InspectInto(ast.Obj());
+		auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
+		AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(ast, astJson, jsonParser);
+		File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
+	};
+
 	for (auto indexFile : indexFiles)
 	{
 		indexName = indexFile.GetFilePath().GetName();
@@ -104,31 +162,19 @@ TEST_FILE
 					}
 					else if (indexName == L"Declaration")
 					{
-						auto ast = parser.Parse_Declaration(inputCode);
-						auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
-						AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(ast, astJson, jsonParser);
-						File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
+						saveAst(parser.Parse_Declaration(inputCode));
 					}
 					else if (indexName == L"Expression")
 					{
-						auto ast = parser.Parse_Expression(inputCode);
-						auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
-						AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(ast, astJson, jsonParser);
-						File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
+						saveAst(parser.Parse_Expression(inputCode));
 					}
 					else if (indexName == L"Statement")
 					{
-						auto ast = parser.Parse_Statement(inputCode);
-						auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
-						AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(ast, astJson, jsonParser);
-						File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
+						saveAst(parser.Parse_Statement(inputCode));
 					}
 					else
 					{
-						auto ast = parser.Parse_Module(inputCode);
-						auto astJson = PrintAstJson<json_visitor::AstVisitor>(ast);
-						AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(ast, astJson, jsonParser);
-						File(dirOutput / (L"Output[" + indexName + L"_" + caseName + L"].json")).WriteAllText(astJson, true, BomEncoder::Utf8);
+						saveAst(parser.Parse_Module(inputCode));
 					}
 				});
 			}

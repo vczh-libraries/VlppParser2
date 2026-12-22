@@ -79,6 +79,7 @@ CompileAst
 						{
 						case GlrPropType::Token:
 							propSymbol->SetPropType(AstPropType::Token);
+							propSymbol->isEscaping = prop->attEscaping;
 							break;
 						case GlrPropType::Type:
 							propSymbol->SetPropType(AstPropType::Type, prop->propTypeName.value, prop->propTypeName.codeRange);
@@ -104,6 +105,29 @@ CompileAst
 				}
 			};
 
+			void ValidateEscapingFields(AstDefFile* file, GlrClass* node)
+			{
+				auto type = dynamic_cast<AstClassSymbol*>(file->Symbols()[node->name.value]);
+				if (type->derivedClass_Common) type = type->derivedClass_Common;
+
+				for (auto current = type; current; current = current->baseClass)
+				{
+					for (auto prop : current->Props().Values())
+					{
+						if (!prop->isEscaping) continue;
+						auto rawName = prop->AssemblerFieldName();
+						auto index = type->PropOrder().IndexOf(rawName);
+						if (index == -1)
+						{
+							// A new raw member must not hide an inherited declaration either.
+							if (current != type || !FindPropSymbol(type->baseClass, rawName)) continue;
+							index = type->PropOrder().IndexOf(prop->Name());
+						}
+						file->AddError(ParserErrorType::DuplicatedClassProp, node->props[index]->name.codeRange, file->Name(), node->name.value, rawName);
+					}
+				}
+			}
+
 			void CompileAst(AstSymbolManager& astManager, collections::List<collections::Pair<AstDefFile*, Ptr<GlrAstFile>>>& files)
 			{
 				for (auto [astDefFile, file] : files)
@@ -122,6 +146,20 @@ CompileAst
 						for (auto type : file->types)
 						{
 							type->Accept(&visitor);
+						}
+					}
+				}
+				// Forward references may acquire their base classes and fields later in the file group.
+				if (astManager.Global().Errors().Count() == 0)
+				{
+					for (auto [astDefFile, file] : files)
+					{
+						for (auto type : file->types)
+						{
+							if (auto node = type.Cast<GlrClass>())
+							{
+								ValidateEscapingFields(astDefFile, node.Obj());
+							}
 						}
 					}
 				}

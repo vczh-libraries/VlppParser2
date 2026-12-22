@@ -37,6 +37,7 @@ CreateParserGenTypeAst
 				_propType->CreateItem(L"Array");
 
 				auto _classProp = _ast->CreateClass(L"ClassProp");
+				_classProp->CreateProp(L"attEscaping")->SetPropType(AstPropType::Token);
 				_classProp->CreateProp(L"name")->SetPropType(AstPropType::Token);
 				_classProp->CreateProp(L"propType")->SetPropType(AstPropType::Type, L"PropType");
 				_classProp->CreateProp(L"propTypeName")->SetPropType(AstPropType::Token);

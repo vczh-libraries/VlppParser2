@@ -214,7 +214,7 @@ WriteAstAssemblerCppFile
 								writer.WriteString(prefix + L"\t\treturn vl::glr::AssemblerSetTokenField(&");
 								PrintCppType(nullptr, classSymbol, writer);
 								writer.WriteString(L"::");
-								writer.WriteString(propSymbol->Name());
+								writer.WriteString(propSymbol->AssemblerFieldName());
 								writer.WriteLine(L", object, field, token, tokenIndex, cppFieldName);");
 							}
 							writer.WriteLine(prefix + L"\tdefault:");
@@ -394,7 +394,7 @@ WriteAstAssemblerCppFile
 								auto classSymbol = propSymbol->Parent();
 								writer.WriteString(prefix + L"\t\tL\"");
 								PrintCppType(nullptr, classSymbol, writer);
-								writer.WriteLine(L"::" + propSymbol->Name() + L"\",");
+								writer.WriteLine(L"::" + propSymbol->AssemblerFieldName() + L"\",");
 							}
 
 							writer.WriteLine(prefix + L"\t};");

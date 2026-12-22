@@ -106,7 +106,7 @@ An `AstDefFileGroup` is one generated AST artifact family. It has:
 
 ## AST compilation
 
-The input tree types `GlrAstFile`, `GlrEnum`, `GlrClass`, and their children are generated in [`ParserGenTypeAst.h`](../Source/ParserGen_Generated/ParserGenTypeAst.h). [`CompileAst.cpp`](../Source/ParserGen/CompileAst.cpp) deliberately compiles them in two passes.
+The input tree types `GlrAstFile`, `GlrEnum`, `GlrClass`, and their children are generated in [`ParserGenTypeAst.h`](../Source/ParserGen_Generated/ParserGenTypeAst.h). [`CompileAst.cpp`](../Source/ParserGen/CompileAst.cpp) declares types and fills members in two passes, then checks generated member names against the complete hierarchy.
 
 ### Pass 1: declare every type
 
@@ -121,6 +121,12 @@ Only if pass 1 produced no errors, `FillAstSymbolVisitor`:
 - creates fields and resolves their types.
 
 `AstClassSymbol::SetBaseClass` checks that the named base exists, is a class, and is visible. For a public base from another file it reports `BaseClassIsSealed` if the base has `isSealed` set. It checks for inheritance cycles before linking the classes. `AstClassPropSymbol::SetPropType` checks field type and visibility. Separating declaration from filling allows both checks to resolve forward references.
+
+### Escaping token properties
+
+The definition grammar accepts `@escaping` immediately before `var` only in the token alternative. The definition lexer appends `ATT_ESCAPING` after `ATT_SEALED` to preserve older token IDs. `GlrClassProp::attEscaping` becomes `AstClassPropSymbol::isEscaping`. Both forms of the definition printer preserve the modifier.
+
+For `@escaping var field : token;`, the symbol table contains only `field`. After all bases and members are resolved, `ValidateEscapingFields` rejects a declaration of `fieldRaw` in the same class or along the same inheritance chain with `DuplicatedClassProp`. Checking at this point covers forward references and fields moved to an ambiguity class's common subtype. The [generated assembler](CodeGeneration.md#stable-ids) uses the extra C++ member without making it available to syntax rules.
 
 ### How `@ambiguous` changes the class tree
 

@@ -163,14 +163,30 @@ LR"AST(
 			ExpectError(parser, L"class A { var fieldRaw : token; @escaping var field : token; }", duplicate);
 			ExpectError(parser, L"class B { @escaping var field : token; } class A : B { var fieldRaw : token; }", duplicate);
 			ExpectError(parser, L"class A : B { @escaping var field : token; } class B { var fieldRaw : token; }", duplicate);
+			ExpectError(parser, L"class A : B { var fieldRaw : token; } class B : C {} @ambiguous class C { @escaping var field : token; }", duplicate);
 		});
 
 		TEST_CASE(L"Only the declared name is assignable in syntax")
 		{
 			RuleParser ruleParser;
 			const wchar_t* lexer = L"STRING:[a-z]+";
-			const wchar_t* syntax = L"Root ::= STRING:field as A;";
-			TestRewrite(parser, ruleParser, definition, lexer, syntax, syntax);
+			ParserSymbolManager global;
+			AstSymbolManager astManager(global);
+			LexerSymbolManager lexerManager(global);
+			SyntaxSymbolManager syntaxManager(global);
+			auto astDefFile = astManager.CreateFileGroup(L"FileGroup")->CreateFile(L"Ast");
+			CompileAst(astManager, astDefFile, parser.ParseFile(WString::Unmanaged(definition)));
+			TEST_ASSERT(global.Errors().Count() == 0);
+
+			Dictionary<WString, WString> files;
+			auto output = GenerateParserFileNames(global);
+			GenerateAstFileNames(astManager, output);
+			WriteAstFiles(astManager, output, files);
+			TEST_ASSERT(output->fieldIds.Count() == 2);
+			CompileLexer(lexerManager, WString::Unmanaged(lexer));
+			CompileSyntax(astManager, lexerManager, syntaxManager, output, ruleParser.ParseFile(L"Root ::= STRING:field as A;"));
+			TEST_ASSERT(global.Errors().Count() == 0);
+
 			ExpectError(parser, ruleParser, definition, lexer, L"Root ::= STRING:fieldRaw as A;",
 				{ ParserErrorType::FieldNotExistsInClause,L"Root",L"A",L"fieldRaw" });
 		});

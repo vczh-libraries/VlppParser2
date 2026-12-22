@@ -35,12 +35,14 @@ JsonUnescapeVisitor
 
 				void Traverse(JsonObjectField* node) override
 				{
-					node->name.value = Unescape(node->name.value);
+					node->name = node->nameRaw;
+					node->name.value = Unescape(node->nameRaw.value);
 				}
 
 				void Traverse(JsonString* node) override
 				{
-					node->content.value = Unescape(node->content.value);
+					node->content = node->contentRaw;
+					node->content.value = Unescape(node->contentRaw.value);
 				}
 			};
 

@@ -91,6 +91,23 @@ inline void AssertLines(const WString& expectedString, const WString& actualStri
 	}
 }
 
+template<typename TToken>
+void AssertEscapingToken(const ParsingToken& raw, const ParsingToken& processed, const WString& spelling, const WString& value,
+	vint start, vint end, vint index, TToken kind, vint codeIndex = -1)
+{
+	TEST_ASSERT(raw.value == spelling);
+	TEST_ASSERT(processed.value == value);
+	for (auto token : { &raw, &processed })
+	{
+		auto&& range = token->codeRange;
+		TEST_ASSERT(range.start.index == start && range.start.row == 0 && range.start.column == start);
+		TEST_ASSERT(range.end.index == end && range.end.row == 0 && range.end.column == end);
+		TEST_ASSERT(range.codeIndex == codeIndex);
+		TEST_ASSERT(token->index == index);
+		TEST_ASSERT(token->token == (vint)kind);
+	}
+}
+
 template<typename TJsonVisitor, typename TJsonReader, typename T>
 void AssertAstJsonRoundtrip(Ptr<T> ast, const WString& astJson, const json::Parser& parser)
 {

@@ -79,6 +79,7 @@ namespace vl::glr::parsergen
 						auto classProp = Ptr(new GlrClassProp);
 						classType->props.Add(classProp);
 
+						if (propSymbol->isEscaping) classProp->attEscaping.value = L"@escaping";
 						classProp->name.value = propSymbol->Name();
 						switch (propSymbol->propType)
 						{

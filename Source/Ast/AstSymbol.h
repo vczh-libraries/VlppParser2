@@ -90,6 +90,9 @@ AstClassSymbol
 			public:
 				AstPropType							propType = AstPropType::Token;
 				AstSymbol*							propSymbol = nullptr;
+				bool								isEscaping = false;
+
+				WString								AssemblerFieldName() const { return isEscaping ? name + L"Raw" : name; }
 
 				AstClassSymbol*						Parent() const { return parent; }
 				bool								SetPropType(AstPropType _type, const WString& typeName = WString::Empty, ParsingTextRange codeRange = {});

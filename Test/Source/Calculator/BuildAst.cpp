@@ -88,5 +88,11 @@ void GenerateCalculatorAst(AstSymbolManager& manager)
 		auto _module = _ast->CreateClass(L"Module");
 		_module->CreateProp(L"imports")->SetPropType(AstPropType::Array, L"Import");
 		_module->CreateProp(L"exported")->SetPropType(AstPropType::Type, L"Expr");
+
+		auto _pair = _ast->CreateClass(L"ValuePair");
+		auto _field = _pair->CreateProp(L"field");
+		_field->SetPropType(AstPropType::Token);
+		_field->isEscaping = true;
+		_pair->CreateProp(L"other")->SetPropType(AstPropType::Token);
 	}
 }

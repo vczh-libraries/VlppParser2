@@ -76,6 +76,8 @@ An AST file declares enums and classes. Class fields can be:
 - a class type, generated as `vl::Ptr<T>`;
 - a class array, generated as `vl::collections::List<vl::Ptr<T>>`.
 
+On a token field, `@escaping var field : token;` reserves the extra C++ member `fieldRaw` throughout the inheritance chain. A rule such as `STRING:field` uses one field ID. The assembler and C++ name lookup target `fieldRaw`. The source name lookup still names `field`. Copy the original token to `field` before decoding its value in a handwritten visitor. Deep copies preserve both tokens. Builders, reflection and traversal use the declared field. Generated AST JSON and TypeScript include both names. The compact reader accepts an omitted `fieldRaw` and leaves it empty.
+
 A declaration is private to its AST file by default. Use `@public` to expose an enum or class to the other files in its group. A public class can also serve as a base throughout that group. To restrict direct inheritance to its defining file, declare it `@public @sealed`. Other files in the group can use the class in scalar and array fields. Naming it as a base from another file reports `BaseClassIsSealed`.
 
 Class modifiers follow the order `[@public [@sealed]] [@ambiguous]`. Enums accept only the optional `@public` modifier. Classes support single inheritance and generated visitor dispatch. The `@ambiguous` modifier requests a generated `ToResolve` class to represent local parse alternatives. The compiler declares all types before resolving bases and fields, so forward references within a group work in any file order.
