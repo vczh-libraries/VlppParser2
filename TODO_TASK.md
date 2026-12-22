@@ -1,5 +1,5 @@
 - Escaping is currently implemented in a way where we don't know if a token in the AST has been escaped or not. I am proposing a change to address this.
-- Support `@escaping token field;`.
+- Support `@escaping var field : token;`.
   - It generates two `vl::glr::ParsingToken` fields in C++ AST classes, `fieldRaw` and `field`. Keeping `field` as a token preserves existing uses of `field.value` and `field.codeRange`.
   - Implement the mapping in the AST builder. For an `@escaping` declaration, `field` in the parser metadata means `fieldRaw` in C++. Every generated parser writes the original token to `fieldRaw` and leaves `field` for post-processing.
 - Currently the XML and JSON parsers have manually written visitors to unescape values after parsing.
@@ -13,7 +13,7 @@
 
 ### AST definition and assembly
 
-- Accept `@escaping token field;` alongside the existing `var field : token;` syntax. Append the new lexer token after `@sealed` to preserve existing token IDs. Carry the modifier from `GlrClassProp` to `AstClassPropSymbol` and back through the definition printers. Reject a declared property that collides with the generated name, including through inheritance.
+- Place the optional `@escaping` modifier immediately before `var` in a token declaration, as in `@escaping var field : token;`. Keep ordinary `var field : token;` declarations unchanged. Append the new lexer token after `@sealed` to preserve existing token IDs. Carry the modifier from `GlrClassProp` to `AstClassPropSymbol` and back through the definition printers. Reject a declared property that collides with the generated name, including through inheritance.
 - Keep one property and one field ID. A syntax rule still assigns `STRING:field`. The generated assembler builds the AST from these IDs. In `<VlppParser2 repo>/Source/Ast/AstCppGen_Assembler.cpp`, pass `&Class::fieldRaw` to `AssemblerSetTokenField` so the existing assignment checks and token capture apply to the raw member.
 - For example, `JsonFields::String_content` still names `String::content` in `JsonFieldName`. Its setter and `JsonCppFieldName` refer to `vl::glr::json::JsonString::contentRaw`. There is no second parser field ID for `contentRaw`.
 - Copy both tokens when cloning an AST. For caller compatibility, keep reflection, traversal, fluent setters and the compact AST JSON reader, writer and TypeScript schema working with the processed `field`. A node built from a value or read from compact AST JSON has no original spelling to put in `fieldRaw`.
@@ -33,7 +33,7 @@ In `<VlppParser2 repo>/Source/Xml/GlrXml.cpp`, use the original `contentRaw.inde
 
 ## VERIFICATION
 
-1. In `ParserTest_ParserGen`, round-trip a definition containing annotated and ordinary tokens through `TypeSymbolToAst` and `TypeAstToCode`. Test invalid modifier placement and a `fieldRaw` collision in both declaration orders. Verify that a grammar can assign `field` and cannot independently assign `fieldRaw`.
+1. In `ParserTest_ParserGen`, round-trip `@escaping var field : token;` and `var other : token;` in the same class through `TypeSymbolToAst` and `TypeAstToCode`. Check that the printer preserves `@escaping` before `var` only on `field`. Test invalid modifier placement, use on a non-token field and a `fieldRaw` collision in both declaration orders. Verify that a grammar can assign `field` and cannot independently assign `fieldRaw`.
 2. Exercise the generated assembler outside JSON and XML. Check the single field ID, both name lookups, the exact raw token and the untouched processed token. Verify reassignment fails and an ordinary token still populates its declared member. Check both tokens survive a deep copy.
 3. Parse `{"\u006b":"A\nB","":""}` with `JsonParse`. Check the quoted raw name and value, decoded key `k` and an actual newline between `A` and `B`. Compare the start and end positions, code index, token index and kind of each pair, including the empty strings. Expect `JsonToString` to emit `{"k":"A\nB","":""}`. Edit the first value to empty and expect `{"k":"","":""}` with the original raw token intact. Retain the embedded NUL and control-character tests.
 4. Use both XML wrappers on `<p a='&amp;'> A &amp; B <b/><![CDATA[&amp;]]><!--&amp;--></p>`. Check the quoted attribute spelling and decoded `&`. The text before `<b/>` has raw value `" A &amp; B "` and processed value `" A & B "`. CDATA and comment bodies both keep literal `&amp;`. Check raw delimiters and positions. Expect `XmlGetValue` to return `" A & B &amp;"` before and after printing and reparsing. Also print nodes built without parsing.
