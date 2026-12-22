@@ -1,0 +1,196 @@
+# Diagnosing printer choices
+
+Start with a single declaration.
+
+```text
+@printer _Module;
+```
+
+Before generating C++, ParserGen should list the decisions that the grammar and the current printer definition leave to the author. Show where each decision belongs, a small AST that needs it, and the effect of choosing each alternative. Run the same check again after the author edits the grammar or supplies a policy. Each resolved choice should disappear from the report.
+
+An unresolved decision blocks generation of the affected printer. Skip decisions delegated to a [custom printer](Generation.md#custom-printing) within its declared scope. Still validate any generated child or default implementation the application requests. Grammars without printer entries need no such validation.
+
+This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). The diagnostics below illustrate its output.
+
+## What the author sees
+
+For shorter examples, expose three of the [Workflow entries](Workflow.md#printertxt) directly and leave out their preferences and custom printers.
+
+```text
+@printer _Declaration, _Expression, _StateMachine;
+```
+
+### An optional with no evidence
+
+```text
+Syntax/Decls.txt(96,9) PrinterChoiceRequired
+    [":" {_Type : baseTypes ; ","}]
+    ^
+
+Entry      _Declaration -> _DeclarationCandidates -> _Class -> _ClassBody
+Condition  ClassDeclaration.baseTypes.Count() == 0
+Witness    class C with no bases or members
+
+    Skip              class C {}
+    Take, zero items  class C : {}
+
+Require a first base type after ":" or specify the empty-list spelling.
+```
+
+The [optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) admits a precise condition. Skipping it requires zero elements and taking it permits any count. Replacing the body with `[":" _Type:baseTypes {"," _Type:baseTypes}]` makes these conditions disjoint. The error goes away for classes and both interface forms. The [constructor's optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) remains an independent decision.
+
+### Two spellings of a list
+
+```text
+Syntax/Expressions.txt(53,42) PrinterChoiceRequired
+    ({_CtorFragment : arguments} |{";" _CtorFragment : arguments} ";")
+                                 ^
+
+Entry      _Expression -> ... -> _ExpPrimitive
+Witness    ConstructorExpression with one argument a
+
+    Adjacent arguments    {a}
+    Terminated arguments  {a;}
+
+To select the terminated form, add this directive to the printer
+    prefer ConstructorExpression ";";
+```
+
+The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L51-L54) places the first argument before this choice. An empty constructor never reaches it. One argument already proves that the choice matters. Label this an **example**, since a count alone cannot establish that both forms are safe. For two arguments `a` and `-b`, the text `{a -b}` also admits a subtraction. The [terminated form](Workflow.md#constructor-separators) protects the argument boundary.
+
+### Two lists with no relative order
+
+```text
+Syntax/Decls.txt(14,32) PrinterChoiceRequired
+    { _StateInput : inputs | _StateDecl : states}
+
+Entry      _StateMachine
+Condition  inputs.Count() > 0 && states.Count() > 0
+Related    Syntax/Decls.txt(14,55) advances states
+
+    $state_machine { $state_input Tick(); $state default() {} }
+    $state_machine { $state default() {} $state_input Tick(); }
+
+Choose an order for the two lists or preserve their interleaving in the AST.
+```
+
+The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The [Workflow hook](Workflow.md#what-still-needs-the-application) prints inputs first. A preference for a literal that occurs in both complete outputs cannot select an interleaving.
+
+### A printer directive can create the tie
+
+The [XML grammar](../../../Source/Xml/Syntax/Syntax.txt#L21) records `closingName` only for the long form. With `use Element.name for Element.closingName;`, the printer deliberately gives up that evidence. A diagnostic should point to the directive as well as to both alternatives.
+
+```text
+Syntax.txt(21,46) PrinterChoiceRequired
+Entry      XSubNode -> XElement
+Condition  Element.subNodes.Count() == 0
+Related    Syntax.txt(21,53) opens the long form
+Related    Printer.txt  use Element.name for Element.closingName;
+
+    <p/>
+    <p></p>
+
+To select the short form when possible, add
+    prefer Element "/>";
+```
+
+Keeping `use` and adding the [preference](Examples.md#xml) settles the empty case. An element with children still needs the long form.
+
+## When to ask for a choice
+
+Fix one entry, a target AST, the formatting values and the surrounding syntax. Count the **distinct surviving plans** for this same input. Separate a choice between outputs from the parser's choice between interpretations of one string.
+
+| Diagnostic | Evidence required | What can help |
+| --- | --- | --- |
+| `PrinterChoiceRequired` | Two distinct, equally eligible plans for one reachable input. Show both outputs or the differing observable operations. | A preference, a narrower grammar or a custom printer. |
+| `PrinterNoRepresentation` | A target required by the printer contract and proof that every spelling fails that contract. Show why the last alternative fails. | Change the grammar, retain more information or specify a different contract. |
+| `PrinterAnalysisIncomplete` | A reachable decision for which the analysis cannot establish the answer. Name the unsupported test or dependency. | Restrict the form, supply a custom implementation or extend the analysis. |
+
+One surviving plan needs no input. Several equivalent plans share one emitter. A failed search up to some depth proves neither uniqueness nor impossibility.
+
+```text
+PrinterNoRepresentation
+Target   Increment(a) as a single expression
+Reason   Two applications of the postfix Add clause consume the
+         same two "+" tokens as one application of Increment.
+Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
+
+PrinterAnalysisIncomplete
+Site     A preferred optional inside a recursive statement
+Reason   The inner and outer suffixes start with the same token.
+         The analysis cannot prove that the inner suffix can finish
+         whenever the outer one can finish.
+```
+
+For example, [printing a preserved ambiguity](Algorithm.md#printing-a-preserved-ambiguity) can require `a++` to reproduce **both** candidates. Asking which candidate to print would destroy the requested wrapper. A contract requiring a lone `Increment(a)` instead has no exact spelling. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) in the preferred-optional experiment cannot recover their intended `else` binding. The [348 ties](Algorithm.md#checking-infix-expressions) on grouping count already have a winner after comparing enclosed subtree sizes. None of these cases calls for `PrinterChoiceRequired`.
+
+Check coverage against the domain promised by the printer. A printer restricted to parser results need not support every object constructible through the C++ API. Reject an out-of-domain object at print time. Reserve generation errors for obligations the declaration actually makes.
+
+## Finding a witness
+
+For each source choice, compare the sets of ASTs accepted by its alternatives. A nonempty intersection gives a **candidate** witness. The following checks turn that candidate into a diagnostic.
+
+1. Start from the requested entries. Keep the original choice and arm locations through specialization, partial expansion and reuse. Include choices inside a clause, such as skipping an optional, stopping a loop or advancing one of several lists.
+2. Match two paths against the **same** AST. Compose all [writes to the current object](Algorithm.md#accumulate-the-whole-objects-writes), including weak assignments and field redirections. Preserve correlations between fields. Two independent examples that happen to have the same root class prove nothing about the intersection.
+3. Complete both paths in the same reachable caller and formatting context. Check their [boundaries](Algorithm.md#checking-a-child-in-context) and the full [round-trip contract](Algorithm.md#what-counts-as-a-solution). Include visible formatting tokens, priority decisions and any required ambiguity node. A local overlap can disappear in every caller.
+4. Apply the [selection order](Algorithm.md#choosing-the-fewest-grouping-pairs) across **all** viable paths. Two paths can both lose to a third. Merge equivalent operations, honor preferences among eligible forms and minimize grouping within each form. Retain a distinction in layout, field origins or range markers even if the two example strings look identical.
+5. Report the original choice only when two alternatives still survive. Keep searching if this example fails but other inputs in the intersection remain. A concrete example proves existence. Print a general condition only when the analysis establishes it for the stated domain.
+
+For a single list, run two copies of the field-matching automaton on the same ordered sequence of elements. Each copy can traverse its own literal-only steps. Synchronize consumption of an element and require both copies to accept the entire list. Retain the two paths to explain a different split. In [`Split`](Algorithm.md#several-safe-spellings), the empty list has one split. A single item already gives `(;a)` and `(a;)`. For independent lists, check whether exchanging two steps can lead to two complete plans with identical final cursors, as in the state machine.
+
+### Recursive rules
+
+For the structural part of a finite analysis, use a bottom-up tree automaton. Associate each subtree with the set of rules that accept it. When the parent needs more information, include the relevant boundary states in the set. A rule can appear in several sets. Two rules can accept the same subtree only if they occur together in a reachable set.
+
+```text
+seed the worklist with leaf and empty-list results
+repeat:
+    combine compatible child states under each possible parent
+    compute the matching arms and close over forwarding rules
+    record overlapping arms at their original choices
+    retain a smallest example for each result and each overlap
+until no state was added and no example improved
+propagate reachable entry contexts back through the recorded transitions
+```
+
+Keep the transitions even when their resulting set is already known. Otherwise a unique path to a state could hide a second path that needs a decision. Minimize the number of AST occurrences in the complete example, then its token count. Use source order only to display equally small examples. If the available summary cannot preserve a distinction needed by a caller, refine it or report the limitation.
+
+For a fixed finite set of rules and boundary states, only finitely many sets can arise. This handles recursive shapes without a depth limit. Arbitrary C++ predicates, unbounded correlations between lists and general GLR continuations may exceed the supported analysis. Never infer that a predicate can be true for a particular witness just because the generator cannot inspect it.
+
+### Check against the dangling else grammars
+
+A standalone model read [IfElseManual](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) and the [specialized IfElseSwitch grammar](../../../Test/Source/IfElseSwitch/Syntax/SyntaxRewritten.txt). It expanded partial rules at their call sites, matched child slots and closed over bare reuse. A block with valid statements has the same rule membership as an empty block in both grammars. Starting with `DoStat` and `BlockStat`, each round combined every known then-branch state with an absent else branch or any known else-branch state.
+
+Write `D` for `do;`, `I(t,e)` for an `if` and `-` for an absent branch. The manual grammar reached these six sets of complete rules. The third round added no state.
+
+| Representative | Rules accepting the statement |
+| --- | --- |
+| `D` | `Do`, `OtherStat`, `CompleteStat`, `Stat` |
+| `{}` | `Block`, `OtherStat`, `CompleteStat`, `Stat` |
+| `I(D,-)` | `HalfIf`, `If`, `Stat` |
+| `I(D,D)` | `CompleteIf`, `CompleteStat`, `If`, `Stat` |
+| `I(D,I(D,-))` | `IfWithOpenElse`, `If`, `Stat` |
+| `I(I(D,-),D)` | Empty set |
+
+`CompleteIf` and `IfWithOpenElse` can both have an `IfStat` as their else branch. They never occur in the same set. Conversely, `CompleteIf` and `If` occur together, but no choice here offers those two rules as competing arms. Neither observation requires a preference.
+
+The switch grammar reached five sets of complete rules. It merges the two open cases represented by `I(D,-)` and `I(D,I(D,-))`. No competing arms matched the same input at the same choice in either grammar.
+
+An earlier run at [`06468c20`](https://github.com/vczh-libraries/VlppParser2/blob/06468c2012169ba569e07ae7a2e437b4d175ad97/Test/Source/IfElseSwitch/Syntax/SyntaxRewritten.txt) also tracked matching partial bodies. That gave six sets for each grammar because `IfTail_SWITCH_COMBINED` distinguished `I(D,D)` from `I(D,I(D,D))`. Counting only complete rules gives five sets for the switch grammar both before and after factoring out `ElseBranch`.
+
+As a positive check, the model temporarily placed these arms side by side inside `IfTail` in the manual grammar.
+
+```text
+    | HalfIf:thenBranch ";"
+    | HalfIf:thenBranch
+```
+
+Both matched `I(I(D,-),-)`. The corresponding spellings are `if cond then if cond then do;;` and `if cond then if cond then do;`. The overlap appeared in both `IfTail` and its caller `If`. The author needs one diagnostic at the two arms of `IfTail`. This experiment checked structural overlap only. The [parser comparisons](Facts.md#three-grammars-for-dangling-else) cover the actual grammars.
+
+## Reporting each decision once
+
+Collect independent diagnostics in one pass. Group by original source choice, conflicting arms and the condition that requires a decision. Attach callers and switch values as related locations. Keep separate reports when different contexts require different remedies. If a child decision blocks its callers, report the child and revisit the callers once the author resolves it.
+
+Run the pass after [syntax validation and switch specialization](../../SyntaxValidation.md#pass-order) and before [lowering](../../../Source/ParserGen/CompileSyntax.cpp#L117-L118). Preserve the original file and range of each arm when rewriting. A generated forwarding clause can carry only the [range of the enclosing rule](../../../Source/ParserGen/CompileSyntax_RewriteSyntax_Switch.cpp#L1004-L1032). Point the author to the source grammar and include the specialization only when it explains the conflict.
+
+The current [`ParserError`](../../../Source/ParserGen_Global/ParserSymbol.h#L169-L184) has one location and four string arguments. The [driver](../../../Tools/GlrParserGen/GlrParserGen/Main.cpp#L316-L335) can associate the file index with the path in `Parser.xml`. Keep a primary error and attach structured notes for the competing locations, witness and remedies. Report paths relative to the configuration file.

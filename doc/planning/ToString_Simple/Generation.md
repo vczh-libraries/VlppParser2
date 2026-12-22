@@ -172,13 +172,7 @@ The [selection algorithm](Algorithm.md) details how to combine field writes, par
 
 An optional without recoverable presence, a lost token spelling, or two incompatible ways to split one list can make a decision impossible. Fail printer generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
 
-For example, removing `prefer Element "/>"` after redirecting `closingName` gives a useful diagnostic.
-
-```text
-XSubNode -> XElement, Element with empty subNodes
-Both "/>" and ">" ... "</" NAME ">" can print the same fields.
-Choose a spelling with prefer or implement Element in C++.
-```
+For example, removing `prefer Element "/>"` after redirecting `closingName` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) shows both outputs and points to the `use` directive that erased the distinction.
 
 A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. For an application that has already selected one candidate, [candidate membership](Algorithm.md#after-the-application-selects-a-candidate) is a weaker, explicit contract. An alternative eliminated by parser priority is unavailable under either contract.
 

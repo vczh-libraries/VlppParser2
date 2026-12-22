@@ -462,22 +462,13 @@ Distinguish a preference among legal outputs from a missing representation. Choo
 Generate a decision for a **family** of trees, with a concrete witness when a family is problematic.
 
 1. Follow only reachable rules from the declared entries. Propagate result classes through reuse to a fixed point, retaining distinct assignment paths and source locations. Collapse effect-free forwarding cycles. Keep productive edges that descend into a child or advance a list. Reject unexplained cycles that can repeatedly emit output on the same data.
-2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. A shared accepting path with different output operations gives a witness. For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together. An inconclusive analysis must be reported as such.
+2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. Two accepting paths over the same input with different output operations give a [candidate witness](Diagnostics.md#finding-a-witness). For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together.
 3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. A `prefer` directive settles only a choice of eligible output paths.
 4. Emit C++ tests and child calls for the resolved cases. Plan before calling the writer. Run [lexical formatting](Generation.md#lexical-formatting), [token boundary checks and position recording](Generation.md#output-and-positions) on the selected output once. No speculative writes, repeated C++ callbacks or runtime parser search are needed for the supported cases.
 
 The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. A visible insertion by `@lexical` must be accounted for when proving the plan, including any `@@!` overrides. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
-An unresolved grammar choice is a **generation-time** diagnostic. Show the entry, field path, specialized rule, smallest known witness, conflicting sites and available remedies. Mark an unproven case separately from a proven impossibility. For example, before applying the [Workflow hooks](Workflow.md#what-still-needs-the-application) the generator could report
-
-```text
-_Declaration -> _DeclarationCandidates -> _Class -> _ClassBody
-ClassDeclaration.baseTypes = []
-    skip optional     class C {}
-    take, zero items  class C : {}
-Both paths write the same fields. Require a first type after ":"
-or define the empty-list spelling in ClassLayout.
-```
+The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs one decision in `_ClassBody` shared by three call sites. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 
 At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
 

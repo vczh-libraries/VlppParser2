@@ -36,6 +36,7 @@
 7. [Complete Workflow printer](Workflow.md) with [spacing rules](Workflow.md#spacing), [constructor separators](Workflow.md#constructor-separators), [all five syntax files](Workflow.md#types), [application hooks](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
 8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
 9. [Checking a child in context](Algorithm.md#checking-a-child-in-context), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [dangling `else` with `+[]`](Algorithm.md#dangling-else-with-a-preferred-optional) and [minimizing grouping](Algorithm.md#choosing-the-fewest-grouping-pairs)
+10. [Diagnosing printer choices](Diagnostics.md), including [sample diagnostics](Diagnostics.md#what-the-author-sees), [finding a witness](Diagnostics.md#finding-a-witness) and [reporting each decision once](Diagnostics.md#reporting-each-decision-once)
 
 ## Facts
 
@@ -43,3 +44,4 @@
 - [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
 - [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-infix-expressions)
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
+- [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)
