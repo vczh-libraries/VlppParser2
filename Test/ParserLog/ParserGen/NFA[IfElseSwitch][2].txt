@@ -105,266 +105,227 @@
 		+ StackEnd()
 
 [20][If_SWITCH_1allow_half_if] BEGIN 
-[RULE: 6]
-	token: "if" -> [36][If_SWITCH_1allow_half_if]< "if" @ "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
+[RULE: 8]
+	token: "if" -> [33][If_SWITCH_1allow_half_if]< "if" @ "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
 		+ StackBegin()
 		+ Token(0)
 
 [21][If_SWITCH_1allow_half_if] END [ENDING]
-[RULE: 6]
+[RULE: 8]
 
-[22][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat @ [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >[pm-dup]
-[RULE: 6]
-	token: "else" -> [23][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" @ If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
+[22][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat @ [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
+		+ CreateObject(IfStat)
+		+ Field(IfStat::thenBranch, 3)
+		+ Field(IfStat::elseBranch, 5)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
+		+ Field(IfStat::elseBranch, 9)
+		+ Field(IfStat::elseBranch, 10)
+		+ Field(IfStat::thenBranch, 11)
+		+ StackEnd()
+	token: "else" -> [30][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" @ ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
 		+ Token(4)
 
-[23][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" @ If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	rule: If_SWITCH_1allow_half_if -> [24][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if @ ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(5)
-
-[24][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if @ ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
+[23][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if @ | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
 	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
+		+ Field(IfStat::elseBranch, 10)
 		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
 		+ StackEnd()
 
-[25][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat @ | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
+[24][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if @ | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
 	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
+		+ Field(IfStat::elseBranch, 10)
 		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
 		+ StackEnd()
 
-[26][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if @ | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
+[25][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if @ ) >
+[RULE: 8]
 	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
+		+ Field(IfStat::elseBranch, 10)
 		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
 		+ StackEnd()
 
-[27][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" @ OtherStat ) ) >
-[RULE: 6]
-	rule: OtherStat -> [28][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat @ ) ) >
-		+ StackSlot(13)
-
-[28][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat @ ) ) >
-[RULE: 6]
+[26][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat @ ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
 	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
+		+ Field(IfStat::elseBranch, 10)
 		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
 		+ StackEnd()
 
-[29][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat @ "else" OtherStat ) ) >
-[RULE: 6]
-	token: "else" -> [27][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" @ OtherStat ) ) >
-		+ Token(12)
-
-[30][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if @ ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
-		+ CreateObject(IfStat)
-		+ Field(IfStat::thenBranch, 3)
-		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
-		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
-		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
-		+ StackEnd()
-
-[31][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" @ ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	rule: OtherStat -> [25][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat @ | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(8)
-	rule: If_SWITCH_1allow_half_if -> [30][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if @ ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
+[27][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" @ ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	rule: OtherStat -> [26][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat @ ) ) | If_SWITCH_1allow_half_if ) >
+		+ StackSlot(10)
+	rule: If_SWITCH_1allow_half_if -> [24][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if @ | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
 		+ StackSlot(9)
 
-[32][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if @ "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	token: "else" -> [31][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" @ ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-		+ Token(7)
+[28][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if @ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	token: "else" -> [27][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" @ ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+		+ Token(8)
 
-[33][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	rule: OtherStat -> [34][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >[pm-lr]
-	rule: If_SWITCH_1allow_half_if -> [26][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if @ | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(10)
-	rule: If_SWITCH_0allow_half_if -> [32][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if @ "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(6)
-
-[34][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >[pm-lr]
-[RULE: 6]
+[29][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat @ ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
 	ending -> [21][If_SWITCH_1allow_half_if] END [ENDING]
-		+ StackSlot(3)
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
+		+ Field(IfStat::elseBranch, 10)
 		+ Field(IfStat::thenBranch, 11)
-		+ Field(IfStat::elseBranch, 13)
 		+ StackEnd()
-	leftrec -> [22][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat @ [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >[pm-dup]
-		+ StackSlot(3)
-	leftrec -> [29][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat @ "else" OtherStat ) ) >
-		+ StackSlot(11)
 
-[35][If_SWITCH_1allow_half_if]< "if" "cond" @ "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	token: "then" -> [33][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
+[30][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" @ ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	rule: OtherStat -> [29][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat @ ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+		+ StackSlot(6)
+	rule: If_SWITCH_1allow_half_if -> [23][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if @ | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+		+ StackSlot(5)
+
+[31][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	rule: OtherStat -> [22][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat @ [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+		+ StackSlot(3)
+	rule: If_SWITCH_1allow_half_if -> [25][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if @ ) >
+		+ StackSlot(11)
+	rule: If_SWITCH_0allow_half_if -> [28][If_SWITCH_1allow_half_if]< "if" "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if @ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+		+ StackSlot(7)
+
+[32][If_SWITCH_1allow_half_if]< "if" "cond" @ "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	token: "then" -> [31][If_SWITCH_1allow_half_if]< "if" "cond" "then" @ ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
 		+ Token(2)
 
-[36][If_SWITCH_1allow_half_if]< "if" @ "cond" "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
-[RULE: 6]
-	token: "cond" -> [35][If_SWITCH_1allow_half_if]< "if" "cond" @ "then" ( OtherStat [ "else" If_SWITCH_1allow_half_if ] | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_1allow_half_if ) | If_SWITCH_1allow_half_if | ( OtherStat "else" OtherStat ) ) >
+[33][If_SWITCH_1allow_half_if]< "if" @ "cond" "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
+[RULE: 8]
+	token: "cond" -> [32][If_SWITCH_1allow_half_if]< "if" "cond" @ "then" ( OtherStat [ "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) ] | If_SWITCH_0allow_half_if "else" ( If_SWITCH_1allow_half_if | ( OtherStat ) ) | If_SWITCH_1allow_half_if ) >
 		+ Token(1)
 
-[37][If_SWITCH_0allow_half_if] BEGIN 
-[RULE: 7]
-	token: "if" -> [52][If_SWITCH_0allow_half_if]< "if" @ "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
+[34][If_SWITCH_0allow_half_if] BEGIN 
+[RULE: 9]
+	token: "if" -> [46][If_SWITCH_0allow_half_if]< "if" @ "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
 		+ StackBegin()
 		+ Token(0)
 
-[38][If_SWITCH_0allow_half_if] END [ENDING]
-[RULE: 7]
+[35][If_SWITCH_0allow_half_if] END [ENDING]
+[RULE: 9]
 
-[39][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" @ If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	rule: If_SWITCH_0allow_half_if -> [40][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if @ | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(5)
-
-[40][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if @ | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	ending -> [38][If_SWITCH_0allow_half_if] END [ENDING]
+[36][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if @ | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	ending -> [35][If_SWITCH_0allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
-		+ Field(IfStat::elseBranch, 12)
+		+ Field(IfStat::elseBranch, 10)
 		+ StackEnd()
 
-[41][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat @ | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	ending -> [38][If_SWITCH_0allow_half_if] END [ENDING]
+[37][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if @ | ( OtherStat ) ) ) >
+[RULE: 9]
+	ending -> [35][If_SWITCH_0allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
-		+ Field(IfStat::elseBranch, 12)
+		+ Field(IfStat::elseBranch, 10)
 		+ StackEnd()
 
-[42][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" @ OtherStat ) ) >
-[RULE: 7]
-	rule: OtherStat -> [43][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat @ ) ) >
-		+ StackSlot(12)
-
-[43][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat @ ) ) >
-[RULE: 7]
-	ending -> [38][If_SWITCH_0allow_half_if] END [ENDING]
+[38][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat @ ) ) ) >
+[RULE: 9]
+	ending -> [35][If_SWITCH_0allow_half_if] END [ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
-		+ Field(IfStat::elseBranch, 12)
+		+ Field(IfStat::elseBranch, 10)
 		+ StackEnd()
 
-[44][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat @ "else" OtherStat ) ) >
-[RULE: 7]
-	token: "else" -> [42][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" @ OtherStat ) ) >
-		+ Token(11)
-
-[45][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if @ ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	ending -> [38][If_SWITCH_0allow_half_if] END [ENDING]
-		+ CreateObject(IfStat)
-		+ Field(IfStat::thenBranch, 3)
-		+ Field(IfStat::elseBranch, 5)
-		+ Field(IfStat::thenBranch, 6)
-		+ Field(IfStat::elseBranch, 8)
-		+ Field(IfStat::elseBranch, 9)
-		+ Field(IfStat::thenBranch, 10)
-		+ Field(IfStat::elseBranch, 12)
-		+ StackEnd()
-
-[46][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" @ ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	rule: OtherStat -> [41][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat @ | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(8)
-	rule: If_SWITCH_0allow_half_if -> [45][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if @ ) | ( OtherStat "else" OtherStat ) ) >
+[39][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" @ ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	rule: OtherStat -> [38][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat @ ) ) ) >
+		+ StackSlot(10)
+	rule: If_SWITCH_0allow_half_if -> [37][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if @ | ( OtherStat ) ) ) >
 		+ StackSlot(9)
 
-[47][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if @ "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	token: "else" -> [46][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" @ ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-		+ Token(7)
+[40][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if @ "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	token: "else" -> [39][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" @ ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+		+ Token(8)
 
-[48][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat @ "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	token: "else" -> [39][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" @ If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
+[41][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat @ ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	ending -> [35][If_SWITCH_0allow_half_if] END [ENDING]
+		+ CreateObject(IfStat)
+		+ Field(IfStat::thenBranch, 3)
+		+ Field(IfStat::elseBranch, 5)
+		+ Field(IfStat::elseBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
+		+ Field(IfStat::elseBranch, 9)
+		+ Field(IfStat::elseBranch, 10)
+		+ StackEnd()
+
+[42][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" @ ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	rule: OtherStat -> [41][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat @ ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+		+ StackSlot(6)
+	rule: If_SWITCH_0allow_half_if -> [36][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if @ | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+		+ StackSlot(5)
+
+[43][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat @ "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	token: "else" -> [42][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" @ ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
 		+ Token(4)
 
-[49][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	rule: OtherStat -> [50][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >[pm-lr]
-	rule: If_SWITCH_0allow_half_if -> [47][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if @ "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-		+ StackSlot(6)
-
-[50][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >[pm-lr]
-[RULE: 7]
-	leftrec -> [44][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat @ "else" OtherStat ) ) >
-		+ StackSlot(10)
-	leftrec -> [48][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat @ "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
+[44][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	rule: OtherStat -> [43][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat @ "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
 		+ StackSlot(3)
+	rule: If_SWITCH_0allow_half_if -> [40][If_SWITCH_0allow_half_if]< "if" "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if @ "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+		+ StackSlot(7)
 
-[51][If_SWITCH_0allow_half_if]< "if" "cond" @ "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	token: "then" -> [49][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
+[45][If_SWITCH_0allow_half_if]< "if" "cond" @ "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	token: "then" -> [44][If_SWITCH_0allow_half_if]< "if" "cond" "then" @ ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
 		+ Token(2)
 
-[52][If_SWITCH_0allow_half_if]< "if" @ "cond" "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
-[RULE: 7]
-	token: "cond" -> [51][If_SWITCH_0allow_half_if]< "if" "cond" @ "then" ( OtherStat "else" If_SWITCH_0allow_half_if | If_SWITCH_0allow_half_if "else" ( OtherStat | If_SWITCH_0allow_half_if ) | ( OtherStat "else" OtherStat ) ) >
+[46][If_SWITCH_0allow_half_if]< "if" @ "cond" "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
+[RULE: 9]
+	token: "cond" -> [45][If_SWITCH_0allow_half_if]< "if" "cond" @ "then" ( OtherStat "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) | If_SWITCH_0allow_half_if "else" ( If_SWITCH_0allow_half_if | ( OtherStat ) ) ) >
 		+ Token(1)
 
