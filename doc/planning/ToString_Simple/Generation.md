@@ -66,11 +66,13 @@ The printer definition supplies the line ending and indentation unit once for it
 | --- | --- |
 | `@@" "` | Emit one space at this position. |
 | `@@" "(spaceAfterColon)` | Emit the space when the named flag is true. |
+| `@@"(" _Type:returnType @@")"` | Always put the return type in parentheses. |
+| `@@"("(flag) _Type:returnType @@")"(flag)` | Add those parentheses when `flag` is true. Always print the type. |
 | `@indent_push` | Increase the depth by one without writing text. |
 | `@indent_pop` | Decrease the depth by one without writing text. |
 | `@indent` | Emit the configured line ending, the caller's base indentation and one indentation unit per active level. Leave the depth unchanged. |
 
-Each indentation hint can supply its own condition in parentheses. An explicit condition replaces the default. A bare hint uses the `if` condition on `indent`, or `true` when the directive omits `if`. Resolve the names in the current [formatting scope](#formatting-scope). A false condition skips only that hint. Space hints keep their own conditions.
+Each indentation hint can supply its own condition in parentheses. An explicit condition replaces the default. A bare hint uses the `if` condition on `indent`, or `true` when the directive omits `if`. Resolve the names in the current [formatting scope](#formatting-scope). A false condition skips only that hint. The default on `indent` applies only to the three indentation hints.
 
 For example, expanding the default in [`JArray`](Examples.md#placing-spaces-and-line-breaks) gives the following equivalent clause.
 
@@ -84,9 +86,15 @@ The [repetition](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#syn
 
 Consecutive pops can span several rule returns. Only the next enabled `@indent` writes a line ending and indentation at the resulting depth. This gives [Python-style indentation](Examples.md#python-style-indentation) without inserting blank lines or spaces at intermediate depths.
 
-`@@NAME` requires a discarded token with a single fixed, nonempty spelling. `@@"text"` requires exactly one complete discarded token spanning the decoded string. With `discard SPACE:\s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+Erase all printer hints when building the parser. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
 
-Erase all layout hints when building the parser. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
+### Explicit output tokens
+
+`@@` emits one token at the marked position. With no condition after the token, it always runs. In `@@"("(flag)`, the quoted `"("` is the spelling to print and the following `(flag)` is the condition.
+
+`@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With `discard SPACE:\s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+
+Visible tokens participate in lexical boundary checks and output positions. The author must choose a spelling valid at that position. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
 
 ### Checking indentation balance
 

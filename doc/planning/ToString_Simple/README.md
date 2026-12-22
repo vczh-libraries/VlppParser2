@@ -32,6 +32,7 @@
 3. [Formatting scope](Generation.md#formatting-scope) illustrated by [nested containers](Examples.md#nested-containers)
 4. [Indentation hints](Generation.md#layout-in-syntax), [checking indentation balance](Generation.md#checking-indentation-balance), [Workflow blocks](Examples.md#layout-inside-a-clause) and [Python-style indentation](Examples.md#python-style-indentation)
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
+6. [Complete Workflow printer](Workflow.md) with [explicit output tokens](Generation.md#explicit-output-tokens), [all five syntax files](Workflow.md#types), [application hooks](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
 
 ## Facts
 

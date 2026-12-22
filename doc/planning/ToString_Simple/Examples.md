@@ -180,7 +180,7 @@ Removing a style preference cannot remove parentheses required by the [operand's
 
 ## Workflow
 
-These are excerpts for [Workflow](Facts.md#workflow). They illustrate the decisions a printer author has to make for expressions and statements. A complete migration also needs the other type, declaration, module and statement layouts.
+These excerpts illustrate expression and statement layout for [Workflow](Facts.md#workflow). The [complete Workflow sample](Workflow.md) includes all five syntax files, the printer declarations and a count of the annotations.
 
 ```text
 @format WfFormatting
