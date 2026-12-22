@@ -20,9 +20,11 @@ namespace ifelseswitch
 		OtherStat = 9,
 		Stat = 13,
 		Module = 17,
-		IfTail_SWITCH_COMBINED = -1,
+		ElseBranch_SWITCH_COMBINED = -1,
+		ElseBranch_SWITCH_1allow_half_if = -1,
+		ElseBranch_SWITCH_0allow_half_if = -1,
 		If_SWITCH_1allow_half_if = 20,
-		If_SWITCH_0allow_half_if = 37,
+		If_SWITCH_0allow_half_if = 34,
 		IfTail_SWITCH_1allow_half_if = -1,
 		IfTail_SWITCH_0allow_half_if = -1,
 	};
