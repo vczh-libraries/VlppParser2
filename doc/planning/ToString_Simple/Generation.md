@@ -161,11 +161,11 @@ For example, `{@indent_push JValue:items ; ","} @indent_pop` must fail generatio
 
 Work on [validated grammar rules](../../SyntaxValidation.md) after switch specialization, while the generator can still identify each source alternative and field capture. Keep the original repetition and separator together. Do this before automaton optimizations erase the structure needed for printing.
 
-The unit of dispatch is **the requested rule and the current node**. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
+Start with **the requested rule and the current node**. Retain [the surrounding syntax](Algorithm.md#checking-a-child-in-context) when a child can take tokens from its parent. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element. A branch cannot drop nonempty children. Fields outside the grammar, such as a compiler's cached expansion, contribute no constraints.
-3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check that the complete spelling parses back to the intended tree in context. Account for competing parses and priorities. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
+3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
 4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preference cannot make an unsafe spelling eligible. Within the chosen form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
 
 The [selection algorithm](Algorithm.md) details how to combine field writes, partition lists and establish safety for supported grammar fragments. The generated printer can choose between proven plans without running the parser at print time.
@@ -180,7 +180,9 @@ Both "/>" and ">" ... "</" NAME ">" can print the same fields.
 Choose a spelling with prefer or implement Element in C++.
 ```
 
-Separate this from malformed input at print time. A missing required child, an invalid enum value or an unresolved ambiguity node supplied by the caller must fail explicitly if no hook handles it.
+A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. For an application that has already selected one candidate, [candidate membership](Algorithm.md#after-the-application-selects-a-candidate) is a weaker, explicit contract. An alternative eliminated by parser priority is unavailable under either contract.
+
+Report malformed input at print time. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates must fail explicitly if no hook handles it.
 
 ### Parentheses
 
@@ -200,7 +202,9 @@ Print_Exp2(node->second.Obj());
 
 For this ladder, choose the direct path when available. If the position requires grouping or a `wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
 
-Keep competing placements when direct reachability leaves a forward ambiguity. Workflow permits both trees for `a in b and c`. The [infix algorithm](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) chooses `(a in b) and c` or `a in (b and c)` from the target tree. Enclosing the whole expression helps neither. A general GLR grammar can also have [trees with no unique spelling](Algorithm.md#a-tree-with-no-unique-spelling).
+Keep competing placements when direct reachability leaves a forward ambiguity. The Workflow grammar admits two trees for `a in b and c` and the parser rejects the ambiguity. The [infix algorithm](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) chooses `(a in b) and c` or `a in (b and c)` from the target tree. Enclosing the whole expression helps neither.
+
+The same [context check for a preferred optional](Algorithm.md#dangling-else-with-a-preferred-optional) asks whether a nested statement will take a following `else`. With `+[]` this can produce a unique tree with the wrong binding. An identity wrapper can protect the statement. A block that creates a node requires that node in the target tree.
 
 ## Custom printing
 

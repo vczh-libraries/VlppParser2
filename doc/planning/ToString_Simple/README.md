@@ -34,10 +34,12 @@
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
 6. [Lexical formatting](Generation.md#lexical-formatting), [local overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators)
 7. [Complete Workflow printer](Workflow.md) with [spacing rules](Workflow.md#spacing), [constructor separators](Workflow.md#constructor-separators), [all five syntax files](Workflow.md#types), [application hooks](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
-8. [Choosing syntax from an AST](Algorithm.md), including [optional punctuation](Algorithm.md#the-optional-colon), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [minimizing parentheses](Algorithm.md#choosing-the-fewest-grouping-pairs) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
+8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
+9. [Checking a child in context](Algorithm.md#checking-a-child-in-context), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [dangling `else` with `+[]`](Algorithm.md#dangling-else-with-a-preferred-optional) and [minimizing grouping](Algorithm.md#choosing-the-fewest-grouping-pairs)
 
 ## Facts
 
 - [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
 - [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
-- [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-the-algorithm)
+- [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-infix-expressions)
+- [Two grammars for dangling `else`](Facts.md#two-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)

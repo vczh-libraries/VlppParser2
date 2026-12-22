@@ -2,27 +2,61 @@
 
 Given `Mul(Add(a, b), c)`, print **`(a + b) * c`**. The first pair makes the sum a legal operand of multiplication. The other pairs in `(((a) + b)) * c` can go. Removing every pair gives `a + b * c`, a perfectly valid program with the wrong tree. In Workflow, `(a + b)c` is invalid and `(a + b)(c)` is a call.
 
-How much of this decision can ParserGen derive? Start with [the fields written by the grammar](#reading-the-grammar-backwards), then [derive grouping](#why-parentheses-can-disappear) and [check the surrounding syntax](#when-a-child-can-take-the-next-operator). Only compare costs between safe spellings of the same choice. [Counterexamples](#where-the-author-must-decide) show where the printer needs more information.
+For each occurrence, ask **which spellings survive in this grammar context and reproduce the requested AST?** The left operand of `*` must admit the sum. The `then` branch of an outer `if` must leave the following `else` for its parent. Both decisions depend on the rule at the call site and on what the child can consume there.
 
-This is a proposed generation algorithm. The [measurements](#checking-the-algorithm) use the existing Workflow parser and a separate model of the expression part.
+This is a proposed generation algorithm. Start with the [round-trip contract](#what-counts-as-a-solution) and the [writes made by the grammar](#reading-the-grammar-backwards). Then [infer the context](#checking-a-child-in-context), [choose grouping](#choosing-the-fewest-grouping-pairs) and [report unresolved choices](#what-the-generator-should-report). The [checks](#checking-the-algorithm) use separate models and the existing C++ parsers.
 
 ## What counts as a solution
 
-For a requested entry, a tree and fixed formatting options, find one spelling that the corresponding grammar accepts completely. Running the forward parser must give the intended tree with no lexer errors, recovery, unrequested ambiguity nodes or failed assembly. Parsing successfully is only half of this test.
+Fix the entry rule, target tree `T` and formatting options. Let `P` be the result of parsing the complete output under the same entry, after [priority competitions](../../RuntimeParsing.md#priority-competitions) and AST assembly. Lexer errors, recovery, failed assembly and parser exceptions all disqualify a spelling.
 
-Compare concrete classes, enum values, token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. A program that normalizes data must name its target first. For example, [XML](Examples.md#xml) redirects the closing name and the [legacy Workflow range option](Workflow.md#printertxt) deliberately replaces the end boundary. Test those policies against the normalized tree. A compiler expansion similarly changes the tree being requested.
+**The default is `P == T`.** Compare concrete classes, enum and token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. An application that normalizes data must name its target first. For example, [XML](Examples.md#xml) redirects the closing name and the [legacy Workflow range option](Workflow.md#printertxt) deliberately replaces the end boundary. Test these policies against the normalized tree.
 
-Keep two directions of ambiguity separate.
-
-| Observation | Example | Printer decision |
+| What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
-| Several strings produce one AST | `a`, `(a)`, `((a))` | Choose a canonical spelling, respecting the parent. |
-| Several grammar paths produce exactly the same output plan | Bare forwarding through different helper rules | Share one emitter if field origins and formatting effects agree. Check forward ambiguity separately. |
-| One string has several parses | `a in b and c` | Disambiguate this occurrence before comparing costs. |
-| A parser priority selects a different AST | An `else` intended for the outer `if` | Reject the spelling even when parsing succeeds. |
-| No string can yield the requested concrete tree | A lone `Increment` in [GenericAmbiguity](#a-tree-with-no-unique-spelling) | Report the missing representation. |
+| Several strings give one tree | `a`, `(a)`, `((a))` | Pick a canonical spelling in context. |
+| A priority selected one interpretation | [Dangling `else`](#dangling-else-with-a-preferred-optional) | Preserve the winner. A discarded derivation cannot count as a candidate. |
+| The parser retained several interpretations | [`a++` in GenericAmbiguity](#printing-a-preserved-ambiguity) | Preserve the local `ToResolve` node when it is part of the target. |
+| The application already selected a candidate | `Increment(a)` extracted from `ExprToResolve` | Prefer an exact spelling. The application may explicitly accept [candidate membership](#after-the-application-selects-a-candidate). |
+| The parser cannot return the ambiguity | [`a in b and c` in Workflow](#when-a-child-can-take-the-next-operator) | Find a spelling that selects the intended tree or report failure. |
 
-A parsed AST can lose the original spelling. An edited or constructed AST can additionally have **no** faithful spelling. A preference can choose between existing solutions, never manufacture one.
+An edited or constructed tree can have no faithful spelling. A preference can choose between existing solutions, never manufacture one.
+
+### Printing a preserved ambiguity
+
+The [GenericAmbiguity grammar](../../../Test/Source/GenericAmbiguity/Syntax/Syntax.txt) declares [`@ambiguous class Expr`](../../../Test/Source/GenericAmbiguity/Syntax/Ast.txt). Its [lexer](../../../Test/Source/GenericAmbiguity/Syntax/Lexer.txt) reads two plus tokens in `a++`.
+
+```text
+Exp2
+    ::= !Exp1
+    ::= Exp2:expr "+" as PostfixExpr {op = Add}
+    ::= Exp2:expr "+" "+" as PostfixExpr {op = Increment}
+    ...
+```
+
+The [actual result](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_Increment%5D.json) has one `Module` whose `expr` is
+
+```text
+ExprToResolve([Increment(a), Add(Add(a))])
+```
+
+Printing **`a++`** is an exact round trip for this target. The wrapper is created by [ambiguity assembly](../../AmbiguityAndAstExecution.md#local-ambiguity-in-the-returned-ast). It has no clause of its own. At the affected occurrence find **one shared spelling** for all candidates under the same requested rule. Check that the surviving parses produce exactly the requested wrapper and candidate list, including the absence of extra candidates. Emit that token range once. Picking the first candidate's preferred spelling can lose the others.
+
+For example, `(a+)+` preserves only `Add(Add(a))`. The candidates `Add(Add(a))` and `Add(Add(b))` can each be printed exactly in isolation. An edited wrapper containing both has no common identifier spelling. For [`Func(a++, b++)`](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_CallWithIncrement%5D.json), handle two independent local wrappers in their argument slots. There is no need to build four copies of the call. In [`Func(a < b, c > (d))`](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_CallWithComparison%5D.json), the competing parses disagree on the number of arguments, so the shared spelling must cover the call.
+
+### After the application selects a candidate
+
+Every derivation of `Increment(a)` ends in `Exp2 "+" "+"`. Replacing that step with two postfix `Add` steps derives the same tokens at the same site. Whitespace in `a+ +`, grouping the operand in `(a)++` and enclosing the result in `(a++)` all preserve the ambiguity.
+
+| Target | Output | Result |
+| --- | --- | --- |
+| The full `ExprToResolve` above | `a++` | Exact, both candidates survive. |
+| Only `Add(Add(a))` | `(a+)+` | Exact, only the requested candidate survives. |
+| Only `Increment(a)` | `a++` | Candidate membership only. Exact recovery as a lone node is impossible in this grammar. |
+
+For an application that accepts this last result, the proposed weaker check is `T ∈ Candidates(P)` at the selected occurrence. Follow an actual candidate of the returned wrapper and compare the complete subtree. Match all ordinary ancestors, field positions and sibling order as usual. Never combine fields from different candidates. A wrapper still present in `T` requires its full contents. A parser error or a branch discarded by priority supplies no candidate.
+
+Membership alone cannot promise which candidate the application will choose. If that matters, test `Resolve(P, context) == T` with the application's resolver. Keep the relaxation explicit and prefer an exact spelling when one exists. This proposal leaves the API for selecting that contract open.
 
 ## Reading the grammar backwards
 
@@ -96,7 +130,26 @@ For one list, derive the accepted element sequences for each arm using the class
 
 A parser loop can consume tokens without consuming AST data, as in `{","}`. In reverse this gives unbounded choices for the same object. Detect a repeatable path with no field or cursor progress and require an explicit policy before generating a loop. A separator may supply progress even when the item alone does not.
 
-## Why parentheses can disappear
+## Checking a child in context
+
+An AST class answers only part of the selection question. At each occurrence the parent also supplies a **requested rule** and a **continuation**, the syntax that may follow that occurrence. Retain the rule after switch specialization. A continuation can extend into an ancestor when an enclosing rule can finish without consuming another token.
+
+| Occurrence | Constraint from the parent | Evidence needed from the child |
+| --- | --- | --- |
+| Left side of `*` | Must fit `_Exp2` | Is the addition body reachable directly? |
+| Right side of `-` | Must fit `_Exp2` even though the left side uses `_Exp3` | Can another subtraction appear there? |
+| Left side of `and` | The following `and` must stay outside the child | Can an exposed collection absorb it? |
+| `then` branch before `else` | The parent must retain this `else` | Can an inner preferred optional take it? |
+
+For each admissible body, request plans for its child occurrences. Each plan describes its output operations and just enough information about its boundaries to test enclosing choices. Use the same three steps in all four rows.
+
+1. Check whether the requested rule admits the body directly or through a grouping production. Preserve the rule requested inside a group.
+2. Combine child plans with the surrounding tokens. Check which derivations survive the parent's continuation and the parser's priorities. Retain the alternatives needed by the [round-trip contract](#what-counts-as-a-solution).
+3. Keep alternatives whose observable boundaries differ until the enclosing context can decide between them. A more expensive spelling of a child can make the parent printable. [Compare costs](#choosing-the-fewest-grouping-pairs) only between plans interchangeable in that context.
+
+The grammar determines what information to retain. An ordinary precedence ladder needs the operand rule. A preferred optional in the statement example needs one additional bit. The [infix fragment](#a-finite-algorithm-for-the-infix-fragment) uses three states. These are separate derivations of the same selection procedure.
+
+### Why parentheses can disappear
 
 Consider three clauses from [Workflow expressions](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt).
 
@@ -170,7 +223,7 @@ This proves that one pair is necessary and sufficient for this tree in the arith
 
 The same analysis gives `(/A + /B) * /C` and `/A + /B * /C` in [InstanceQuery](Examples.md#instancequery). Its grouping clause is `"(" !QueryRoot ")"` in `QPrimary`. The [BinaryOp test grammar](../../../Test/Source/BinaryOp/Syntax/Syntax.txt) uses `Exp6` for the inner rule. No rule name, operator spelling or numeric suffix needs a built-in precedence.
 
-## When a child can take the next operator
+### When a child can take the next operator
 
 Direct reachability proves that the desired derivation exists. A GLR parser can still find **another** derivation of the same tokens. Workflow has this production in `_ExpPrimitive`.
 
@@ -192,11 +245,92 @@ The effect can pass through an ancestor. In `a + b in c + d`, the middle members
 
 There are also trees that need two independent decisions. For `And(In(a,And(b,c)),d)`, `(a in b and c) and d` is ambiguous inside the first pair. In `a in (b and c) and d`, the last operation can still enter the collection. Print **`(a in (b and c)) and d`**.
 
+### Dangling else with a preferred optional
+
+[IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) expresses the preference directly in the grammar.
+
+```text
+If    ::= "if" "cond" "then" Stat:thenBranch +["else" Stat:elseBranch] as IfStat
+Stat  ::= !Do
+      ::= !Block
+      ::= !If
+Do    ::= "do" ";" as DoStat
+Block ::= "{" {Stat:stats} "}" as BlockStat
+```
+
+Write `D` for a `DoStat`, `I(t,e)` for an `IfStat` and `-` for an absent branch. The grammar admits two placements of the optional before priority is applied. **The `+[]` parser returns exactly one tree.**
+
+```text
+if cond then if cond then do; else do;
+```
+
+| Target | What happens to the only `else` |
+| --- | --- |
+| `I(I(D,D),-)` | The inner optional takes it. This is the [actual parser result](../../../Test/ParserLog/Generated-IfElsePriority/Output%5BIfElseSwitch2%5D.json) for this statement. |
+| `I(I(D,-),D)` | The outer optional needs it. The inner take wins over the skip required by this tree. |
+
+There is no `StatToResolve` containing both. The [competition](../../RuntimeParsing.md#priority-competitions) has already removed the second interpretation. A bare child fits `Stat` in both rows, so a check of the requested rule alone misses the problem.
+
+#### Deriving the test from a preferred optional
+
+Recognize a trailing [preferred optional](../../AutomatonConstruction.md#priority-optionals) of the form `R:t +["k" R:e]` in a recursive family. The prefix introducing the construct must be distinguishable. Here the optional starts with a distinct token and its remainder is the same statement language at every competing site. The alternative that takes the suffix can complete whenever the enclosing site could take it. Check these properties after expanding forwarding and partial rules. The names `If`, `Stat` and `else` carry no special meaning.
+
+For a valid spelling of a statement, let `canTakeElse` mean that appending `else` and a complete statement would let an optional **inside this spelling** take that suffix. Compute this bit on the chosen plan, from its right edge inwards.
+
+| Selected plan | Required check | `canTakeElse` returned to the caller |
+| --- | --- | --- |
+| `Do` or a complete `Block` | Validate the contents independently. | False. The terminator or closing delimiter leaves no optional exposed. |
+| `If(t,-)` | Validate `t`. | True. At least this `If` can take the suffix. |
+| `If(t,e)` with `e` present | Require a plan for `t` with `canTakeElse == false`. | The bit from `e`. The current optional has been taken. |
+| An identity group around a statement, if available | Validate the inner statement and the delimiters. | False if the closing delimiter shields the statement. |
+
+Generate these transitions from the grammar. A skipped trailing preferred optional exposes its own suffix. A taken optional forwards the last child's exposure when nothing intervenes. Forwarding rules pass it through. A required closing token blocks exposure from the enclosed child. Follow nullable suffixes along all viable paths and keep distinct states when the paths differ. This is a fixed-point computation over the rule graph. Applying the transitions to a finite AST is a bottom-up pass.
+
+The two-state test follows by induction. With no outer `else`, an unmatched `if` can remain exposed. When an outer `else` is present, any exposed inner optional can consume its entire suffix. Taking it beats skipping it in that invocation. Once the inner statement is closed, only the parent can take the suffix. If that suffix ends with another exposed statement, the same argument applies one level higher.
+
+For example, the middle `if` below **already has an else**, but its last child can still take the final `else`.
+
+```text
+if cond then if cond then do; else if cond then do; else do;
+```
+
+Label the three `if` occurrences A, B and C from left to right. With `+[]`, B takes the first `else` and C takes the second. A has no `else`. The unique result is `I(I(D,I(D,D)),-)`. Here is the binding, with indentation for illustration.
+
+```text
+if cond then
+    if cond then do;
+    else
+        if cond then do;
+        else do;
+```
+
+If the target instead assigns the second `else` to A, B's plan ends in an unmatched C. The true bit propagates from C through B's `elseBranch`. A must reject that plan for its `thenBranch`. Testing only whether B has its own `elseBranch` would miss this conflict.
+
+This derivation has limits. A general `+[]` expresses a preference among viable paths, and the favored path can fail later. If two occurrences start with the same token but accept different suffixes, a shared first token alone cannot prove the conflict. Retain more context or report that the generator cannot establish safety for those paths.
+
+#### What grouping can repair
+
+The same remedy as for `(a + b) * c` works **when the grammar supplies it**. Suppose a grammar had the following identity production in place of its ordinary block production.
+
+```text
+Stat ::= "{" !Stat "}"
+```
+
+Then `if cond then { if cond then do; } else do;` would recover `I(I(D,-),D)`. The braces hide the inner optional and return the same statement. The actual [`BlockStat`](../../../Test/Source/IfElsePriority/Syntax/Ast.txt) production instead constructs `I(Block([I(D,-)]),D)`. That spelling is exact for a tree already containing the block. For the block-free target, the author must allow a normalization that adds a block or provide a different grammar. Adding both brace productions with overlapping syntax would introduce another ambiguity.
+
+[Workflow](Workflow.md#statements) already asks for `_Block:trueBranch`. Its [AST](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/Statements.txt) declares the field as `Statement`, but every parsed true branch has the closing brace. Only the false branch admits an unbraced `else if` through `_ElseStat`. No extra grouping is needed for this case.
+
+#### A separate grammar using a switch
+
+[IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) has **no `+[]`**. It restricts the immediately nested `If:thenBranch` by turning off `allow_half_if`. Its `Stat:elseBranch` can call `!(allow_half_if; !If)` and enable the switch again. The middle statement in the three-`if` example can therefore finish with an unmatched `if`.
+
+That leaves [two candidates at assembly](Facts.md#two-grammars-for-dangling-else), one assigning the last `else` to C and the other assigning it to A. A switch-based encoding of the same restriction as `+[]` would need to keep the entire exposed right edge closed, including the last `elseBranch`. Retain the actual specialized rules in the analysis.
+
 ## Choosing the fewest grouping pairs
 
 Apply the following order to each occurrence.
 
-1. Satisfy the field constraints and all explicit output requirements. Eliminate spellings that cannot reparse uniquely as the target in context. If the analysis cannot establish safety, report that limitation separately.
+1. Satisfy the field constraints and all explicit output requirements. Enforce the [round-trip contract](#what-counts-as-a-solution) in context, including priority and requested ambiguity nodes. Prefer exact recovery over permitted candidate membership. If the analysis cannot establish safety, report that limitation separately.
 2. Merge plans with identical operations, including child requests, formatting scopes and range markers. Apply [`prefer`](Generation.md#choosing-an-output) to remaining eligible alternatives. If distinct non-grouping choices survive, ask for a policy.
 3. For one chosen body and field mapping, minimize the number of **additional transparent grouping pairs** in the complete plan. Break ties by minimizing the sum of the sizes of the subtrees they enclose. Count AST occurrences, including the grouped root. If still tied within this family, prefer leaving the first differing occurrence in preorder bare.
 
@@ -206,7 +340,7 @@ A requested `wrap` requires a legal group for this occurrence. One pair satisfie
 
 ### A finite algorithm for the infix fragment
 
-Here is an exact case that can generate small C++ tables. The fragment has atomic identifiers, grouping and infix operations. It allows both a conventional precedence ladder and the unusual membership production above. Extract the following facts from the grammar.
+Here is a case that requires an ordinary, unambiguous result and can generate small C++ tables. The fragment has atomic identifiers, grouping and infix operations. It allows both a conventional precedence ladder and the unusual membership production above. Extract the following facts from the grammar.
 
 - For each ordinary infix body, record its defining rule and its two operand rules. After forwarding, each tier extends a tighter tier by chaining on one consistent side. The distinct operator token sequences determine the tier. A tier with one side recursing into itself and the other side accepting only tighter forms determines associativity.
 - A second kind of infix body returns a primitive, takes a primitive on the left and a full expression on the right. In Workflow both `in` and `not in` have this shape. Recognize the shape through the partial operator rule. No list of special keywords belongs in the generator.
@@ -276,43 +410,30 @@ A generator can handle another such family by proving a sufficient set of bounda
 | The order between two arrays | In a Workflow state machine, moving `$state_input Tick();` across `$state default() {}` leaves the same `inputs` and `states`. | Specify a canonical order, or store one ordered list if the original order matters. |
 | The split point within a single array | In the illustrative rule below, `(a;b,c)` and `(a,b;c)` both store `[a,b,c]`. | Store two lists, record a split index, or let C++ select a split. Each spelling contains the same `";"`. |
 
+The following is a deliberately constructed example, separate from the Workflow grammar.
+
 ```text
 Split
     ::= "(" {Item:items ; ","} ";" {Item:items ; ","} ")" as Partition
     ;
 ```
 
-With `n` items the example admits `n + 1` split points. Even choosing the shortest string cannot recover the split. For an uncaptured variable token the loss can be larger. In the illustrative clause `"let" NAME "=" Expr:value as Binding`, the name could be any identifier. Capture it or ask the application for it. A fixed spelling for `"let"` gives no information about the identifier.
-
-### A tree with no unique spelling
-
-The [GenericAmbiguity grammar](../../../Test/Source/GenericAmbiguity/Syntax/Syntax.txt) and [lexer](../../../Test/Source/GenericAmbiguity/Syntax/Lexer.txt) provide a stronger counterexample.
+Both repetitions append to the same field. With three items the rule has four possible outputs for one `Partition` with `items = [a,b,c]`.
 
 ```text
-Exp2
-    ::= !Exp1
-    ::= Exp2:expr "+" as PostfixExpr {op = Add}
-    ::= Exp2:expr "+" "+" as PostfixExpr {op = Increment}
-    ...
+(;a,b,c)
+(a;b,c)
+(a,b;c)
+(a,b,c;)
 ```
 
-The [recorded AST](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_Increment%5D.json) for `a++` contains an `ExprToResolve` with two candidates, `Increment(a)` and `Add(Add(a))`. Whitespace in `a+ +` leaves exactly the same two plus tokens. Writing `(a+)+` singles out the nested additions.
+In general there are `n + 1` split points. All belong to the same clause and all contain the same semicolon. Neither a literal preference nor minimizing output length recovers the split.
 
-There is **no** corresponding trick for a single `Increment`. Every derivation of its body ends in `Exp2 "+" "+"`. Substitute two applications of the unary postfix clause and the identical tokens still derive `Exp2` at the same site. Grouping the operand or the entire expression preserves this substitution. A printer preference cannot remove the second forward parse. The author must change the lexer or grammar, supply a disambiguation policy on the parsing side, or accept an ambiguity node as the contract.
+### Missing information
 
-A related [call example](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_CallWithComparison%5D.json) parses `Func(a < b, c > (d))` as one generic call argument or two comparison arguments. Here even the owner of a comma depends on the parse. Looking at the precedence of each argument separately misses the conflict.
+An uncaptured variable token can lose even more. In the illustrative clause `"let" NAME "=" Expr:value as Binding`, the name could be any identifier. Capture it or ask the application for it. A fixed spelling for `"let"` gives no information about the identifier.
 
-### A priority can make a constructed tree unreachable
-
-[IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) uses
-
-```text
-If ::= "if" "cond" "then" Stat:thenBranch +["else" Stat:elseBranch] as IfStat
-```
-
-Take `If(If(Do, absent), Do)`. The obvious sequence `if cond then if cond then do; else do;` has a derivation for it. The parser's [preferred optional](../../RuntimeParsing.md#priority-competitions) gives the `else` to the **inner** statement, as the [test output](../../../Test/ParserLog/Generated-IfElsePriority/Output%5BIfElseSwitch2%5D.json) shows. Putting braces around the inner statement would add a [`BlockStat`](../../../Test/Source/IfElsePriority/Syntax/Ast.txt). This grammar offers no identity wrapper for statements.
-
-The author can require a block in the AST, define an explicit normalization that introduces one, or change the grammar. A printer cannot quietly invent the block under exact-tree equality. The [switch-based variant](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) encodes the restriction in the specialized rule requested for the then-branch. This is why the inverse table must retain that specialization.
+Distinguish a preference among legal outputs from a missing representation. Choosing a split can be delegated to the application. Recovering a lone `Increment` demands [a different round-trip contract](#after-the-application-selects-a-candidate) or a change to the parser. Moving an `else` across an exposed `if` requires [an available grouping form](#what-grouping-can-repair) or a change to the tree. A C++ printer is subject to those same constraints.
 
 ## What the generator should report
 
@@ -320,7 +441,7 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 
 1. Follow only reachable rules from the declared entries. Propagate result classes through reuse to a fixed point, retaining distinct assignment paths and source locations. Collapse effect-free forwarding cycles. Keep productive edges that descend into a child or advance a list. Reject unexplained cycles that can repeatedly emit output on the same data.
 2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. A shared accepting path with different output operations gives a witness. For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together. An inconclusive analysis must be reported as such.
-3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Use a proven decision such as the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment). Distinguish a proven conflict from a situation the generator does not yet understand. A `prefer` directive settles only a choice of eligible output paths.
+3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. A `prefer` directive settles only a choice of eligible output paths.
 4. Emit C++ tests and child calls for the resolved cases. Plan before calling the writer. Run [lexical formatting](Generation.md#lexical-formatting), [token boundary checks and position recording](Generation.md#output-and-positions) on the selected output once. No speculative writes, repeated C++ callbacks or runtime parser search are needed for the supported cases.
 
 The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. A visible insertion by `@lexical` must be accounted for when proving the plan, including any `@@!` overrides. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
@@ -336,9 +457,26 @@ Both paths write the same fields. Require a first type after ":"
 or define the empty-list spelling in ClassLayout.
 ```
 
-At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an unresolved ambiguity node without an explicit handler. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
+At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
 
 ## Checking the algorithm
+
+### Checking preferred optionals
+
+A separate experiment at `8d551c17` tested the [two-state decision](#deriving-the-test-from-a-preferred-optional) against the generated `IfElsePriority` parser. Use one leaf `D` (`do;`). Enumerate every tree with up to six total occurrences of `I(t,-)`, `I(t,e)` and single-statement `Block([t])`. Emit the literal grammar tokens for each target, with braces only for an actual block. Deduplicate the resulting strings and parse each through `Module`. Compare every returned tree recursively against every target that produced its string.
+
+| What was checked | Result |
+| --- | ---: |
+| Target trees | 11,971 |
+| Distinct strings | 6,439 |
+| Strings shared by multiple targets before priority | 2,042 |
+| Targets predicted to round-trip exactly | 6,439 |
+| Targets predicted to lose an `else` to a descendant | 5,532 |
+| Disagreements with `IfElsePriority` | **0** |
+
+Every string returned one AST. The rejected targets are different trees that would print the same tokens as a winning tree. The [switch grammar comparison](Facts.md#two-grammars-for-dangling-else) uses the same inputs. This bounded check covers the stated fragment and makes no claim about arbitrary preferred optionals.
+
+### Checking infix expressions
 
 A standalone model tested the infix algorithm against exhaustive enumeration and the existing [Workflow parser](../../../Test/Source/BuiltIn-Workflow) at `ef3b1dff`. This is a design experiment. The proposed printer generator has yet to be implemented.
 

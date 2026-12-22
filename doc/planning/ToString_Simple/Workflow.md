@@ -316,7 +316,7 @@ _Exp11
 
 ## Statements
 
-[Syntax/Statements.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) puts the first break inside the loop and the closing break after the pop. `_ElseStat` chooses the layout after `else`. The lexical rules for `COROUTINE_OPERATOR` and `","` give `$Await;` for zero arguments and `$Await a, b;` for two.
+[Syntax/Statements.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) puts the first break inside the loop and the closing break after the pop. `_ElseStat` chooses the layout after `else`. The required `_Block:trueBranch` keeps any nested `if` inside the closing brace. The [preferred optional](Algorithm.md#dangling-else-with-a-preferred-optional) needs no extra grouping here. The lexical rules for `COROUTINE_OPERATOR` and `","` give `$Await;` for zero arguments and `$Await a, b;` for two.
 
 ```text
 _SwitchCase

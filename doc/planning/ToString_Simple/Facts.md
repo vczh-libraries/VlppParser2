@@ -48,7 +48,7 @@ The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class 
 
 The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
 
-Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.md#checking-the-algorithm), 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
+Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.md#checking-infix-expressions), 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
 
 | Input to `_Expression` | Internal diagnostic | Count with this diagnostic |
 | --- | --- | ---: |
@@ -56,6 +56,32 @@ Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.
 | `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 |
 
 These two examples reproduce unexpected parser failures. Their cause is open. The independent derivation count establishes that the inputs are ambiguous.
+
+## Two grammars for dangling else
+
+The following input contains no braces. Name its three `if` occurrences A, B and C in that order.
+
+```text
+if cond then if cond then do; else if cond then do; else do;
+```
+
+| Grammar | First `else` | Second `else` | Parser result |
+| --- | --- | --- | --- |
+| [IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) with `+[]` | B | C | One tree. A has no `else`. |
+| [IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) without `+[]` | B | C or A | Two candidates reach assembly. `IfStat` does not allow ambiguity. |
+
+The switch grammar turns off `allow_half_if` for the inner `If:thenBranch` when A has an `else`. This forces B to have its own `else`. But B's `Stat:elseBranch` reaches `!(allow_half_if; !If)`, enabling C to omit its own `else`. That leaves the last `else` available to A.
+
+For this input a temporary receiver inspected the two candidates before delegating to [`IfElseSwitchAstInsReceiver::ResolveAmbiguity`](../../../Test/Source/IfElseSwitch/Generated/IfElseSwitch_Assembler.cpp). They have these shapes in the [statement notation](Algorithm.md#dangling-else-with-a-preferred-optional).
+
+```text
+I(I(D,I(D,D)),-)   first else on B, second on C
+I(I(D,I(D,-)),D)   first else on B, second on A
+```
+
+The assembler throws `UnsupportedAmbiguityType` for `ifelseswitch::IfStat`. Only the first shape survives in the priority grammar. Passing literal braces in `if cond then { if cond then do; else { if cond then do; else do; } }` gives that same binding in both grammars and adds two `BlockStat` nodes.
+
+On the [6,439 distinct inputs](Algorithm.md#checking-preferred-optionals) at `8d551c17`, `IfElsePriority` returned one tree for every input. `IfElseSwitch` returned the same tree on 5,668 inputs and reported `UnsupportedAmbiguityType` on 771. The example above is the shortest failing input in this sample. These are test grammars. [Workflow](Workflow.md#statements) requires a block for the true branch.
 
 ## InstanceQuery
 
