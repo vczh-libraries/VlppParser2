@@ -75,6 +75,34 @@
             "syntax": {
                 "$ast": "SequenceSyntax",
                 "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "thenBranch",
+                        "literal": "OtherStat",
+                        "refType": "Id"
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "",
+                        "literal": "\"else\"",
+                        "refType": "Literal"
+                    }
+                },
+                "second": {
+                    "$ast": "RefSyntax",
+                    "field": "elseBranch",
+                    "literal": "OtherStat",
+                    "refType": "Id"
+                }
+            },
+            "type": "IfStat"
+        }, {
+            "$ast": "PartialClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
                     "$ast": "RefSyntax",
                     "field": "thenBranch",
                     "literal": "OtherStat",
@@ -93,7 +121,7 @@
                         "second": {
                             "$ast": "RefSyntax",
                             "field": "elseBranch",
-                            "literal": "Stat",
+                            "literal": "If",
                             "refType": "Id"
                         }
                     },
@@ -140,10 +168,19 @@
                     }
                 },
                 "second": {
-                    "$ast": "RefSyntax",
-                    "field": "elseBranch",
-                    "literal": "Stat",
-                    "refType": "Id"
+                    "$ast": "AlternativeSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "elseBranch",
+                        "literal": "OtherStat",
+                        "refType": "Id"
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "elseBranch",
+                        "literal": "If",
+                        "refType": "Id"
+                    }
                 }
             },
             "type": "IfStat"

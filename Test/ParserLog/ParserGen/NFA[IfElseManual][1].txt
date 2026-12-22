@@ -121,293 +121,389 @@
 	epsilon -> [24][HalfIf]< @ "if" "cond" "then" Stat >
 		+ StackBegin()
 
-[26][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" Stat >
+[26][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" CompleteStat >
 [RULE: 3]
-	epsilon -> [27][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" Stat >
+	epsilon -> [27][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" CompleteStat >
 
-[27][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" Stat >
+[27][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" CompleteStat >
 [RULE: 3]
-	rule: CompleteStat -> [32][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" Stat >
+	rule: CompleteStat -> [32][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" CompleteStat >
 		+ StackSlot(3)
 
-[28][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ Stat >
+[28][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ CompleteStat >
 [RULE: 3]
-	epsilon -> [29][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ Stat >
+	epsilon -> [29][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ CompleteStat >
 
-[29][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ Stat >
+[29][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ CompleteStat >
 [RULE: 3]
-	rule: Stat -> [31][CompleteIf]< "if" "cond" "then" CompleteStat "else" Stat @ >
+	rule: CompleteStat -> [31][CompleteIf]< "if" "cond" "then" CompleteStat "else" CompleteStat @ >
 		+ StackSlot(5)
 
-[30][CompleteIf]< "if" "cond" "then" CompleteStat "else" Stat > @[ENDING]
+[30][CompleteIf]< "if" "cond" "then" CompleteStat "else" CompleteStat > @[ENDING]
 [RULE: 3]
 
-[31][CompleteIf]< "if" "cond" "then" CompleteStat "else" Stat @ >
+[31][CompleteIf]< "if" "cond" "then" CompleteStat "else" CompleteStat @ >
 [RULE: 3]
-	epsilon -> [30][CompleteIf]< "if" "cond" "then" CompleteStat "else" Stat > @[ENDING]
+	epsilon -> [30][CompleteIf]< "if" "cond" "then" CompleteStat "else" CompleteStat > @[ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
 		+ StackEnd()
 
-[32][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" Stat >
+[32][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" CompleteStat >
 [RULE: 3]
-	epsilon -> [33][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" Stat >
+	epsilon -> [33][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" CompleteStat >
 
-[33][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" Stat >
+[33][CompleteIf]< "if" "cond" "then" CompleteStat @ "else" CompleteStat >
 [RULE: 3]
-	token: "else" -> [28][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ Stat >
+	token: "else" -> [28][CompleteIf]< "if" "cond" "then" CompleteStat "else" @ CompleteStat >
 		+ Token(4)
 
-[34][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" Stat >
+[34][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	epsilon -> [35][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" Stat >
+	epsilon -> [35][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" CompleteStat >
 
-[35][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" Stat >
+[35][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	token: "then" -> [26][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" Stat >
+	token: "then" -> [26][CompleteIf]< "if" "cond" "then" @ CompleteStat "else" CompleteStat >
 		+ Token(2)
 
-[36][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" Stat >
+[36][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	epsilon -> [37][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" Stat >
+	epsilon -> [37][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" CompleteStat >
 
-[37][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" Stat >
+[37][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	token: "cond" -> [34][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" Stat >
+	token: "cond" -> [34][CompleteIf]< "if" "cond" @ "then" CompleteStat "else" CompleteStat >
 		+ Token(1)
 
-[38][CompleteIf]< @ "if" "cond" "then" CompleteStat "else" Stat >
+[38][CompleteIf]< @ "if" "cond" "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	token: "if" -> [36][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" Stat >
+	token: "if" -> [36][CompleteIf]< "if" @ "cond" "then" CompleteStat "else" CompleteStat >
 		+ Token(0)
 
-[39][CompleteIf]@ < "if" "cond" "then" CompleteStat "else" Stat >
+[39][CompleteIf]@ < "if" "cond" "then" CompleteStat "else" CompleteStat >
 [RULE: 3]
-	epsilon -> [38][CompleteIf]< @ "if" "cond" "then" CompleteStat "else" Stat >
+	epsilon -> [38][CompleteIf]< @ "if" "cond" "then" CompleteStat "else" CompleteStat >
 		+ StackBegin()
 
-[40][If]< "if" "cond" "then" ( ( @ CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	rule: CompleteStat -> [41][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf ) ) >
+[40][IfWithOpenElse]< "if" "cond" "then" @ CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [41][IfWithOpenElse]< "if" "cond" "then" @ CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+
+[41][IfWithOpenElse]< "if" "cond" "then" @ CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	rule: CompleteStat -> [51][IfWithOpenElse]< "if" "cond" "then" CompleteStat @ "else" ( HalfIf | IfWithOpenElse ) >
 		+ StackSlot(3)
 
-[41][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [42][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf ) ) >
-
-[42][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [46][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf ) ) >
-	epsilon -> [52][If]< "if" "cond" "then" ( ( CompleteStat [ @ "else" Stat ] | HalfIf ) ) >
-
-[43][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [44][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf ) ) >
-
-[44][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf ) ) >
-[RULE: 5]
-	rule: Stat -> [45][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat @ ] | HalfIf ) ) >
+[42][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( @ HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	rule: HalfIf -> [43][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf @ | IfWithOpenElse ) >
 		+ StackSlot(5)
 
-[45][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat @ ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [46][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf ) ) >
+[43][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf @ | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [46][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) @ >
 
-[46][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [50][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) @ ) >
-
-[47][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | @ HalfIf ) ) >
-[RULE: 5]
-	rule: HalfIf -> [51][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf @ ) ) >
+[44][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | @ IfWithOpenElse ) >
+[RULE: 4]
+	rule: IfWithOpenElse -> [47][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse @ ) >
 		+ StackSlot(6)
 
-[48][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) > @[ENDING]
-[RULE: 5]
+[45][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) > @[ENDING]
+[RULE: 4]
 
-[49][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) @ >
-[RULE: 5]
-	epsilon -> [48][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) > @[ENDING]
+[46][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) @ >
+[RULE: 4]
+	epsilon -> [45][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) > @[ENDING]
+		+ CreateObject(IfStat)
+		+ Field(IfStat::thenBranch, 3)
+		+ Field(IfStat::elseBranch, 5)
+		+ Field(IfStat::elseBranch, 6)
+		+ StackEnd()
+
+[47][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse @ ) >
+[RULE: 4]
+	epsilon -> [46][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) @ >
+
+[48][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" @ ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [42][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( @ HalfIf | IfWithOpenElse ) >
+	epsilon -> [44][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" ( HalfIf | @ IfWithOpenElse ) >
+
+[49][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" @ ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [48][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" @ ( HalfIf | IfWithOpenElse ) >
+
+[50][IfWithOpenElse]< "if" "cond" "then" CompleteStat @ "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	token: "else" -> [49][IfWithOpenElse]< "if" "cond" "then" CompleteStat "else" @ ( HalfIf | IfWithOpenElse ) >
+		+ Token(4)
+
+[51][IfWithOpenElse]< "if" "cond" "then" CompleteStat @ "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [50][IfWithOpenElse]< "if" "cond" "then" CompleteStat @ "else" ( HalfIf | IfWithOpenElse ) >
+
+[52][IfWithOpenElse]< "if" "cond" @ "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [53][IfWithOpenElse]< "if" "cond" @ "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+
+[53][IfWithOpenElse]< "if" "cond" @ "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	token: "then" -> [40][IfWithOpenElse]< "if" "cond" "then" @ CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+		+ Token(2)
+
+[54][IfWithOpenElse]< "if" @ "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	token: "cond" -> [52][IfWithOpenElse]< "if" "cond" @ "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+		+ Token(1)
+
+[55][IfWithOpenElse]< "if" @ "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [54][IfWithOpenElse]< "if" @ "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+
+[56][IfWithOpenElse]< @ "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	token: "if" -> [55][IfWithOpenElse]< "if" @ "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+		+ Token(0)
+
+[57][IfWithOpenElse]@ < "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+[RULE: 4]
+	epsilon -> [56][IfWithOpenElse]< @ "if" "cond" "then" CompleteStat "else" ( HalfIf | IfWithOpenElse ) >
+		+ StackBegin()
+
+[58][If]< "if" "cond" "then" ( ( @ CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	rule: CompleteStat -> [59][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+		+ StackSlot(3)
+
+[59][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [60][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+
+[60][If]< "if" "cond" "then" ( ( CompleteStat @ [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [64][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf | IfWithOpenElse ) ) >
+	epsilon -> [72][If]< "if" "cond" "then" ( ( CompleteStat [ @ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+
+[61][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [62][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf | IfWithOpenElse ) ) >
+
+[62][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	rule: Stat -> [63][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat @ ] | HalfIf | IfWithOpenElse ) ) >
+		+ StackSlot(5)
+
+[63][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat @ ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [64][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf | IfWithOpenElse ) ) >
+
+[64][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] @ | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [70][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) @ ) >
+
+[65][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | @ HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	rule: HalfIf -> [66][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf @ | IfWithOpenElse ) ) >
+		+ StackSlot(6)
+
+[66][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf @ | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [70][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) @ ) >
+
+[67][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | @ IfWithOpenElse ) ) >
+[RULE: 6]
+	rule: IfWithOpenElse -> [71][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse @ ) ) >
+		+ StackSlot(7)
+
+[68][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) > @[ENDING]
+[RULE: 6]
+
+[69][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) @ >
+[RULE: 6]
+	epsilon -> [68][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) > @[ENDING]
 		+ CreateObject(IfStat)
 		+ Field(IfStat::thenBranch, 3)
 		+ Field(IfStat::elseBranch, 5)
 		+ Field(IfStat::thenBranch, 6)
+		+ Field(IfStat::thenBranch, 7)
 		+ StackEnd()
 
-[50][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) @ ) >
-[RULE: 5]
-	epsilon -> [49][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) @ >
+[70][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) @ ) >
+[RULE: 6]
+	epsilon -> [69][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) @ >
 
-[51][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf @ ) ) >
-[RULE: 5]
-	epsilon -> [50][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) @ ) >
+[71][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse @ ) ) >
+[RULE: 6]
+	epsilon -> [70][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) @ ) >
 
-[52][If]< "if" "cond" "then" ( ( CompleteStat [ @ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	token: "else" -> [43][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf ) ) >
+[72][If]< "if" "cond" "then" ( ( CompleteStat [ @ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	token: "else" -> [61][If]< "if" "cond" "then" ( ( CompleteStat [ "else" @ Stat ] | HalfIf | IfWithOpenElse ) ) >
 		+ Token(4)
 
-[53][If]< "if" "cond" "then" ( @ ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [40][If]< "if" "cond" "then" ( ( @ CompleteStat [ "else" Stat ] | HalfIf ) ) >
-	epsilon -> [47][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | @ HalfIf ) ) >
+[73][If]< "if" "cond" "then" ( @ ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [58][If]< "if" "cond" "then" ( ( @ CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+	epsilon -> [65][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | @ HalfIf | IfWithOpenElse ) ) >
+	epsilon -> [67][If]< "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | @ IfWithOpenElse ) ) >
 
-[54][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [53][If]< "if" "cond" "then" ( @ ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[74][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [73][If]< "if" "cond" "then" ( @ ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 
-[55][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [54][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[75][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [74][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 
-[56][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	token: "then" -> [55][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[76][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	token: "then" -> [75][If]< "if" "cond" "then" @ ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 		+ Token(2)
 
-[57][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [56][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[77][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [76][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 
-[58][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [59][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[78][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [79][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 
-[59][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	token: "cond" -> [57][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[79][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	token: "cond" -> [77][If]< "if" "cond" @ "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 		+ Token(1)
 
-[60][If]< @ "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	token: "if" -> [58][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[80][If]< @ "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	token: "if" -> [78][If]< "if" @ "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 		+ Token(0)
 
-[61][If]@ < "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
-[RULE: 5]
-	epsilon -> [60][If]< @ "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf ) ) >
+[81][If]@ < "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
+[RULE: 6]
+	epsilon -> [80][If]< @ "if" "cond" "then" ( ( CompleteStat [ "else" Stat ] | HalfIf | IfWithOpenElse ) ) >
 		+ StackBegin()
 
-[62][OtherStat]<! ( !Do @ | !Block ) !>
-[RULE: 6]
-	epsilon -> [64][OtherStat]<! ( !Do | !Block ) @ !>
+[82][OtherStat]<! ( !Do @ | !Block ) !>
+[RULE: 7]
+	epsilon -> [84][OtherStat]<! ( !Do | !Block ) @ !>
 
-[63][OtherStat]<! ( !Do | !Block ) !> @[ENDING]
-[RULE: 6]
+[83][OtherStat]<! ( !Do | !Block ) !> @[ENDING]
+[RULE: 7]
 
-[64][OtherStat]<! ( !Do | !Block ) @ !>
-[RULE: 6]
-	epsilon -> [63][OtherStat]<! ( !Do | !Block ) !> @[ENDING]
+[84][OtherStat]<! ( !Do | !Block ) @ !>
+[RULE: 7]
+	epsilon -> [83][OtherStat]<! ( !Do | !Block ) !> @[ENDING]
 		+ StackEnd()
 
-[65][OtherStat]<! ( !Do | !Block @ ) !>
-[RULE: 6]
-	epsilon -> [64][OtherStat]<! ( !Do | !Block ) @ !>
+[85][OtherStat]<! ( !Do | !Block @ ) !>
+[RULE: 7]
+	epsilon -> [84][OtherStat]<! ( !Do | !Block ) @ !>
 
-[66][OtherStat]<! ( !Do | @ !Block ) !>
-[RULE: 6]
-	rule: Block -> [65][OtherStat]<! ( !Do | !Block @ ) !>
+[86][OtherStat]<! ( !Do | @ !Block ) !>
+[RULE: 7]
+	rule: Block -> [85][OtherStat]<! ( !Do | !Block @ ) !>
 
-[67][OtherStat]<! ( @ !Do | !Block ) !>
-[RULE: 6]
-	rule: Do -> [62][OtherStat]<! ( !Do @ | !Block ) !>
+[87][OtherStat]<! ( @ !Do | !Block ) !>
+[RULE: 7]
+	rule: Do -> [82][OtherStat]<! ( !Do @ | !Block ) !>
 
-[68][OtherStat]<! @ ( !Do | !Block ) !>
-[RULE: 6]
-	epsilon -> [66][OtherStat]<! ( !Do | @ !Block ) !>
-	epsilon -> [67][OtherStat]<! ( @ !Do | !Block ) !>
+[88][OtherStat]<! @ ( !Do | !Block ) !>
+[RULE: 7]
+	epsilon -> [86][OtherStat]<! ( !Do | @ !Block ) !>
+	epsilon -> [87][OtherStat]<! ( @ !Do | !Block ) !>
 
-[69][OtherStat]@ <! ( !Do | !Block ) !>
-[RULE: 6]
-	epsilon -> [68][OtherStat]<! @ ( !Do | !Block ) !>
+[89][OtherStat]@ <! ( !Do | !Block ) !>
+[RULE: 7]
+	epsilon -> [88][OtherStat]<! @ ( !Do | !Block ) !>
 		+ StackBegin()
 
-[70][CompleteStat]<! ( !OtherStat @ | !CompleteIf ) !>
-[RULE: 7]
-	epsilon -> [72][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
+[90][CompleteStat]<! ( !OtherStat @ | !CompleteIf ) !>
+[RULE: 8]
+	epsilon -> [92][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
 
-[71][CompleteStat]<! ( !OtherStat | !CompleteIf ) !> @[ENDING]
-[RULE: 7]
+[91][CompleteStat]<! ( !OtherStat | !CompleteIf ) !> @[ENDING]
+[RULE: 8]
 
-[72][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
-[RULE: 7]
-	epsilon -> [71][CompleteStat]<! ( !OtherStat | !CompleteIf ) !> @[ENDING]
+[92][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
+[RULE: 8]
+	epsilon -> [91][CompleteStat]<! ( !OtherStat | !CompleteIf ) !> @[ENDING]
 		+ StackEnd()
 
-[73][CompleteStat]<! ( !OtherStat | !CompleteIf @ ) !>
-[RULE: 7]
-	epsilon -> [72][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
+[93][CompleteStat]<! ( !OtherStat | !CompleteIf @ ) !>
+[RULE: 8]
+	epsilon -> [92][CompleteStat]<! ( !OtherStat | !CompleteIf ) @ !>
 
-[74][CompleteStat]<! ( !OtherStat | @ !CompleteIf ) !>
-[RULE: 7]
-	rule: CompleteIf -> [73][CompleteStat]<! ( !OtherStat | !CompleteIf @ ) !>
+[94][CompleteStat]<! ( !OtherStat | @ !CompleteIf ) !>
+[RULE: 8]
+	rule: CompleteIf -> [93][CompleteStat]<! ( !OtherStat | !CompleteIf @ ) !>
 
-[75][CompleteStat]<! ( @ !OtherStat | !CompleteIf ) !>
-[RULE: 7]
-	rule: OtherStat -> [70][CompleteStat]<! ( !OtherStat @ | !CompleteIf ) !>
+[95][CompleteStat]<! ( @ !OtherStat | !CompleteIf ) !>
+[RULE: 8]
+	rule: OtherStat -> [90][CompleteStat]<! ( !OtherStat @ | !CompleteIf ) !>
 
-[76][CompleteStat]<! @ ( !OtherStat | !CompleteIf ) !>
-[RULE: 7]
-	epsilon -> [74][CompleteStat]<! ( !OtherStat | @ !CompleteIf ) !>
-	epsilon -> [75][CompleteStat]<! ( @ !OtherStat | !CompleteIf ) !>
+[96][CompleteStat]<! @ ( !OtherStat | !CompleteIf ) !>
+[RULE: 8]
+	epsilon -> [94][CompleteStat]<! ( !OtherStat | @ !CompleteIf ) !>
+	epsilon -> [95][CompleteStat]<! ( @ !OtherStat | !CompleteIf ) !>
 
-[77][CompleteStat]@ <! ( !OtherStat | !CompleteIf ) !>
-[RULE: 7]
-	epsilon -> [76][CompleteStat]<! @ ( !OtherStat | !CompleteIf ) !>
+[97][CompleteStat]@ <! ( !OtherStat | !CompleteIf ) !>
+[RULE: 8]
+	epsilon -> [96][CompleteStat]<! @ ( !OtherStat | !CompleteIf ) !>
 		+ StackBegin()
 
-[78][Stat]<! ( !OtherStat @ | !If ) !>
-[RULE: 8]
-	epsilon -> [80][Stat]<! ( !OtherStat | !If ) @ !>
-
-[79][Stat]<! ( !OtherStat | !If ) !> @[ENDING]
-[RULE: 8]
-
-[80][Stat]<! ( !OtherStat | !If ) @ !>
-[RULE: 8]
-	epsilon -> [79][Stat]<! ( !OtherStat | !If ) !> @[ENDING]
-		+ StackEnd()
-
-[81][Stat]<! ( !OtherStat | !If @ ) !>
-[RULE: 8]
-	epsilon -> [80][Stat]<! ( !OtherStat | !If ) @ !>
-
-[82][Stat]<! ( !OtherStat | @ !If ) !>
-[RULE: 8]
-	rule: If -> [81][Stat]<! ( !OtherStat | !If @ ) !>
-
-[83][Stat]<! ( @ !OtherStat | !If ) !>
-[RULE: 8]
-	rule: OtherStat -> [78][Stat]<! ( !OtherStat @ | !If ) !>
-
-[84][Stat]<! @ ( !OtherStat | !If ) !>
-[RULE: 8]
-	epsilon -> [82][Stat]<! ( !OtherStat | @ !If ) !>
-	epsilon -> [83][Stat]<! ( @ !OtherStat | !If ) !>
-
-[85][Stat]@ <! ( !OtherStat | !If ) !>
-[RULE: 8]
-	epsilon -> [84][Stat]<! @ ( !OtherStat | !If ) !>
-		+ StackBegin()
-
-[86][Module]< @ Stat >
+[98][Stat]<! ( !OtherStat @ | !If ) !>
 [RULE: 9]
-	rule: Stat -> [88][Module]< Stat @ >
+	epsilon -> [100][Stat]<! ( !OtherStat | !If ) @ !>
+
+[99][Stat]<! ( !OtherStat | !If ) !> @[ENDING]
+[RULE: 9]
+
+[100][Stat]<! ( !OtherStat | !If ) @ !>
+[RULE: 9]
+	epsilon -> [99][Stat]<! ( !OtherStat | !If ) !> @[ENDING]
+		+ StackEnd()
+
+[101][Stat]<! ( !OtherStat | !If @ ) !>
+[RULE: 9]
+	epsilon -> [100][Stat]<! ( !OtherStat | !If ) @ !>
+
+[102][Stat]<! ( !OtherStat | @ !If ) !>
+[RULE: 9]
+	rule: If -> [101][Stat]<! ( !OtherStat | !If @ ) !>
+
+[103][Stat]<! ( @ !OtherStat | !If ) !>
+[RULE: 9]
+	rule: OtherStat -> [98][Stat]<! ( !OtherStat @ | !If ) !>
+
+[104][Stat]<! @ ( !OtherStat | !If ) !>
+[RULE: 9]
+	epsilon -> [102][Stat]<! ( !OtherStat | @ !If ) !>
+	epsilon -> [103][Stat]<! ( @ !OtherStat | !If ) !>
+
+[105][Stat]@ <! ( !OtherStat | !If ) !>
+[RULE: 9]
+	epsilon -> [104][Stat]<! @ ( !OtherStat | !If ) !>
+		+ StackBegin()
+
+[106][Module]< @ Stat >
+[RULE: 10]
+	rule: Stat -> [108][Module]< Stat @ >
 		+ StackSlot(0)
 
-[87][Module]< Stat > @[ENDING]
-[RULE: 9]
+[107][Module]< Stat > @[ENDING]
+[RULE: 10]
 
-[88][Module]< Stat @ >
-[RULE: 9]
-	epsilon -> [87][Module]< Stat > @[ENDING]
+[108][Module]< Stat @ >
+[RULE: 10]
+	epsilon -> [107][Module]< Stat > @[ENDING]
 		+ CreateObject(Module)
 		+ Field(Module::stat, 0)
 		+ StackEnd()
 
-[89][Module]@ < Stat >
-[RULE: 9]
-	epsilon -> [86][Module]< @ Stat >
+[109][Module]@ < Stat >
+[RULE: 10]
+	epsilon -> [106][Module]< @ Stat >
 		+ StackBegin()
 

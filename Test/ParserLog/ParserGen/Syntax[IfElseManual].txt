@@ -163,7 +163,7 @@
                 "second": {
                     "$ast": "RefSyntax",
                     "field": "elseBranch",
-                    "literal": "Stat",
+                    "literal": "CompleteStat",
                     "refType": "Id"
                 }
             },
@@ -176,42 +176,122 @@
         "attParser": "",
         "attPublic": "",
         "clauses": [{
+            "$ast": "CreateClause",
+            "assignments": [],
+            "syntax": {
+                "$ast": "SequenceSyntax",
+                "first": {
+                    "$ast": "SequenceSyntax",
+                    "first": {
+                        "$ast": "SequenceSyntax",
+                        "first": {
+                            "$ast": "SequenceSyntax",
+                            "first": {
+                                "$ast": "SequenceSyntax",
+                                "first": {
+                                    "$ast": "RefSyntax",
+                                    "field": "",
+                                    "literal": "\"if\"",
+                                    "refType": "Literal"
+                                },
+                                "second": {
+                                    "$ast": "RefSyntax",
+                                    "field": "",
+                                    "literal": "\"cond\"",
+                                    "refType": "Literal"
+                                }
+                            },
+                            "second": {
+                                "$ast": "RefSyntax",
+                                "field": "",
+                                "literal": "\"then\"",
+                                "refType": "Literal"
+                            }
+                        },
+                        "second": {
+                            "$ast": "RefSyntax",
+                            "field": "thenBranch",
+                            "literal": "CompleteStat",
+                            "refType": "Id"
+                        }
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "",
+                        "literal": "\"else\"",
+                        "refType": "Literal"
+                    }
+                },
+                "second": {
+                    "$ast": "AlternativeSyntax",
+                    "first": {
+                        "$ast": "RefSyntax",
+                        "field": "elseBranch",
+                        "literal": "HalfIf",
+                        "refType": "Id"
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "elseBranch",
+                        "literal": "IfWithOpenElse",
+                        "refType": "Id"
+                    }
+                }
+            },
+            "type": "IfStat"
+        }],
+        "name": "IfWithOpenElse",
+        "type": ""
+    }, {
+        "$ast": "Rule",
+        "attParser": "",
+        "attPublic": "",
+        "clauses": [{
             "$ast": "PartialClause",
             "assignments": [],
             "syntax": {
                 "$ast": "AlternativeSyntax",
                 "first": {
-                    "$ast": "SequenceSyntax",
+                    "$ast": "AlternativeSyntax",
                     "first": {
-                        "$ast": "RefSyntax",
-                        "field": "thenBranch",
-                        "literal": "CompleteStat",
-                        "refType": "Id"
-                    },
-                    "second": {
-                        "$ast": "OptionalSyntax",
-                        "priority": "Equal",
-                        "syntax": {
-                            "$ast": "SequenceSyntax",
-                            "first": {
-                                "$ast": "RefSyntax",
-                                "field": "",
-                                "literal": "\"else\"",
-                                "refType": "Literal"
-                            },
-                            "second": {
-                                "$ast": "RefSyntax",
-                                "field": "elseBranch",
-                                "literal": "Stat",
-                                "refType": "Id"
+                        "$ast": "SequenceSyntax",
+                        "first": {
+                            "$ast": "RefSyntax",
+                            "field": "thenBranch",
+                            "literal": "CompleteStat",
+                            "refType": "Id"
+                        },
+                        "second": {
+                            "$ast": "OptionalSyntax",
+                            "priority": "Equal",
+                            "syntax": {
+                                "$ast": "SequenceSyntax",
+                                "first": {
+                                    "$ast": "RefSyntax",
+                                    "field": "",
+                                    "literal": "\"else\"",
+                                    "refType": "Literal"
+                                },
+                                "second": {
+                                    "$ast": "RefSyntax",
+                                    "field": "elseBranch",
+                                    "literal": "Stat",
+                                    "refType": "Id"
+                                }
                             }
                         }
+                    },
+                    "second": {
+                        "$ast": "RefSyntax",
+                        "field": "thenBranch",
+                        "literal": "HalfIf",
+                        "refType": "Id"
                     }
                 },
                 "second": {
                     "$ast": "RefSyntax",
                     "field": "thenBranch",
-                    "literal": "HalfIf",
+                    "literal": "IfWithOpenElse",
                     "refType": "Id"
                 }
             },

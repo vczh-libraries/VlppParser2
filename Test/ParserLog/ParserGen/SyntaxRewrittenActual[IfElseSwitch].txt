@@ -7,16 +7,18 @@ Block
   ;
 
 IfTail_SWITCH_COMBINED : IfStat
-  ::= If_SWITCH_0allow_half_if:thenBranch "else" Stat:elseBranch as partial IfStat
+  ::= OtherStat:thenBranch "else" OtherStat:elseBranch as partial IfStat
   ;
 
 IfTail_SWITCH_0allow_half_if : IfStat
-  ::= OtherStat:thenBranch "else" Stat:elseBranch as partial IfStat
+  ::= OtherStat:thenBranch "else" If_SWITCH_0allow_half_if:elseBranch as partial IfStat
+  ::= If_SWITCH_0allow_half_if:thenBranch "else" (OtherStat:elseBranch | If_SWITCH_0allow_half_if:elseBranch) as partial IfStat
   ::= IfTail_SWITCH_COMBINED as partial IfStat
   ;
 
 IfTail_SWITCH_1allow_half_if : IfStat
-  ::= OtherStat:thenBranch ["else" Stat:elseBranch] as partial IfStat
+  ::= OtherStat:thenBranch ["else" If_SWITCH_1allow_half_if:elseBranch] as partial IfStat
+  ::= If_SWITCH_0allow_half_if:thenBranch "else" (OtherStat:elseBranch | If_SWITCH_1allow_half_if:elseBranch) as partial IfStat
   ::= If_SWITCH_1allow_half_if:thenBranch as partial IfStat
   ::= IfTail_SWITCH_COMBINED as partial IfStat
   ;

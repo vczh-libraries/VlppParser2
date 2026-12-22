@@ -1,0 +1,2560 @@
+﻿================ EXECUTION STEPS ================
+[0]: 0@0 - 156@2
+
+==================== TRACES =====================
+
++----------------------+
+| [0]: <Start>         |
+| [22][Module] BEGIN   |
+| [AST-INSTRUCTIONS]:  |
+| [SUCCESORS 1-1]: [1] |
++----------------------+
+[0]
+ |
+ +
+ |
+[0]
+++================================================++
+|| [1]: {OPEN_BRACE} {                            ||
+|| [6][Block]< "{" @ { Stat } "}" >               ||
+|| [AST-INSTRUCTIONS]:                            ||
+||   + StackBegin()                               ||
+||   + Token(0)                                   ||
+|| [RETURN STACK]:                                ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !> ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >    ||
+|| [PREDECESSORS 0-0]: [0]                        ||
+|| [SUCCESORS 2-2]: [2]                           ||
+++================================================++
+[0]
+ |
+ +
+ |
+[0]
+++========================================================++
+|| [2]: {IF} if                                           ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] > ||
+|| [AST-INSTRUCTIONS]:                                    ||
+||   + StackBegin()                                       ||
+||   + Token(0)                                           ||
+|| [RETURN STACK]:                                        ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>               ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >  ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>         ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >            ||
+|| [PREDECESSORS 1-1]: [1]                                ||
+|| [SUCCESORS 3-3]: [3]                                   ||
+++========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++========================================================++
+|| [3]: {CONDITION} cond                                  ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] > ||
+|| [AST-INSTRUCTIONS]:                                    ||
+||   + Token(1)                                           ||
+|| [RETURN STACK]:                                        ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>               ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >  ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>         ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >            ||
+|| [PREDECESSORS 2-2]: [2]                                ||
+|| [SUCCESORS 4-4]: [4]                                   ||
+++========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++========================================================++
+|| [4]: {THEN} then                                       ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] > ||
+|| [AST-INSTRUCTIONS]:                                    ||
+||   + Token(2)                                           ||
+|| [RETURN STACK]:                                        ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>               ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >  ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>         ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >            ||
+|| [PREDECESSORS 3-3]: [3]                                ||
+|| [SUCCESORS 5-5]: [5]                                   ||
+++========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [5]: {IF} if                                                                ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                      ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + StackBegin()                                                            ||
+||   + Token(0)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [PREDECESSORS 4-4]: [4]                                                     ||
+|| [SUCCESORS 6-6]: [6]                                                        ||
+++=============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [6]: {CONDITION} cond                                                       ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                      ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + Token(1)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [PREDECESSORS 5-5]: [5]                                                     ||
+|| [SUCCESORS 7-7]: [7]                                                        ||
+++=============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [7]: {THEN} then                                                            ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                      ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + Token(2)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [PREDECESSORS 6-6]: [6]                                                     ||
+|| [SUCCESORS 8-8]: [8]                                                        ||
+++=============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [8]: {DO} do                                                                ||
+|| [3][Do]< "do" @ ";" >                                                       ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + StackBegin()                                                            ||
+||   + Token(0)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [7][3][7]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [6][5][7]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [PREDECESSORS 7-7]: [7]                                                     ||
+|| [SUCCESORS 9-9]: [9]                                                        ||
+++=============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [9]: {SEMICOLON} ;                                                          ||
+|| [2][Do]< "do" ";" @ >                                                       ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + Token(1)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [7][3][7]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [6][5][7]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [PREDECESSORS 8-8]: [8]                                                     ||
+|| [SUCCESORS 10-10]: [10]                                                     ||
+++=============================================================================++
+|
++
+|
++-----------------------------------------------------------------------------+
+| [10]: <Ending>                                                              |
+| [20][Stat]<! !Do @ !>                                                       |
+| [AST-INSTRUCTIONS]:                                                         |
+|   + CreateObject(DoStat)                                                    |
+|   + StackEnd()                                                              |
+|   > StackBegin()                                                            |
+| [RETURN STACK]:                                                             |
+|   [6][5][7]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 |
+| [PREDECESSORS 9-9]: [9]                                                     |
+| [SUCCESORS 11-11]: [11]                                                     |
++-----------------------------------------------------------------------------+
+|
++
+|
++-----------------------------------------------------------------------------+
+| [11]: <Ending>                                                              |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                      |
+| [HOLDING COMPETITION]:                                                      |
+|   [0][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]                                |
+| [AST-INSTRUCTIONS]:                                                         |
+|   + StackEnd()                                                              |
+|   > StackSlot(3)                                                            |
+| [RETURN STACK]:                                                             |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 |
+| [PREDECESSORS 10-10]: [10]                                                  |
+| [SUCCESORS 15-15]: [15]                                                     |
++-----------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=============================================================================++
+|| [15]: {ELSE} else                                                           ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >                      ||
+|| [AST-INSTRUCTIONS]:                                                         ||
+||   + Token(4)                                                                ||
+|| [RETURN STACK]:                                                             ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 ||
+|| [FIRST ATTENDING COMPETITION]:  [2]                                         ||
+|| [CARRIED COMPETITION]:                                                      ||
+||   [2]: competition[0][RS: 5] high                                           ||
+|| [PREDECESSORS 11-11]: [11]                                                  ||
+|| [SUCCESORS 17-17]: [17]                                                     ||
+++=============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==============================================================================++
+|| [17]: {IF} if                                                                ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                       ||
+|| [AST-INSTRUCTIONS]:                                                          ||
+||   + StackBegin()                                                             ||
+||   + Token(0)                                                                 ||
+|| [RETURN STACK]:                                                              ||
+||   [9][2][15]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                               ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                  ||
+|| [FIRST ATTENDING COMPETITION]:  [2]                                          ||
+|| [CARRIED COMPETITION]:                                                       ||
+||   [2]: competition[0][RS: 5] high                                            ||
+|| [PREDECESSORS 15-15]: [15]                                                   ||
+|| [SUCCESORS 19-19]: [19]                                                      ||
+++==============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==============================================================================++
+|| [19]: {CONDITION} cond                                                       ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                       ||
+|| [AST-INSTRUCTIONS]:                                                          ||
+||   + Token(1)                                                                 ||
+|| [RETURN STACK]:                                                              ||
+||   [9][2][15]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                               ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                  ||
+|| [FIRST ATTENDING COMPETITION]:  [2]                                          ||
+|| [CARRIED COMPETITION]:                                                       ||
+||   [2]: competition[0][RS: 5] high                                            ||
+|| [PREDECESSORS 17-17]: [17]                                                   ||
+|| [SUCCESORS 21-21]: [21]                                                      ||
+++==============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++==============================================================================++
+|| [21]: {THEN} then                                                            ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                       ||
+|| [AST-INSTRUCTIONS]:                                                          ||
+||   + Token(2)                                                                 ||
+|| [RETURN STACK]:                                                              ||
+||   [9][2][15]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                               ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                  ||
+|| [FIRST ATTENDING COMPETITION]:  [2]                                          ||
+|| [CARRIED COMPETITION]:                                                       ||
+||   [2]: competition[0][RS: 5] high                                            ||
+|| [PREDECESSORS 19-19]: [19]                                                   ||
+|| [SUCCESORS 23-23]: [23]                                                      ||
+++==============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [23]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [13][3][21]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [12][5][21]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [9][2][15]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >  ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                      ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >   ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                      ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                         ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [2]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 21-21]: [21]                                                    ||
+|| [SUCCESORS 25-25]: [25]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [25]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [13][3][21]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [12][5][21]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [9][2][15]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >  ||
+||   [5][2][4]: If -> [21][Stat]<! !If @ !>                                      ||
+||   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >   ||
+||   [3][2][1]: If -> [21][Stat]<! !If @ !>                                      ||
+||   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                         ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 23-23]: [23]                                                    ||
+|| [SUCCESORS 26-26]: [26]                                                       ||
+++===============================================================================++
+|
++
+|
++-------------------------------------------------------------------------------+
+| [26]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(DoStat)                                                      |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [12][5][21]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [9][2][15]: If -> [21][Stat]<! !If @ !>                                     |
+|   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >  |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                      |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >   |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                      |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                         |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 25-25]: [25]                                                    |
+| [SUCCESORS 27-27]: [27]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++------------------------------------------------------------------------------+
+| [27]: <Ending>                                                               |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                       |
+| [HOLDING COMPETITION]:                                                       |
+|   [2][LOW PRIORITY WIN][RULE: 2][COMPID: 1]                                  |
+| [AST-INSTRUCTIONS]:                                                          |
+|   + StackEnd()                                                               |
+|   > StackSlot(3)                                                             |
+| [RETURN STACK]:                                                              |
+|   [9][2][15]: If -> [21][Stat]<! !If @ !>                                    |
+|   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                     |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                     |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                               |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                  |
+| [CARRIED COMPETITION]:                                                       |
+|   [2]: competition[0][RS: 5] high                                            |
+| [PREDECESSORS 26-26]: [26]                                                   |
+| [SUCCESORS 28-28]: [28]                                                      |
++------------------------------------------------------------------------------+
+|
++
+|
++------------------------------------------------------------------------------+
+| [28]: <Ending>                                                               |
+| [21][Stat]<! !If @ !>                                                        |
+| [AST-INSTRUCTIONS]:                                                          |
+|   + CreateObject(IfStat)                                                     |
+|   + Field(IfStat::thenBranch, 3)                                             |
+|   + Field(IfStat::elseBranch, 5)                                             |
+|   + StackEnd()                                                               |
+|   > StackBegin()                                                             |
+| [RETURN STACK]:                                                              |
+|   [8][6][15]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                     |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                     |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                               |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                  |
+| [FIRST ATTENDING COMPETITION]:  [4]                                          |
+| [CARRIED COMPETITION]:                                                       |
+|   [4]: competition[2][RS: 9] low                                             |
+|   [2]: competition[0][RS: 5] high                                            |
+| [PREDECESSORS 27-27]: [27]                                                   |
+| [SUCCESORS 29-29]: [29]                                                      |
++------------------------------------------------------------------------------+
+|
++
+|
++-----------------------------------------------------------------------------+
+| [29]: <Ending>                                                              |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >                      |
+| [AST-INSTRUCTIONS]:                                                         |
+|   + StackEnd()                                                              |
+|   > StackSlot(5)                                                            |
+| [RETURN STACK]:                                                             |
+|   [5][2][4]: If -> [21][Stat]<! !If @ !>                                    |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 |
+| [FIRST ATTENDING COMPETITION]:  [4]                                         |
+| [CARRIED COMPETITION]:                                                      |
+|   [4]: competition[2][RS: 9] low                                            |
+|   [2]: competition[0][RS: 5] high                                           |
+| [PREDECESSORS 28-28]: [28]                                                  |
+| [SUCCESORS 30-30]: [30]                                                     |
++-----------------------------------------------------------------------------+
+|
++
+|
++-----------------------------------------------------------------------------+
+| [30]: <Ending>                                                              |
+| [21][Stat]<! !If @ !>                                                       |
+| [AST-INSTRUCTIONS]:                                                         |
+|   + CreateObject(IfStat)                                                    |
+|   + Field(IfStat::thenBranch, 3)                                            |
+|   + Field(IfStat::elseBranch, 5)                                            |
+|   + StackEnd()                                                              |
+|   > StackBegin()                                                            |
+| [RETURN STACK]:                                                             |
+|   [4][5][4]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>                                    |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                 |
+| [FIRST ATTENDING COMPETITION]:  [4]                                         |
+| [CARRIED COMPETITION]:                                                      |
+|   [4]: competition[2][RS: 9] low                                            |
+|   [2]: competition[0][RS: 5] high                                           |
+| [PREDECESSORS 29-29]: [29]                                                  |
+| [SUCCESORS 31-31]: [31]                                                     |
++-----------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------+
+| [31]: <Ending>                                         |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+| [HOLDING COMPETITION]:                                 |
+|   [3][LOW PRIORITY WIN][RULE: 2][COMPID: 1]            |
+| [AST-INSTRUCTIONS]:                                    |
+|   + StackEnd()                                         |
+|   > StackSlot(3)                                       |
+| [RETURN STACK]:                                        |
+|   [3][2][1]: If -> [21][Stat]<! !If @ !>               |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" >  |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>         |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >            |
+| [FIRST ATTENDING COMPETITION]:  [4]                    |
+| [CARRIED COMPETITION]:                                 |
+|   [4]: competition[2][RS: 9] low                       |
+|   [2]: competition[0][RS: 5] high                      |
+| [PREDECESSORS 30-30]: [30]                             |
+| [SUCCESORS 32-32]: [32]                                |
++--------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------+
+| [32]: <Ending>                                        |
+| [21][Stat]<! !If @ !>                                 |
+| [AST-INSTRUCTIONS]:                                   |
+|   + CreateObject(IfStat)                              |
+|   + Field(IfStat::thenBranch, 3)                      |
+|   + Field(IfStat::elseBranch, 5)                      |
+|   + StackEnd()                                        |
+|   > StackBegin()                                      |
+| [RETURN STACK]:                                       |
+|   [2][0][1]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>        |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >           |
+| [FIRST ATTENDING COMPETITION]:  [5]                   |
+| [CARRIED COMPETITION]:                                |
+|   [5]: competition[3][RS: 3] low                      |
+|   [4]: competition[2][RS: 9] low                      |
+|   [2]: competition[0][RS: 5] high                     |
+| [PREDECESSORS 31-31]: [31]                            |
+| [SUCCESORS 33-33]: [33]                               |
++-------------------------------------------------------+
+|
++
+|
++------------------------------------------------+
+| [33]: <Ending>                                 |
+| [7][Block]< "{" { Stat @ } "}" >               |
+| [AST-INSTRUCTIONS]:                            |
+|   + StackEnd()                                 |
+|   > StackSlot(1)                               |
+| [RETURN STACK]:                                |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !> |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >    |
+| [FIRST ATTENDING COMPETITION]:  [5]            |
+| [CARRIED COMPETITION]:                         |
+|   [5]: competition[3][RS: 3] low               |
+|   [4]: competition[2][RS: 9] low               |
+|   [2]: competition[0][RS: 5] high              |
+| [PREDECESSORS 32-32]: [32]                     |
+| [SUCCESORS 41-41]: [41]                        |
++------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [41]: {IF} if                                           ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + StackBegin()                                        ||
+||   + Token(0)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>              ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 33-33]: [33]                              ||
+|| [SUCCESORS 42-42]: [42]                                 ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [42]: {CONDITION} cond                                  ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(1)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>              ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 41-41]: [41]                              ||
+|| [SUCCESORS 43-43]: [43]                                 ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [43]: {THEN} then                                       ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(2)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>              ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 42-42]: [42]                              ||
+|| [SUCCESORS 44-44]: [44]                                 ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [44]: {IF} if                                                                 ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 43-43]: [43]                                                    ||
+|| [SUCCESORS 45-45]: [45]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [45]: {CONDITION} cond                                                        ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 44-44]: [44]                                                    ||
+|| [SUCCESORS 46-46]: [46]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [46]: {THEN} then                                                             ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(2)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 45-45]: [45]                                                    ||
+|| [SUCCESORS 47-47]: [47]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [47]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [21][3][46]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [20][5][46]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 46-46]: [46]                                                    ||
+|| [SUCCESORS 48-48]: [48]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [48]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [21][3][46]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [20][5][46]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 47-47]: [47]                                                    ||
+|| [SUCCESORS 49-49]: [49]                                                       ||
+++===============================================================================++
+|
++
+|
++-------------------------------------------------------------------------------+
+| [49]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(DoStat)                                                      |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [20][5][46]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 48-48]: [48]                                                    |
+| [SUCCESORS 50-50]: [50]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [50]: <Ending>                                                                |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                        |
+| [HOLDING COMPETITION]:                                                        |
+|   [5][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]                                  |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + StackEnd()                                                                |
+|   > StackSlot(3)                                                              |
+| [RETURN STACK]:                                                               |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 49-49]: [49]                                                    |
+| [SUCCESORS 54-54]: [54]                                                       |
++-------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [54]: {ELSE} else                                                             ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(4)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [9]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 50-50]: [50]                                                    ||
+|| [SUCCESORS 56-56]: [56]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [56]: {IF} if                                                                 ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [9]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 54-54]: [54]                                                    ||
+|| [SUCCESORS 58-58]: [58]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [58]: {CONDITION} cond                                                        ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [9]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 56-56]: [56]                                                    ||
+|| [SUCCESORS 60-60]: [60]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [60]: {THEN} then                                                             ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(2)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [9]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 58-58]: [58]                                                    ||
+|| [SUCCESORS 62-62]: [62]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [62]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [27][3][60]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [26][5][60]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [9]                                           ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 60-60]: [60]                                                    ||
+|| [SUCCESORS 64-64]: [64]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [64]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [27][3][60]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [26][5][60]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 62-62]: [62]                                                    ||
+|| [SUCCESORS 65-65]: [65]                                                       ||
+++===============================================================================++
+|
++
+|
++-------------------------------------------------------------------------------+
+| [65]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(DoStat)                                                      |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [26][5][60]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    |
+|   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 64-64]: [64]                                                    |
+| [SUCCESORS 66-66]: [66]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [66]: <Ending>                                                                |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                        |
+| [HOLDING COMPETITION]:                                                        |
+|   [7][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]                                  |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + StackEnd()                                                                |
+|   > StackSlot(3)                                                              |
+| [RETURN STACK]:                                                               |
+|   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    |
+|   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 65-65]: [65]                                                    |
+| [SUCCESORS 76-76]: [76]                                                       |
++-------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [76]: {ELSE} else                                                             ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >                        ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(4)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [14]                                          ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [14]: competition[7][RS: 23] high                                           ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 66-66]: [66]                                                    ||
+|| [SUCCESORS 78-78]: [78]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [78]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [31][3][76]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [30][6][76]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [FIRST ATTENDING COMPETITION]:  [14]                                          ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [14]: competition[7][RS: 23] high                                           ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 76-76]: [76]                                                    ||
+|| [SUCCESORS 80-80]: [80]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [80]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [31][3][76]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [30][6][76]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [14]: competition[7][RS: 23] high                                           ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 78-78]: [78]                                                    ||
+|| [SUCCESORS 81-81]: [81]                                                       ||
+++===============================================================================++
+|
++
+|
++-------------------------------------------------------------------------------+
+| [81]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(DoStat)                                                      |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [30][6][76]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    |
+|   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 80-80]: [80]                                                    |
+| [SUCCESORS 82-82]: [82]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [82]: <Ending>                                                                |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >                        |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + StackEnd()                                                                |
+|   > StackSlot(5)                                                              |
+| [RETURN STACK]:                                                               |
+|   [23][2][54]: If -> [21][Stat]<! !If @ !>                                    |
+|   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 81-81]: [81]                                                    |
+| [SUCCESORS 83-83]: [83]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [83]: <Ending>                                                                |
+| [21][Stat]<! !If @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(IfStat)                                                      |
+|   + Field(IfStat::thenBranch, 3)                                              |
+|   + Field(IfStat::elseBranch, 5)                                              |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [22][6][54]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 82-82]: [82]                                                    |
+| [SUCCESORS 84-84]: [84]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [84]: <Ending>                                                                |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >                        |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + StackEnd()                                                                |
+|   > StackSlot(5)                                                              |
+| [RETURN STACK]:                                                               |
+|   [19][2][43]: If -> [21][Stat]<! !If @ !>                                    |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 83-83]: [83]                                                    |
+| [SUCCESORS 85-85]: [85]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++-------------------------------------------------------------------------------+
+| [85]: <Ending>                                                                |
+| [21][Stat]<! !If @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(IfStat)                                                      |
+|   + Field(IfStat::thenBranch, 3)                                              |
+|   + Field(IfStat::elseBranch, 5)                                              |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [18][5][43]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 84-84]: [84]                                                    |
+| [SUCCESORS 86-86]: [86]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [86]: <Ending>                                          |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  |
+| [HOLDING COMPETITION]:                                  |
+|   [10][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]           |
+| [AST-INSTRUCTIONS]:                                     |
+|   + StackEnd()                                          |
+|   > StackSlot(3)                                        |
+| [RETURN STACK]:                                         |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>              |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 85-85]: [85]                              |
+| [SUCCESORS 93-93]: [93]                                 |
++---------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [93]: {ELSE} else                                       ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(4)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>              ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [17]: competition[10][RS: 17] high                    ||
+||   [14]: competition[7][RS: 23] high                     ||
+||   [9]: competition[5][RS: 19] high                      ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 86-86]: [86]                              ||
+|| [SUCCESORS 94-94]: [94]                                 ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [94]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + StackBegin()                                                              ||
+||   + Token(0)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [35][3][93]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [34][6][93]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [17]: competition[10][RS: 17] high                                          ||
+||   [14]: competition[7][RS: 23] high                                           ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 93-93]: [93]                                                    ||
+|| [SUCCESORS 95-95]: [95]                                                       ||
+++===============================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++===============================================================================++
+|| [95]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                         ||
+|| [AST-INSTRUCTIONS]:                                                           ||
+||   + Token(1)                                                                  ||
+|| [RETURN STACK]:                                                               ||
+||   [35][3][93]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [34][6][93]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   ||
+|| [CARRIED COMPETITION]:                                                        ||
+||   [17]: competition[10][RS: 17] high                                          ||
+||   [14]: competition[7][RS: 23] high                                           ||
+||   [9]: competition[5][RS: 19] high                                            ||
+||   [5]: competition[3][RS: 3] low                                              ||
+||   [4]: competition[2][RS: 9] low                                              ||
+||   [2]: competition[0][RS: 5] high                                             ||
+|| [PREDECESSORS 94-94]: [94]                                                    ||
+|| [SUCCESORS 96-96]: [96]                                                       ||
+++===============================================================================++
+|
++
+|
++-------------------------------------------------------------------------------+
+| [96]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                         |
+| [AST-INSTRUCTIONS]:                                                           |
+|   + CreateObject(DoStat)                                                      |
+|   + StackEnd()                                                                |
+|   > StackBegin()                                                              |
+| [RETURN STACK]:                                                               |
+|   [34][6][93]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>                                    |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                   |
+| [CARRIED COMPETITION]:                                                        |
+|   [17]: competition[10][RS: 17] high                                          |
+|   [14]: competition[7][RS: 23] high                                           |
+|   [9]: competition[5][RS: 19] high                                            |
+|   [5]: competition[3][RS: 3] low                                              |
+|   [4]: competition[2][RS: 9] low                                              |
+|   [2]: competition[0][RS: 5] high                                             |
+| [PREDECESSORS 95-95]: [95]                                                    |
+| [SUCCESORS 97-97]: [97]                                                       |
++-------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [97]: <Ending>                                          |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >  |
+| [AST-INSTRUCTIONS]:                                     |
+|   + StackEnd()                                          |
+|   > StackSlot(5)                                        |
+| [RETURN STACK]:                                         |
+|   [17][2][33]: If -> [21][Stat]<! !If @ !>              |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [17]: competition[10][RS: 17] high                    |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 96-96]: [96]                              |
+| [SUCCESORS 98-98]: [98]                                 |
++---------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [98]: <Ending>                                          |
+| [21][Stat]<! !If @ !>                                   |
+| [AST-INSTRUCTIONS]:                                     |
+|   + CreateObject(IfStat)                                |
+|   + Field(IfStat::thenBranch, 3)                        |
+|   + Field(IfStat::elseBranch, 5)                        |
+|   + StackEnd()                                          |
+|   > StackBegin()                                        |
+| [RETURN STACK]:                                         |
+|   [16][4][33]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [17]: competition[10][RS: 17] high                    |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 97-97]: [97]                              |
+| [SUCCESORS 99-99]: [99]                                 |
++---------------------------------------------------------+
+|
++
+|
++------------------------------------------------+
+| [99]: <Ending>                                 |
+| [7][Block]< "{" { Stat @ } "}" >               |
+| [AST-INSTRUCTIONS]:                            |
+|   + StackEnd()                                 |
+|   > StackSlot(1)                               |
+| [RETURN STACK]:                                |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !> |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >    |
+| [CARRIED COMPETITION]:                         |
+|   [17]: competition[10][RS: 17] high           |
+|   [14]: competition[7][RS: 23] high            |
+|   [9]: competition[5][RS: 19] high             |
+|   [5]: competition[3][RS: 3] low               |
+|   [4]: competition[2][RS: 9] low               |
+|   [2]: competition[0][RS: 5] high              |
+| [PREDECESSORS 98-98]: [98]                     |
+| [SUCCESORS 100-100]: [100]                     |
++------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [100]: {IF} if                                          ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + StackBegin()                                        ||
+||   + Token(0)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>              ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [17]: competition[10][RS: 17] high                    ||
+||   [14]: competition[7][RS: 23] high                     ||
+||   [9]: competition[5][RS: 19] high                      ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 99-99]: [99]                              ||
+|| [SUCCESORS 101-101]: [101]                              ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [101]: {CONDITION} cond                                 ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(1)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>              ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [17]: competition[10][RS: 17] high                    ||
+||   [14]: competition[7][RS: 23] high                     ||
+||   [9]: competition[5][RS: 19] high                      ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 100-100]: [100]                           ||
+|| [SUCCESORS 102-102]: [102]                              ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [102]: {THEN} then                                      ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(2)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>              ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [17]: competition[10][RS: 17] high                    ||
+||   [14]: competition[7][RS: 23] high                     ||
+||   [9]: competition[5][RS: 19] high                      ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 101-101]: [101]                           ||
+|| [SUCCESORS 103-103]: [103]                              ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [103]: {IF} if                                                                 ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 102-102]: [102]                                                  ||
+|| [SUCCESORS 104-104]: [104]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [104]: {CONDITION} cond                                                        ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(1)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 103-103]: [103]                                                  ||
+|| [SUCCESORS 105-105]: [105]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [105]: {THEN} then                                                             ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(2)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 104-104]: [104]                                                  ||
+|| [SUCCESORS 106-106]: [106]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [106]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [41][3][105]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [40][5][105]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 105-105]: [105]                                                  ||
+|| [SUCCESORS 107-107]: [107]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [107]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(1)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [41][3][105]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [40][5][105]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 106-106]: [106]                                                  ||
+|| [SUCCESORS 108-108]: [108]                                                     ||
+++================================================================================++
+|
++
+|
++--------------------------------------------------------------------------------+
+| [108]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                          |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(DoStat)                                                       |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [40][5][105]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 107-107]: [107]                                                  |
+| [SUCCESORS 109-109]: [109]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [109]: <Ending>                                                                |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                         |
+| [HOLDING COMPETITION]:                                                         |
+|   [11][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]                                  |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + StackEnd()                                                                 |
+|   > StackSlot(3)                                                               |
+| [RETURN STACK]:                                                                |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 108-108]: [108]                                                  |
+| [SUCCESORS 113-113]: [113]                                                     |
++--------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [113]: {ELSE} else                                                             ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(4)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 109-109]: [109]                                                  ||
+|| [SUCCESORS 115-115]: [115]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [115]: {OPEN_BRACE} {                                                          ||
+|| [6][Block]< "{" @ { Stat } "}" >                                               ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 113-113]: [113]                                                  ||
+|| [SUCCESORS 117-117]: [117]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [117]: {IF} if                                                                 ||
+|| [16][If]< "if" @ "cond" "then" Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 115-115]: [115]                                                  ||
+|| [SUCCESORS 119-119]: [119]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [119]: {CONDITION} cond                                                        ||
+|| [15][If]< "if" "cond" @ "then" Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(1)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 117-117]: [117]                                                  ||
+|| [SUCCESORS 121-121]: [121]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [121]: {THEN} then                                                             ||
+|| [11][If]< "if" "cond" "then" @ Stat +[ "else" Stat ] >                         ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(2)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 119-119]: [119]                                                  ||
+|| [SUCCESORS 123-123]: [123]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [123]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [51][3][121]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [50][5][121]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 121-121]: [121]                                                  ||
+|| [SUCCESORS 125-125]: [125]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [125]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(1)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [51][3][121]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [50][5][121]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [FIRST ATTENDING COMPETITION]:  [20]                                           ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 123-123]: [123]                                                  ||
+|| [SUCCESORS 126-126]: [126]                                                     ||
+++================================================================================++
+|
++
+|
++--------------------------------------------------------------------------------+
+| [126]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                          |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(DoStat)                                                       |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [50][5][121]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    |
+|   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [FIRST ATTENDING COMPETITION]:  [20]                                           |
+| [CARRIED COMPETITION]:                                                         |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 125-125]: [125]                                                  |
+| [SUCCESORS 127-127]: [127]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [127]: <Ending>                                                                |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >                         |
+| [HOLDING COMPETITION]:                                                         |
+|   [13][LOW PRIORITY WIN][RULE: 2][COMPID: 1]                                   |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + StackEnd()                                                                 |
+|   > StackSlot(3)                                                               |
+| [RETURN STACK]:                                                                |
+|   [47][2][115]: If -> [21][Stat]<! !If @ !>                                    |
+|   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [FIRST ATTENDING COMPETITION]:  [20]                                           |
+| [CARRIED COMPETITION]:                                                         |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 126-126]: [126]                                                  |
+| [SUCCESORS 128-128]: [128]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [128]: <Ending>                                                                |
+| [21][Stat]<! !If @ !>                                                          |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(IfStat)                                                       |
+|   + Field(IfStat::thenBranch, 3)                                               |
+|   + Field(IfStat::elseBranch, 5)                                               |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [46][0][115]: Stat -> [7][Block]< "{" { Stat @ } "}" >                       |
+|   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [FIRST ATTENDING COMPETITION]:  [22]                                           |
+| [CARRIED COMPETITION]:                                                         |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 127-127]: [127]                                                  |
+| [SUCCESORS 129-129]: [129]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [129]: <Ending>                                                                |
+| [7][Block]< "{" { Stat @ } "}" >                                               |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + StackEnd()                                                                 |
+|   > StackSlot(1)                                                               |
+| [RETURN STACK]:                                                                |
+|   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              |
+|   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [FIRST ATTENDING COMPETITION]:  [22]                                           |
+| [CARRIED COMPETITION]:                                                         |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 128-128]: [128]                                                  |
+| [SUCCESORS 135-135]: [135]                                                     |
++--------------------------------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [135]: {CLOSE_BRACE} }                                                         ||
+|| [8][Block]< "{" { Stat } "}" @ >                                               ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(2)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [43][1][113]: Block -> [19][Stat]<! !Block @ !>                              ||
+||   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    ||
+||   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [22]: competition[13][RS: 47] low                                            ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 129-129]: [129]                                                  ||
+|| [SUCCESORS 136-136]: [136]                                                     ||
+++================================================================================++
+|
++
+|
++--------------------------------------------------------------------------------+
+| [136]: <Ending>                                                                |
+| [19][Stat]<! !Block @ !>                                                       |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(BlockStat)                                                    |
+|   + Field(BlockStat::stats, 1)                                                 |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [42][6][113]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 135-135]: [135]                                                  |
+| [SUCCESORS 137-137]: [137]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [137]: <Ending>                                                                |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >                         |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + StackEnd()                                                                 |
+|   > StackSlot(5)                                                               |
+| [RETURN STACK]:                                                                |
+|   [39][2][102]: If -> [21][Stat]<! !If @ !>                                    |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 136-136]: [136]                                                  |
+| [SUCCESORS 138-138]: [138]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++--------------------------------------------------------------------------------+
+| [138]: <Ending>                                                                |
+| [21][Stat]<! !If @ !>                                                          |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(IfStat)                                                       |
+|   + Field(IfStat::thenBranch, 3)                                               |
+|   + Field(IfStat::elseBranch, 5)                                               |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [38][5][102]: Stat -> [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 137-137]: [137]                                                  |
+| [SUCCESORS 139-139]: [139]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [139]: <Ending>                                         |
+| [14][If]< "if" "cond" "then" Stat @ +[ "else" Stat ] >  |
+| [HOLDING COMPETITION]:                                  |
+|   [15][HIGH PRIORITY WIN][RULE: 2][COMPID: 1]           |
+| [AST-INSTRUCTIONS]:                                     |
+|   + StackEnd()                                          |
+|   > StackSlot(3)                                        |
+| [RETURN STACK]:                                         |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>              |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [22]: competition[13][RS: 47] low                     |
+|   [20]: competition[11][RS: 39] high                    |
+|   [17]: competition[10][RS: 17] high                    |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 138-138]: [138]                           |
+| [SUCCESORS 146-146]: [146]                              |
++---------------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++=========================================================++
+|| [146]: {ELSE} else                                      ||
+|| [12][If]< "if" "cond" "then" Stat +[ "else" @ Stat ] >  ||
+|| [AST-INSTRUCTIONS]:                                     ||
+||   + Token(4)                                            ||
+|| [RETURN STACK]:                                         ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>              ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >             ||
+|| [CARRIED COMPETITION]:                                  ||
+||   [25]: competition[15][RS: 37] high                    ||
+||   [22]: competition[13][RS: 47] low                     ||
+||   [20]: competition[11][RS: 39] high                    ||
+||   [17]: competition[10][RS: 17] high                    ||
+||   [14]: competition[7][RS: 23] high                     ||
+||   [9]: competition[5][RS: 19] high                      ||
+||   [5]: competition[3][RS: 3] low                        ||
+||   [4]: competition[2][RS: 9] low                        ||
+||   [2]: competition[0][RS: 5] high                       ||
+|| [PREDECESSORS 139-139]: [139]                           ||
+|| [SUCCESORS 147-147]: [147]                              ||
+++=========================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [147]: {DO} do                                                                 ||
+|| [3][Do]< "do" @ ";" >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + StackBegin()                                                               ||
+||   + Token(0)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [55][3][146]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [54][6][146]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [25]: competition[15][RS: 37] high                                           ||
+||   [22]: competition[13][RS: 47] low                                            ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 146-146]: [146]                                                  ||
+|| [SUCCESORS 148-148]: [148]                                                     ||
+++================================================================================++
+[0]
+ |
+ +
+ |
+[0]
+++================================================================================++
+|| [148]: {SEMICOLON} ;                                                           ||
+|| [2][Do]< "do" ";" @ >                                                          ||
+|| [AST-INSTRUCTIONS]:                                                            ||
+||   + Token(1)                                                                   ||
+|| [RETURN STACK]:                                                                ||
+||   [55][3][146]: Do -> [20][Stat]<! !Do @ !>                                    ||
+||   [54][6][146]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > ||
+||   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     ||
+||   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    ||
+|| [CARRIED COMPETITION]:                                                         ||
+||   [25]: competition[15][RS: 37] high                                           ||
+||   [22]: competition[13][RS: 47] low                                            ||
+||   [20]: competition[11][RS: 39] high                                           ||
+||   [17]: competition[10][RS: 17] high                                           ||
+||   [14]: competition[7][RS: 23] high                                            ||
+||   [9]: competition[5][RS: 19] high                                             ||
+||   [5]: competition[3][RS: 3] low                                               ||
+||   [4]: competition[2][RS: 9] low                                               ||
+||   [2]: competition[0][RS: 5] high                                              ||
+|| [PREDECESSORS 147-147]: [147]                                                  ||
+|| [SUCCESORS 149-149]: [149]                                                     ||
+++================================================================================++
+|
++
+|
++--------------------------------------------------------------------------------+
+| [149]: <Ending>                                                                |
+| [20][Stat]<! !Do @ !>                                                          |
+| [AST-INSTRUCTIONS]:                                                            |
+|   + CreateObject(DoStat)                                                       |
+|   + StackEnd()                                                                 |
+|   > StackBegin()                                                               |
+| [RETURN STACK]:                                                                |
+|   [54][6][146]: Stat -> [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] > |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>                                     |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" >                        |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>                                 |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >                                    |
+| [CARRIED COMPETITION]:                                                         |
+|   [25]: competition[15][RS: 37] high                                           |
+|   [22]: competition[13][RS: 47] low                                            |
+|   [20]: competition[11][RS: 39] high                                           |
+|   [17]: competition[10][RS: 17] high                                           |
+|   [14]: competition[7][RS: 23] high                                            |
+|   [9]: competition[5][RS: 19] high                                             |
+|   [5]: competition[3][RS: 3] low                                               |
+|   [4]: competition[2][RS: 9] low                                               |
+|   [2]: competition[0][RS: 5] high                                              |
+| [PREDECESSORS 148-148]: [148]                                                  |
+| [SUCCESORS 150-150]: [150]                                                     |
++--------------------------------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [150]: <Ending>                                         |
+| [13][If]< "if" "cond" "then" Stat +[ "else" Stat @ ] >  |
+| [AST-INSTRUCTIONS]:                                     |
+|   + StackEnd()                                          |
+|   > StackSlot(5)                                        |
+| [RETURN STACK]:                                         |
+|   [37][2][99]: If -> [21][Stat]<! !If @ !>              |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [25]: competition[15][RS: 37] high                    |
+|   [22]: competition[13][RS: 47] low                     |
+|   [20]: competition[11][RS: 39] high                    |
+|   [17]: competition[10][RS: 17] high                    |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 149-149]: [149]                           |
+| [SUCCESORS 151-151]: [151]                              |
++---------------------------------------------------------+
+|
++
+|
++---------------------------------------------------------+
+| [151]: <Ending>                                         |
+| [21][Stat]<! !If @ !>                                   |
+| [AST-INSTRUCTIONS]:                                     |
+|   + CreateObject(IfStat)                                |
+|   + Field(IfStat::thenBranch, 3)                        |
+|   + Field(IfStat::elseBranch, 5)                        |
+|   + StackEnd()                                          |
+|   > StackBegin()                                        |
+| [RETURN STACK]:                                         |
+|   [36][4][99]: Stat -> [7][Block]< "{" { Stat @ } "}" > |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !>          |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >             |
+| [CARRIED COMPETITION]:                                  |
+|   [25]: competition[15][RS: 37] high                    |
+|   [22]: competition[13][RS: 47] low                     |
+|   [20]: competition[11][RS: 39] high                    |
+|   [17]: competition[10][RS: 17] high                    |
+|   [14]: competition[7][RS: 23] high                     |
+|   [9]: competition[5][RS: 19] high                      |
+|   [5]: competition[3][RS: 3] low                        |
+|   [4]: competition[2][RS: 9] low                        |
+|   [2]: competition[0][RS: 5] high                       |
+| [PREDECESSORS 150-150]: [150]                           |
+| [SUCCESORS 152-152]: [152]                              |
++---------------------------------------------------------+
+|
++
+|
++------------------------------------------------+
+| [152]: <Ending>                                |
+| [7][Block]< "{" { Stat @ } "}" >               |
+| [AST-INSTRUCTIONS]:                            |
+|   + StackEnd()                                 |
+|   > StackSlot(1)                               |
+| [RETURN STACK]:                                |
+|   [1][1][0]: Block -> [19][Stat]<! !Block @ !> |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ >    |
+| [CARRIED COMPETITION]:                         |
+|   [25]: competition[15][RS: 37] high           |
+|   [22]: competition[13][RS: 47] low            |
+|   [20]: competition[11][RS: 39] high           |
+|   [17]: competition[10][RS: 17] high           |
+|   [14]: competition[7][RS: 23] high            |
+|   [9]: competition[5][RS: 19] high             |
+|   [5]: competition[3][RS: 3] low               |
+|   [4]: competition[2][RS: 9] low               |
+|   [2]: competition[0][RS: 5] high              |
+| [PREDECESSORS 151-151]: [151]                  |
+| [SUCCESORS 153-153]: [153]                     |
++------------------------------------------------+
+[0]
+ |
+ +
+ |
+[0]
+++================================================++
+|| [153]: {CLOSE_BRACE} }                         ||
+|| [8][Block]< "{" { Stat } "}" @ >               ||
+|| [AST-INSTRUCTIONS]:                            ||
+||   + Token(2)                                   ||
+|| [RETURN STACK]:                                ||
+||   [1][1][0]: Block -> [19][Stat]<! !Block @ !> ||
+||   [0][7][0]: Stat -> [24][Module]< Stat @ >    ||
+|| [CARRIED COMPETITION]:                         ||
+||   [25]: competition[15][RS: 37] high           ||
+||   [22]: competition[13][RS: 47] low            ||
+||   [20]: competition[11][RS: 39] high           ||
+||   [17]: competition[10][RS: 17] high           ||
+||   [14]: competition[7][RS: 23] high            ||
+||   [9]: competition[5][RS: 19] high             ||
+||   [5]: competition[3][RS: 3] low               ||
+||   [4]: competition[2][RS: 9] low               ||
+||   [2]: competition[0][RS: 5] high              ||
+|| [PREDECESSORS 152-152]: [152]                  ||
+|| [SUCCESORS 154-154]: [154]                     ||
+++================================================++
+|
++
+|
++---------------------------------------------+
+| [154]: <Ending>                             |
+| [19][Stat]<! !Block @ !>                    |
+| [AST-INSTRUCTIONS]:                         |
+|   + CreateObject(BlockStat)                 |
+|   + Field(BlockStat::stats, 1)              |
+|   + StackEnd()                              |
+|   > StackBegin()                            |
+| [RETURN STACK]:                             |
+|   [0][7][0]: Stat -> [24][Module]< Stat @ > |
+| [CARRIED COMPETITION]:                      |
+|   [25]: competition[15][RS: 37] high        |
+|   [22]: competition[13][RS: 47] low         |
+|   [20]: competition[11][RS: 39] high        |
+|   [17]: competition[10][RS: 17] high        |
+|   [14]: competition[7][RS: 23] high         |
+|   [9]: competition[5][RS: 19] high          |
+|   [5]: competition[3][RS: 3] low            |
+|   [4]: competition[2][RS: 9] low            |
+|   [2]: competition[0][RS: 5] high           |
+| [PREDECESSORS 153-153]: [153]               |
+| [SUCCESORS 155-155]: [155]                  |
++---------------------------------------------+
+|
++
+|
++--------------------------------------+
+| [155]: <Ending>                      |
+| [24][Module]< Stat @ >               |
+| [AST-INSTRUCTIONS]:                  |
+|   + StackEnd()                       |
+|   > StackBegin()                     |
+|   > StackSlot(0)                     |
+| [CARRIED COMPETITION]:               |
+|   [25]: competition[15][RS: 37] high |
+|   [22]: competition[13][RS: 47] low  |
+|   [20]: competition[11][RS: 39] high |
+|   [17]: competition[10][RS: 17] high |
+|   [14]: competition[7][RS: 23] high  |
+|   [9]: competition[5][RS: 19] high   |
+|   [5]: competition[3][RS: 3] low     |
+|   [4]: competition[2][RS: 9] low     |
+|   [2]: competition[0][RS: 5] high    |
+| [PREDECESSORS 154-154]: [154]        |
+| [SUCCESORS 156-156]: [156]           |
++--------------------------------------+
+|
++
+|
++--------------------------------------+
+| [156]: <Ending>                      |
+| [23][Module] END [ENDING]            |
+| [AST-INSTRUCTIONS]:                  |
+|   + CreateObject(Module)             |
+|   + Field(Module::stat, 0)           |
+|   + StackEnd()                       |
+| [CARRIED COMPETITION]:               |
+|   [25]: competition[15][RS: 37] high |
+|   [22]: competition[13][RS: 47] low  |
+|   [20]: competition[11][RS: 39] high |
+|   [17]: competition[10][RS: 17] high |
+|   [14]: competition[7][RS: 23] high  |
+|   [9]: competition[5][RS: 19] high   |
+|   [5]: competition[3][RS: 3] low     |
+|   [4]: competition[2][RS: 9] low     |
+|   [2]: competition[0][RS: 5] high    |
+| [PREDECESSORS 155-155]: [155]        |
++--------------------------------------+
