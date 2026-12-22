@@ -19,12 +19,13 @@ namespace ifelsemanual
 		Block = 4,
 		HalfIf = 9,
 		CompleteIf = 15,
+		IfWithOpenElse = 23,
 		IfTail = -1,
-		If = 23,
-		OtherStat = 32,
-		CompleteStat = 36,
-		Stat = 40,
-		Module = 44,
+		If = 32,
+		OtherStat = 42,
+		CompleteStat = 46,
+		Stat = 50,
+		Module = 54,
 	};
 
 	const wchar_t* ModuleParserRuleName(vl::vint index);
