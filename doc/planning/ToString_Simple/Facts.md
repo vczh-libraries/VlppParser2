@@ -57,31 +57,42 @@ Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.
 
 These two examples reproduce unexpected parser failures. Their cause is open. The independent derivation count establishes that the inputs are ambiguous.
 
-## Two grammars for dangling else
+## Three grammars for dangling else
 
-The following input contains no braces. Name its three `if` occurrences A, B and C in that order.
+[IfElseSwitch4](../../../Test/Source/TestCase_IfElse/Input/IfElseSwitch4.txt) contains no braces. Label its three `if` tokens A, B and C from left to right.
 
 ```text
 if cond then if cond then do; else if cond then do; else do;
 ```
 
-| Grammar | First `else` | Second `else` | Parser result |
-| --- | --- | --- | --- |
-| [IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) with `+[]` | B | C | One tree. A has no `else`. |
-| [IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) without `+[]` | B | C or A | Two candidates reach assembly. `IfStat` does not allow ambiguity. |
+The [shared baseline](../../../Test/Source/TestCase_IfElse/Output/IfElseSwitch4.json) assigns the first `else` to B and the second to C. Only A has a null `elseBranch`. The [test driver](../../../Test/UnitTest/ParserTest_ParserGen_Generated/TestParser_Generated.cpp) checks this tree with three different grammars.
 
-The switch grammar turns off `allow_half_if` for the inner `If:thenBranch` when A has an `else`. This forces B to have its own `else`. But B's `Stat:elseBranch` reaches `!(allow_half_if; !If)`, enabling C to omit its own `else`. That leaves the last `else` available to A.
+| Grammar | How the grammar prevents A from taking the last `else` |
+| --- | --- |
+| [IfElsePriority](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt) | The preferred optional `+[]` at C wins when it can take the suffix. |
+| [IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) | B must be closed before A can take an `else`. B calls `If` directly for C with `allow_half_if` still off. |
+| [IfElseManual](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) | Before C takes the last `else`, B is an `IfWithOpenElse`. Only a `CompleteIf` can precede A's `else`. |
 
-For this input a temporary receiver inspected the two candidates before delegating to [`IfElseSwitchAstInsReceiver::ResolveAmbiguity`](../../../Test/Source/IfElseSwitch/Generated/IfElseSwitch_Assembler.cpp). They have these shapes in the [statement notation](Algorithm.md#dangling-else-with-a-preferred-optional).
+[IfElseSwitch5](../../../Test/Source/TestCase_IfElse/Input/IfElseSwitch5.txt) varies the same input in three ways. Removing the last `else do;` leaves A and C without an `else`. B has an `else` and remains open through C. Appending a third `else do;` matches all three. Putting the unmatched C inside braces lets A take the final `else` and adds a [real block to the AST](../../../Test/Source/TestCase_IfElse/Output/IfElseSwitch5.json).
+
+### How the earlier grammars lost the restriction
+
+The [old switch grammar](https://github.com/vczh-libraries/VlppParser2/blob/8fe81f1dc13d5d0e582af7abe41ada9a2b3de8e5/Test/Source/IfElseSwitch/Syntax/Syntax.txt) called `Stat` for B's else branch. That rule accepts every statement, so it turned `allow_half_if` back on for C. The current grammar reserves `Stat` for the module and block contents. The [old manual grammar](https://github.com/vczh-libraries/VlppParser2/blob/8fe81f1dc13d5d0e582af7abe41ada9a2b3de8e5/Test/Source/IfElseManual/Syntax/Syntax.txt) accepted an unrestricted `Stat` after the `else` of a `CompleteIf`. Both let B finish with an unmatched C even when B had to be closed.
+
+A temporary receiver inspected both switch candidates before the assembler rejected them. Write `I(t,e)` for the two branches of an `if`, `D` for `do;` and `-` for an absent branch. In the [original instructions](https://github.com/vczh-libraries/VlppParser2/blob/8fe81f1dc13d5d0e582af7abe41ada9a2b3de8e5/Test/ParserLog/Generated-IfElseSwitch/Instructions%5BIfElseSwitch4%5D.txt#L27-L113), token 14 is consumed at two different depths. The [current instructions](../../../Test/ParserLog/Generated-IfElseSwitch/Instructions%5BIfElseSwitch4%5D.txt) consume it once.
 
 ```text
 I(I(D,I(D,D)),-)   first else on B, second on C
 I(I(D,I(D,-)),D)   first else on B, second on A
 ```
 
-The assembler throws `UnsupportedAmbiguityType` for `ifelseswitch::IfStat`. Only the first shape survives in the priority grammar. Passing literal braces in `if cond then { if cond then do; else { if cond then do; else do; } }` gives that same binding in both grammars and adds two `BlockStat` nodes.
+Neither grammar declares `IfStat` ambiguous. Both original parsers reported `UnsupportedAmbiguityType` on this input. The separate [IfElseAmbiguity grammar](../../../Test/Source/IfElseAmbiguity/Syntax/Ast.txt) explicitly declares `@ambiguous class IfContent` and tests an [`IfContentToResolve` result](../../../Test/Source/TestCase_IfElseAmbiguity/Output/IfElseAmbiguity1.json).
 
-On the [6,439 distinct inputs](Algorithm.md#checking-preferred-optionals) at `8d551c17`, `IfElsePriority` returned one tree for every input. `IfElseSwitch` returned the same tree on 5,668 inputs and reported `UnsupportedAmbiguityType` on 771. The example above is the shortest failing input in this sample. These are test grammars. [Workflow](Workflow.md#statements) requires a block for the true branch.
+In the [bounded experiment](Algorithm.md#checking-preferred-optionals), the original switch and manual parsers each matched `IfElsePriority` on 5,668 of 6,439 distinct inputs. The switch parser reported unsupported ambiguity on 771 inputs. The manual parser did so on 770 and raised a `TraceException` on [one input with six conditionals](https://github.com/vczh-libraries/VlppParser2/blob/d4726a11822e23730c543f085bb0be8a774f25ea/.github/TaskLogs/Copilot_Investigate.md#reproduction-before-the-grammar-changes). The three-`if` example above is the shortest failure in this sample.
+
+After the grammar fixes, all three parsers agreed on all 6,439 inputs. A second enumeration allowed empty and multi-statement blocks and counted every statement node, including `do;`, towards a limit of seven. It added 12,354 distinct inputs. On all 18,793 inputs, each parser returned the same tree as a recursive parser that consumes an available `else` before returning to the caller. None reached ambiguity resolution. The fixes remove the ambiguous paths in these test grammars. The trace manager is unchanged.
+
+[Workflow](Workflow.md#statements) requires a block for the true branch.
 
 ## InstanceQuery
 

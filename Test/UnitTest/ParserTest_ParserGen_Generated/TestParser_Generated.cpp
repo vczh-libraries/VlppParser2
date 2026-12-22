@@ -444,6 +444,45 @@ TEST_FILE
 		});
 	});
 
+	TEST_CASE(L"Manual if rules distinguish a missing else from an open else branch")
+	{
+		using namespace ifelsemanual;
+		class Parser : public ModuleParser
+		{
+		public:
+			void Check(const WString& input, ModuleParserStates expected)
+			{
+				vint errors = 0;
+				auto handler = OnError.Add([&](ErrorArgs& args)
+				{
+					TEST_ASSERT(args.error == ErrorType::InvalidToken || args.error == ErrorType::InputIncomplete);
+					args.throwError = false;
+					errors++;
+				});
+				auto half = ParseWithString<IfStat, ModuleParserStates::HalfIf>(input, this, -1);
+				auto complete = ParseWithString<IfStat, ModuleParserStates::CompleteIf>(input, this, -1);
+				auto openElse = ParseWithString<IfStat, ModuleParserStates::IfWithOpenElse>(input, this, -1);
+				OnError.Remove(handler);
+
+				TEST_ASSERT(errors == 2);
+				TEST_ASSERT((half != nullptr) == (expected == ModuleParserStates::HalfIf));
+				TEST_ASSERT((complete != nullptr) == (expected == ModuleParserStates::CompleteIf));
+				TEST_ASSERT((openElse != nullptr) == (expected == ModuleParserStates::IfWithOpenElse));
+				TEST_ASSERT(!half || !half->elseBranch);
+				TEST_ASSERT(!complete || complete->elseBranch);
+				TEST_ASSERT(!openElse || openElse->elseBranch);
+			}
+		};
+
+		Parser parser;
+		parser.Check(L"if cond then do;", ModuleParserStates::HalfIf);
+		parser.Check(L"if cond then if cond then do; else do;", ModuleParserStates::HalfIf);
+		parser.Check(L"if cond then do; else if cond then do;", ModuleParserStates::IfWithOpenElse);
+		parser.Check(L"if cond then do; else if cond then do; else if cond then do;", ModuleParserStates::IfWithOpenElse);
+		parser.Check(L"if cond then do; else if cond then do; else do;", ModuleParserStates::CompleteIf);
+		parser.Check(L"if cond then do; else { if cond then do; }", ModuleParserStates::CompleteIf);
+	});
+
 	TEST_CASE(L"A single-argument call bypasses the first argument's merge")
 	{
 		using namespace genericambiguity;

@@ -280,8 +280,8 @@ For a valid spelling of a statement, let `canTakeElse` mean that appending `else
 | Selected plan | Required check | `canTakeElse` returned to the caller |
 | --- | --- | --- |
 | `Do` or a complete `Block` | Validate the contents independently. | False. The terminator or closing delimiter leaves no optional exposed. |
-| `If(t,-)` | Validate `t`. | True. At least this `If` can take the suffix. |
-| `If(t,e)` with `e` present | Require a plan for `t` with `canTakeElse == false`. | The bit from `e`. The current optional has been taken. |
+| `I(t,-)` | Validate `t`. | True. If `t` leaves the suffix free, this `if` takes it. |
+| `I(t,e)` with `e` present | Require a plan for `t` with `canTakeElse == false`. | The bit from `e`. The current optional has been taken. |
 | An identity group around a statement, if available | Validate the inner statement and the delimiters. | False if the closing delimiter shields the statement. |
 
 Generate these transitions from the grammar. A skipped trailing preferred optional exposes its own suffix. A taken optional forwards the last child's exposure when nothing intervenes. Forwarding rules pass it through. A required closing token blocks exposure from the enclosed child. Follow nullable suffixes along all viable paths and keep distinct states when the paths differ. This is a fixed-point computation over the rule graph. Applying the transitions to a finite AST is a bottom-up pass.
@@ -294,7 +294,7 @@ For example, the middle `if` below **already has an else**, but its last child c
 if cond then if cond then do; else if cond then do; else do;
 ```
 
-Label the three `if` occurrences A, B and C from left to right. With `+[]`, B takes the first `else` and C takes the second. A has no `else`. The unique result is `I(I(D,I(D,D)),-)`. Here is the binding, with indentation for illustration.
+Label the three `if` occurrences A, B and C from left to right. With `+[]`, B takes the first `else` and C takes the second. A has no `else`. The [unique result](../../../Test/Source/TestCase_IfElse/Output/IfElseSwitch4.json) is `I(I(D,I(D,D)),-)`. Here is the binding, with indentation for illustration.
 
 ```text
 if cond then
@@ -320,11 +320,31 @@ Then `if cond then { if cond then do; } else do;` would recover `I(I(D,-),D)`. T
 
 [Workflow](Workflow.md#statements) already asks for `_Block:trueBranch`. Its [AST](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/Statements.txt) declares the field as `Statement`, but every parsed true branch has the closing brace. Only the false branch admits an unbraced `else if` through `_ElseStat`. No extra grouping is needed for this case.
 
-#### A separate grammar using a switch
+#### Reading the same constraint from ordinary rules
 
-[IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) has **no `+[]`**. It restricts the immediately nested `If:thenBranch` by turning off `allow_half_if`. Its `Stat:elseBranch` can call `!(allow_half_if; !If)` and enable the switch again. The middle statement in the three-`if` example can therefore finish with an unmatched `if`.
+[IfElseSwitch](../../../Test/Source/IfElseSwitch/Syntax/Syntax.txt) expresses the same rule without `+[]`. In the [specialized grammar](../../../Test/Source/IfElseSwitch/Syntax/SyntaxRewritten.txt), compare these two clauses for a nested `if` in the then branch.
 
-That leaves [two candidates at assembly](Facts.md#two-grammars-for-dangling-else), one assigning the last `else` to C and the other assigning it to A. A switch-based encoding of the same restriction as `+[]` would need to keep the entire exposed right edge closed, including the last `elseBranch`. Retain the actual specialized rules in the analysis.
+```text
+IfTail_SWITCH_0allow_half_if
+  ::= If_SWITCH_0allow_half_if:thenBranch "else"
+      (OtherStat:elseBranch | If_SWITCH_0allow_half_if:elseBranch) as partial IfStat
+
+IfTail_SWITCH_1allow_half_if
+  ::= If_SWITCH_0allow_half_if:thenBranch "else"
+      (OtherStat:elseBranch | If_SWITCH_1allow_half_if:elseBranch) as partial IfStat
+```
+
+Both clauses require a closed then branch. If the else branch starts with another `if`, that `if` inherits the caller's setting. With `allow_half_if` off, every exposed `if` along that path must have an `else`. The single `Stat` rule always enables `allow_half_if`. Both `Module` and `Block` use it because the end of the input or the closing brace protects the statement from an outside `else`.
+
+The [manual grammar](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) distinguishes three cases for an `IfStat` in the then branch. Only a `CompleteIf` permits the caller to print its own `else` immediately afterwards.
+
+| Rule | Example | Where a following `else` binds |
+| --- | --- | --- |
+| `HalfIf` | `if cond then do;` | Inside this statement. The root has no `else`. |
+| `IfWithOpenElse` | `if cond then do; else if cond then do;` | Inside the else branch, at the inner `if`. |
+| `CompleteIf` | `if cond then do; else { if cond then do; }` | Outside this statement. Both branches are closed. |
+
+`IfWithOpenElse` may end in another `IfWithOpenElse`. Following the else branches eventually reaches a `HalfIf`. This is why the printer can follow the requested rule at any depth. Testing only whether the root has an `elseBranch` would confuse the last two rows. The [three-grammar regression](Facts.md#three-grammars-for-dangling-else) shows how that changes the tree.
 
 ## Choosing the fewest grouping pairs
 
@@ -474,7 +494,7 @@ A separate experiment at `8d551c17` tested the [two-state decision](#deriving-th
 | Targets predicted to lose an `else` to a descendant | 5,532 |
 | Disagreements with `IfElsePriority` | **0** |
 
-Every string returned one AST. The rejected targets are different trees that would print the same tokens as a winning tree. The [switch grammar comparison](Facts.md#two-grammars-for-dangling-else) uses the same inputs. This bounded check covers the stated fragment and makes no claim about arbitrary preferred optionals.
+Every string returned one AST. The rejected targets are different trees that would print the same tokens as a winning tree. The [switch and manual grammar comparison](Facts.md#three-grammars-for-dangling-else) uses the same inputs. This bounded check covers the stated fragment and makes no claim about arbitrary preferred optionals.
 
 ### Checking infix expressions
 

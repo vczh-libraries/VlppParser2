@@ -11,11 +11,18 @@ HalfIf
   ;
 
 CompleteIf
-  ::= "if" "cond" "then" CompleteStat:thenBranch "else" Stat:elseBranch as IfStat
+  ::= "if" "cond" "then" CompleteStat:thenBranch "else" CompleteStat:elseBranch as IfStat
+  ;
+
+IfWithOpenElse
+  ::= "if" "cond" "then" CompleteStat:thenBranch "else" (HalfIf:elseBranch | IfWithOpenElse:elseBranch) as IfStat
   ;
 
 IfTail
-  ::= (CompleteStat:thenBranch ["else" Stat:elseBranch] | HalfIf:thenBranch) as partial IfStat
+  ::= (CompleteStat:thenBranch ["else" Stat:elseBranch]
+      | HalfIf:thenBranch
+      | IfWithOpenElse:thenBranch
+      ) as partial IfStat
   ;
 
 If

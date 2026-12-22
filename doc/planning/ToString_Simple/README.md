@@ -42,4 +42,4 @@
 - [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
 - [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
 - [Workflow ambiguity probes](Facts.md#workflow-ambiguity-probes) and [comparison with exhaustive enumeration](Algorithm.md#checking-infix-expressions)
-- [Two grammars for dangling `else`](Facts.md#two-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
+- [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)

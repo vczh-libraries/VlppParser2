@@ -9,8 +9,9 @@ Block
   ;
 
 IfTail
-  ::= OtherStat:thenBranch ("else" Stat:elseBranch | ?(allow_half_if: ;)) as partial IfStat
-  ::= !(!allow_half_if; If:thenBranch) "else" Stat:elseBranch as partial IfStat
+  ::= OtherStat:thenBranch "else" OtherStat:elseBranch as partial IfStat
+  ::= OtherStat:thenBranch ("else" If:elseBranch | ?(allow_half_if: ;)) as partial IfStat
+  ::= !(!allow_half_if; If:thenBranch) "else" (OtherStat:elseBranch | If:elseBranch) as partial IfStat
   ::= ?(allow_half_if: If:thenBranch) as partial IfStat
   ;
 
