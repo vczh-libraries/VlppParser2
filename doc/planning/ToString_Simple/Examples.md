@@ -14,7 +14,7 @@ The [grammar](../../../Source/Json/Syntax/Syntax.txt) already supplies the brack
 
 ### Choosing a layout
 
-Keep the entry above. To support formatting, add the following declarations.
+For a configurable printer, replace the one-line entry with the following `Printer.txt`.
 
 ```text
 enum MultilineOption
@@ -38,6 +38,12 @@ enum MultilineOption
 @predicate IsEmpty;
 @predicate IsCompact;
 
+@printer JValue
+{
+    newline "\r\n";
+    indent indentation if multiline;
+}
+
 @printer JObject, JArray
     multilineOption == SingleLine
     || IsEmpty
@@ -53,7 +59,9 @@ enum MultilineOption
     }
 ```
 
-The caller chooses the four public options. Each invocation of `JObject` or `JArray` chooses its own `multiline` and `commaSpace`. Both are private to the printer. An outer object can turn off its comma spaces without changing the caller's `spaceAfterComma` preference for an inner array.
+The caller chooses the four public options. The `JValue` entry specifies CRLF as the line ending and the caller's `indentation` string as one level of indentation. The `if multiline` condition applies to all three indentation hints in the grammar.
+
+Each invocation of `JObject` or `JArray` chooses its own `multiline` and `commaSpace`. Both are private to the printer. An outer object can turn off its comma spaces without changing the caller's `spaceAfterComma` preference for an inner array.
 
 `@predicate` declares a boolean decision supplied by the application. Use its name directly in a condition. `IsEmpty` tests the current container. `IsCompact` is true when every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
 
@@ -67,7 +75,7 @@ The proposed `multilineOption` represents the three combinations that affect the
 
 ### Placing spaces and line breaks
 
-Only three syntax rules need layout hints. Each still has a single production for all layouts.
+Only three rules in `Syntax.txt` need layout hints. Each still has a single production for all layouts.
 
 ```text
 JField
@@ -75,29 +83,21 @@ JField
     ;
 
 JObject
-    ::= "{"
-        @indent(indentation, multiline)
-        {
-            @line(multiline) JField:fields
-            ; "," @@" "(commaSpace)
-        }
-        @line(multiline)
-        "}" as Object
+    ::= "{" @indent_push
+            {@indent JField:fields ; "," @@" "(commaSpace)}
+        @indent_pop @indent "}" as Object
     ;
 
 JArray
-    ::= "["
-        @indent(indentation, multiline)
-        {
-            @line(multiline) JValue:items
-            ; "," @@" "(commaSpace)
-        }
-        @line(multiline)
-        "]" as Array
+    ::= "[" @indent_push
+            {@indent JValue:items ; "," @@" "(commaSpace)}
+        @indent_pop @indent "]" as Array
     ;
 ```
 
-On a single line, only the two space hints can contribute whitespace. On multiple lines, `@indent` adds one indentation unit for the repetition. The first `@line` runs before each item, including the first. The second runs after the repetition, back at the enclosing indentation. Empty containers always print as `[]` and `{}`.
+For a multiline array, `@indent_push` adds one level. The `@indent` at the start of the repeated item begins a new line at that depth. It runs before the first item and **after** the comma for every subsequent item. The final `@indent` runs after `@indent_pop`, so the closing bracket aligns with the enclosing line.
+
+For a single-line array, `multiline` is false. All three [indentation hints](Generation.md#layout-in-syntax) do nothing and `commaSpace` controls the space after each comma. The same rules keep empty containers as `[]` and `{}` even in `MultiLine` mode.
 
 ### Nested containers
 
@@ -123,8 +123,9 @@ The [formatting stack](Generation.md#formatting-scope) restores the outer decisi
 | Back at the root comma after `a` | true | false | 1 |
 | Items of `b` | true | false | 2 |
 | Fields of the object inside `b` | false | true | 2 |
-| Back in `b`, after leaving its indented repetition | true | false | 1 |
+| Closing `]` of `b`, after `@indent_pop` | true | false | 1 |
 | Back at the root comma after `b` | true | false | 1 |
+| Closing `}` of the root, after `@indent_pop` | true | false | 0 |
 
 The API maintainer [prepares escaped tokens](Generation.md#preparing-the-ast) before either printer runs. Editing a decoded string to empty therefore prints `""`. An ordinary number token such as `1.00` keeps its spelling.
 
@@ -185,7 +186,6 @@ These are excerpts for [Workflow](Facts.md#workflow). They illustrate the decisi
 @format WfFormatting
 {
     var fullParentheses : bool = true;
-    var indentation : string = "    ";
 }
 
 @predicate NeedParentheses;
@@ -193,6 +193,9 @@ These are excerpts for [Workflow](Facts.md#workflow). They illustrate the decisi
 
 @printer _Expression, _Statement
 {
+    newline "\r\n";
+    indent "    ";
+
     infix BinaryExpression @@" ";
     wrap UnaryExpression if fullParentheses;
     wrap BinaryExpression if NeedParentheses;
@@ -226,20 +229,20 @@ Omit this substitution to preserve mixed boundaries such as `range [a, b)` when 
 
 ### Layout inside a clause
 
-The optional return value owns its leading space. The block owns each statement's preceding line break, including the optional label's. A closing brace always starts a line, even for an empty block.
+Workflow specifies a literal four-space unit and omits the `if` condition, so all three indentation hints run unconditionally. The optional return value owns its leading space. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
 
 ```text
     ::= "return" [@@" " _Expression:expression] ";" as ReturnStatement
 
 @public _Block
-    ::= "{" @indent(indentation) (
-            {@line _Statement:statements}
-            [@line NAME:endLabel ":" ";"]
-        ) @line "}" as BlockStatement
+    ::= "{" @indent_push
+            {@indent _Statement:statements}
+            [@indent NAME:endLabel ":" ";"]
+        @indent_pop @indent "}" as BlockStatement
     ;
 
 _ElseStat
-    ::= @line !_Block
+    ::= @indent !_Block
     ::= @@" " !_If
     ;
 
@@ -247,12 +250,12 @@ _If
     ::= "if" @@" " "("
             ["var" @@" " NAME:name @@" " ":" @@" " _Type:type @@" " "=" @@" "]
             _Expression:expression ")"
-        @line _Block:trueBranch
-        +[@line "else" _ElseStat:falseBranch] as IfStatement
+        @indent _Block:trueBranch
+        +[@indent "else" _ElseStat:falseBranch] as IfStatement
     ;
 ```
 
-`_If` puts a break before `else`. The decision about what follows `else` lives in `_ElseStat`, where the grammar already distinguishes the two alternatives. With a four-space indent they give
+`_If` puts a break before `else`. In `_ElseStat`, a standalone `@indent` starts the block on a new line at the caller's depth. This rule needs no push or pop. The other alternative inserts a space, keeping `else if` on one line.
 
 ```text
 if (a)
@@ -287,6 +290,27 @@ _CtorFragment
 
 For example, if the right operand of `a - x` expands to `b - c`, the result with minimal parentheses is `a - (b - c)`.
 
+## Python-style indentation
+
+A block without a closing delimiter can end with just `@indent_pop`. The enclosing statement list puts `@indent` between statements. With four spaces per level, two nested blocks can end on the same line.
+
+```python
+if ready:
+    if enabled:
+        run()
+finish()
+```
+
+Between `run()` and `finish()`, the printer executes `@indent_pop @indent_pop @indent` across three calls.
+
+| Where | Hint | Depth | Text written |
+| --- | --- | --- | --- |
+| End of the inner block | `@indent_pop` | 2 → 1 | None |
+| End of the outer block | `@indent_pop` | 1 → 0 | None |
+| Before the next top-level statement | `@indent` | 0 → 0 | One line ending |
+
+Each block balances its own push. If `run()` is the last statement in the file, the two pops alone leave the output untouched.
+
 ## A layout decision that requires C++
 
 Suppose an application stores a column count for certain JSON arrays in a separate table. The AST for `[1,2,3,4]` has no way to tell a row of four numbers from a two-by-two matrix. The per-container `multiline` flag cannot select individual row breaks. Add one declaration alongside the JSON printer.
@@ -304,4 +328,4 @@ Suppose an application stores a column count for certain JSON arrays in a separa
 ]
 ```
 
-The enclosing `JArray` rule still supplies the brackets, indentation scope and closing line break. The custom layout can reuse the grammar's comma and `JValue` traversal. Nested arrays consult the same table. Unlisted arrays use the original repetition and its layout hints.
+The enclosing `JArray` rule still supplies the brackets, the `@indent_push` before the repetition and the `@indent_pop @indent` before `]`. The custom layout can reuse the grammar's comma and `JValue` traversal. Nested arrays consult the same table. Unlisted arrays use the original repetition and its layout hints.

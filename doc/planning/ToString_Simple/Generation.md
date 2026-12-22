@@ -10,6 +10,9 @@ For disjoint entry results, also generate a common dispatch entry over their sha
 
 | Directive | Meaning |
 | --- | --- |
+| `newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
+| `indent indentation if multiline;` | Read one indentation unit from the `indentation` field. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
+| `indent "    ";` | Use four spaces per level and enable the hints unconditionally by default. |
 | `infix SetQuery @@" ";` | Put the same hint on both sides of the operator in clauses of the form child, fixed operator, child. |
 | `wrap SetQuery;` | Use the grouping production for this class even when grouping is optional. |
 | `use Element.name for Element.closingName;` | Read the first field wherever the second is requested. Ignore the second as evidence for choosing a branch. Both fields must be compatible tokens or members of the same enum type. |
@@ -57,21 +60,41 @@ The ordering follows the idea of [grammar switches](../../../.github/KnowledgeBa
 
 ## Layout in syntax
 
-| Hint | Effect |
+The printer definition supplies the line ending and indentation unit once for its entries and all reachable rules. The syntax marks where to change depth and where to write whitespace. A child starts at the depth of its call site.
+
+| Hint | Effect when enabled |
 | --- | --- |
 | `@@" "` | Emit one space at this position. |
 | `@@" "(spaceAfterColon)` | Emit the space when the named flag is true. |
-| `@line(multiline)` | When enabled, start a new line at the current indentation. |
-| `@indent(indentation, multiline) { ... }` | When enabled, add one copy of the string field `indentation` for the entire repetition. |
-| `@indent(indentation) ( ... )` | Unconditionally indent the grouped syntax. |
+| `@indent_push` | Increase the depth by one without writing text. |
+| `@indent_pop` | Decrease the depth by one without writing text. |
+| `@indent` | Emit the configured line ending, the caller's base indentation and one indentation unit per active level. Leave the depth unchanged. |
 
-`@indent` scopes the indentation change to the next syntax item. Push the extra indentation on entry and pop it on exit. A false condition skips only the indentation change. The enclosed syntax still prints. `@line` emits a CRLF and the next content starts at the caller's base indentation plus the active indentation units. Indenting alone never inserts a line break.
+Each indentation hint can supply its own condition in parentheses. An explicit condition replaces the default. A bare hint uses the `if` condition on `indent`, or `true` when the directive omits `if`. Resolve the names in the current [formatting scope](#formatting-scope). A false condition skips only that hint. Space hints keep their own conditions.
 
-In [`JArray`](Examples.md#placing-spaces-and-line-breaks), the first `@line` is inside the repetition. It runs once per item. The comma and its optional space are in the separator. The closing `@line` is outside the indented region. The grammar author controls all three positions. The [Workflow block](Examples.md#layout-inside-a-clause) uses an unconditional closing break even when its list of statements is empty.
+For example, expanding the default in [`JArray`](Examples.md#placing-spaces-and-line-breaks) gives the following equivalent clause.
 
-`@@NAME` requires a discarded token with a single fixed, nonempty spelling. `@@"text"` requires exactly one complete discarded token spanning the decoded string. With `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+```text
+    ::= "[" @indent_push(multiline)
+            {@indent(multiline) JValue:items ; "," @@" "(commaSpace)}
+        @indent_pop(multiline) @indent(multiline) "]" as Array
+```
 
-Erase layout hints when building the parser and keep the syntax item governed by `@indent`. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
+The [repetition](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#syntax-definition) prints the separator before the next item. Putting `@indent` at the start of the item keeps the comma on the previous line. The final `@indent` uses the restored depth. An `@indent` can also stand alone at any depth, as in [Workflow's `_ElseStat`](Examples.md#layout-inside-a-clause).
+
+Consecutive pops can span several rule returns. Only the next enabled `@indent` writes a line ending and indentation at the resulting depth. This gives [Python-style indentation](Examples.md#python-style-indentation) without inserting blank lines or spaces at intermediate depths.
+
+`@@NAME` requires a discarded token with a single fixed, nonempty spelling. `@@"text"` requires exactly one complete discarded token spanning the decoded string. With `discard SPACE:\s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
+
+Erase all layout hints when building the parser. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
+
+### Checking indentation balance
+
+Pair each `@indent_pop` with the innermost unmatched `@indent_push` at generation time. Check each clause, alternative arm, optional body, repetition body and separator independently. Every path must leave the depth as it found it. A pop cannot consume a push from outside that path. A pair can surround a whole repetition, as in `JArray`.
+
+After expanding defaults, require both ends of a pair to use the same condition. Evaluate it once at the push and reuse the result at the pop. This keeps the depth balanced even when a child selects a different layout. An independent `@indent` can use any condition.
+
+For example, `{@indent_push JValue:items ; ","} @indent_pop` must fail generation. The push would run once per item while the pop would run once per array. Report the unmatched hint and the boundary it crosses.
 
 ## Choosing an output
 
@@ -139,7 +162,7 @@ Use one output session per print. Every generated call and C++ hook appends to i
 
 If a retained token would change, try a separating space validated as one discarded token, or a fixed discarded spelling provided by the grammar. Recheck the affected suffix. Report a conflict if no legal separator works. Preserve the interior of prepared fragments.
 
-With `updateRanges` off, leave original positions alone. With it on, commit node and token `codeRange` values against the final characters, including inserted separators, indentation and CRLF. Queue range markers alongside pending text. A later space belongs **between** tokens. Mark a node once across reuse and grouping, including its parentheses. Use inclusive ends and the caller's `codeIndex`. Keep token kind and input token index separate from the new output positions.
+With `updateRanges` off, leave original positions alone. With it on, commit node and token `codeRange` values against the final characters, including inserted separators, indentation and the configured line endings. Queue range markers alongside pending text. A later space belongs **between** tokens. Mark a node once across reuse and grouping, including its parentheses. Use inclusive ends and the caller's `codeIndex`. Keep token kind and input token index separate from the new output positions.
 
 For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range. Multiple occurrences of a shared node need a recorder that accepts each occurrence if the caller wants all of them. An AST member alone can hold only one range.
 
