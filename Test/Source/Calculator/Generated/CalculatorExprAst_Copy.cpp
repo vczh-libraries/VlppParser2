@@ -108,6 +108,13 @@ namespace calculator::copy_visitor
 		to->operand = CopyNode(from->operand.Obj());
 	}
 
+	void ExprAstVisitor::CopyFields(ValuePair* from, ValuePair* to)
+	{
+		to->fieldRaw = from->fieldRaw;
+		to->field = from->field;
+		to->other = from->other;
+	}
+
 	void ExprAstVisitor::Visit(Arg* node)
 	{
 		auto newNode = vl::Ptr(new Arg);
@@ -125,6 +132,13 @@ namespace calculator::copy_visitor
 	void ExprAstVisitor::Visit(Module* node)
 	{
 		auto newNode = vl::Ptr(new Module);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void ExprAstVisitor::Visit(ValuePair* node)
+	{
+		auto newNode = vl::Ptr(new ValuePair);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -234,6 +248,14 @@ namespace calculator::copy_visitor
 		Visit(node);
 		this->result->codeRange = node->codeRange;
 		return this->result.Cast<Module>();
+	}
+
+	vl::Ptr<ValuePair> ExprAstVisitor::CopyNode(ValuePair* node)
+	{
+		if (!node) return nullptr;
+		Visit(node);
+		this->result->codeRange = node->codeRange;
+		return this->result.Cast<ValuePair>();
 	}
 
 	vl::Ptr<Binary> ExprAstVisitor::CopyNode(Binary* node)

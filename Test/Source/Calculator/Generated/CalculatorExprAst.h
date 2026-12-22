@@ -26,6 +26,7 @@ namespace calculator
 	class StringExpr;
 	class True;
 	class Unary;
+	class ValuePair;
 
 	enum class UnaryOp
 	{
@@ -190,6 +191,14 @@ namespace calculator
 		vl::collections::List<vl::Ptr<Import>> imports;
 		vl::Ptr<Expr> exported;
 	};
+
+	class ValuePair : public vl::glr::ParsingAstBase, vl::reflection::Description<ValuePair>
+	{
+	public:
+		vl::glr::ParsingToken fieldRaw;
+		vl::glr::ParsingToken field;
+		vl::glr::ParsingToken other;
+	};
 }
 namespace vl::reflection::description
 {
@@ -213,6 +222,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(calculator::Binary)
 	DECL_TYPE_INFO(calculator::Import)
 	DECL_TYPE_INFO(calculator::Module)
+	DECL_TYPE_INFO(calculator::ValuePair)
 
 #ifdef VCZH_DESCRIPTABLEOBJECT_WITH_METADATA
 

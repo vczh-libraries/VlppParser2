@@ -36,6 +36,7 @@ namespace calculator
 			virtual void PrintFields(StringExpr* node);
 			virtual void PrintFields(True* node);
 			virtual void PrintFields(Unary* node);
+			virtual void PrintFields(ValuePair* node);
 
 		protected:
 			void Visit(NumExpr* node) override;
@@ -58,6 +59,7 @@ namespace calculator
 			void Print(Arg* node);
 			void Print(Import* node);
 			void Print(Module* node);
+			void Print(ValuePair* node);
 		};
 	}
 
@@ -101,6 +103,7 @@ namespace calculator
 			virtual void FillFields(StringExpr* node);
 			virtual void FillFields(True* node);
 			virtual void FillFields(Unary* node);
+			virtual void FillFields(ValuePair* node);
 
 		protected:
 			void Visit(NumExpr* node) override;

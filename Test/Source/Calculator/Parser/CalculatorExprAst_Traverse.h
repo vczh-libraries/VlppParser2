@@ -35,6 +35,7 @@ namespace calculator::traverse_visitor
 		virtual void Traverse(StringExpr* node);
 		virtual void Traverse(True* node);
 		virtual void Traverse(Unary* node);
+		virtual void Traverse(ValuePair* node);
 
 	protected:
 		virtual void Finishing(vl::glr::ParsingAstBase* node);
@@ -53,6 +54,7 @@ namespace calculator::traverse_visitor
 		virtual void Finishing(StringExpr* node);
 		virtual void Finishing(True* node);
 		virtual void Finishing(Unary* node);
+		virtual void Finishing(ValuePair* node);
 
 	protected:
 		void Visit(NumExpr* node) override;
@@ -73,6 +75,7 @@ namespace calculator::traverse_visitor
 		void InspectInto(Arg* node);
 		void InspectInto(Import* node);
 		void InspectInto(Module* node);
+		void InspectInto(ValuePair* node);
 	};
 }
 #endif

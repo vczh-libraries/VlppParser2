@@ -194,4 +194,20 @@ MakeUnary
 		node->expanded = value;
 		return *this;
 	}
+
+/***********************************************************************
+MakeValuePair
+***********************************************************************/
+
+	MakeValuePair& MakeValuePair::field(const vl::WString& value)
+	{
+		node->field.value = value;
+		return *this;
+	}
+
+	MakeValuePair& MakeValuePair::other(const vl::WString& value)
+	{
+		node->other.value = value;
+		return *this;
+	}
 }

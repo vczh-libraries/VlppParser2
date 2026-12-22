@@ -94,5 +94,12 @@ namespace calculator::builder
 		MakeUnary& expanded(const vl::Ptr<Expr>& value);
 	};
 
+	class MakeValuePair : public vl::glr::ParsingAstBuilder<ValuePair>
+	{
+	public:
+		MakeValuePair& field(const vl::WString& value);
+		MakeValuePair& other(const vl::WString& value);
+	};
+
 }
 #endif

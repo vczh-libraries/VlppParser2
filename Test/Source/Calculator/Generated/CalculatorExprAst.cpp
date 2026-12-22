@@ -90,6 +90,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(calculator::Binary, calculator::Binary)
 	IMPL_TYPE_INFO_RENAME(calculator::Import, calculator::Import)
 	IMPL_TYPE_INFO_RENAME(calculator::Module, calculator::Module)
+	IMPL_TYPE_INFO_RENAME(calculator::ValuePair, calculator::ValuePair)
 
 #ifdef VCZH_DESCRIPTABLEOBJECT_WITH_METADATA
 
@@ -234,6 +235,15 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(exported)
 	END_CLASS_MEMBER(calculator::Module)
 
+	BEGIN_CLASS_MEMBER(calculator::ValuePair)
+		CLASS_MEMBER_BASE(vl::glr::ParsingAstBase)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<calculator::ValuePair>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(field)
+		CLASS_MEMBER_FIELD(other)
+	END_CLASS_MEMBER(calculator::ValuePair)
+
 	BEGIN_INTERFACE_MEMBER(calculator::Expr::IVisitor)
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::NumExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(calculator::Expr::IVisitor::*)(calculator::StringExpr* node))
@@ -278,6 +288,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(calculator::Binary)
 			ADD_TYPE_INFO(calculator::Import)
 			ADD_TYPE_INFO(calculator::Module)
+			ADD_TYPE_INFO(calculator::ValuePair)
 		}
 
 		void Unload(ITypeManager* manager)

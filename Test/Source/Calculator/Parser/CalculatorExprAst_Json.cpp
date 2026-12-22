@@ -180,6 +180,18 @@ namespace calculator
 			Print(node->operand.Obj());
 			EndField();
 		}
+		void ExprAstVisitor::PrintFields(ValuePair* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"field"));
+			WriteToken(node->field);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"fieldRaw"));
+			WriteToken(node->fieldRaw);
+			EndField();
+			BeginField(vl::WString::Unmanaged(L"other"));
+			WriteToken(node->other);
+			EndField();
+		}
 
 		void ExprAstVisitor::Visit(NumExpr* node)
 		{
@@ -383,6 +395,19 @@ namespace calculator
 			EndObject();
 		}
 
+		void ExprAstVisitor::Print(ValuePair* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"ValuePair"), node);
+			PrintFields(static_cast<ValuePair*>(node));
+			EndObject();
+		}
+
 	}
 
 	namespace json_reader
@@ -508,6 +533,12 @@ namespace calculator
 				{
 					fieldFound = fieldFound || name == L"imports";
 					fieldFound = fieldFound || name == L"exported";
+				}
+				else if (typeName == L"ValuePair")
+				{
+					fieldFound = fieldFound || name == L"field";
+					fieldFound = fieldFound || name == L"fieldRaw";
+					fieldFound = fieldFound || name == L"other";
 				}
 				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
@@ -829,6 +860,28 @@ namespace calculator
 			}
 		}
 
+		void ExprAstVisitor::FillFields(ValuePair* node)
+		{
+			if (auto value = FindField(vl::WString::Unmanaged(L"field")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"field\" must be a string.");
+				node->field.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"fieldRaw")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"fieldRaw\" must be a string.");
+				node->fieldRaw.value = jsonString->content.value;
+			}
+			if (auto value = FindField(vl::WString::Unmanaged(L"other")))
+			{
+				auto jsonString = dynamic_cast<vl::glr::json::JsonString*>(value);
+				if (!jsonString) throw vl::Exception(L"AST JSON field \"other\" must be a string.");
+				node->other.value = jsonString->content.value;
+			}
+		}
+
 		void ExprAstVisitor::Visit(NumExpr* node)
 		{
 			FillFields(node);
@@ -986,6 +1039,14 @@ namespace calculator
 			if (typeName == L"Module")
 			{
 				auto node = vl::Ptr(new Module);
+				JsonObjectScope scope(jsonObjects, json);
+				FillFields(node.Obj());
+				ValidateFields(json, typeName);
+				return node;
+			}
+			if (typeName == L"ValuePair")
+			{
+				auto node = vl::Ptr(new ValuePair);
 				JsonObjectScope scope(jsonObjects, json);
 				FillFields(node.Obj());
 				ValidateFields(json, typeName);

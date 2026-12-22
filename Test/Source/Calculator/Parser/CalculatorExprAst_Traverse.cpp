@@ -25,6 +25,7 @@ namespace calculator::traverse_visitor
 	void ExprAstVisitor::Traverse(StringExpr* node) {}
 	void ExprAstVisitor::Traverse(True* node) {}
 	void ExprAstVisitor::Traverse(Unary* node) {}
+	void ExprAstVisitor::Traverse(ValuePair* node) {}
 
 	void ExprAstVisitor::Finishing(vl::glr::ParsingAstBase* node) {}
 	void ExprAstVisitor::Finishing(Arg* node) {}
@@ -42,6 +43,7 @@ namespace calculator::traverse_visitor
 	void ExprAstVisitor::Finishing(StringExpr* node) {}
 	void ExprAstVisitor::Finishing(True* node) {}
 	void ExprAstVisitor::Finishing(Unary* node) {}
+	void ExprAstVisitor::Finishing(ValuePair* node) {}
 
 	void ExprAstVisitor::Visit(NumExpr* node)
 	{
@@ -223,6 +225,17 @@ namespace calculator::traverse_visitor
 			InspectInto(listItem.Obj());
 		}
 		Finishing(static_cast<Module*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void ExprAstVisitor::InspectInto(ValuePair* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<ValuePair*>(node));
+		Traverse(node->field);
+		Traverse(node->other);
+		Finishing(static_cast<ValuePair*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 

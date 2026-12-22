@@ -81,3 +81,10 @@ export interface Module {
     exported: Expr | null;
 }
 
+export interface ValuePair {
+    $ast: "ValuePair";
+    field: string;
+    fieldRaw: string;
+    other: string;
+}
+

@@ -33,11 +33,13 @@ namespace calculator::copy_visitor
 		void CopyFields(StringExpr* from, StringExpr* to);
 		void CopyFields(True* from, True* to);
 		void CopyFields(Unary* from, Unary* to);
+		void CopyFields(ValuePair* from, ValuePair* to);
 
 	protected:
 		virtual void Visit(Arg* node);
 		virtual void Visit(Import* node);
 		virtual void Visit(Module* node);
+		virtual void Visit(ValuePair* node);
 
 		void Visit(NumExpr* node) override;
 		void Visit(StringExpr* node) override;
@@ -57,6 +59,7 @@ namespace calculator::copy_visitor
 		virtual vl::Ptr<Arg> CopyNode(Arg* node);
 		virtual vl::Ptr<Import> CopyNode(Import* node);
 		virtual vl::Ptr<Module> CopyNode(Module* node);
+		virtual vl::Ptr<ValuePair> CopyNode(ValuePair* node);
 
 		vl::Ptr<Binary> CopyNode(Binary* node);
 		vl::Ptr<Call> CopyNode(Call* node);

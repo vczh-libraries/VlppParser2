@@ -28,6 +28,7 @@ namespace calculator
 		StringExpr = 12,
 		True = 13,
 		Unary = 14,
+		ValuePair = 15,
 	};
 
 	enum class CalculatorFields : vl::vint32_t
@@ -52,6 +53,8 @@ namespace calculator
 		StringExpr_value = 17,
 		Unary_op = 18,
 		Unary_operand = 19,
+		ValuePair_field = 20,
+		ValuePair_other = 21,
 	};
 
 	extern const wchar_t* CalculatorTypeName(CalculatorClasses type);
