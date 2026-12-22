@@ -10,13 +10,8 @@
 ## Background
 
 - This project is a GLR parser generator, this feature is about its reversing, turning AST back to code.
-- Escaping is current implemented in a way where we don't know if a token in AST has been escaped or not, I am proposing a change to address this.
-  - Support `@escaping token field;`.
-  - It generates a token field `fieldRaw` and string field `field` in C++ AST classes.
-  - Currently XML and JSON parsers have manually written visitors to escape things after parsing.
-  - We will keep them manually maintained but instead of changing the token in place, we should escape from `fieldRaw` to `field`.
+- Handling `@escaping token field;`.
   - Before calling the generated `ToString` algorithm we also call manual maintains to unescape from `field` to `fieldRaw`.
-  - This makes `field` always stores escaped content and `fieldRaw` stores the original token from the text to parse.
   - Users generated parser and tostring won't call these visitors automatically, their API maintainer is responsible to do this by themselves.
 - Different rules and clauses could producr the same AST class, I expect the generated tostring to deal with such ambiguity automatically.
   - When it can't, an error should be generated during generating the tostring C++ algorithm unless user provides its implementation or hint with our DSL.
@@ -28,7 +23,8 @@
 
 ## Update
 
-`LazyList` already supports coroutine.
+- `LazyList` already supports coroutine.
+- AST already supports `@escaping token field;`.
 
 ## Design
 

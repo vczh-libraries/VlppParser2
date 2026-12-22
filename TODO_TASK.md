@@ -1,0 +1,8 @@
+- Escaping is current implemented in a way where we don't know if a token in AST has been escaped or not, I am proposing a change to address this.
+- Support `@escaping token field;`.
+  - It generates a token field `fieldRaw` and string field `field` in C++ AST classes.
+  - Currently XML and JSON parsers have manually written visitors to escape things after parsing.
+  - We will keep them manually maintained but instead of changing the token in place, we should escape from `fieldRaw` to `field`.
+  - This makes `field` always stores escaped content and `fieldRaw` stores the original token from the text to parse.
+- The goal is to allow user being able to access `field` for escaped values, and when doing parsing or printing user don't need to care about escaping.
+- After finishing verifying `VlppParser2`, release to `Workflow` and `GacUI`, run unit test there and make sure anything is good. Only Debug|x64 is needed.
