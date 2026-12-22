@@ -21,11 +21,6 @@
 - Generated tostring algorithm should support formatting and eventually replace the JSON and XML formattable printers.
 - The design should be able to handle syntax in BuiltIn-Cpp and BuiltIn-Workflow.
 
-## Update
-
-- `LazyList` already supports coroutine.
-- AST already supports `@escaping token field;`.
-
 ## Design
 
 1. [JSON and XML printers using named visitors](Examples.md)
