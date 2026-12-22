@@ -20,4 +20,5 @@
   - Generated code should offer a switch to AST/token's text range position during printing.
   - Reserve the ability to implement another switch feature but not in this plan yet: mark which AST should regenerate, formmatting only applies here, the rest will be copied from a user provided code and keep them exactly unchanged. This would help implementing editor features.
 - Adding new features to ParserGen syntax is acceptable.
+- If we decide to enable user implementation with C++, we should generate code that directly call them instead of implementing any kind of runtime binding.
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
