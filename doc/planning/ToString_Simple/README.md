@@ -23,6 +23,7 @@
   - Reserve the ability to implement another switch feature but not in this plan yet: mark which AST should regenerate, formmatting only applies here, the rest will be copied from a user provided code and keep them exactly unchanged. This would help implementing editor features.
 - Adding new features to ParserGen syntax is acceptable.
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
+- When ending up multiple possible input from the specific AST, the algorithm must choose the best one, and when not possible, tell the user to write custom code.
 - `ToString` will be generated in C++ code.
 
 ## Design
