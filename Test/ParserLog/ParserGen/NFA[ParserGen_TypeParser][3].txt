@@ -77,10 +77,10 @@
 
 [12][classProp] BEGIN 
 [RULE: 2]
-	token: "var" -> [20][classProp]< "var" @ ID ":" ( "token" | ID | ID "[" "]" ) ";" >
+	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
 		+ StackBegin()
 		+ Token(0)
-	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
+	token: "var" -> [20][classProp]< "var" @ ID ":" ( "token" | ID | ID "[" "]" ) ";" >
 		+ StackBegin()
 		+ Token(0)
 
@@ -200,10 +200,10 @@
 [RULE: 3]
 	token: "@ambiguous" -> [33][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" @ ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 		+ Token(2)
-	token: "class" -> [34][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
-		+ Token(3)
 	token: "@sealed" -> [32][Class]< [ "@public" [ "@sealed" @ ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 		+ Token(1)
+	token: "class" -> [34][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" @ ID [ ":" ID ] "{" { classProp } "}" >
+		+ Token(3)
 
 [32][Class]< [ "@public" [ "@sealed" @ ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" >
 [RULE: 3]
@@ -241,6 +241,11 @@
 
 [38][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" @ { classProp } "}" >
 [RULE: 3]
+	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
+		+ StackBegin()
+		+ Token(0)
+		> rule: classProp -> [39][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+			+ StackSlot(8)
 	token: "var" -> [20][classProp]< "var" @ ID ":" ( "token" | ID | ID "[" "]" ) ";" >
 		+ StackBegin()
 		+ Token(0)
@@ -248,14 +253,14 @@
 			+ StackSlot(8)
 	token: "}" -> [40][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
 		+ Token(9)
-	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
-		+ StackBegin()
-		+ Token(0)
-		> rule: classProp -> [39][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
-			+ StackSlot(8)
 
 [39][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
 [RULE: 3]
+	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
+		+ StackBegin()
+		+ Token(0)
+		> rule: classProp -> [39][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
+			+ StackSlot(8)
 	token: "var" -> [20][classProp]< "var" @ ID ":" ( "token" | ID | ID "[" "]" ) ";" >
 		+ StackBegin()
 		+ Token(0)
@@ -263,11 +268,6 @@
 			+ StackSlot(8)
 	token: "}" -> [40][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
 		+ Token(9)
-	token: "@escaping" -> [19][classProp]< "@escaping" @ "var" ID ":" "token" ";" >
-		+ StackBegin()
-		+ Token(0)
-		> rule: classProp -> [39][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp @ } "}" >
-			+ StackSlot(8)
 
 [40][Class]< [ "@public" [ "@sealed" ] ] [ "@ambiguous" ] "class" ID [ ":" ID ] "{" { classProp } "}" @ >
 [RULE: 3]
