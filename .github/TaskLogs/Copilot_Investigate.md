@@ -31,3 +31,17 @@ Run the existing JSON, XML and Workflow tests. Compare unit-test outputs, includ
 Before the change, `JsonPrintVisitor` and `XmlPrintVisitor` call the escaping functions directly. Workflow emits the format prefix and escapes both string types during output. All 122 recursive calls in `<Workflow repo>/Source/Parser/WfExpression.cpp` pass a `ParsingWriter&`. The six `TextWriter&` overloads only construct a writer and delegate. Adding traversal to all recursive calls would repeatedly prepare their descendants.
 
 The existing Debug x64 JSON and XML tests passed 146 and 29 cases respectively. The pre-change run preserved all 7,272 files in the ParserGen comparison. The raw spelling assertions in the three parsers guard against leaving the prepared spelling on a caller's edited tree.
+
+# PROPOSALS
+
+- No.1 Prepare full token spellings at the public printing boundary
+
+## No.1 Prepare full token spellings at the public printing boundary
+
+Keep unescaping on the parse path. Prepare every escaped token from the current processed value before output. Preserve original spellings across a public call. JSON and XML can prepare a private tree during the copy pass. Workflow needs the original node addresses for its debugger, so save and restore the raw strings around the print.
+
+### CODE CHANGE
+
+- Put a dedicated escape visitor below each unescape visitor. Include quotes, CDATA and comment delimiters, and the Workflow format prefix in the raw values.
+- Make JSON and XML output visitors read the prepared fields. Include the XML content-only path.
+- In Workflow, place recursion in a separate `WfPrintInternal` group accepting `ParsingWriter&`. Use the six public `WfPrint` overloads for that writer to run the escape visitor. Keep the six `TextWriter&` overloads as adapters. Verify downstream call sites.
