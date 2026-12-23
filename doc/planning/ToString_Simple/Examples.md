@@ -7,7 +7,7 @@ This is an alternative to the [Mini Haskell examples](../ToString/Examples.md). 
 The smallest printer that accepts every JSON value, including a single number, is
 
 ```text
-@public @printer JValue;
+@public printer JValue;
 ```
 
 The [grammar](../../../Source/Json/Syntax/Syntax.txt) already supplies the brackets, commas, child order and literal spellings. Use `JValue` as the entry because `JsonPrint` accepts scalars as well as the objects and arrays accepted by `JRoot`.
@@ -31,19 +31,19 @@ class JsonFormatting
     var multilineOption : MultilineOption = SingleLine;
     var indentation : string = "  ";
 
-    @internal var multiline : bool = false;
-    @internal var commaSpace : bool = false;
+    internal var multiline : bool = false;
+    internal var commaSpace : bool = false;
 }
 
-@predicate IsEmpty;
-@predicate IsCompact;
+predicate IsEmpty;
+predicate IsCompact;
 
-@public @printer JValue;
+@public printer JValue;
 
-@printer JObject, JArray
+printer JObject, JArray
 {
-    @indent_newline "\r\n";
-    @indent indentation(multiline);
+    newline "\r\n";
+    indent indentation(multiline);
     multiline = false;
     commaSpace = spaceAfterComma;
 }
@@ -56,9 +56,9 @@ class JsonFormatting
 
 The `JsonFormatting` class holds the public options and the private fields shared by both container rules. Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
 
-The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. In `@indent indentation(multiline);`, `indentation` supplies the unit and `multiline` names the default condition. Each indentation hint reads the flag when it runs, so the guarded block can enable all three hints. The two private fields return to their previous values when the call finishes.
+The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. In `indent indentation(multiline);`, `indentation` supplies the unit and `multiline` names the default condition. Each indentation hint reads the flag when it runs, so the guarded block can enable all three hints. The two private fields return to their previous values when the call finishes.
 
-`@predicate` declares a boolean member of the [generated printer visitor](Generation.md#the-generated-printer-visitor). Use its name directly in a condition. Override `IsEmpty` to test the current container. Override `IsCompact` to test whether every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
+`predicate` declares a boolean member of the [generated printer visitor](Generation.md#the-generated-printer-visitor). Use its name directly in a condition. Override `IsEmpty` to test the current container. Override `IsCompact` to test whether every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
 
 The proposed `multilineOption` represents the three combinations that affect the output of today's [`JsonFormatting`](../../../Source/Json/GlrJson.h).
 
@@ -131,9 +131,9 @@ The [two `JsonPrint` overloads](Specification.md#provide-both-public-writer-over
 These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every concrete `XmlNode` accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions.
 
 ```text
-@public @printer XDocument, XInstruction, XSubNode;
+@public printer XDocument, XInstruction, XSubNode;
 
-@printer XElement
+printer XElement
 {
     Element.closingName <- Element.name;
 }
@@ -170,14 +170,14 @@ Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWrite
 The [GacUI query printer](Facts.md#instancequery) surrounds every set operation with parentheses and spaces its operator. The following declarations reproduce that style.
 
 ```text
-@public @printer QueryRoot
+@public printer QueryRoot
 {
-    @wrap SetQuery;
+    wrap class SetQuery;
 }
 
-@printer Query1, Query2
+printer Query1, Query2
 {
-    @local @@" " ("^" | "*" | "+" | "-") @@" ";
+    local @@" " ("^" | "*" | "+" | "-") @@" ";
 }
 ```
 
@@ -189,9 +189,9 @@ The [GacUI query printer](Facts.md#instancequery) surrounds every set operation 
 
 The wildcard in `/*` has the same token kind as intersection. It comes from `QPrimaryFragment`, so it falls outside the [local pattern](Specification.md#restrict-a-pattern-to-one-rule-invocation). In `/* * /B` only the second star requests spaces.
 
-`@wrap SetQuery;` asks for a pair of parentheses around each set operation. `QPrimary` already admits `"(" !QueryRoot ")"`, which produces the same AST. The printer can take this path even when a direct path would work. If the operand position already needs a pair, the same pair satisfies both requirements.
+`wrap class SetQuery;` in `QueryRoot` requests parentheses around each `SetQuery` node, whether `Query1` or `Query2` created it. A plain `/A` passes through both rules and stays unparenthesized. `QPrimary` already admits `"(" !QueryRoot ")"`, which produces the same AST. If the operand position already needs a pair, the same pair satisfies both requirements.
 
-| Tree described by input | With `@wrap` | Without `@wrap` |
+| Tree described by input | With `wrap class` | Without `wrap class` |
 | --- | --- | --- |
 | `/A + /B * /C` | `(/A + (/B * /C))` | `/A + /B * /C` |
 | `(/A + /B) * /C` | `((/A + /B) * /C)` | `(/A + /B) * /C` |
@@ -210,17 +210,17 @@ class WfFormatting
     var printExpandedExpression : bool = true;
 }
 
-@predicate NeedParentheses;
+predicate NeedParentheses;
 
-@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseStatement.expandedStatement;
+desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseStatement.expandedStatement;
 
 {
-    @indent_newline "\r\n";
-    @indent "    ";
-    @wrap UnaryExpression(fullParentheses);
-    @wrap BinaryExpression(NeedParentheses);
+    newline "\r\n";
+    indent "    ";
+    wrap class UnaryExpression(fullParentheses);
+    wrap class BinaryExpression(NeedParentheses);
 
     "return" @@! ";";
     "," @@" ";
@@ -229,17 +229,17 @@ class WfFormatting
     "if" @@" " "(";
 }
 
-@public @printer _Expression, _Statement;
+@public printer _Expression, _Statement;
 
-@printer _Exp3, _Exp11
+printer _Exp3, _Exp11
 {
-    @local @@" " ("+" | "-" | "=") @@" ";
+    local @@" " ("+" | "-" | "=") @@" ";
 }
 ```
 
 The bare block sets shared defaults for both entries. This excerpt lists just the operators used below. The [complete declaration](Workflow.md#printertxt) lists all ten rules and 21 spellings once. The assignment token matches both the local and global patterns. The local match wins at each gap, so `a = b` still has only one space per side.
 
-`WfFormatting` is the generated C++ options type. `@wrap UnaryExpression(fullParentheses);` reads the flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. The brackets in `a[b]` belong to `_ExpPrimitive`. A subtraction inside the brackets enters `_Exp3` and receives its own spacing.
+`WfFormatting` is the generated C++ options type. `wrap class UnaryExpression(fullParentheses);` reads the flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. The brackets in `a[b]` belong to `_ExpPrimitive`. A subtraction inside the brackets enters `_Exp3` and receives its own spacing.
 
 | AST | `fullParentheses = true` | `fullParentheses = false` |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ Omit this substitution to preserve mixed boundaries such as `range [a, b)` when 
 
 ### Layout inside a clause
 
-Workflow specifies a literal four-space unit with `@indent "    ";`. Omitting the parenthesized condition enables all three indentation hints by default. The first lexical rule keeps `return;` tight. A return value gets a leading space from the later rule. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
+Workflow specifies a literal four-space unit with `indent "    ";`. Omitting the parenthesized condition enables all three indentation hints by default. The first lexical rule keeps `return;` tight. A return value gets a leading space from the later rule. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
 
 ```text
     ::= "return" [_Expression:expression] ";" as ReturnStatement
@@ -329,8 +329,8 @@ The parser sees `{_CtorFragment:arguments ";"}` in the second arm. The printer a
 The field after the dot is an ordinary AST field. With no condition, follow it whenever it is non-null. For example, these declarations by themselves need no C++ overrides.
 
 ```text
-@desugar VirtualCfeExpression.expandedExpression;
-@desugar VirtualCseExpression.expandedExpression;
+desugar VirtualCfeExpression.expandedExpression;
+desugar VirtualCseExpression.expandedExpression;
 ```
 
 The [Workflow excerpt](#workflow) adds a switch to both declarations. Consider `a & $"hi $(name)"` with `fullParentheses` off. The analyzer can put the expression `"hi " & name` in the format string's `expandedExpression` field.
@@ -346,8 +346,8 @@ The right operand of `&` requests `_Exp2`. The original format string fits direc
 ### Expanding one item into several
 
 ```text
-@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
-@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 ```
 
 Suppose a property between `A` and `D` expands to declarations `B` and `C`. The enclosing list prints `A, B, C, D` in that order using its usual layout. With the switch off or an empty expansion it prints `A, property, D`. No override is needed to join the lists. The [state machine example](Workflow.md#printing-declaration-lists) shows how the splice can change the choice of grammar rule.
@@ -379,7 +379,7 @@ Suppose an application stores a column count for certain JSON arrays in a separa
 
 ```text
 // Use the application's column count for the items. JArray still prints both brackets.
-@format Array.items;
+format Array.items;
 ```
 
 Override `FormatArrayItems` on the generated visitor. It receives the current formatter and a `Ptr<JsonArray>` so the application can look up the owning array. In `MultiLine` mode it can break before each row and use the public `spaceAfterComma` option within rows. With a width of two and that option enabled, the result is

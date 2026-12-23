@@ -4,41 +4,41 @@ Start with the [printer definitions](Examples.md). The generator follows the gra
 
 ## Entry rules
 
-`@public @printer JValue;` requests a public `WriteJValue` method and implementations of the rules reachable from `JValue`. Printing and parsing have independent roots. JSON parses from `JRoot` and prints from `JValue` so the printer can accept a scalar. A parser with no printer definition keeps its current API.
+`@public printer JValue;` requests a public `WriteJValue` method and implementations of the rules reachable from `JValue`. Printing and parsing have independent roots. JSON parses from `JRoot` and prints from `JValue` so the printer can accept a scalar. A parser with no printer definition keeps its current API.
 
 Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
 
 ## Rule layouts
 
-`@printer` resolves every name against syntax rules. Prefix `@printer` with `@public` to export every listed rule. In Workflow, `BinaryExpression` names an AST class only. Resolve the [ten rules](Workflow.md#printertxt) that emit its binary operators by their own names. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
+`printer` resolves every name against syntax rules. Prefix `printer` with `@public` to export every listed rule. In Workflow, `BinaryExpression` names an AST class only. Resolve the [ten rules](Workflow.md#printertxt) that emit its binary operators by their own names. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
 
 Write an unconditional common block, a sequence of guarded blocks, or both. An optional `*` block comes last and requires at least one guard. It runs when every guard fails. Every block holds one ordered list of assignments, directives and lexical rules, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` for the global defaults, common block, guarded branches and fallback.
 
 | Statement | Meaning |
 | --- | --- |
 | `multiline = false;`, `commaSpace = spaceAfterComma;` | Set an internal field to a literal or the current value of a compatible field. |
-| `@indent_newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
-| `@indent indentation(multiline);` | Read one indentation unit from `indentation`. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
-| `@indent "    ";` | Use four spaces per new level and enable the hints unconditionally by default. |
+| `newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
+| `indent indentation(multiline);` | Read one indentation unit from `indentation`. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
+| `indent "    ";` | Use four spaces per new level and enable the hints unconditionally by default. |
 | `"," @@" ";` | Request a space after a comma in this scope and its descendants. |
-| `@local @@" " ("+" \| "-") @@" ";` | Request spaces around these tokens only when the current rule emits them directly. |
-| `@wrap SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
+| `local @@" " ("+" \| "-") @@" ";` | Request spaces around these tokens only when the current rule emits them directly. |
+| `wrap class SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
 | `Element.closingName <- Element.name;` | Read the right field whenever syntax asks for the left. Ignore the left field as evidence for choosing a branch. Both must be compatible tokens or members of the same enum type. |
 
-Bind field redirections statically in the global block or a rule's common block. Reject a redirection in a guarded block or the `*` fallback. Reject `@local` in the global block because it has no producing rule. A branch can replace common settings for its invocation. Include the active [lexical actions and grouping requests](Specification.md#space-operators-and-request-parentheses) when checking visible tokens. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
+Bind field redirections statically in the global block or a rule's common block. Reject a redirection in a guarded block or the `*` fallback. Reject `local` in the global block because it has no producing rule. A branch can replace common settings for its invocation. Include the active [lexical actions and grouping requests](Specification.md#space-operators-and-request-parentheses) when checking visible tokens. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
 
 ## Declared predicates
 
 Declare each application-defined boolean test once. At every use site the predicate is an ordinary name.
 
 ```text
-@predicate IsEmpty;
-@predicate IsCompact;
+predicate IsEmpty;
+predicate IsCompact;
 
-@printer JObject, JArray
+printer JObject, JArray
 {
-    @indent_newline "\r\n";
-    @indent indentation(multiline);
+    newline "\r\n";
+    indent indentation(multiline);
     multiline = false;
     commaSpace = spaceAfterComma;
 }
@@ -50,17 +50,17 @@ IsCompact                               {}
 
 This version of the [JSON layout](Examples.md#choosing-a-layout) spells out the cases in order. An empty matching block keeps the common settings and ends the search. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
 
-A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `@wrap BinaryExpression(NeedParentheses);` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
+A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `wrap class BinaryExpression(NeedParentheses);` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
 
 ParserGen resolves predicate names from declarations and rejects unknown or ambiguous names. Each predicate becomes a pure virtual `bool` member of the [printer visitor](#the-generated-printer-visitor). Use the most specific common AST base of all its uses. For example, both JSON predicates take `Ptr<JsonNode>` because they apply to `JsonObject` and `JsonArray`. Workflow's `NeedParentheses` takes `Ptr<WfBinaryExpression>`. Require a common type and report incompatible uses at their declarations.
 
 ## Formatting scope
 
-Use at most one `class Name { ... }` per printer to declare the formatter for all entries. With no class declaration, generate an empty formatter. Reject a second class or a nested class. Each [format override](#custom-printing) such as `@format Module;` refers to an AST class or one of its fields. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
+Use at most one `class Name { ... }` per printer to declare the formatter for all entries. With no class declaration, generate an empty formatter. Reject a second class or a nested class. Each [format override](#custom-printing) such as `format Module;` refers to an AST class or one of its fields. Ordinary fields are visible to callers and remain unchanged throughout the print. An `internal` field is private to the generated printer. It starts with its declared default at the root.
 
-Collect top-level declarations in any order, then resolve their names. Accept at most one [global block](Specification.md#share-defaults-across-entries) per printer. Run it once for each public entry call after initializing the fields, before resolving replacements at the root. Its position among the declarations has no effect. Directives such as `@wrap BinaryExpression(NeedParentheses);` install a policy. Evaluate the predicate later on the matching node.
+Collect top-level declarations in any order, then resolve their names. Accept at most one [global block](Specification.md#share-defaults-across-entries) per printer. Run it once for each public entry call after initializing the fields, before resolving replacements at the root. Its position among the declarations has no effect. Directives such as `wrap class BinaryExpression(NeedParentheses);` install a policy. Evaluate the predicate later on the matching node.
 
-1. Inherit the caller's fields, directives and lexical rules except those marked `@local`. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
+1. Inherit the caller's fields, directives and lexical rules except those marked `local`. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
 2. Run the rule's common block in source order. Assignments take effect immediately. A rule that needs a value from its parent can simply leave the field untouched.
 3. Test guards in order against the updated fields and the resulting node. Apply the first matching block. If none matches, apply the fallback when present. Missing blocks have no effect.
 4. Select and emit the clause with the resulting settings. Child calls inherit them and can make their own decisions.
@@ -80,7 +80,7 @@ The ordering follows the idea of [grammar switches](../../../.github/KnowledgeBa
 
 ## Lexical formatting
 
-Write lexical rules alongside directives and assignments. The bare block below supplies defaults for all entries. A lexical rule inside `@printer` follows its [formatting scope](#formatting-scope). The [complete Workflow sample](Workflow.md#printertxt) shares a single operator pattern across ten rules.
+Write lexical rules alongside directives and assignments. The bare block below supplies defaults for all entries. A lexical rule inside `printer` follows its [formatting scope](#formatting-scope). The [complete Workflow sample](Workflow.md#printertxt) shares a single operator pattern across ten rules.
 
 ```text
 {
@@ -92,16 +92,17 @@ Write lexical rules alongside directives and assignments. The bare block below s
     @@" " "not" "in";
 }
 
-@printer _Exp2, _Exp3
+printer _Exp2, _Exp3
 {
-    @local @@" " ("*" | "/" | "%" | "+" | "-") @@" ";
+    local @@" " ("*" | "/" | "%" | "+" | "-") @@" ";
 }
 ```
 
 ### Compile patterns into gap rules
 
+- At the start of a lexical rule, prefer the `local` modifier with `+['local':local]`. A one-choice pattern such as [`(local)`](Specification.md#restrict-a-pattern-to-one-rule-invocation) matches the token kind named `local` without changing the rule's scope.
 - A single action divides a pattern into left and right context. `@@NAME` or `@@"text"` inserts one [output token](#explicit-output-tokens). `@@!` ends the search with no insertion.
-- Two actions surround one nonempty pattern. Expand `@local @@" " "+" @@" ";` in place into `@local @@" " "+";` and `@local "+" @@" ";` in that order. Both keep the same scope and source location. Evaluate the gaps independently.
+- Two actions surround one nonempty pattern. Expand `local @@" " "+" @@" ";` in place into `local @@" " "+";` and `local "+" @@" ";` in that order. Both keep the same scope and source location. Evaluate the gaps independently.
 - Each context is a sequence of token names, quoted spellings or alternatives such as `("if" | "new")`. A group consumes one token. Match the left side against the preceding suffix and the right side against the following prefix. Either side may be empty. Require at least one context token overall.
 - A name matches a lexer token kind. A quoted spelling matches one complete token, so `":"` cannot match part of `"::"`. Context can include parentheses produced by grouping. Patterns never inspect AST fields, split a token or match inside a prepared fragment.
 - Match against the stream **before** lexical insertions. Inserted tokens never trigger another rule. The longest right side bounds the lookahead needed for formatting. There is no gap before the first token or after the last one.
@@ -116,7 +117,7 @@ Keep the invocation that directly emitted each visible token, including those fr
 
 Within each block use source order. **The first eligible match wins**, including `@@!`. The exception above keeps `return;` tight even though a later rule requests a space after `return`. An assignment operator covered by two blocks still gets at most one insertion per gap.
 
-A rule marked `@local` is eligible only at its own invocation, and every token mentioned in the pattern must come directly from that invocation. Unmentioned neighbors may be child tokens. In `a - -b`, `_Exp3` emits the first minus. Its local actions can insert spaces on both sides, but neither can match the unary minus emitted by `_Exp0`. A nested binary expression gets a fresh invocation with its own local rules. The modifier adds no priority within a block.
+A rule marked `local` is eligible only at its own invocation, and every token mentioned in the pattern must come directly from that invocation. Unmentioned neighbors may be child tokens. In `a - -b`, `_Exp3` emits the first minus. Its local actions can insert spaces on both sides, but neither can match the unary minus emitted by `_Exp0`. A nested binary expression gets a fresh invocation with its own local rules. The modifier adds no priority within a block.
 
 A delayed decision may outlive the call that emitted a token. Retain the relevant scope and token origins until the right context is available. Looking only at the active scope when the writer flushes would allow a returned child to change its caller's formatting.
 
@@ -153,7 +154,7 @@ The current layout supplies the line ending and indentation unit. The syntax mar
 
 Each enabled push saves its own unit. If an object pushes two spaces and its child array pushes four, the array items start six spaces in. Popping the array's unit puts the closing bracket back at two spaces, even while the array's layout is still active.
 
-In `Printer.txt`, `@indent unit(flag);` sets the indentation unit and the default flag for the three hints. Omit `(flag)` to enable them unconditionally by default. In `Syntax.txt`, each hint can override that default with a condition in parentheses. Resolve the flag in the current [formatting scope](#formatting-scope) when the hint runs. A false condition skips only that hint.
+In `Printer.txt`, `indent unit(flag);` sets the indentation unit and the default flag for the three hints. Omit `(flag)` to enable them unconditionally by default. In `Syntax.txt`, each hint can override that default with a condition in parentheses. Resolve the flag in the current [formatting scope](#formatting-scope) when the hint runs. A false condition skips only that hint.
 
 For example, expanding the default in [`JArray`](Examples.md#placing-spaces-and-line-breaks) gives the following equivalent clause.
 
@@ -187,7 +188,7 @@ Execute the separator only between successive items, exactly once per gap. Empty
 
 `@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a nonempty spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With [Workflow's](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
 
-Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `@wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
+Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a `wrap class` directive. A false condition leaves [required grouping](#parentheses) intact.
 
 ### Checking indentation balance
 
@@ -200,14 +201,14 @@ For example, `{@indent_push JValue:items ; ","} @indent_pop` must fail generatio
 ## Desugaring
 
 ```text
-@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseStatement.expandedStatement;
-@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
-@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseStatement.expandedStatement;
+desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 ```
 
-Each declaration names an AST class and an AST field. It applies to instances of that class and its subclasses. The field name comes directly from the AST definition. A grammar with a field named `Expand` could write `@desugar VirtualCfeExpression.Expand;`. Workflow calls its field [`expandedExpression`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/ExpressionsVirtual.txt).
+Each declaration names an AST class and an AST field. It applies to instances of that class and its subclasses. The field name comes directly from the AST definition. A grammar with a field named `Expand` could write `desugar VirtualCfeExpression.Expand;`. Workflow calls its field [`expandedExpression`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/ExpressionsVirtual.txt).
 
 The optional argument names a boolean formatting field. Omit it to enable the declaration unconditionally. When disabled, leave the node alone. When enabled, the field type determines what happens.
 
@@ -227,7 +228,7 @@ Work on [validated grammar rules](../../SyntaxValidation.md) after switch specia
 Start with **the requested rule and the node selected by desugaring**. Retain [the surrounding syntax](Algorithm.md#checking-a-child-in-context) when a child can take tokens from its parent. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
-2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `@desugar`.
+2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `desugar`.
 3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
 4. Among safe completions of each choice, apply [`@prefer` and the optional default](Algorithm.md#applying-printer-preferences) from the outside in. A marked clause or arm wins when available. An unmarked optional disappears when both paths are safe and their effective fields and list positions agree at the exit. `[@prefer ...]` requests presence. Parser priorities `+[]` and `-[]` still govern parsing.
 5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Within each surviving form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
@@ -258,7 +259,9 @@ The [local lexical rule](Workflow.md#spacing) recognizes the minus emitted by th
 
 `_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
 
-For this ladder, choose the direct path when available. If the position requires grouping or a `@wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
+Resolve the name in `wrap class C;` against AST classes. A block sets the scope of the request. Any rule in that scope can produce the matching node. In [InstanceQuery](Examples.md#instancequery), the request on `QueryRoot` covers `SetQuery` instances from both `Query1` and `Query2`.
+
+For this ladder, choose the direct path when available. If the position requires grouping or a `wrap class` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
 
 Keep competing placements when direct reachability leaves a forward ambiguity. The Workflow grammar admits two trees for `a in b and c` and the parser rejects the ambiguity. The [infix algorithm](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) chooses `(a in b) and c` or `a in (b and c)` from the target tree. Enclosing the whole expression helps neither.
 
@@ -267,16 +270,16 @@ The same [context check for a preferred optional](Algorithm.md#dangling-else-wit
 ## Custom printing
 
 ```text
-@format Module;
-@format NamespaceDeclaration.declarations;
+format Module;
+format NamespaceDeclaration.declarations;
 ```
 
-Each `@format` declaration ending in `;` asks for one application override. The selector determines the C++ member name and argument type.
+Each `format` declaration ending in `;` asks for one application override. The selector determines the C++ member name and argument type.
 
-- `@format Class;` delegates the node's output to `FormatClass`. It covers derived nodes. The visitor retains the incoming rule, indentation and formatting scope, and places the writer's node markers around the override.
-- `@format Class.field;` delegates the repetition for that array to `FormatClassField`. Pass the owning node so the application can inspect siblings or consult a side table. The containing clause retains its other tokens and hints. For example, [`@format Array.items;`](Examples.md#a-layout-decision-that-requires-c) leaves both brackets to `JArray`.
+- `format Class;` delegates the node's output to `FormatClass`. It covers derived nodes. The visitor retains the incoming rule, indentation and formatting scope, and places the writer's node markers around the override.
+- `format Class.field;` delegates the repetition for that array to `FormatClassField`. Pass the owning node so the application can inspect siblings or consult a side table. The containing clause retains its other tokens and hints. For example, [`format Array.items;`](Examples.md#a-layout-decision-that-requires-c) leaves both brackets to `JArray`.
 
-Resolve selectors against the effective node after `@desugar`. Diagnose ambiguous overrides, collisions in generated names and fields that cannot identify a repetition. One choice such as the [split across two loops](Algorithm.md#several-safe-spellings) can require a whole-node override.
+Resolve selectors against the effective node after `desugar`. Diagnose ambiguous overrides, collisions in generated names and fields that cannot identify a repetition. One choice such as the [split across two loops](Algorithm.md#several-safe-spellings) can require a whole-node override.
 
 ### The generated printer visitor
 
@@ -329,7 +332,7 @@ The owner pointer still refers to the original AST. Use a protected list helper 
 
 Generate a protected `Format…Default` helper whenever the corresponding body has a valid generated plan. It bypasses only the current override, reusing the current scope and open range. Child calls dispatch normally, even to another occurrence of the same override. Calling the public entry on the current node would re-enter the override. Where a decision such as an unknown split between two repetitions of one field blocks the default, expose the usable child printers and let the override supply the missing decision.
 
-Select a plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Predicates may guide planning and must be free of output and side effects. An enabled `@desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
+Select a plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Predicates may guide planning and must be free of output and side effects. An enabled `desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
 
 Keep the existing AST `Accept` and `Visit` signatures. The printer can hold the owning pointer while dispatching through those interfaces. A standalone class such as [`WfModule`](../../../Test/Source/BuiltIn-Workflow/Generated/WorkflowAst.h#L1419) needs only the generated entry to reach `FormatModule`.
 

@@ -27,7 +27,7 @@ Take the JSON [AST](../../../Source/Json/Syntax/Ast.txt), [lexer](../../../Sourc
 Put this one line in `Printer.txt`.
 
 ```text
-@public @printer JValue;
+@public printer JValue;
 ```
 
 Run `GlrParserGen.exe Parser.xml` and compile the generated `Json_Printer.cpp` alongside the other generated files. With `Json` as the parser name and AST class prefix, the following code writes `[1.00,true]`.
@@ -217,30 +217,31 @@ Parsing erases the printer annotations. A printer-only separator also loses its 
 
 ### Printer.txt
 
-Every name after `@printer` refers to a syntax rule. Use AST class names for `@format` overrides, `@desugar` and `@wrap`. Put shared defaults in a single top-level block and choose exceptions in rule layouts.
+In `Printer.txt`, keep `@public` on exported entries and use `@@` and `@@!` for lexical actions. Write `indent` here to configure the `@indent` hints in `Syntax.txt`. Each name after `printer` refers to a syntax rule. The `format`, `desugar` and `wrap class` directives select AST classes.
 
 | Declaration or block | Effect | Learn more |
 | --- | --- | --- |
-| `@public @printer R, S;` | Export `WriteR` and `WriteS`. | [Entries](#export-entries-and-select-a-layout) |
-| `@printer R, S { ... }` | Apply a common block on each call. Prefix with `@public` to export the rules too. | [Common blocks](#run-the-common-block-before-testing-guards) |
-| `@printer R { ... } test { ... } other { ... } * { ... }` | Select the first matching branch after the optional common block. The fallback is optional. | [Branches](#run-the-common-block-before-testing-guards) |
+| `@public printer R, S;` | Export `WriteR` and `WriteS`. | [Entries](#export-entries-and-select-a-layout) |
+| `printer R, S { ... }` | Apply a common block on each call. Prefix with `@public` to export the rules too. | [Common blocks](#run-the-common-block-before-testing-guards) |
+| `printer R { ... } test { ... } other { ... } * { ... }` | Select the first matching branch after the optional common block. The fallback is optional. | [Branches](#run-the-common-block-before-testing-guards) |
 | `enum Mode { Inline, Auto, }` | Define an option type. | [Enums](#declare-options-guards-and-predicates) |
 | `class F { ... }` | Declare the optional formatter shared by all entries. | [Formatter](#declare-options-guards-and-predicates) |
 | `var mode : Mode = Auto;` | Expose a read-only setting to the printer. | [Options](#declare-options-guards-and-predicates) |
-| `@internal var multiline : bool = false;` | Give a private field its root default. | [Private fields](#assign-a-local-field) |
-| `@predicate IsCompact;` | Request a boolean member on the visitor. | [Predicates](#implement-a-predicate) |
+| `internal var multiline : bool = false;` | Give a private field its root default. | [Private fields](#assign-a-local-field) |
+| `predicate IsCompact;` | Request a boolean member on the visitor. | [Predicates](#implement-a-predicate) |
 | `{ ... }` at file scope | Supply shared defaults for every entry. The block is optional. | [Global block](#share-defaults-across-entries) |
-| `@desugar C.field;`, `@desugar C.field(flag);` | Replace one node or splice an array before syntax selection. | [Expansion](#follow-an-expansion-before-choosing-a-rule) |
-| `@format C;`, `@format C.field;` | Delegate a node or a repetition to C++. | [Overrides](#delegate-output-to-c) |
+| `desugar C.field;`, `desugar C.field(flag);` | Replace one node or splice an array before syntax selection. | [Expansion](#follow-an-expansion-before-choosing-a-rule) |
+| `format C;`, `format C.field;` | Delegate a node or a repetition to C++. | [Overrides](#delegate-output-to-c) |
 
 | Statement or expression | Effect | Learn more |
 | --- | --- | --- |
 | `multiline = false;`, `commaSpace = spaceAfterComma;` | Assign a literal or copy a field into an internal field. | [Assignments](#assign-a-local-field) |
 | `mode == Auto && !IsCompact` | Test fields, predicates and enum values with `!`, `&&`, `\|\|` and grouping. | [Guards](#declare-options-guards-and-predicates) |
-| `@indent_newline "\r\n";` | Set the line ending. | [Line endings](#place-line-breaks-and-indentation) |
-| `@indent "  ";`, `@indent indentation(multiline);` | Set the unit and optional default condition for indentation hints. | [Indentation](#place-line-breaks-and-indentation) |
-| `@local @@" " ("+" \| "-") @@" ";` | Match only tokens emitted directly by the current rule invocation. | [Local matching](#restrict-a-pattern-to-one-rule-invocation) |
-| `@wrap SetQuery;`, `@wrap BinaryExpression(NeedParentheses);` | Request a legal grouping pair, optionally by flag or predicate. | [Grouping](#request-grouping-with-wrap) |
+| `newline "\r\n";` | Set the line ending. | [Line endings](#place-line-breaks-and-indentation) |
+| `indent "  ";`, `indent indentation(multiline);` | Set the unit and optional default condition for indentation hints. | [Indentation](#place-line-breaks-and-indentation) |
+| `local @@" " ("+" \| "-") @@" ";` | Match only tokens emitted directly by the current rule invocation. | [Local matching](#restrict-a-pattern-to-one-rule-invocation) |
+| `(local) "," @@" ";` | Match a token named `local` followed by a comma. | [Token names](#restrict-a-pattern-to-one-rule-invocation) |
+| `wrap class SetQuery;`, `wrap class BinaryExpression(NeedParentheses);` | Request one legal grouping pair around a node of the named AST class, optionally by flag or predicate. | [Grouping](#request-grouping-with-wrap-class) |
 | `Element.closingName <- Element.name;` | Read a different field for the requested spelling. | [Field redirection](#redirect-a-field-and-prefer-a-spelling) |
 | `"," @@" ";`, `("return" \| "raise") @@! ";";` | Match token context and insert or suppress output. Child calls inherit these rules. | [Patterns and actions](#set-lexical-defaults-and-override-one-gap) |
 | `@@" " "=" @@" ";` | Request separate actions before and after a pattern. | [Two actions](#write-a-pattern-once-for-both-sides) |
@@ -321,19 +322,10 @@ In `Syntax0`, replace `"(" !Syntax ")"` with `"(" Syntax:syntax ")" as SyntaxGro
 
 ### Lexer for Printer.txt
 
-Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. The three bare keywords `class`, `enum` and `var` already belong to the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). The fallback marker `*` leaves `else` available as a guard name.
+Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. Keep the fixed tokens `@public`, `class`, `enum` and `var` from the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). The other directive names are identifiers.
 
 ```LEXER
-ATT_FORMAT:@format
-ATT_INTERNAL:@internal
-ATT_PREDICATE:@predicate
 ATT_PUBLIC:@public
-ATT_PRINTER:@printer
-ATT_LOCAL:@local
-ATT_DESUGAR:@desugar
-ATT_INDENT_NEWLINE:@indent_newline
-ATT_INDENT:@indent
-ATT_WRAP:@wrap
 SUPPRESS:@@!
 EMIT:@@
 CLASS:class
@@ -361,9 +353,9 @@ discard SPACE:/s+
 discard COMMENT:////[^/r/n]*
 ```
 
-The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `@indent_newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
+The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
 
-Names such as `struct`, `else` and `wrap` are ordinary identifiers. For example, `@printer wrap { use.for <- use.if; }` refers to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback in a layout. A quoted `"*"` in a lexical pattern matches the target language's asterisk token.
+The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
 
 ### AST for Printer.txt
 
@@ -439,20 +431,20 @@ Use the following rules together in one syntax file. The partial rule `Head` fil
 NameItem ::= ID:value as Name ;
 
 FieldItem
-    ::= [ATT_INTERNAL:hidden] "var" ID:name ":" ID:typeName "="
+    ::= ['internal':hidden] "var" ID:name ":" ID:typeName "="
         (ID:initial | STRING:initial) ";" as Field
     ;
 
 Head
-    ::= "@printer" NameItem:rules {"," NameItem:rules} as partial Layout
+    ::= 'printer' NameItem:rules {"," NameItem:rules} as partial Layout
     ;
 
 Declaration
     ::= "enum" ID:name "{" NameItem:items {"," NameItem:items} [","] "}" as EnumDecl
     ::= "class" ID:name "{" {FieldItem:fields} "}" as Options
-    ::= "@format" ID:owner ["." ID:field] ";" as Override
-    ::= "@predicate" ID:name ";" as Predicate
-    ::= "@desugar" ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
+    ::= 'format' ID:owner ["." ID:field] ";" as Override
+    ::= 'predicate' ID:name ";" as Predicate
+    ::= 'desugar' ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
     ::= Body:body as Global
     ::= ATT_PUBLIC:visibility Head ";" as Layout
     ::= [ATT_PUBLIC:visibility] Head Body:common as Layout
@@ -484,12 +476,12 @@ Member ::= ID:owner "." ID:field as FieldRef ;
 
 Item
     ::= ID:name "=" (ID:value | STRING:value) ";" as Assignment
-    ::= "@indent_newline" STRING:text ";" as Newline
-    ::= "@indent" (ID:unit | STRING:unit) ["(" ID:flag ")"] ";" as Indent
-    ::= "@wrap" ID:owner ["(" ID:test ")"] ";" as Wrap
+    ::= 'newline' STRING:text ";" as Newline
+    ::= 'indent' (ID:unit | STRING:unit) ["(" ID:flag ")"] ";" as Indent
+    ::= 'wrap' "class" ID:owner ["(" ID:test ")"] ";" as Wrap
     ::= Member:target "<-" Member:source ";" as Redirect
-    ::= [ATT_LOCAL:local] {Context:left} Insert:action {Context:right} ";" as Gap
-    ::= [ATT_LOCAL:local] Insert:action Context:right {Context:right} Insert:trailing ";" as Gap
+    ::= +['local':local] {Context:left} Insert:action {Context:right} ";" as Gap
+    ::= +['local':local] Insert:action Context:right {Context:right} Insert:trailing ";" as Gap
     ;
 
 MatchWord ::= (ID:spelling | STRING:spelling) as Word ;
@@ -505,11 +497,11 @@ Insert
     ;
 ```
 
-All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third permits one final `*` block after at least one guard. Both `@printer JArray * {}` and `@printer JArray {} * {}` are syntax errors. Empty blocks are legal. An empty matching branch still stops the search.
+All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third permits one final `*` block after at least one guard. Both `printer JArray * {}` and `printer JArray {} * {}` are syntax errors. Empty blocks are legal. An empty matching branch still stops the search.
 
-A standalone `Body` builds a `Global`. The same `Item` rule accepts assignments, directives and lexical rules at file scope and in every layout block. For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. For `@local @@" " "+" @@" ";`, `local` is present, `right` holds the operator, and `action` and `trailing` describe the two insertions. A lexical action never takes a flag. Parentheses after it describe token context.
+A standalone `Body` builds a `Global`. The same `Item` rule accepts assignments, directives and lexical rules at file scope and in every layout block. For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. For `local @@" " "+" @@" ";`, `local` is present, `right` holds the operator, and `action` and `trailing` describe the two insertions. A lexical action never takes a flag. Parentheses after it describe token context.
 
-The grammar accepts `class`, `enum`, standalone blocks and `@printer` declarations in any order, including repetitions. Binding collects the declarations before resolving references. It checks for duplicate definitions, a second formatter class or global block, unknown rule names, incompatible types and unreachable targets. A class name alone never satisfies a rule reference. For example, Workflow defines an AST class named `BinaryExpression` but no rule of that name. For example, `@@!;` parses as an item but lacks context. The [scope rules](#share-defaults-across-entries) also require binding.
+The grammar accepts `class`, `enum`, standalone blocks and `printer` declarations in any order, including repetitions. Binding collects the declarations before resolving references. It checks for duplicate definitions, a second formatter class or global block, unknown rule names, incompatible types and unreachable targets. Workflow defines an AST class named `BinaryExpression` but no rule of that name. Binding accepts `wrap class BinaryExpression;` inside a block and rejects `printer BinaryExpression {}`. It also rejects `@@!;` on its own because the pattern lacks context. The [scope rules](#share-defaults-across-entries) also require binding.
 
 ## Use each construct
 
@@ -526,18 +518,18 @@ class JsonFormatting
     var indentation : string = "  ";
     var spaceAfterComma : bool = true;
 
-    @internal var multiline : bool = false;
-    @internal var commaSpace : bool = false;
+    internal var multiline : bool = false;
+    internal var commaSpace : bool = false;
 }
 
-@predicate IsEmpty;
+predicate IsEmpty;
 
-@public @printer JValue;
+@public printer JValue;
 
-@printer JArray
+printer JArray
 {
-    @indent_newline "\r\n";
-    @indent indentation(multiline);
+    newline "\r\n";
+    indent indentation(multiline);
     multiline = expandArrays;
     commaSpace = spaceAfterComma;
 }
@@ -551,7 +543,7 @@ multiline
 }
 ```
 
-`@public @printer JValue;` generates `WriteJValue` and the code for its reachable rules. A printing entry must produce a node. A partial rule only writes to its caller. `@printer JArray` configures every call to `JArray`, including nested arrays, without exporting `WriteJArray`. Add `@public` before that declaration to expose `WriteJArray` too. The modifier applies to every rule in a comma-separated list and leaves the layout unchanged.
+`@public printer JValue;` generates `WriteJValue` and the code for its reachable rules. A printing entry must produce a node. A partial rule only writes to its caller. `printer JArray` configures every call to `JArray`, including nested arrays, without exporting `WriteJArray`. Add `@public` before that declaration to expose `WriteJArray` too. The modifier applies to every rule in a comma-separated list and leaves the layout unchanged.
 
 The first block runs on every array. **Guards see the values just assigned by this block.** When `expandArrays` is false, both guards fail without calling `IsEmpty`. When it is true, an empty array takes the first branch and stays on one line. A nonempty array takes the second branch and drops the space after each comma because a line break follows.
 
@@ -582,14 +574,14 @@ The empty child temporarily sets `multiline` to false. Its caller recovers `mult
 
 ### Share defaults across entries
 
-A bare block in `Printer.txt` supplies defaults to all public entries. A block with only lexical rules sets token spacing for the entire printer. It can also hold indentation settings, assignments to private fields, `@wrap` and field redirections. Here the same settings apply to both a complete Workflow expression and a standalone statement.
+A bare block in `Printer.txt` supplies defaults to all public entries. A block with only lexical rules sets token spacing for the entire printer. It can also hold indentation settings, assignments to private fields, `wrap class` and field redirections. Here the same settings apply to both a complete Workflow expression and a standalone statement.
 
 ```text
-@public @printer _Expression, _Statement;
+@public printer _Expression, _Statement;
 
 {
-    @indent_newline "\r\n";
-    @indent "    ";
+    newline "\r\n";
+    indent "    ";
     "return" @@! ";";
     "return" @@" ";
     "," @@" ";
@@ -600,24 +592,24 @@ The semicolon ends the entry declaration. The following braces form a separate d
 
 ### Run the common block before testing guards
 
-A layout can have a common block alone, guarded blocks alone or both. End every assignment, directive and lexical rule with `;`. Each block can mix [assignments](#assign-a-local-field), lexical rules, `@indent_newline`, `@indent` and `@wrap`. Put [field redirections](#redirect-a-field-and-prefer-a-spelling) in the global block or a rule's common block so the compiler can determine the field mapping without evaluating guards.
+A layout can have a common block alone, guarded blocks alone or both. End every assignment, directive and lexical rule with `;`. Each block can mix [assignments](#assign-a-local-field), lexical rules, `newline`, `indent` and `wrap class`. Put [field redirections](#redirect-a-field-and-prefer-a-spelling) in the global block or a rule's common block so the compiler can determine the field mapping without evaluating guards.
 
 1. Inherit the caller's formatting. At the root use the settings prepared by the global block.
 2. Execute the common block in source order if present.
 3. Test the guards in order. Run only the first matching block. If no guard matches, run the final `*` block if present or keep the settings from step 2.
-4. Print with the resulting settings. Children inherit them except for `@local` rules. Restore the caller's settings on return.
+4. Print with the resulting settings. Children inherit them except for `local` rules. Restore the caller's settings on return.
 
 For example, replace both printer declarations above with the following to let the calling rule `JValue` decide whether a nonempty array spans lines.
 
 ```text
-@public @printer JValue
+@public printer JValue
 {
     multiline = expandArrays;
 }
 
-@printer JArray
+printer JArray
 {
-    @indent indentation(multiline);
+    indent indentation(multiline);
 }
 multiline && !IsEmpty
 {
@@ -643,31 +635,31 @@ class JsonFormatting
 {
     var mode : Mode = Auto;
     var indentation : string = "  ";
-    @internal var multiline : bool = false;
+    internal var multiline : bool = false;
 }
 
-@predicate IsCompact;
+predicate IsCompact;
 
-@printer JObject, JArray
+printer JObject, JArray
     mode == Auto && !IsCompact { multiline = true; }
     *                          { multiline = false; }
 ```
 
 Each `var` has a type and a default. Use `bool`, `string` or a declared enum. The public fields are read-only during printing. Here the guard tests an enum setting and a predicate. A boolean field also works as a guard. Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right. In `Inline` mode the printer never calls `IsCompact`.
 
-`@predicate Name;` asks the application to inspect the current node. Use the name without arguments. Keep the test deterministic and free of output or side effects. The compiler resolves the [member's node type](#implement-a-predicate) from all uses and rejects unknown or conflicting names.
+`predicate Name;` asks the application to inspect the current node. Use the name without arguments. Keep the test deterministic and free of output or side effects. The compiler resolves the [member's node type](#implement-a-predicate) from all uses and rejects unknown or conflicting names.
 
 ### Assign a local field
 
-In the [array printer](#export-entries-and-select-a-layout), `multiline = expandArrays;` copies a public option into a private field and `multiline = false;` overrides it for an empty array. The left side must be a field declared with `@internal var`. The right side is a compatible field or a literal of the declared type. Each assignment reads the current values and takes effect immediately. The next assignment or guard sees the change. The caller recovers its own values on return.
+In the [array printer](#export-entries-and-select-a-layout), `multiline = expandArrays;` copies a public option into a private field and `multiline = false;` overrides it for an empty array. The left side must be a field declared with `internal var`. The right side is a compatible field or a literal of the declared type. Each assignment reads the current values and takes effect immediately. The next assignment or guard sees the change. The caller recovers its own values on return.
 
 A [field redirection](#redirect-a-field-and-prefer-a-spelling) such as `Element.closingName <- Element.name;` controls which AST value supplies a spelling. It never assigns to the node.
 
 ### Place line breaks and indentation
 
-In `Printer.txt`, `@indent_newline "\r\n";` sets the line ending. `@indent "  ";` selects two spaces per new level. `@indent indentation(multiline);` reads the unit from a string field and supplies a default boolean condition for all three hints in `Syntax.txt`. The built-in defaults are CRLF, four spaces and an unconditional break when requested. Line endings and nonempty units must lex as discarded whitespace.
+In `Printer.txt`, `newline "\r\n";` sets the line ending. `indent "  ";` selects two spaces per new level. `indent indentation(multiline);` reads the unit from a string field and supplies a default boolean condition for all three hints in `Syntax.txt`. The built-in defaults are CRLF, four spaces and an unconditional break when requested. Line endings and nonempty units must lex as discarded whitespace.
 
-A bare hint reads its default flag when it runs. This lets the common block declare `@indent indentation(multiline);` before assigning `multiline`. Omitting `(multiline)` enables the hints unconditionally by default. A flag on an individual hint replaces the default.
+A bare hint reads its default flag when it runs. This lets the common block declare `indent indentation(multiline);` before assigning `multiline`. Omitting `(multiline)` enables the hints unconditionally by default. A flag on an individual hint replaces the default.
 
 | Hint | Change in depth | Characters written |
 | --- | --- | --- |
@@ -708,7 +700,7 @@ Write lexical rules directly in a block. Here a global block sets the defaults a
     @@" " "not" "in";
 }
 
-@printer _Type
+printer _Type
 {
     "," @@!;
 }
@@ -729,16 +721,16 @@ A statement with two actions places them at opposite ends of one nonempty patter
 ":" @@" ";
 ```
 
-Each action competes independently at its own gap. A suppression or line break on one side leaves the other side available. Both rules keep the original scope, including any `@local` modifier. No formatter needs to recognize an operator or infer how many operands a clause has.
+Each action competes independently at its own gap. A suppression or line break on one side leaves the other side available. Both rules keep the original scope, including any `local` modifier. No formatter needs to recognize an operator or infer how many operands a clause has.
 
 #### Restrict a pattern to one rule invocation
 
-By default, a lexical rule applies throughout the subtree. Prefix it with `@local` to require that **every token in its pattern** come directly from this invocation of the named syntax rule. The token across the gap can come from an operand when the pattern does not mention that token. `@local` changes eligibility only. Source order within the block still decides priority.
+By default, a lexical rule applies throughout the subtree. Prefix it with `local` to require that **every token in its pattern** come directly from this invocation of the named syntax rule. The token across the gap can come from an operand when the pattern does not mention that token. `local` changes eligibility only. Source order within the block still decides priority.
 
 ```text
-@printer _Exp3
+printer _Exp3
 {
-    @local @@" " ("+" | "-") @@" ";
+    local @@" " ("+" | "-") @@" ";
 }
 ```
 
@@ -751,7 +743,18 @@ In [Workflow](Workflow.md#spacing), `_Exp3` writes a binary minus and `_Exp0` wr
 | `a[-b]` | Neither indexing nor unary negation writes a binary minus. |
 | `a[b - c]` | The nested `_Exp3` applies its own local rule. |
 
-Use `@local` only on lexical rules inside a rule layout. The compiler rejects `@local` in the global block because it has no rule invocation of its own to supply tokens. The [full Workflow declaration](Workflow.md#printertxt) lists the ten relevant rules together and the 21 operator spellings once.
+Use `local` only on lexical rules inside a rule layout. The compiler rejects `local` in the global block because it has no rule invocation of its own to supply tokens. The [full Workflow declaration](Workflow.md#printertxt) lists the ten relevant rules together and the 21 operator spellings once.
+
+At the beginning of a lexical rule, `+['local':local]` prefers the modifier when both readings parse. To match a token named `local` in that position, write `(local)`. The `Context` production allows zero repetitions of `{"|" MatchWord:choices}`, so `(NAME)` and `NAME` both build a `Pattern` with one choice. Compare these two alternatives for a rule layout.
+
+```text
+local "," @@" ";
+(local) "," @@" ";
+```
+
+The first rule adds a space after a comma emitted directly by this invocation. The second adds a space after a comma preceded by a token of kind `local` and follows the usual inheritance rules. The parentheses group the pattern and consume no input tokens of their own.
+
+The parser settles this choice before binding. In `local @@" ";` the modifier leaves the pattern empty, so binding reports the missing context. Write `(local) @@" ";` to request a space after that token.
 
 #### Give explicit syntax hints priority
 
@@ -769,17 +772,17 @@ The final lexer check also runs after `@@!`. For example, joining `var` and `x` 
 
 ### Space operators and request parentheses
 
-The [InstanceQuery printer](Examples.md#instancequery) can specify spacing and grouping independently. `@printer` lists the **syntax rules** that write the operators. `@wrap` names the **AST class** to group.
+The [InstanceQuery printer](Examples.md#instancequery) can specify spacing and grouping independently. `printer` lists the **syntax rules** that write the operators. `wrap class` names the **AST class** to group.
 
 ```text
-@public @printer QueryRoot
+@public printer QueryRoot
 {
-    @wrap SetQuery;
+    wrap class SetQuery;
 }
 
-@printer Query1, Query2
+printer Query1, Query2
 {
-    @local @@" " ("^" | "*" | "+" | "-") @@" ";
+    local @@" " ("^" | "*" | "+" | "-") @@" ";
 }
 ```
 
@@ -787,25 +790,27 @@ The [InstanceQuery printer](Examples.md#instancequery) can specify spacing and g
 | --- | --- | --- |
 | Neither | `/A+/B*/C` | `(/A+/B)*/C` |
 | Local spacing | `/A + /B * /C` | `(/A + /B) * /C` |
-| `@wrap` | `(/A+(/B*/C))` | `((/A+/B)*/C)` |
+| `wrap class` | `(/A+(/B*/C))` | `((/A+/B)*/C)` |
 | Both | `(/A + (/B * /C))` | `((/A + /B) * /C)` |
 
 In `/* * /B` the wildcard comes from `QPrimaryFragment` and the intersection operator comes from `Query1`. Both are the same token kind. Only the second star matches the local pattern. The two spaces follow from the selected rule and token spelling alone.
 
-#### Request grouping with wrap
+#### Request grouping with wrap class
 
-`@wrap SetQuery;` requests one pair around each occurrence of `SetQuery`. ParserGen finds a grouping production such as `"(" !QueryRoot ")"` that returns the same node in the incoming position. A direct path and a grouped path can therefore represent the same tree. The directive chooses the grouped spelling even for the outermost expression. Consume the request once at this occurrence. Following the reuse edge back to `QueryRoot` cannot request another pair for the same node.
+In `wrap class C;`, `class` is required and `C` must name an AST class. The enclosing block controls where the request applies. In this example, `QueryRoot` installs the request and both `Query1` and `Query2` construct `SetQuery`. Each set operation gets one pair, while `/A` passes through both rules unchanged. A bare `wrap;` or `wrap SetQuery;` is a syntax error.
 
-Use `@wrap UnaryExpression(fullParentheses);` for a boolean field or `@wrap BinaryExpression(NeedParentheses);` for a predicate on the particular binary node. The [Workflow predicate](Generation.md#the-generated-printer-visitor) excludes indexing. A false test leaves all required parentheses intact. In the last column above, the inner union always needs parentheses because intersection binds more tightly. A true test adds only the outer pair. If the grammar provides no legal grouping for a requested occurrence, report the unsatisfied request. The directive cannot invent a grouping production.
+ParserGen finds a grouping production such as `"(" !QueryRoot ")"` that returns the same node in the incoming position. A direct path and a grouped path can therefore represent the same tree. The directive chooses the grouped spelling even for the outermost expression. Consume the request once at this occurrence. Following the reuse edge back to `QueryRoot` cannot request another pair for the same node.
+
+Use `wrap class UnaryExpression(fullParentheses);` for a boolean field or `wrap class BinaryExpression(NeedParentheses);` for a predicate on the particular binary node. The [Workflow predicate](Generation.md#the-generated-printer-visitor) excludes indexing. A false test leaves all required parentheses intact. In the last column above, the inner union always needs parentheses because intersection binds more tightly. A true test adds only the outer pair. If the grammar provides no legal grouping for a requested occurrence, report the unsatisfied request. The directive cannot invent a grouping production.
 
 ### Redirect a field and prefer a spelling
 
 In `Printer.txt`, map the destination on the left to its source on the right.
 
 ```text
-@public @printer XDocument, XInstruction, XSubNode;
+@public printer XDocument, XInstruction, XSubNode;
 
-@printer XElement
+printer XElement
 {
     Element.closingName <- Element.name;
 }
@@ -827,14 +832,14 @@ An empty element prints as `<p/>`. With children, only the long arm can consume 
 ### Follow an expansion before choosing a rule
 
 ```text
-@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseStatement.expandedStatement;
-@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
-@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseStatement.expandedStatement;
+desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 ```
 
-`@desugar` applies to the class and its subclasses. The application supplies the fields. The visitor follows them recursively in the inherited formatting scope before running the rule's common block, testing guards, choosing a clause or calling an override. Omit the boolean flag for unconditional expansion. A disabled declaration, null pointer or empty array leaves the original node in place.
+`desugar` applies to the class and its subclasses. The application supplies the fields. The visitor follows them recursively in the inherited formatting scope before running the rule's common block, testing guards, choosing a clause or calling an override. Omit the boolean flag for unconditional expansion. A disabled declaration, null pointer or empty array leaves the original node in place.
 
 - **Pointer.** Keep the requested rule and surrounding context. In `a & $"hi $(name)"`, the format string fits directly. If the analyzer expands it to `"hi " & name`, the right operand requires `a & ("hi " & name)`. A function body can similarly switch from the coroutine-provider arm to the block arm. A caller explicitly requiring `_CoProvider` alone cannot accept a block.
 - **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In `{_Declaration:declarations} [_StateMachine:declarations]` all three can now go to the repetition. The optional suffix disappears. The parent supplies separators, indentation and item order.
@@ -846,15 +851,15 @@ No expansion mutates the input tree. A cycle on the active path is invalid. A sh
 ### Delegate output to C++
 
 ```text
-@format Module;
-@format NamespaceDeclaration.declarations;
+format Module;
+format NamespaceDeclaration.declarations;
 ```
 
-`@format` always requests a C++ override. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
+`format` always requests a C++ override. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
 
 ## Select syntax from the shape of the AST
 
-Work from the selected entry. A successful print must parse under that entry to the requested tree after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Apply declared `<-` redirections and `@desugar` transformations to the target first. Compiler caches have no grammar spelling of their own.
+Work from the selected entry. A successful print must parse under that entry to the requested tree after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Apply declared `<-` redirections and `desugar` transformations to the target first. Compiler caches have no grammar spelling of their own.
 
 ### Read a production backwards
 
@@ -905,7 +910,7 @@ First keep only legal plans for the same effective AST, formatting and context. 
 
 A clause such as `"(" !Expr ")"` returns the same object with no new fields or assignments. This is the evidence that the printer can use it for grouping. A clause that creates a parenthesis node, or modifies the reused object, does not have that property.
 
-For a fixed body and field mapping, satisfy required grouping, `@wrap` and explicit output first. One legal pair around the same occurrence can meet more than one requirement. The compiler then ranks the remaining plans in this order.
+For a fixed body and field mapping, satisfy required grouping, `wrap class` and explicit output first. One legal pair around the same occurrence can meet more than one requirement. The compiler then ranks the remaining plans in this order.
 
 1. Minimize the total number of additional transparent pairs.
 2. Minimize the sum of the sizes of the subtrees enclosed by those pairs, counting AST occurrences including each grouped root.
@@ -1082,7 +1087,7 @@ The predicate receives the most specific common AST base of its uses. Here `JArr
 Add this line to the array printer definition and regenerate.
 
 ```text
-@format Array.items;
+format Array.items;
 ```
 
 `Format` followed by the class name and capitalized field name gives `FormatArrayItems`. It receives the owning array. With this addition `ArrayPrinter` still supplies `IsEmpty` but is now abstract. Instantiate the following subclass to put two values on each line.
@@ -1128,7 +1133,7 @@ The grammar still owns the brackets, push, pop and final line break. The overrid
 | `Format…Default(node)` | Execute the generated body in the current scope and open range, bypassing just this override. Available only when the compiler can derive a complete default. |
 | `PrintModuleDeclarations(node)` and other generated list helpers | Print the planned sequence in the parent context. For custom gaps, use the selected item plans and their origins. |
 
-A whole-node declaration such as `@format Module;` generates `virtual void FormatModule(const WfFormatting& formatter, vl::Ptr<WfModule> node) = 0;`. The [module example](Generation.md#the-generated-printer-visitor) calls `FormatModuleDefault` or writes the header and reuses `PrintModuleDeclarations`. Where a choice prevents generating a default, the usable child printers remain available. Calling the public entry again on the same node would restart dispatch.
+A whole-node declaration such as `format Module;` generates `virtual void FormatModule(const WfFormatting& formatter, vl::Ptr<WfModule> node) = 0;`. The [module example](Generation.md#the-generated-printer-visitor) calls `FormatModuleDefault` or writes the header and reuses `PrintModuleDeclarations`. Where a choice prevents generating a default, the usable child printers remain available. Calling the public entry again on the same node would restart dispatch.
 
 The JSON override can walk `items` directly because the example has no replacements. A Workflow override receives the original owner pointer even when its declaration array has been expanded. Use the generated list plan to preserve the new item count, the selected rules and the original ranges. Each replacement prints its own attributes. A policy that also prints a removed declaration's attributes can use the origin of the first replacement.
 

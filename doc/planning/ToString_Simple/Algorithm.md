@@ -12,7 +12,7 @@ Fix the entry rule, target tree `T` and formatting options. Let `P` be the resul
 
 **The default is `P == T`.** Compare concrete classes, enum and token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. An application that normalizes data must name its target first. For example, [XML](Examples.md#xml) redirects the closing name and the [legacy Workflow range option](Workflow.md#printertxt) deliberately replaces the end boundary. Test these policies against the normalized tree.
 
-With [`@desugar`](#selecting-after-desugaring), `T` is the tree obtained by following the enabled, populated replacement fields at each occurrence. Compare the grammar-owned fields of that tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
+With [`desugar`](#selecting-after-desugaring), `T` is the tree obtained by following the enabled, populated replacement fields at each occurrence. Compare the grammar-owned fields of that tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
 
 | What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ planOccurrence(original, requested, continuation, inherited):
     return plans with the original range markers around the replacement
 ```
 
-Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before `@wrap` tests and `@format` dispatch. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
+Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before testing `wrap class` and dispatching `format` for the effective node. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
 
 Two [Workflow cases](Facts.md#workflow-expansion-fields) illustrate different effects.
 
@@ -174,7 +174,7 @@ Use the effective subtree for operand states and grouping costs. Keep replaced n
 
 ### Splicing an array into its parent
 
-For `@desugar C.children;`, the occurrence being replaced is the **owner** of `children`. If a parent holds `[A, X, D]` and `X.children` holds `[B, C]`, its effective array is `[A, B, C, D]`. The [container check](Diagnostics.md#checking-array-replacements) ensures that every occurrence of this owner has an array to receive the new items.
+For `desugar C.children;`, the occurrence being replaced is the **owner** of `children`. If a parent holds `[A, X, D]` and `X.children` holds `[B, C]`, its effective array is `[A, B, C, D]`. The [container check](Diagnostics.md#checking-array-replacements) ensures that every occurrence of this owner has an array to receive the new items.
 
 ```text
 expandItem(node, inherited, origins):
@@ -439,7 +439,7 @@ For a `Stop` with all four spellings available, the clause selects `end`, the op
 
 Check the effect of an optional **at its boundary**. In `[Item:items] ";" {Item:items}`, moving an element across the semicolon advances a cursor in the optional. The two complete trees can be equal even though the optional contributes an item. The omission default alone cannot select that split.
 
-For a loop, compare the arms anew at each iteration. `{@prefer _StateInput:inputs | _StateDecl:states}` consumes the next input whenever that can lead to a complete plan, then consumes states when the input list runs out. The marker supplies no iteration count. Reject a cycle that can repeatedly emit text without advancing the match. In particular, repeatedly choosing a transparent grouping clause around the same occurrence cannot serve as a termination strategy. Use `@wrap` to request a single extra pair.
+For a loop, compare the arms anew at each iteration. `{@prefer _StateInput:inputs | _StateDecl:states}` consumes the next input whenever that can lead to a complete plan, then consumes states when the input list runs out. The marker supplies no iteration count. Reject a cycle that can repeatedly emit text without advancing the match. In particular, repeatedly choosing a transparent grouping clause around the same occurrence cannot serve as a termination strategy. Use `wrap class` to request a single grouping pair per occurrence.
 
 ## Choosing the fewest grouping pairs
 
@@ -451,7 +451,7 @@ Apply the following order to each occurrence.
 
 The second measure chooses `a + (b in c) + d` above. Both spellings use one pair. One encloses three nodes and the other five. The measure is independent of variable name length, whitespace and grammar source order. The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [empty base-list colon](#the-optional-colon) follows the optional default.
 
-A requested `@wrap` requires a legal group for this occurrence. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
+A `wrap class` directive selects occurrences by AST class. For example, `wrap class SetQuery;` applies to set operations built by either `Query1` or `Query2`. Each selected occurrence needs a legal grouping path in its incoming rule. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
 
 ### A finite algorithm for the infix fragment
 
@@ -559,7 +559,7 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. Apply `@prefer` and the optional default only to eligible paths.
 4. Emit C++ tests and child calls for the resolved cases. Select the plan before calling the writer. Run [lexical formatting](Generation.md#lexical-formatting) and [token boundary checks](Generation.md#output-and-positions) once on the winning output. Send the final text and all node and token markers to the same `ParsingWriter` in order. The writer's range policy never changes plan selection or marker placement. Rejected plans produce no writes or recorder callbacks.
 
-The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `@local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
+The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
 The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 

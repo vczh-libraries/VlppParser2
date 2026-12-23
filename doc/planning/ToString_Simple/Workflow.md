@@ -20,39 +20,39 @@ class WfFormatting
 }
 
 // Request extra parentheses in the legacy style, except for indexing.
-@predicate NeedParentheses;
+predicate NeedParentheses;
 
 // Follow a non-null replacement in the same slot.
-@desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
-@desugar VirtualCseStatement.expandedStatement(printExpandedStatement);
+desugar VirtualCfeExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
+desugar VirtualCseStatement.expandedStatement(printExpandedStatement);
 
 // Splice nonempty expansions into the enclosing declaration list.
-@desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
-@desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 
 // Separate state machine entries with blank lines and match legacy parameter output.
-@format StateMachineDeclaration;
+format StateMachineDeclaration;
 
 // Match the old constructor parameter output.
-@format ConstructorDeclaration;
+format ConstructorDeclaration;
 // Leave a blank line between members.
-@format ClassDeclaration;
+format ClassDeclaration;
 
 // Only the list needs an extra unindented line break between declarations.
-@format NamespaceDeclaration.declarations;
-@format NewInterfaceExpression.declarations;
+format NamespaceDeclaration.declarations;
+format NewInterfaceExpression.declarations;
 // Apply the caller's base indentation to content lines and leave blank lines and EOF clean.
-@format Module;
+format Module;
 
 {
-    @indent_newline "\r\n";
-    @indent "    ";
+    newline "\r\n";
+    indent "    ";
 
-    @wrap UnaryExpression(fullParentheses);
-    @wrap BinaryExpression(NeedParentheses);
-    @wrap TypeCastingExpression(fullParentheses);
-    @wrap ExpectedTypeCastExpression(fullParentheses);
+    wrap class UnaryExpression(fullParentheses);
+    wrap class BinaryExpression(NeedParentheses);
+    wrap class TypeCastingExpression(fullParentheses);
+    wrap class ExpectedTypeCastExpression(fullParentheses);
 
     RangeExpression.endBoundary <- RangeExpression.beginBoundary;
 
@@ -71,12 +71,12 @@ class WfFormatting
     ("$goto_state" | "$push_state" | "$state_input" | "$state" | "$interface") @@" ";
 }
 
-@public @printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module;
+@public printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module;
 
-@printer _Exp1, _Exp2, _Exp3, _Exp4, _Exp5,
-         _Exp6, _Exp7, _Exp8, _Exp9, _Exp11
+printer _Exp1, _Exp2, _Exp3, _Exp4, _Exp5,
+        _Exp6, _Exp7, _Exp8, _Exp9, _Exp11
 {
-    @local @@" " (
+    local @@" " (
         "^" | "*" | "/" | "%" |
         "+" | "-" | "&" | "|" |
         "shl" | "shr" |
@@ -86,11 +86,11 @@ class WfFormatting
 }
 ```
 
-`class WfFormatting` declares the shared options. Each `@format` declaration requests an application override. The single top-level block sets up indentation, grouping, field redirection and lexical formatting for every entry. `@public @printer` exports six methods. The other `@printer` declaration names ten [expression rules](#expressions) and adds no public methods.
+`class WfFormatting` declares the shared options. Each `format` declaration requests an application override. The single top-level block sets up indentation, grouping, field redirection and lexical formatting for every entry. `@public printer` exports six methods. The other `printer` declaration names ten [expression rules](#expressions) and adds no public methods.
 
-The two `@@" "` actions in the `@local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The printer never needs to infer an operator from the shape of `BinaryExpression`.
+The two `@@" "` actions in the `local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The printer never needs to infer an operator from the shape of `BinaryExpression`.
 
-`@wrap` asks for an extra grouping pair around an occurrence of the named class when its flag or predicate is true. `NeedParentheses` tests `fullParentheses` and excludes `Index`. An operand that already needs parentheses gets just one pair. With `fullParentheses` off, the grammar still requires the inner pair in `a - (b - c)`.
+Both the weak cast in `_ExpPrimitive` and the strong cast in `_Exp0` construct a `TypeCastingExpression`. A single `wrap class TypeCastingExpression(fullParentheses);` requests parentheses for both when the flag is on. For `BinaryExpression`, `NeedParentheses` tests `fullParentheses` and excludes `Index`. An operand that already needs parentheses gets just one pair. With `fullParentheses` off, the grammar still requires the inner pair in `a - (b - c)`.
 
 The three expansion options default to following available [Workflow expansions](Facts.md#workflow-expansion-fields). Turn them off to print the original syntax even on an analyzed tree. The two expression classes have separate fields with the same name. Both follow the same flag. The statement flag covers switches, loops and coroutine providers. The declaration flag controls both kinds of list expansion.
 
@@ -749,9 +749,9 @@ class Counter : system::StateMachine
 | `range [0, 10)` with `<-` | `range [0, 10]` | `range [0, 10]` |
 | `range [0, 10)` without `<-` | `range [0, 10)` | `range [0, 10)` |
 
-The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `@wrap TypeCastingExpression(fullParentheses);`.
+The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `wrap class TypeCastingExpression(fullParentheses);`.
 
-The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). With extra parentheses disabled, print `(a in b) and c` for one tree and `a in (b and c)` for the other. Both `a in b and c` and `(a in b and c)` are ambiguous. A blanket `@wrap SetTestingExpression;` alone would leave the second tree ambiguous. The [selection algorithm](Algorithm.md#when-a-child-can-take-the-next-operator) derives both placements while leaving a standalone `a in b` alone.
+The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). With extra parentheses disabled, print `(a in b) and c` for one tree and `a in (b and c)` for the other. Both `a in b and c` and `(a in b and c)` are ambiguous. A blanket `wrap class SetTestingExpression;` alone would leave the second tree ambiguous. The [selection algorithm](Algorithm.md#when-a-child-can-take-the-next-operator) derives both placements while leaving a standalone `a in b` alone.
 
 ### Printing declaration lists
 
@@ -805,7 +805,7 @@ The writer still reports every node occurrence. The [original-location recorder]
 
 ## What still needs the application
 
-Derive from `vl::workflow::printer::PrinterVisitor` and implement the following members. Each receives the current `const WfFormatting&` and a typed `Ptr` to the selected node. A field override receives its owner. The five `@desugar` declarations are implemented entirely by the generator.
+Derive from `vl::workflow::printer::PrinterVisitor` and implement the following members. Each receives the current `const WfFormatting&` and a typed `Ptr` to the selected node. A field override receives its owner. The five `desugar` declarations are implemented entirely by the generator.
 
 | Name | When the application takes over |
 | --- | --- |

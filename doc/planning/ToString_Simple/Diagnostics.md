@@ -3,12 +3,12 @@
 Start with a single declaration.
 
 ```text
-@public @printer _Module;
+@public printer _Module;
 ```
 
 Before generating C++, ParserGen should list the decisions that the grammar and the current printer definition leave to the author. Show where each decision belongs, a small AST that needs it, and the effect of choosing each alternative. Run the same check again after the author edits the grammar or supplies a policy. Each resolved choice should disappear from the report.
 
-An unresolved decision blocks generation of the affected printer. Skip decisions delegated to an [`@format` override](Generation.md#custom-printing) within its declared scope. Still validate generated child calls and any default implementation the generator exposes. Grammars without printer entries need no such validation.
+An unresolved decision blocks generation of the affected printer. Skip decisions delegated to a [`format` override](Generation.md#custom-printing) within its declared scope. Still validate generated child calls and any default implementation the generator exposes. Grammars without printer entries need no such validation.
 
 This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). The diagnostics below illustrate its output.
 
@@ -17,7 +17,7 @@ This is a proposed validation pass for the [selection algorithm](Algorithm.md#wh
 For shorter examples, expose three Workflow rules directly with no preferences, overrides or desugaring. The [full printer](Workflow.md#printertxt) uses a list context for declarations because it enables array expansion.
 
 ```text
-@public @printer _Declaration, _Expression, _StateMachine;
+@public printer _Declaration, _Expression, _StateMachine;
 ```
 
 ### An optional with no evidence
@@ -131,15 +131,15 @@ Check coverage against the domain promised by the printer. A printer restricted 
 
 ### Replacement paths and overrides
 
-[`@desugar`](Algorithm.md#selecting-after-desugaring) introduces mutually exclusive inputs. Analyze both the original case (disabled, null or empty) and the replacement case (enabled and populated). Keep the requested rule for a pointer and recheck the complete parent sequence for an array. A format string and its expanded expression are never two competing outputs for the same flag and field values. Keep the flag and field presence in a witness when a choice remains within either case.
+[`desugar`](Algorithm.md#selecting-after-desugaring) introduces mutually exclusive inputs. Analyze both the original case (disabled, null or empty) and the replacement case (enabled and populated). Keep the requested rule for a pointer and recheck the complete parent sequence for an array. A format string and its expanded expression are never two competing outputs for the same flag and field values. Keep the flag and field presence in a witness when a choice remains within either case.
 
 For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the contract specifically demands `_CoProvider` for that expanded block, show the replacement chain and the failed entry in `PrinterNoRepresentation`. Do not ask the author to choose between the block and the provider.
 
-`@format ClassDeclaration;` delegates the entire class layout. `@format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
+`format ClassDeclaration;` delegates the entire class layout. `format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
 
 ### Checking array replacements
 
-Validate `@desugar C.items;` with `items : T[]` before looking for ties. The question is where an instance of **`C`** can occur. Inspecting the type of `items` alone misses scalar uses of its owner.
+Validate `desugar C.items;` with `items : T[]` before looking for ties. The question is where an instance of **`C`** can occur. Inspecting the type of `items` alone misses scalar uses of its owner.
 
 1. Include every concrete subclass of `C`. Index incoming references by the concrete classes their declared types can hold. Include inherited fields, printer roots and replacement links. Follow reuse and partial rules back to the actual storage location. They introduce no new parent.
 2. Require an array destination at every possible use of the owner. A scalar field, including an optional one, or a single-node printer root fails this check. A formatting flag can be turned on, so its default value cannot waive the check. A pointer redirection must preserve the incoming destination through the chain.
@@ -149,7 +149,7 @@ For example, suppose a grammar adds a scalar field `Header.member : Declaration`
 
 ```text
 InvalidDesugarContainer
-    @desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
+    desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
 
 Owner      AutoPropertyDeclaration
 Use        Header.member : Declaration
