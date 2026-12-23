@@ -45,13 +45,6 @@
   - **Standalone XML text**. `XmlPrint(Text("a b"))` emits two `NAME` tokens. Empty or whitespace-only text emits none. [`XText`](../../../Source/Xml/Syntax/Syntax.txt#L5) consumes exactly one token. There is no enclosing element to collect and decode a run of children.
   - **XML content**. `XmlPrintContent(element)` must print just the children, including an empty list, with no tags, attributes or range for the element. The ordinary element entry owns all of those.
   - **Standalone Workflow declarations**. [`WfPrint(Ptr<WfDeclaration>, ...)`](Workflow.md#printing-declaration-lists) needs a member list at the caller's indentation. One input can expand to several siblings or remain a raw final state machine. A scalar entry cannot consume the siblings, and printing a class would add a header, braces and an owner range.
-- Fixing Code Generation
-  - Keep the [RPC fixes](Workflow.md#remaining-rpc-producer-fixes) in `<Workflow repo>/TODO_TASK1.md`. The [source inventory](Facts.md#workflow-ast-construction-inventory) separates input-dependent checks from confirmed issues. The analyzer bug for parsed `(-7) of Int8` remains in `<Workflow repo>/TODO_TASK2.md`.
-  - **Workflow RPC wrappers** in `<Workflow repo>/Source/Analyzer/Rpc/`
-    - `WfAnalyzer_RpcAstHelpers.cpp` at 440–463 and 561–566. Check `CreateIf`, `CreateTry`, `CreateTryCatch` and `AddSwitchCase` against the [required block slots](Facts.md#compiler-generated-statements). Preserve legal `else if` chains.
-    - `WfAnalyzer_GenerateRpc.cpp`. Wrap bare statements in `if`, `case` and `default` at 794–801, 839–848, 867–878, 1245–1251, 1284, 1616–1617, 1710 and 1739–1741. Wrap the dispatch switches directly under `try` at 904 and 963.
-    - `WfAnalyzer_GenerateRpc_JsonSerialization.cpp`. Wrap bare assignments, raises and returns at 295–298, 338–344, 797–825 and 1121–1124. Wrap the dispatch switches under `try` at 1170 and 1229.
-    - In the same file the local `object` collides with `TYPE_OBJECT`. Rename it to `jsonObject` and update its references at 663–678, 690–715, 767–773, 824, 831, 844 and 879–894. Preserve JSON field names.
 
 ## Spec
 
@@ -73,7 +66,7 @@
 12. [Splicing an expansion into its parent](Algorithm.md#splicing-an-array-into-its-parent), [checking array destinations](Diagnostics.md#checking-array-replacements), [placing a distinct final item](Algorithm.md#a-list-with-a-distinct-final-item) and [an implicit constructor after a state machine](Workflow.md#an-implicit-constructor-after-a-state-machine)
 13. [Automatic separation](Algorithm.md#automatic-separation), [separation checks](Algorithm.md#checking-automatic-separation), [buffering and marker replay](Generation.md#automatic-separation), [specifying the separator](Specification.md#choose-a-discarded-separator) and [adjacent XML text](Examples.md#adjacent-xml-text)
 14. [Checking a common spelling for `ToResolve`](Algorithm.md#checking-a-common-spelling) and [recording ranges in shared text](Generation.md#markers-for-shared-text)
-15. [InstanceQuery cascade grouping](Examples.md#cascade-grouping), [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees) and [the planned Workflow membership rules](Algorithm.md#membership-operands-in-workflow)
+15. [InstanceQuery cascade grouping](Examples.md#cascade-grouping), [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees) and [Workflow membership and grouping](Algorithm.md#membership-operands-in-workflow)
 16. [Printing a stored spelling](Generation.md#printing-a-stored-spelling), [signed literals and synthetic identifiers](Workflow.md#printing-compiler-built-trees) and [the limits of round-trip checking](Specification.md#print-compiler-built-spellings)
 
 ## Facts
@@ -83,6 +76,6 @@
 - [Ambiguity probes on the built-in Workflow parser](Facts.md#workflow-ambiguity-probes) and [exhaustive comparison of both membership grammars](Algorithm.md#checking-infix-expressions)
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
 - [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)
-- [Workflow expansion fields](Facts.md#workflow-expansion-fields), [implicit constructors](Facts.md#implicit-constructors), [compiler-generated spellings](Facts.md#compiler-generated-spellings) and [statements](Facts.md#compiler-generated-statements)
+- [Workflow expansion fields](Facts.md#workflow-expansion-fields), [implicit constructors](Facts.md#implicit-constructors), [compiler-generated spellings](Facts.md#compiler-generated-spellings) and [RPC wrapper output](Facts.md#compiler-generated-statements)
 - [Crossing ranges in ambiguity candidates](Facts.md#crossing-ranges-in-ambiguity-candidates)
 - [Workflow AST construction inventory in Workflow and GacUI](Facts.md#workflow-ast-construction-inventory)

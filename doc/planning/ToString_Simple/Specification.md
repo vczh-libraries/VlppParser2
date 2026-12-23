@@ -908,7 +908,7 @@ A repeatable output path that advances no field or cursor, such as `{","}`, cann
 
 A compiler can construct `WfFloatingExpression("2")` directly. Keep `2 of (::system::Double)` when printing GacUI's typed value. The parser will read `2` as an integer literal, and `of` supplies its expected type. Likewise, `WfIntegerExpression("-7")` can print as `return -7;` even though the source grammar gives the sign its own operator.
 
-Use the [stored spelling](Generation.md#printing-a-stored-spelling) for these fields and for selected internal names such as `<prop>Name`. The printer keeps the spelling intact, checks its boundaries and records the original field once. It still checks the grammar around the field. For instance, [`(-7) of Int8`](Workflow.md#printing-compiler-built-trees) needs the pair to apply `of` to the whole signed value.
+Use the [stored spelling](Generation.md#printing-a-stored-spelling) for these fields and for selected internal names such as `<prop>Name`. The printer keeps the spelling intact, checks its boundaries and records the original field once. It still checks the grammar around the field. For example, print [`(-128) of Int8`](Workflow.md#printing-compiler-built-trees) even with optional parentheses off. Removing the pair would apply `of Int8` to `128`, which exceeds the positive limit.
 
 Test this output against the requested text and ranges. Reparsing a numeric spelling can change the tree. A synthetic name can prevent parsing altogether. The usual source round-trip guarantee continues to apply when printing ordinary source trees.
 

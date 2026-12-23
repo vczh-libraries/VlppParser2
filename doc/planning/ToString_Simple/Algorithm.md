@@ -274,7 +274,7 @@ The existing parser rejects both middle rows as ambiguous. A space cannot stop t
 
 ### Deriving precedence from operand rules
 
-Here is part of the [Workflow sample](Workflow.md#expressions), including the change planned in `<Workflow repo>/TODO_TASK3.md`. The [built-in parser](Facts.md#workflow-ambiguity-probes) retains its original membership production.
+This excerpt from the [Workflow sample](Workflow.md#expressions) uses the non-associative membership production in `<Workflow repo>/Source/Parser/Syntax/Syntax/Expressions.txt`. The [built-in parser](Facts.md#workflow-ambiguity-probes) retains the original production.
 
 ```text
 _ExpPrimitive ::= "(" !_Expression ")"
@@ -315,7 +315,7 @@ The same analysis gives `(/A + /B) * /C` and `/A + /B * /C` in [InstanceQuery](E
 
 ### Membership operands in Workflow
 
-The two parts of the change solve different problems. Requiring `_ExpPrimitive` for `collection` keeps a following `and` outside the test. Defining the result in `_Exp0` prevents a bare test from being the element of another test or the receiver of a call. In `a in f(b)` the call therefore belongs to the collection. The partial rule `_SetTestingOperator` selects `In` or `NotIn` with identical operand requirements.
+Requiring `_ExpPrimitive` for `collection` keeps a following `and` outside the test. Defining the result in `_Exp0` prevents a bare test from being the element of another test or the receiver of a call. In `a in f(b)` the call therefore belongs to the collection. The partial rule `_SetTestingOperator` selects `In` or `NotIn` with identical operand requirements.
 
 | Target | Output with optional grouping off | Deciding fact |
 | --- | --- | --- |
@@ -329,7 +329,7 @@ The two parts of the change solve different problems. Requiring `_ExpPrimitive` 
 
 These are syntax examples. In particular, `a in b in c` has no derivation, and the two explicit nestings need separate type checks. A prefix such as `not` takes `_Exp0`, so `not a in b` negates the test. Write `(not a) in b` to negate only the element.
 
-For `ready and x in xs and enabled`, each child fits directly. The printer makes the same decision for `x in xs` regardless of the following `and`. The [grouping procedure](#grouping-by-operand-rule) needs no special case for either keyword.
+In `<Workflow repo>/Test/Resources/Codegen/MembershipPrecedence.txt`, `Guarded` returns `ready and x in xs and enabled`. Each child fits directly. The [grouping procedure](#grouping-by-operand-rule) makes the same decision for `x in xs` regardless of the following `and`. In the same sample, `NextElement() in (ok ? HitList() : MissList())` needs the inner pair. The test checks that the element and only the selected list are evaluated once.
 
 ### Dangling else with a preferred optional
 
@@ -684,20 +684,20 @@ Every string returned one AST. The rejected targets are different trees that wou
 
 ### Checking infix expressions
 
-A standalone JavaScript model compared the [built-in Workflow grammar](Facts.md#workflow-ambiguity-probes) with the [planned membership production](Workflow.md#expressions). Only identifiers, parentheses and the 21 ordinary binary infix operators plus `in` and `not in` participate. Optional styling is off.
+A standalone JavaScript model compared the [built-in Workflow grammar](Facts.md#workflow-ambiguity-probes) with the [production now used by Workflow](Workflow.md#expressions). Only identifiers, parentheses and the 21 ordinary binary infix operators plus `in` and `not in` participate. Optional styling is off.
 
 1. Fix the leaves in order as `a`, `b`, `c` and so on. Enumerate all full binary shapes and every labeling from the row's alphabet, allowing repetitions.
 2. For each grammar and tree, enumerate all placements of one pair or no pair on every non-root operation that satisfy the operand rules. Map each complete spelling to all its trees. Keep only spellings with one tree when finding each target's minimum number of pairs.
-3. For the planned grammar, reparse every enumerated spelling with an independent recursive parser for the ladder. Check the tree and complete input consumption. Print each target by [operand rule](#grouping-by-operand-rule) and compare the result with the exhaustive minimum.
+3. For the Workflow grammar, reparse every enumerated spelling with an independent recursive parser for the ladder. Check the tree and complete input consumption. Print each target by [operand rule](#grouping-by-operand-rule) and compare the result with the exhaustive minimum.
 
-| Operations | Alphabet | Trees | Original strings | Original ambiguous | Planned strings | Planned ambiguous | Trees needing fewer pairs |
+| Operations | Alphabet | Trees | Built-in strings | Built-in ambiguous | Workflow strings | Workflow ambiguous | Trees needing fewer pairs |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 | All 23 | 1,058 | 1,587 | 46 | 1,583 | 0 | 42 |
 | 3 | `+` `-` `*` `^` `and` `=` `in` `not in` | 2,560 | 5,632 | 864 | 5,416 | 0 | 522 |
 | 4 | `+` `-` `*` `=` `in` | 8,750 | 28,125 | 4,955 | 27,118 | 0 | 2,348 |
 | **Total** | | **12,368** | **35,344** | **5,865** | **34,117** | **0** | **2,912** |
 
-All 12,368 local choices matched the unique minimum for the planned grammar. The total number of required pairs fell from 19,873 to 16,903. No target needed more pairs in this sample. Some formerly ambiguous strings now have one tree, such as `a in b and c`. Others, including `a in b in c`, disappear because they require explicit grouping.
+All 12,368 local choices matched the unique minimum in the model of the Workflow grammar. The total number of required pairs fell from 19,873 to 16,903. No target needed more pairs in this sample. Some formerly ambiguous strings now have one tree, such as `a in b and c`. Others, including `a in b in c`, disappear because they require explicit grouping.
 
 The [C++ parser measurements](Facts.md#workflow-ambiguity-probes) apply only to the original grammar. The new counts describe the model. Calls, `let` delimiters, type syntax, lexical formatting and priorities need separate checks.
 

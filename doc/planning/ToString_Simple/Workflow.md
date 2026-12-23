@@ -4,7 +4,9 @@
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
-The starting point is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. The listing keeps the lexer and AST files and uses the [membership change](#expressions) planned in `<Workflow repo>/TODO_TASK3.md`. It also [factors the class member list](#printing-declaration-lists) without changing the accepted member sequences. The linked built-in parser retains its original grammar. This is a [design example](Generation.md) for ParserGen. The application implements the single predicate of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
+The sample follows `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `8ef106195`. The [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) and [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) match the built-in copies. Of the [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax), only `Expressions.txt` differs between repositories. Workflow uses [non-associative membership tests](#expressions). The built-in parser retains the [original production for regression tests](Facts.md#workflow-ambiguity-probes).
+
+This [printer design](Generation.md) adds formatting to the Workflow grammar and [factors the class member list](#printing-declaration-lists) without changing the accepted member sequences. The application implements the single predicate of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
 ## Printer.txt
 
@@ -99,16 +101,18 @@ The stored text belongs to one field. When grouping a signed literal, use the bi
 
 These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. Check the output and ranges of the original objects with both writer overloads. For numeric examples, compare the intended binding and value where the text is valid source. An unannotated `2` alone cannot promise a floating-point type. Keep the [ordinary round-trip check](Algorithm.md#what-counts-as-a-solution) for source trees.
 
-The analyzer issue in `<Workflow repo>/TODO_TASK2.md` still affects source expressions. `(-7) of Int8` gives the expected type to the whole unary expression, while `-7 of Int8` parses as `-(7 of Int8)`. Moving the annotation changes which value is checked at `-128`.
+Workflow now checks a direct negative literal against its expected signed or floating-point type. Both `(-7) of Int8` and `-7 of Int8` evaluate to the same `Int8` value. The difference matters at the lower bound. `(-128) of Int8` succeeds, but `-128 of Int8` parses as `-(128 of Int8)` and `128` is out of range for `Int8`. Keep the pair even with `fullParentheses = false`. The [analyzer tests](Facts.md#compiler-generated-spellings) cover the parsed unary expression. Apply the same grouping when the sign is part of a stored field.
 
-### Remaining RPC producer fixes
+### RPC wrapper output
 
-| Producer input | Required construction |
+The [RPC generators](Facts.md#compiler-generated-statements) now supply ordinary Workflow syntax for both of these cases.
+
+| Input to the printer | What to check |
 | --- | --- |
-| A [local variable named `object`](Facts.md#compiler-generated-spellings) | Use `jsonObject` for the declaration and every reference. This is a keyword collision in ordinary source. |
-| [RPC statement bodies](Facts.md#compiler-generated-statements) in a `_Block` slot | Construct a `WfBlockStatement` containing the statement. Check `if`, `case`, `default` and the protected statement of `try`. |
+| A local variable named `jsonObject` | Print the declaration and all references as `NAME`. Keep `object` in type positions and preserve JSON keys. |
+| An `if` branch, switch case, default or protected `try` body in a `_Block` slot | Print the existing `WfBlockStatement` and record its range. Preserve a direct `else if`. |
 
-The spelling policy cannot supply missing blocks or rename a variable consistently. Check both RPC wrappers [before `Rebuild`](Facts.md#compiler-generated-statements) as well as analyzed trees. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
+Print both wrapper trees before `Rebuild` and after analysis. The printer should reject a bare statement in a required block slot even when stored spellings are enabled. A wrapper can still contain signed type IDs or synthetic names. Check those fields separately and verify that the [emitter](#wfprint-overloads) retains input positions with both debugger maps.
 
 ## Spacing
 
@@ -176,7 +180,7 @@ The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressi
 
 ## Expressions
 
-The [original grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) builds `SetTestingExpression` in `_ExpPrimitive` and accepts a full expression as its collection. Here `_Exp0` builds the test and **both operands use `_ExpPrimitive`**. The shared `_SetTestingOperator` still sets `test`. The [operand rules](Algorithm.md#membership-operands-in-workflow) now decide where parentheses are necessary for `in` and `not in`.
+Workflow builds `SetTestingExpression` in `_Exp0`. **Both operands use `_ExpPrimitive`**. The shared `_SetTestingOperator` sets `test` for `in` and `not in`. The [operand rules](Algorithm.md#membership-operands-in-workflow) require parentheses for either nesting of `a in b in c`. The [built-in copy](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) still builds the test in `_ExpPrimitive` and accepts a full expression as its collection.
 
 `@@"(" _Type:type @@")"` applies to a particular occurrence, so `new (Button)()` and `typeof(int)` can use the same `_Type` rule. The two `@escaping` fields use their prepared token spellings, including the dollar sign on `FORMATSTRING`.
 
@@ -778,7 +782,7 @@ class Counter : system::StateMachine
 
 The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `wrap class TypeCastingExpression(fullParentheses);`.
 
-The default follows the planned handwritten `WfPrint` policy. Each membership test and each conditional supplies its own pair. Without the conditional's pair, `(x not in ok ? xs : ys)` would test membership in `ok` and use the result as the condition. With `fullParentheses` off, the collection still requires a primitive, so `x not in (ok ? xs : ys)` keeps the inner pair. The [same rule](Algorithm.md#membership-operands-in-workflow) protects a nested test or a test used as the receiver of a call. These examples check syntax independently of type checking.
+For membership and conditional expressions, the default matches [handwritten `WfPrint`](Facts.md#workflow). Each membership test and each conditional supplies its own pair. Without the conditional's pair, `(x not in ok ? xs : ys)` would test membership in `ok` and use the result as the condition. With `fullParentheses` off, the collection still requires a primitive, so `x not in (ok ? xs : ys)` keeps the inner pair. The [same rule](Algorithm.md#membership-operands-in-workflow) protects a nested test or a test used as the receiver of a call. These examples check syntax independently of type checking.
 
 ### Printing declaration lists
 

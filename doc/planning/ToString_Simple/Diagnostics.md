@@ -146,7 +146,7 @@ Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
 
 Test the same printer with the [full wrapper](Algorithm.md#printing-a-preserved-ambiguity), the lone increment and a second valid input. The wrapper prints `a++`. Only the lone increment fails. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) cannot recover their intended `else` binding.
 
-A [compiler-built field](Generation.md#printing-a-stored-spelling) can explicitly request its stored spelling. In that case, `WfFloatingExpression("2")` succeeds even though the lexer returns `INTEGER`. The same mismatch in an ordinary `FLOAT` capture still fails. Check that allowing the field does not also admit a missing operand or an RPC statement in a required block slot.
+A [compiler-built field](Generation.md#printing-a-stored-spelling) can explicitly request its stored spelling. In that case, `WfFloatingExpression("2")` succeeds even though the lexer returns `INTEGER`. The same mismatch in an ordinary `FLOAT` capture still fails. Check that allowing the field does not also admit a missing operand or a bare return in a required block slot. For the latter test, remove the block around a return in a [generated RPC wrapper](Facts.md#compiler-generated-statements).
 
 An incomplete proof still requires a generation diagnostic. If the grammar admits the tree but a formatting constraint rules out its spellings, report the conflicting directive during generation when known, or the actual option or token conflict at runtime when it depends on data. Such a conflict cannot establish that the grammar excludes the tree.
 
