@@ -270,8 +270,9 @@ The bare block sets shared defaults for both entries. This excerpt lists just th
 | `Assign(a,Assign(b,c))` | `(a = (b = c))` | `a = b = c` |
 | `Index(a,Sub(b,c))` | `a[(b - c)]` | `a[b - c]` |
 | `Not(a)` | `(not a)` | `not a` |
+| `Not(Not(a))` | `(not (not a))` | `not not a` |
 
-Use the grammar spelling of unary negation in both styles. The [existing spelling bug](Facts.md#workflow) is excluded from output compatibility. The [lexical rules](Generation.md#lexical-formatting) above cover these excerpts. The rule after `not` produces `not (a - b)` even though the lexer would accept the tokens touching. The unary clause stays unchanged.
+The default matches [handwritten `WfPrint`](Facts.md#workflow) for unary `not`. The syntax supplies the keyword. The [lexical rule](Generation.md#lexical-formatting) after `not` keeps a space before both an identifier and an opening parenthesis. For example, it produces `not (a - b)` even though the lexer would accept the tokens touching.
 
 ```text
     ::= "not" _Exp0:operand as UnaryExpression {op = Not}

@@ -43,9 +43,10 @@ Since Workflow `08572c78e`, `WfPrint` encloses every `WfSetTestingExpression` an
 
 `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` checks both writer overloads, reparses the text, compares the tree and prints it again. The two inputs `x in (ok ? xs : ys)` and `x in ok ? xs : ys` produce `(x in (ok ? xs : ys))` and `((x in ok) ? xs : ys)` respectively. The recorder includes the parentheses in the collection's range `(ok ? xs : ys)` and in the callee's range `(a in f)` for `(a in f)(b)`.
 
-Several cases distinguish exact legacy output from printing a string that parses back into the same AST.
+For `WfUnaryOperator::Not`, `WfPrint` writes `not` followed by a space. The [default output](Workflow.md#output-examples) matches both overloads. `not a` prints as `(not a)`, and the recorded operand covers just `a`. The same tests distinguish `not a in b`, printed as `(not (a in b))`, from `a not in b`, printed as `(a not in b)`. The `Printed` sections of `<Workflow repo>/Test/Generated/Workflow32/Parsing.Expression.Not.txt` and its `Workflow64` counterpart both contain `(not a)`.
 
-- **Unary negation is a printer bug.** The unary `Not` case writes `!`. The grammar and `<Workflow repo>/Source/Parser/Syntax/Lexer.txt` spell the operator `not`. The only operator starting with `!` is `!=`. In [`ParserBase::Tokenize`](../../../Source/SyntaxBase.h), an incomplete token triggers `UnrecognizedToken` and is skipped by default. A caller that ignores the error can read `(!a)` back as `a` and silently lose the negation. The [proposed printer](Examples.md#workflow) uses `not` in all styles.
+Several cases still distinguish exact handwritten output from printing a string that parses back into the same AST.
+
 - The range visitor selects both delimiters using `beginBoundary`. The grammar stores `beginBoundary` and `endBoundary` separately. A range parsed from `range [a, b)` prints as `range [a, b]`.
 - The state machine visitor writes `switch` and `push_state`. The [statement grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) requires `$switch` and `$push_state`. The [Workflow sample](Workflow.md#statements) keeps the dollar signs.
 - The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) shares `_FunctionArgument` across functions, constructors, state inputs and states. The handwritten printer writes parameter attributes only for functions. The constructor loop in `<Workflow repo>/Source/Cpp/WfCpp_WriteReflection.cpp` looks up each argument by name and can emit `ATTRIBUTE_PARAMETER` for its resolved attributes.
@@ -105,7 +106,13 @@ At Workflow `8ef106195`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/`
 
 ## Workflow ambiguity probes
 
-The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) introduce a repetition that can be empty. Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` also preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) stores the two kinds of member in separate arrays.
+The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) in the [built-in declarations](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) introduce a repetition that can be empty.
+
+In `<Workflow repo>/Source/Parser/Syntax/Syntax/Decls.txt`, Workflow requires a first `_Type` after the colon in `_ClassBody` and a first `_BaseConstructorCall` after the colon in `_Constructor`. An empty list has just one spelling in either rule. The [printer](Workflow.md#declarations) can decide from the list length alone.
+
+The base-list cases in `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` exercise both `ParseDeclaration` and `ParseModule`. For `class A`, `interface A` and `interface A*` the items are types such as `B` and `C`. For `new ()` and `new* ()` they are calls such as `B()` and `C()`. Zero, one and two items round-trip in order. A bare colon, a leading, trailing or doubled comma, and a semicolon between items all produce syntax errors.
+
+Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L13) stores the two kinds of member in separate arrays.
 
 These expression probes use the [original membership clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) at `ef3b1dff`. The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
 
@@ -119,6 +126,21 @@ The [infix experiment](Algorithm.md#checking-infix-expressions) enumerated all d
 The independent derivation count establishes the ambiguity. An internal exception alone would not establish it. The built-in grammar still exercises the two failures in `TraceManager::BuildExecutionOrder`. They remain a separate VlppParser2 issue.
 
 Workflow `08572c78e` moved the test to `_Exp0` and restricted both operands to `_ExpPrimitive`. With [these rules](Algorithm.md#membership-operands-in-workflow), `a in b and c` has the single tree `And(In(a,b),c)`. For both `ParseExpression` and `ParseModule`, `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` checks that the first input in the table produces `Add(Mul(In(a,b),c),Mul(d,e))` and the second reports a syntax error for the ungrouped chain. These cases no longer exercise the ambiguous paths in Workflow.
+
+### Empty lists and missing clauses
+
+In the five built-in Workflow syntax files, only `_ClassBody` and `_Constructor` allow an optional list to leave its introductory punctuation behind when empty. Workflow now rules out both cases. The two [`observe` clauses](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L57-L58) also require a first expression after `on`.
+
+Other empty lists and missing clauses can be legal syntax and still fail analysis. Each of these trees records exactly what was omitted. The tests in `<Workflow repo>/Test/Resources/IndexAnalyzerError.txt` cover the additional requirements.
+
+| Input fragment | Analyzer requirement | Regression case |
+| --- | --- | --- |
+| `variant<>` or `variant<int>` | A variant needs at least two options. | `J0_VariantNoOptions`, `J0_VariantOneOption` |
+| `try {}` | Supply `catch`, `finally` or both. | `C3_TryMissCatchAndFinally` |
+| `bind(a.observe as _a(_a.b))` | An extended observation needs an event list. | `A2_EmptyExtendedObserveEvent` |
+| `$state_machine {}` | A state machine needs a default state. | `D17_SmcMissingDefaultState` |
+
+The printer can reproduce these inputs for diagnostics. It cannot infer a missing handler, event, variant option or state.
 
 ## Three grammars for dangling else
 

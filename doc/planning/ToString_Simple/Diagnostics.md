@@ -22,14 +22,15 @@ For shorter examples, expose three Workflow rules directly with no preferences, 
 
 ### An optional with no evidence
 
-The [optional colon](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) produces **no diagnostic**. When `baseTypes` is empty, taking the optional and skipping it write the same fields and consume zero items. The printer can safely omit it. For a nonempty list, skipping would lose data.
+Both versions of the [base list](Algorithm.md#the-optional-colon) produce **no diagnostic**, for different reasons. In the [built-in fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96), an empty `baseTypes` list permits either path. Taking the optional writes no additional fields and advances no cursors. The default omits it unless `@prefer` requests its presence.
 
 | Syntax | Empty list | One base |
 | --- | --- | --- |
 | `[":" {_Type:baseTypes ; ","}]` | `class C {}` | `class C : B {}` |
 | `[@prefer ":" {_Type:baseTypes ; ","}]` | `class C : {}` | `class C : B {}` |
+| `[":" _Type:baseTypes {"," _Type:baseTypes}]` | `class C {}` | `class C : B {}` |
 
-The [constructor's optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) follows the same default. To reject a bare colon on input as well, [require a first base](Algorithm.md#the-optional-colon) inside the optional. A printer marker alone leaves parser acceptance unchanged.
+Workflow uses the third form. A missing first base rules out the colon immediately. A nonempty list rules out skipping in all three rows. The same distinction applies to [constructor initializers](Workflow.md#declarations). The [built-in rule](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) allows `new () : {}`. Workflow rejects it during parsing.
 
 ### Two spellings of a list
 

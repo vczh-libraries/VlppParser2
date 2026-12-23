@@ -4,7 +4,7 @@
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
-The sample follows `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `8ef106195`. The [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) and [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) match the built-in copies. Of the [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax), only `Expressions.txt` differs between repositories. Workflow uses [non-associative membership tests](#expressions). The built-in parser retains the [original production for regression tests](Facts.md#workflow-ambiguity-probes).
+The sample follows `<Workflow repo>/Source/Parser/Syntax/Parser.xml`. The [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) and [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) match the built-in copies. Two of the [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) differ between repositories. Workflow uses [non-associative membership tests](#expressions) in `Expressions.txt` and [requires a first item after the colon](#declarations) in both base lists and constructor initializers in `Decls.txt`. The built-in parser retains the [earlier productions](Facts.md#workflow-ambiguity-probes).
 
 This [printer design](Generation.md) adds formatting to the Workflow grammar and [factors the class member list](#printing-declaration-lists) without changing the accepted member sequences. The application implements the single predicate of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
@@ -463,11 +463,13 @@ _StateStatement
 
 ## Declarations
 
-[Syntax/Decls.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) keeps attributes inline on function arguments and on their own lines for declarations, enum items and struct members. The extra level for base constructor calls ends before the constructor body. `_FunctionArgumentList` is included for comparison even though the current grammar spells out the argument list at each call site.
+The declaration rules below keep attributes inline on function arguments and on their own lines for declarations, enum items and struct members. The extra level for base constructor calls ends before the constructor body. `_FunctionArgumentList` is included for comparison even though the current grammar spells out the argument list at each call site.
 
 The two arrays in `_StateMachine` preserve order within each kind of entry but lose their relative order. At each iteration, `@prefer` selects the input arm whenever both arms can complete the list. The generated body therefore prints all inputs before the states. The separator adds a break between successive entries, including the transition from the last input to the first state. Each arm starts with its own break. The [pending indentation](Generation.md#layout-in-syntax) applies only to the next token, so the intervening line stays empty. Functions, constructors, state inputs and states all use `_FunctionArgument` to retain parameter attributes.
 
-The generated bodies of `_Constructor` and `_ClassBody` skip the optional colon when the corresponding list is empty. With no bases, both paths produce the same AST and the default is to omit the optional. Writing `[@prefer ":" {_Type:baseTypes ; ","}]` would request a bare colon in that case. A nonempty list requires the colon either way.
+For `class A`, `interface A` and `interface A*`, the colon in `_ClassBody` requires a first `_Type`. In `class A : B, C {}`, the first capture consumes `B` and the repetition continues at `C` in the same `baseTypes` array. With no bases, all three forms omit the colon.
+
+In `_Constructor`, both `new ()` and `new* ()` require a first `_BaseConstructorCall` after the colon. For `new () : B(), C() {}`, the initializers print on separate indented lines, starting with `:B()` and `,C()`. With no calls, the printer skips the entire optional including the indentation scope. Only the [built-in grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) permits a bare colon in these two rules and needs a [default for the empty list](Algorithm.md#the-optional-colon).
 
 ```text
 _StateInput
@@ -559,7 +561,8 @@ _ConstructorType
 _Constructor
     ::= _ConstructorType "(" {_FunctionArgument:arguments ; ","} ")"
         [@indent_push
-            @indent ":" @@! {_BaseConstructorCall:baseConstructorCalls ; @indent "," @@!}
+            @indent ":" @@! _BaseConstructorCall:baseConstructorCalls
+            {@indent "," @@! _BaseConstructorCall:baseConstructorCalls}
         @indent_pop]
         @indent _Block:statement as ConstructorDeclaration
     ;
@@ -569,7 +572,7 @@ _Destructor
     ;
 
 _ClassBody
-    ::= [":" {_Type:baseTypes ; ","}]
+    ::= [":" _Type:baseTypes {"," _Type:baseTypes}]
         @indent "{" @indent_push
             [
                 @indent _Declaration:declarations
@@ -766,6 +769,9 @@ class Counter : system::StateMachine
 | `Sub(a, Sub(b, c))` | `(a - (b - c))` | `a - (b - c)` |
 | `Index(a, Add(i, j))` | `a[(i + j)]` | `a[i + j]` |
 | `Not(a)` | `(not a)` | `not a` |
+| `Not(Not(a))` | `(not (not a))` | `not not a` |
+| `Not(In(a,b))` | `(not (a in b))` | `not a in b` |
+| `NotIn(a,b)` | `(a not in b)` | `a not in b` |
 | `And(In(a,b),c)` | `((a in b) and c)` | `a in b and c` |
 | `In(a,And(b,c))` | `(a in (b and c))` | `a in (b and c)` |
 | `NotIn(x,If(ok,xs,ys))` | `(x not in (ok ? xs : ys))` | `x not in (ok ? xs : ys)` |
@@ -782,7 +788,7 @@ class Counter : system::StateMachine
 
 The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `wrap class TypeCastingExpression(fullParentheses);`.
 
-For membership and conditional expressions, the default matches [handwritten `WfPrint`](Facts.md#workflow). Each membership test and each conditional supplies its own pair. Without the conditional's pair, `(x not in ok ? xs : ys)` would test membership in `ok` and use the result as the condition. With `fullParentheses` off, the collection still requires a primitive, so `x not in (ok ? xs : ys)` keeps the inner pair. The [same rule](Algorithm.md#membership-operands-in-workflow) protects a nested test or a test used as the receiver of a call. These examples check syntax independently of type checking.
+For unary `not`, membership and conditional expressions, the default matches [handwritten `WfPrint`](Facts.md#workflow). Each membership test and each conditional supplies its own pair. Without the conditional's pair, `(x not in ok ? xs : ys)` would test membership in `ok` and use the result as the condition. With `fullParentheses` off, the collection still requires a primitive, so `x not in (ok ? xs : ys)` keeps the inner pair. The [same rule](Algorithm.md#membership-operands-in-workflow) protects a nested test or a test used as the receiver of a call. These examples check syntax independently of type checking.
 
 ### Printing declaration lists
 
@@ -872,9 +878,9 @@ protected:
 };
 ```
 
-The generator handles the five `desugar` declarations, the [optional colon](Algorithm.md#the-optional-colon), the input-first order in a state machine and all [declaration spacing](#printing-declaration-lists). Each replacement prints its own attributes. Matching the [legacy behavior](Facts.md#workflow-expansion-fields) of also printing a removed declaration's attributes would require a separate application policy.
+The generator handles the five `desugar` declarations, both [base lists](#declarations), the input-first order in a state machine and all [declaration spacing](#printing-declaration-lists). Each replacement prints its own attributes. Matching the [legacy behavior](Facts.md#workflow-expansion-fields) of also printing a removed declaration's attributes would require a separate application policy.
 
-Compare with `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Expected [corrections](Facts.md#workflow) include `not`, `$switch`, `$push_state`, independent range boundaries and preserved parameter attributes. With the original declarations selected, verify that `new (@meta:id x : int)`, `$state_input Tick(@meta:id x : int)` and `$state Active(@meta:id x : int)` all retain the attribute on `x`. These fragments illustrate syntax only.
+Compare with `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Expected [corrections](Facts.md#workflow) include `$switch`, `$push_state`, independent range boundaries and preserved parameter attributes. With the original declarations selected, verify that `new (@meta:id x : int)`, `$state_input Tick(@meta:id x : int)` and `$state Active(@meta:id x : int)` all retain the attribute on `x`. These fragments illustrate syntax only.
 
 ## Size
 

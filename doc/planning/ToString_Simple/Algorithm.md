@@ -110,7 +110,7 @@ Only after composing the complete object can we check that every grammar-owned f
 
 ### The optional colon
 
-The [current Workflow grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) contains
+The [built-in Workflow fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) still provides a useful example of two spellings for one tree. Its `_ClassBody` starts with the following optional.
 
 ```text
 [":" {_Type:baseTypes ; ","}]
@@ -122,7 +122,7 @@ The [current Workflow grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Synt
 | `[B]` | Reject, leaves `B` unused | `class C : B {}` |
 | `[B, D]` | Reject, leaves two items unused | `class C : B, D {}` |
 
-Only the empty list permits both paths. Taking the optional writes no fields and advances no cursors in this case. The AST has no presence bit for `:`. **Omit the optional by default**, giving `class C {}` without a diagnostic. With one or more bases the skip path fails and the printer must emit the colon. The same rule handles `baseConstructorCalls` in `_Constructor`.
+Only the empty list permits both paths. Taking the optional writes no fields and advances no cursors in this case. The AST has no presence bit for `:`. **Omit the optional by default**, giving `class C {}` without a diagnostic. With one or more bases the skip path fails and the printer must emit the colon. The [built-in constructor rule](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) has the same tie between `new () {}` and `new () : {}`.
 
 To request the bare colon for an empty list, mark the optional in `Syntax.txt`.
 
@@ -132,13 +132,14 @@ To request the bare colon for an empty list, mark the optional in `Syntax.txt`.
 
 Both versions accept exactly the same inputs. The marker changes only which spelling the printer emits when both survive. The test depends on the actual list at this occurrence, even though the optional contains a field capture.
 
-If a bare colon is a grammar bug, require the first element inside the optional.
+Workflow requires the first item inside each optional. Removing layout hints from the [declaration rules](Workflow.md#declarations) gives these two fragments.
 
 ```text
 [":" _Type:baseTypes {"," _Type:baseTypes}]
+[":" _BaseConstructorCall:baseConstructorCalls {"," _BaseConstructorCall:baseConstructorCalls}]
 ```
 
-Now the skip path requires zero elements and the take path requires at least one. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original optional colon. Both the constructor and the class body use the omission rule directly.
+The first capture and the repetition share one cursor. Skipping requires an empty list. Taking the optional requires at least one item and consumes the rest after commas. Exactly one path survives for each list length, so the printer never consults an omission default. Even `@prefer` cannot make the first capture succeed on an empty list.
 
 ### Lists and alternatives
 
@@ -480,7 +481,7 @@ Apply the following order to each occurrence.
 2. Apply [local printer preferences and the optional default](#applying-printer-preferences) to the eligible paths. Merge plans with identical operations, including child requests, formatting scopes and range markers. If distinct non-grouping choices survive, ask for a policy.
 3. For the chosen body and field mapping, use the direct form whenever it is safe and no group is requested. In a precedence ladder this gives the minimum number of additional pairs. Outside that fragment, establish the boundary conditions first. Report any remaining choice that needs an author decision.
 
-The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [empty base-list colon](#the-optional-colon) follows the optional default. Neither decision depends on a count of parentheses.
+The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [optional colon in the built-in fixture](#the-optional-colon) follows the optional default. Neither decision depends on a count of parentheses.
 
 A `wrap class` directive selects occurrences by AST class. For example, `wrap class SetQuery;` applies to set operations built by either `Query1` or `Query2`. Each selected occurrence needs a legal grouping path in its incoming rule. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
 
@@ -651,7 +652,7 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 
 The grouping proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
-The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
+The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while both [forms of the base list](Diagnostics.md#an-optional-with-no-evidence) need none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 
 At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Include the [stored spelling policy](Generation.md#printing-a-stored-spelling) in the context. Cache by occurrence and relevant context, never by the node pointer alone.
 
@@ -703,7 +704,7 @@ The [C++ parser measurements](Facts.md#workflow-ambiguity-probes) apply only to 
 
 ## Related work
 
-- [Rendel and Ostermann, *Invertible Syntax Descriptions*](https://www.informatik.uni-marburg.de/~rendel/unparse/) describe a relation between abstract and concrete syntax. Here the existing capture and assembly operations supply that relation. The optional colon shows why its inverse can have multiple answers.
+- [Rendel and Ostermann, *Invertible Syntax Descriptions*](https://www.informatik.uni-marburg.de/~rendel/unparse/) describe a relation between abstract and concrete syntax. Here the existing capture and assembly operations supply that relation. The [optional colon in the built-in fixture](#the-optional-colon) shows why its inverse can have multiple answers.
 - [SDF3 pretty-printer generation](https://link.springer.com/chapter/10.1007/978-3-030-58768-0_1) uses grammar disambiguation information and designated bracket productions to insert parentheses. ParserGen can recognize an identity grouping candidate from the effect of `"(" !R ")"` and infer precedence from operand rules.
 - [Pottier, *Correct, Fast LR(1) Unparsing*](https://cambium.inria.fr/~fpottier/publis/pottier-unparsing-2024.pdf) retains concrete alternatives until parser context can select a viable one. That is useful here too. In a GLR grammar one viable derivation can coexist with another that builds a different tree.
 - [Lean's parenthesizer](https://lean-lang.org/doc/api/Lean/PrettyPrinter/Parenthesizer.html) accounts for a following parser that could be absorbed by a subexpression. Workflow's function result type illustrates why we also check whether a suffix can attach to the enclosing type.
