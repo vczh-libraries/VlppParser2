@@ -24,7 +24,7 @@ enum MultilineOption
     Auto,
 }
 
-@format JsonFormatting
+@format struct JsonFormatting
 {
     var spaceAfterColon : bool = false;
     var spaceAfterComma : bool = false;
@@ -42,8 +42,8 @@ enum MultilineOption
 
 @printer JObject, JArray
 {
-    newline "\r\n";
-    indent indentation if multiline;
+    @indent_newline "\r\n";
+    @indent indentation(multiline);
     multiline = false;
     commaSpace = spaceAfterComma;
 }
@@ -54,9 +54,9 @@ enum MultilineOption
 }
 ```
 
-Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
+The printer's one `@format struct` holds the public options and the private fields shared by both container rules. Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
 
-The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. Each indentation hint reads `multiline` when it runs, so the guarded block can enable all three hints even though `indent` appears earlier. The two private fields return to their previous values when the call finishes.
+The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. In `@indent indentation(multiline);`, `indentation` supplies the unit and `multiline` names the default condition. Each indentation hint reads the flag when it runs, so the guarded block can enable all three hints. The two private fields return to their previous values when the call finishes.
 
 `@predicate` declares a boolean member of the [generated printer visitor](Generation.md#the-generated-printer-visitor). Use its name directly in a condition. Override `IsEmpty` to test the current container. Override `IsCompact` to test whether every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
 
@@ -135,20 +135,24 @@ These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every 
 
 @printer XElement
 {
-    use Element.name for Element.closingName;
-    prefer Element "/>";
+    Element.closingName <- Element.name;
 }
 ```
 
-In `Syntax.txt`, add the leading space to each attribute.
+In `Syntax.txt`, add the leading space to each attribute and mark the short form of an element.
 
 ```text
 XAttribute
     ::= @@" " NAME:name "=" ATTVALUE:value as Attribute
     ;
+
+@parser XElement
+    ::= "<" NAME:name {XAttribute:attributes}
+        (@prefer "/>" | ">" {XSubNode:subNodes} "</" NAME:closingName ">") as Element
+    ;
 ```
 
-Put `use` and `prefer` in the common block of `XElement` so the compiler can account for them when choosing a production. `use` makes the opening name the source of both spellings. A stale or missing `closingName` no longer influences the branch choice. When there are children, only the long form can consume them. With no children both forms work and `prefer` selects the short one.
+The arrow in `Printer.txt` tells the printer to read `name` wherever the grammar requests `closingName`. It leaves the AST untouched. A stale or missing `closingName` no longer distinguishes the branches. For an empty element, `@prefer` selects `<p/>` over `<p></p>`. With children, only the long form can consume them. The parser still accepts both spellings of an empty element.
 
 | Operation | Text |
 | --- | --- |
@@ -168,14 +172,22 @@ The [GacUI query printer](Facts.md#instancequery) surrounds every set operation 
 ```text
 @public @printer QueryRoot
 {
-    infix SetQuery @@" ";
-    wrap SetQuery;
+    @infix SetQuery @@" ";
+    @wrap SetQuery;
 }
 ```
 
-`infix` applies to the literal between the two operands. It leaves the wildcard in `/*` alone. The grammar already distinguishes `/` from `//`, remembers the optional attribute qualifier and supplies the dot before a reference name.
+`@infix` puts the same hint on both sides of the operator in each matching `SetQuery` clause. For example, intersection prints as if the grammar contained
 
-| Tree described by input | With `wrap` | With the `wrap` line removed |
+```text
+    ::= Query1:first @@" " "*" @@" " Query0:second as SetQuery {op = Intersect}
+```
+
+The same declaration covers `^`, `+` and `-`. A lexical rule around every `*` would also see the wildcard in `/*`. The wildcard belongs to `PrimaryQuery`, so `@infix SetQuery` leaves it alone.
+
+`@wrap SetQuery;` asks for a pair of parentheses around each set operation. `QPrimary` already admits `"(" !QueryRoot ")"`, which produces the same AST. The printer can take this path even when a direct path would work. If the operand position already needs a pair, the same pair satisfies both requirements.
+
+| Tree described by input | With `@wrap` | Without `@wrap` |
 | --- | --- | --- |
 | `/A + /B * /C` | `(/A + (/B * /C))` | `/A + /B * /C` |
 | `(/A + /B) * /C` | `((/A + /B) * /C)` | `(/A + /B) * /C` |
@@ -188,7 +200,7 @@ Removing a style preference cannot remove parentheses required by the [operand's
 These excerpts illustrate expression and statement layout for [Workflow](Facts.md#workflow). The [complete Workflow sample](Workflow.md) includes all five syntax files, the printer declarations and a count of the annotations.
 
 ```text
-@format WfFormatting
+@format struct WfFormatting
 {
     var fullParentheses : bool = true;
     var printExpandedExpression : bool = true;
@@ -212,17 +224,16 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
 
 @public @printer _Expression, _Statement
 {
-    newline "\r\n";
-    indent "    ";
+    @indent_newline "\r\n";
+    @indent "    ";
 
-    infix BinaryExpression @@" ";
-    wrap UnaryExpression if fullParentheses;
-    wrap BinaryExpression if NeedParentheses;
-    prefer ConstructorExpression ";";
+    @infix BinaryExpression @@" ";
+    @wrap UnaryExpression(fullParentheses);
+    @wrap BinaryExpression(NeedParentheses);
 }
 ```
 
-`WfFormatting` is a proposed C++ type. Unary expressions use the `fullParentheses` flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. Indexing has a closing bracket after the second operand, so the infix spacing rule skips it.
+`WfFormatting` is the generated C++ options type. `@wrap UnaryExpression(fullParentheses);` reads the flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. Indexing has a closing bracket after the second operand, so `@infix` skips it.
 
 | AST | `fullParentheses = true` | `fullParentheses = false` |
 | --- | --- | --- |
@@ -241,14 +252,14 @@ Use the grammar spelling of unary negation in both styles. The [existing spellin
 The two partial rules for a range normally select their delimiters independently. If a caller needs to reproduce the old range printer exactly, the same field substitution as in XML can express that choice.
 
 ```text
-    use RangeExpression.beginBoundary for RangeExpression.endBoundary;
+    RangeExpression.endBoundary <- RangeExpression.beginBoundary;
 ```
 
 Omit this substitution to preserve mixed boundaries such as `range [a, b)` when reparsing.
 
 ### Layout inside a clause
 
-Workflow specifies a literal four-space unit and omits the `if` condition, so all three indentation hints run unconditionally. The first lexical rule keeps `return;` tight. A return value gets a leading space from the later rule. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
+Workflow specifies a literal four-space unit with `@indent "    ";`. Omitting the parenthesized condition enables all three indentation hints by default. The first lexical rule keeps `return;` tight. A return value gets a leading space from the later rule. The block starts each statement and the optional label on a new line. Its closing brace always starts a line, even for an empty block.
 
 ```text
     ::= "return" [_Expression:expression] ";" as ReturnStatement
@@ -292,7 +303,7 @@ else
 
 ### A space between terminated items
 
-In `{a; b;}` each item ends in a semicolon. Write the space as a [printer-only separator](Generation.md#printer-only-separators). The `prefer` directive selects the second arm for printing. The first preserves the [other accepted spelling](Workflow.md#constructor-separators).
+In `{a; b;}` each item ends in a semicolon. Write the space as a [printer-only separator](Generation.md#printer-only-separators). Put `@prefer` directly on the arm that owns the semicolons. The first arm preserves the [other accepted spelling](Workflow.md#constructor-separators).
 
 ```text
 _CtorFragment
@@ -301,7 +312,7 @@ _CtorFragment
 
     ::= "{" (
             _CtorFragment:arguments {_CtorFragment:arguments}
-          | {_CtorFragment:arguments ";" ; @@" "}
+          | @prefer {_CtorFragment:arguments ";" ; @@" "}
         ) "}" as ConstructorExpression
 ```
 

@@ -22,22 +22,14 @@ For shorter examples, expose three Workflow rules directly with no preferences, 
 
 ### An optional with no evidence
 
-```text
-Syntax/Decls.txt(96,9) PrinterChoiceRequired
-    [":" {_Type : baseTypes ; ","}]
-    ^
+The [optional colon](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) produces **no diagnostic**. When `baseTypes` is empty, taking the optional and skipping it write the same fields and consume zero items. The printer can safely omit it. For a nonempty list, skipping would lose data.
 
-Entry      _Declaration -> _DeclarationCandidates -> _Class -> _ClassBody
-Condition  ClassDeclaration.baseTypes.Count() == 0
-Witness    class C with no bases or members
+| Syntax | Empty list | One base |
+| --- | --- | --- |
+| `[":" {_Type:baseTypes ; ","}]` | `class C {}` | `class C : B {}` |
+| `[@prefer ":" {_Type:baseTypes ; ","}]` | `class C : {}` | `class C : B {}` |
 
-    Skip              class C {}
-    Take, zero items  class C : {}
-
-Require a first base type after ":" or specify the empty-list spelling.
-```
-
-The [optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) admits a precise condition. Skipping it requires zero elements and taking it permits any count. Replacing the body with `[":" _Type:baseTypes {"," _Type:baseTypes}]` makes these conditions disjoint. The error goes away for classes and both interface forms. The [constructor's optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) remains an independent decision.
+The [constructor's optional](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) follows the same default. To reject a bare colon on input as well, [require a first base](Algorithm.md#the-optional-colon) inside the optional. A printer marker alone leaves parser acceptance unchanged.
 
 ### Two spellings of a list
 
@@ -52,8 +44,8 @@ Witness    ConstructorExpression with one argument a
     Adjacent arguments    {a}
     Terminated arguments  {a;}
 
-To select the terminated form, add this layout
-    @printer _ExpPrimitive { prefer ConstructorExpression ";"; }
+To select the terminated form, mark the second arm in Syntax/Expressions.txt
+    ({_CtorFragment : arguments} | @prefer {";" _CtorFragment : arguments} ";")
 ```
 
 The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L51-L54) places the first argument before this choice. An empty constructor never reaches it. One argument already proves that the choice matters. Label this an **example**, since a count alone cannot establish that both forms are safe. For two arguments `a` and `-b`, the text `{a -b}` also admits a subtraction. The [terminated form](Workflow.md#constructor-separators) protects the argument boundary.
@@ -71,30 +63,39 @@ Related    Syntax/Decls.txt(14,55) advances states
     $state_machine { $state_input Tick(); $state default() {} }
     $state_machine { $state default() {} $state_input Tick(); }
 
-Choose an order for the two lists or preserve their interleaving in the AST.
+To print inputs first, mark the input arm in Syntax/Decls.txt
+    {@prefer _StateInput:inputs | _StateDecl:states}
 ```
 
-The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The [`FormatStateMachineDeclaration` override](Workflow.md#what-still-needs-the-application) prints inputs first. A preference for a literal that occurs in both complete outputs cannot select an interleaving.
+The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The printer applies `@prefer` at every iteration, consuming inputs until only states remain. The [Workflow override](Workflow.md#what-still-needs-the-application) handles application-specific formatting. To recover the original interleaving, record it in the AST.
 
 ### A printer directive can create the tie
 
-The [XML grammar](../../../Source/Xml/Syntax/Syntax.txt#L21) records `closingName` only for the long form. With `use Element.name for Element.closingName;`, the printer deliberately gives up that evidence. A diagnostic should point to the directive as well as to both alternatives.
+The [XML grammar](../../../Source/Xml/Syntax/Syntax.txt#L21) records `closingName` only for the long form. Redirecting that field in `Printer.txt` removes this evidence. A diagnostic should point to the redirection as well as to both alternatives.
 
 ```text
 Syntax.txt(21,46) PrinterChoiceRequired
 Entry      XSubNode -> XElement
 Condition  Element.subNodes.Count() == 0
 Related    Syntax.txt(21,53) opens the long form
-Related    Printer.txt  use Element.name for Element.closingName;
+Related    Printer.txt  Element.closingName <- Element.name;
 
     <p/>
     <p></p>
 
-To select the short form when possible, add this line beside the use directive
-    prefer Element "/>";
+To select the short form when possible, mark the first arm in Syntax.txt
+    (@prefer "/>" | ">" {XSubNode:subNodes} "</" NAME:closingName ">")
 ```
 
-Keeping `use` and adding the [preference](Examples.md#xml) settles the empty case. An element with children still needs the long form.
+Keeping the redirection and adding the [preference](Examples.md#xml) settles the empty case. An element with children still needs the long form. The rule has only one clause, so a marker immediately after `::=` would have no competing clause to select against.
+
+### Invalid or insufficient markers
+
+Report [a marker with no choice](Specification.md#bind-a-preference-to-its-choice) at its source position. Point to both markers if the author writes `(@prefer A | @prefer B)`. Only one arm of a choice can have `@prefer`. The same rule applies to two marked clauses of one rule. These are declaration errors, independent of any example AST.
+
+When `[@prefer (";" | ",")]` has two safe spellings, the marker requests presence. Report the remaining choice at the inner `|`. To request the comma, suggest `[@prefer (";" | @prefer ",")]`. If a marked arm has no safe completion for a particular input, continue with the eligible arms. Report a tie only if distinct alternatives still survive there.
+
+For the [two sequential repetitions sharing one field](Algorithm.md#several-safe-spellings), every split belongs to the same clause. Point to both repetitions and show `(;a)` and `(a;)` for a single item. Suggest storing a split index or supplying an override. There is no alternative arm to mark.
 
 ## When to ask for a choice
 
@@ -118,7 +119,7 @@ Reason   Two applications of the postfix Add clause consume the
 Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
 
 PrinterAnalysisIncomplete
-Site     A preferred optional inside a recursive statement
+Site     A +[] parser priority inside a recursive statement
 Reason   The inner and outer suffixes start with the same token.
          The analysis cannot prove that the inner suffix can finish
          whenever the outer one can finish.
@@ -134,7 +135,7 @@ Check coverage against the domain promised by the printer. A printer restricted 
 
 For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the contract specifically demands `_CoProvider` for that expanded block, show the replacement chain and the failed entry in `PrinterNoRepresentation`. Do not ask the author to choose between the block and the provider.
 
-`@format ClassDeclaration;` delegates the empty base-list choice. `@format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
+`@format ClassDeclaration;` delegates the entire class layout. `@format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
 
 ### Checking array replacements
 
@@ -167,7 +168,7 @@ For each source choice, compare the sets of ASTs accepted by its alternatives. A
 1. Start from the requested entries. Keep the original choice and arm locations through specialization, partial expansion and reuse. Include choices inside a clause, such as skipping an optional, stopping a loop or advancing one of several lists.
 2. Match two paths against the **same** AST. Compose all [writes to the current object](Algorithm.md#accumulate-the-whole-objects-writes), including weak assignments and field redirections. Preserve correlations between fields. Two independent examples that happen to have the same root class prove nothing about the intersection.
 3. Complete both paths in the same reachable caller and formatting context. Check their [boundaries](Algorithm.md#checking-a-child-in-context) and the full [round-trip contract](Algorithm.md#what-counts-as-a-solution). Include visible formatting tokens, priority decisions and any required ambiguity node. A local overlap can disappear in every caller.
-4. Apply the [selection order](Algorithm.md#choosing-the-fewest-grouping-pairs) across **all** viable paths. Two paths can both lose to a third. Merge equivalent operations, honor preferences among eligible forms and minimize grouping within each form. Retain a distinction in layout, field origins or range markers even if the two example strings look identical. The [writer](Specification.md#record-output-positions) can report different node occurrences to a recorder even when range updates are disabled.
+4. Apply the [selection order](Algorithm.md#choosing-the-fewest-grouping-pairs) across **all** viable paths. Two paths can both lose to a third. Resolve [`@prefer` and AST-neutral optionals](Algorithm.md#applying-printer-preferences) from outer choices to inner ones, merge equivalent operations and minimize grouping within each form. Retain a distinction in layout, field origins or range markers even if the two example strings look identical. The [writer](Specification.md#record-output-positions) can report different node occurrences to a recorder even when range updates are disabled.
 5. Report the original choice only when two alternatives still survive. Keep searching if this example fails but other inputs in the intersection remain. A concrete example proves existence. Print a general condition only when the analysis establishes it for the stated domain.
 
 For a single list, run two copies of the field-matching automaton on the same ordered sequence of elements. Each copy can traverse its own literal-only steps. Synchronize consumption of an element and require both copies to accept the entire list. Retain the two paths to explain a different split. In [`Split`](Algorithm.md#several-safe-spellings), the empty list has one split. A single item already gives `(;a)` and `(a;)`. For independent lists, check whether exchanging two steps can lead to two complete plans with identical final cursors, as in the state machine.

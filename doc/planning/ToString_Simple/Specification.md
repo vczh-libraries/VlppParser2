@@ -194,30 +194,55 @@ PrintJson(root, writer);
 
 ## What the two languages add
 
-**In a syntax file**, a hint can occur wherever a primitive syntax expression can occur, including inside a separator. It describes output at that position in the selected path.
+Use this index to look up a spelling. The [ParserGen definitions](#define-the-languages-with-parsergen) come next, followed by the [tutorial](#use-each-construct).
 
-| Form | Example | Effect |
+### Syntax.txt
+
+Place output hints at the point where text belongs, including inside a separator. Put a preference on the choice it resolves.
+
+| Form | Effect | Learn more |
 | --- | --- | --- |
-| `@@` and a token name or quoted spelling | `@@COMMA`, `@@" "(spaceAfterColon)` | Emit one token, optionally controlled by a flag. |
-| `@@!` | `NAME:key @@! ":"` | Cancel lexical formatting in this gap. |
-| `@indent_push` and `@indent_pop` | `@indent_push(multiline)` | Change indentation depth without emitting text. |
-| `@indent` | `@indent`, `@indent(multiline)` | Start a line at the current depth. |
+| `@@COMMA`, `@@" "` | Emit a fixed token by name or spelling. | [Output tokens](#emit-tokens-and-separators) |
+| `@@" "(spaceAfterColon)`, `@@"("(flag)` | Emit a discarded or visible token when a flag is set. | [Conditional output](#emit-tokens-and-separators) |
+| `@@!` | Cancel lexical insertion at this gap. | [Local overrides](#set-lexical-defaults-and-override-one-gap) |
+| `{E:items ";" ; @@" "}` | Print a separator that consumes no input. | [Separators](#emit-tokens-and-separators) |
+| `@indent_push`, `@indent_push(flag)` | Save an indentation unit. | [Push](#place-line-breaks-and-indentation) |
+| `@indent_pop`, `@indent_pop(flag)` | Remove the matching unit. | [Pop](#place-line-breaks-and-indentation) |
+| `@indent`, `@indent(flag)` | Write a line ending and the current indentation. | [Line breaks](#place-line-breaks-and-indentation) |
+| `::= @prefer ...` | Prefer a clause of the current rule. | [Clauses](#mark-the-choice-in-syntaxtxt) |
+| `(A \| @prefer B)`, `{@prefer A \| B}` | Prefer one arm, including at each iteration of a loop. | [Alternatives](#mark-the-choice-in-syntaxtxt) |
+| `[@prefer A]`, `[@prefer (A \| B)]` | Prefer presence when omission would preserve the AST. | [Optionals](#choose-whether-to-print-an-optional) |
 
-**In the printer file**, declare the entries, options and policies for one printer. Names refer to the same rules, AST classes, fields and tokens as the grammar. A rule name and an AST class name have different roles even when they happen to be identical.
+Parsing erases the printer annotations. A printer-only separator also loses its introducing `;`. All ordinary [syntax validation](../../SyntaxValidation.md) still applies. A hint cannot make an empty clause or loop legal, consume input or win a parser priority competition.
 
-| Form | Meaning |
-| --- | --- |
-| `@public @printer Rule, Other;` | Expose `WriteRule` and `WriteOther` with the default layout. |
-| `@public @printer Rule { ... }` | Expose `WriteRule` and apply the layout on every call to `Rule`. |
-| `@printer Rule, Other { ... }` | Run a common block on every call to either rule. |
-| `@printer Rule { ... } condition { ... } else { ... }` | Run the common block first, then select at most one branch. With guards, both the common block and the final `else` are optional. |
-| `enum`, `@format Name { ... }`, `var`, `@internal` | Declare option types, public settings and private state. |
-| `@predicate Name;` | Request a boolean member on the printer visitor. |
-| `@lexical { ... }` | Set defaults for gaps selected by surrounding tokens. |
-| `@desugar Class.field(flag);` | Follow a replacement field before selecting syntax. The flag is optional. |
-| `@format Class;` or `@format Class.field;` | Request a C++ override for a node or one repetition. |
+### Printer.txt
 
-Parsing uses a copy of the syntax with the hints erased. A separator containing only hints loses its introducing `;` as well. All ordinary [syntax validation](../../SyntaxValidation.md) still applies. A hint cannot make an empty clause or loop legal, consume input or win a priority competition. Printing retains the hints, the original clause boundaries and the source locations of the choices.
+Use rule names for `@printer` and AST class names for `@format` overrides, `@desugar`, `@infix` and `@wrap`. The last two directives belong inside a printer block.
+
+| Declaration or block | Effect | Learn more |
+| --- | --- | --- |
+| `@public @printer R, S;` | Export `WriteR` and `WriteS`. | [Entries](#export-entries-and-select-a-layout) |
+| `@printer R, S { ... }` | Apply a common block on each call. Prefix with `@public` to export the rules too. | [Common blocks](#run-the-common-block-before-testing-guards) |
+| `@printer R { ... } test { ... } other { ... } @else { ... }` | Select the first matching branch after the optional common block. The fallback is optional. | [Branches](#run-the-common-block-before-testing-guards) |
+| `enum Mode { Inline, Auto, }` | Define an option type. | [Enums](#declare-options-guards-and-predicates) |
+| `@format struct F { ... }` | Declare the single options type shared by all entries. | [Formatter](#declare-options-guards-and-predicates) |
+| `var mode : Mode = Auto;` | Expose a read-only setting to the printer. | [Options](#declare-options-guards-and-predicates) |
+| `@internal var multiline : bool = false;` | Give a private field its root default. | [Private fields](#assign-a-local-field) |
+| `@predicate IsCompact;` | Request a boolean member on the visitor. | [Predicates](#implement-a-predicate) |
+| `@lexical { ... }` | Declare ordered rules for gaps between tokens. | [Lexical defaults](#set-lexical-defaults-and-override-one-gap) |
+| `@desugar C.field;`, `@desugar C.field(flag);` | Replace one node or splice an array before syntax selection. | [Expansion](#follow-an-expansion-before-choosing-a-rule) |
+| `@format C;`, `@format C.field;` | Delegate a node or a repetition to C++. | [Overrides](#delegate-output-to-c) |
+
+| Statement or expression | Effect | Learn more |
+| --- | --- | --- |
+| `multiline = false;`, `commaSpace = spaceAfterComma;` | Assign a literal or copy a field into an internal field. | [Assignments](#assign-a-local-field) |
+| `mode == Auto && !IsCompact` | Test fields, predicates and enum values with `!`, `&&`, `\|\|` and grouping. | [Guards](#declare-options-guards-and-predicates) |
+| `@indent_newline "\r\n";` | Set the line ending. | [Line endings](#place-line-breaks-and-indentation) |
+| `@indent "  ";`, `@indent indentation(multiline);` | Set the unit and optional default condition for indentation hints. | [Indentation](#place-line-breaks-and-indentation) |
+| `@infix SetQuery @@" ";` | Put the same token on both sides of a binary operator. | [Operator spacing](#apply-infix-to-a-binary-clause) |
+| `@wrap SetQuery;`, `@wrap BinaryExpression(NeedParentheses);` | Request a legal grouping pair, optionally by flag or predicate. | [Grouping](#request-grouping-with-wrap) |
+| `Element.closingName <- Element.name;` | Read a different field for the requested spelling. | [Field redirection](#redirect-a-field-and-prefer-a-spelling) |
+| `"," @@" ";`, `("return" \| "raise") @@! ";";` | In `@lexical`, match token context and insert or suppress output. | [Patterns and actions](#set-lexical-defaults-and-override-one-gap) |
 
 ## Define the languages with ParserGen
 
@@ -233,9 +258,10 @@ EMIT:@@
 INDENT_PUSH:@indent_push
 INDENT_POP:@indent_pop
 INDENT:@indent
+ATT_PREFER:@prefer
 ```
 
-Add one subclass to the [syntax AST](../../../Source/Ast/AstSymbol_CreateParserGenRuleAst.cpp). The spelling token retains the distinction between `ID` and `STRING`.
+Extend the [syntax AST](../../../Source/Ast/AstSymbol_CreateParserGenRuleAst.cpp). Add `var attPrefer : token;` to `Clause` and `OptionalSyntax`. Keep the existing optional priority for parsing. The spelling token retains the distinction between `ID` and `STRING`.
 
 ```AST
 enum HintKind { Emit, Suppress, Push, Pop, BreakLine, }
@@ -245,6 +271,8 @@ class PrinterHint : Syntax
     var spelling : token;
     var flag : token;
 }
+class PreferredArm : Syntax { var marker : token; var syntax : Syntax; }
+class SyntaxGroup : Syntax { var syntax : Syntax; }
 ```
 
 Add `::= !Hint` to the existing [`Syntax0` rule](../../../Source/Syntax/SyntaxSymbol_CreateParserGenRuleSyntax.cpp). Its sequence, alternative, optional and loop rules then accept hints without any other change.
@@ -261,9 +289,38 @@ Hint
 
 The preferred optional `+[]` matters. In `@indent (multiline)` the parenthesized identifier is the flag, even with a space before it. To follow a bare hint with the rule `Item`, write `@indent Item`. A group such as `(Item:a | Other:b)` cannot be a flag. The single token `@@!` also prevents the `!` before a group from being read as the start of a switch push.
 
+#### Bind a preference to its choice
+
+Use the existing `Syntax1` for a sequence. Replace `Syntax2` with the first two rules below and keep `Syntax ::= !Syntax2 ;`. The third rule leaves a leading marker for its caller. Thus `[@prefer A | B]` prefers presence, while `[(@prefer A | B)]` prefers the first arm inside an ordinary optional.
+
+```SYNTAX
+Arm
+    ::= !Syntax1
+    ::= ATT_PREFER:marker Syntax1:syntax as PreferredArm
+    ;
+
+Syntax2
+    ::= !Arm
+    ::= Syntax2:first "|" Arm:second as AlternativeSyntax
+    ;
+
+BodySyntax
+    ::= !Syntax1
+    ::= BodySyntax:first "|" Arm:second as AlternativeSyntax
+    ;
+
+OptionalBody
+    ::= "[" [ATT_PREFER:attPrefer] BodySyntax:syntax "]" as partial OptionalSyntax
+    ;
+```
+
+In each create, partial and reuse clause, replace the initial `Syntax:syntax` with `[ATT_PREFER:attPrefer] BodySyntax:syntax`. Keep the existing `as` and assignment suffixes. Use `OptionalBody` for `[]`, `+[]` and `-[]`. A repeat body still goes through `Syntax`, so `{@prefer A | B}` chooses an arm per iteration. A marker on a lone sequence inside a repeat cannot decide how often to repeat it.
+
+In `Syntax0`, replace `"(" !Syntax ")"` with `"(" Syntax:syntax ")" as SyntaxGroup`. Preserve group boundaries while locating each choice, so `((A | @prefer B) | @prefer C)` has two separate decisions. Flatten only ungrouped chains of `AlternativeSyntax`. Report a marker without a choice or two marked siblings at their source positions. Save the choices for printing, then unwrap groups and marked arms and erase the annotations for parsing. Keep switch tests and their ordered branches unchanged.
+
 ### Lexer for Printer.txt
 
-Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. Fixed words precede `ID` so that `else` cannot become the name of another guard.
+Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. The only bare keywords here, `enum` and `var`, already belong to the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). Use `@else` for the fallback so `else` remains a valid name in a guard.
 
 ```LEXER
 ATT_FORMAT:@format
@@ -273,19 +330,16 @@ ATT_PUBLIC:@public
 ATT_PRINTER:@printer
 ATT_LEXICAL:@lexical
 ATT_DESUGAR:@desugar
+ATT_ELSE:@else
+ATT_INDENT_NEWLINE:@indent_newline
+ATT_INDENT:@indent
+ATT_INFIX:@infix
+ATT_WRAP:@wrap
 SUPPRESS:@@!
 EMIT:@@
-KW_ENUM:enum
-KW_VAR:var
-KW_IF:if
-KW_ELSE:else
-KW_NEWLINE:newline
-KW_INDENT:indent
-KW_INFIX:infix
-KW_WRAP:wrap
-KW_USE:use
-KW_FOR:for
-KW_PREFER:prefer
+ENUM:enum
+VAR:var
+REDIRECT:<-
 OPEN_ROUND:/(
 CLOSE_ROUND:/)
 OPEN_CURLY:/{
@@ -306,7 +360,9 @@ discard SPACE:/s+
 discard COMMENT:////[^/r/n]*
 ```
 
-The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns, actions and `prefer` use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
+The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `@indent_newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
+
+Keep `struct` as an `ID`. The [conditional literal](../../SyntaxValidation.md) `'struct'` tests its spelling only in the options declaration. For example, `@format struct JsonFormatting { ... }` declares options, `@format struct;` delegates a class named `struct`, and `@printer wrap { use.for <- use.if; }` can refer to a rule called `wrap` and fields called `for` and `if`.
 
 ### AST for Printer.txt
 
@@ -355,8 +411,7 @@ class Indent : BlockItem { var unit : token; var flag : token; }
 class Infix : BlockItem { var owner : token; var spelling : token; }
 class Wrap : BlockItem { var owner : token; var test : token; }
 class FieldRef { var owner : token; var field : token; }
-class Use : BlockItem { var source : FieldRef; var target : FieldRef; }
-class Prefer : BlockItem { var owner : token; var literal : token; }
+class Redirect : BlockItem { var target : FieldRef; var source : FieldRef; }
 
 class Lexical : Decl { var rules : Gap[]; }
 class Gap { var left : Pattern[]; var action : Action; var right : Pattern[]; }
@@ -387,7 +442,7 @@ Head
 
 Declaration
     ::= "enum" ID:name "{" NameItem:items {"," NameItem:items} [","] "}" as EnumDecl
-    ::= "@format" ID:name "{" {FieldItem:fields} "}" as Options
+    ::= "@format" 'struct' ID:name "{" {FieldItem:fields} "}" as Options
     ::= "@format" ID:owner ["." ID:field] ";" as Override
     ::= "@predicate" ID:name ";" as Predicate
     ::= "@desugar" ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
@@ -395,7 +450,7 @@ Declaration
     ::= ATT_PUBLIC:visibility Head ";" as Layout
     ::= [ATT_PUBLIC:visibility] Head Body:common as Layout
     ::= [ATT_PUBLIC:visibility] Head [Body:common]
-        Case:branches {Case:branches} ["else" Body:fallback] as Layout
+        Case:branches {Case:branches} ["@else" Body:fallback] as Layout
     ;
 
 Case ::= Guard:test Body:body as Branch ;
@@ -422,12 +477,11 @@ Member ::= ID:owner "." ID:field as FieldRef ;
 
 Item
     ::= ID:name "=" (ID:value | STRING:value) ";" as Assignment
-    ::= "newline" STRING:text ";" as Newline
-    ::= "indent" (ID:unit | STRING:unit) ["if" ID:flag] ";" as Indent
-    ::= "infix" ID:owner "@@" (ID:spelling | STRING:spelling) ";" as Infix
-    ::= "wrap" ID:owner ["if" ID:test] ";" as Wrap
-    ::= "use" Member:source "for" Member:target ";" as Use
-    ::= "prefer" ID:owner STRING:literal ";" as Prefer
+    ::= "@indent_newline" STRING:text ";" as Newline
+    ::= "@indent" (ID:unit | STRING:unit) ["(" ID:flag ")"] ";" as Indent
+    ::= "@infix" ID:owner "@@" (ID:spelling | STRING:spelling) ";" as Infix
+    ::= "@wrap" ID:owner ["(" ID:test ")"] ";" as Wrap
+    ::= Member:target "<-" Member:source ";" as Redirect
     ;
 
 MatchWord ::= (ID:spelling | STRING:spelling) as Word ;
@@ -447,22 +501,22 @@ GapRule
     ;
 ```
 
-All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third requires at least one guard before `else`, so `@printer JArray {} else {}` is a syntax error. Empty blocks are legal. An empty matching branch still stops the search.
+All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third requires at least one guard before `@else`, so `@printer JArray {} @else {}` is a syntax error. Empty blocks are legal. An empty matching branch still stops the search.
 
 For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. A lexical action never takes a flag. Parentheses after it describe right context.
 
-The grammar recognizes the structure. Binding checks names, types, reachability and the [semantic restrictions below](#use-each-construct). For example, `@@!;` parses as a gap rule but has no context and is rejected. A grammar for `Printer.txt` cannot decide by itself whether `JValue` exists in the target parser.
+The grammar recognizes the structure. Binding checks names, types, reachability, the single options declaration limit and the [semantic restrictions below](#use-each-construct). For example, `@@!;` parses as a gap rule but has no context and is rejected. A grammar for `Printer.txt` cannot decide by itself whether `JValue` exists in the target parser.
 
 ## Use each construct
 
-[Entries](#export-entries-and-select-a-layout) · [Common blocks](#run-the-common-block-before-testing-guards) · [Options and guards](#declare-options-guards-and-predicates) · [Indentation](#place-line-breaks-and-indentation) · [Tokens](#emit-tokens-and-separators) · [Lexical defaults](#set-lexical-defaults-and-override-one-gap) · [Operators](#space-operators-and-request-parentheses) · [Field redirection](#redirect-a-field-and-prefer-a-spelling) · [Desugaring](#follow-an-expansion-before-choosing-a-rule) · [Overrides](#delegate-output-to-c)
+[Entries](#export-entries-and-select-a-layout) · [Common blocks](#run-the-common-block-before-testing-guards) · [Options and guards](#declare-options-guards-and-predicates) · [Assignments](#assign-a-local-field) · [Indentation](#place-line-breaks-and-indentation) · [Tokens](#emit-tokens-and-separators) · [Lexical defaults](#set-lexical-defaults-and-override-one-gap) · [Operators](#space-operators-and-request-parentheses) · [Field redirection](#redirect-a-field-and-prefer-a-spelling) · [Preferences](#mark-the-choice-in-syntaxtxt) · [Optionals](#choose-whether-to-print-an-optional) · [Desugaring](#follow-an-expansion-before-choosing-a-rule) · [Overrides](#delegate-output-to-c)
 
 ### Export entries and select a layout
 
 Replace the one-line JSON printer with this `Printer.txt`. It breaks nonempty arrays across lines on request. The rules for object fields stay unchanged.
 
 ```text
-@format JsonFormatting
+@format struct JsonFormatting
 {
     var expandArrays : bool = false;
     var indentation : string = "  ";
@@ -478,8 +532,8 @@ Replace the one-line JSON printer with this `Printer.txt`. It breaks nonempty ar
 
 @printer JArray
 {
-    newline "\r\n";
-    indent indentation if multiline;
+    @indent_newline "\r\n";
+    @indent indentation(multiline);
     multiline = expandArrays;
     commaSpace = spaceAfterComma;
 }
@@ -524,11 +578,11 @@ The empty child temporarily sets `multiline` to false. Its caller recovers `mult
 
 ### Run the common block before testing guards
 
-A layout can have a common block alone, guarded blocks alone or both. End every assignment and directive with `;`. A block can mix assignments with `newline`, `indent`, `infix` and `wrap`. Keep [`use` and `prefer`](#redirect-a-field-and-prefer-a-spelling) in the common block so the compiler can determine the field mapping and spelling preferences for that rule without evaluating guards.
+A layout can have a common block alone, guarded blocks alone or both. End every assignment and directive with `;`. A block can mix [assignments](#assign-a-local-field) with `@indent_newline`, `@indent`, `@infix` and `@wrap`. Put [field redirections](#redirect-a-field-and-prefer-a-spelling) in the common block so that the compiler can determine the field mapping without evaluating guards.
 
 1. Inherit the caller's formatting. At the root, start with the caller's options and the declared defaults of the internal fields.
 2. Execute the common block in source order if present.
-3. Test the guards in order. Run only the first matching block, or the final `else` if none match. Without a match or an `else`, keep the settings from step 2.
+3. Test the guards in order. Run only the first matching block, or the final `@else` if none match. Without a match or an `@else`, keep the settings from step 2.
 4. Print with the resulting settings. Children inherit them. Restore the caller's settings on return.
 
 For example, replace both printer declarations above with the following to let the calling rule `JValue` decide whether a nonempty array spans lines.
@@ -541,13 +595,13 @@ For example, replace both printer declarations above with the following to let t
 
 @printer JArray
 {
-    indent indentation if multiline;
+    @indent indentation(multiline);
 }
 multiline && !IsEmpty
 {
     commaSpace = false;
 }
-else
+@else
 {
     multiline = false;
     commaSpace = spaceAfterComma;
@@ -558,14 +612,40 @@ Leaving `multiline` untouched in the `JArray` common block preserves the parent'
 
 ### Declare options, guards and predicates
 
-- `enum` defines the possible values of a setting. `@format Name { ... }` defines the formatter. Each `var` has a type and a default. Use `bool`, `string` or a declared enum. Public fields are read-only during printing.
-- Only `@internal var` fields can be assigned in a block. Assign a literal or copy a compatible field. A branch can override a value set in the common block. The public `spaceAfterComma` stays fixed while `commaSpace` can change at every array.
-- A guard tests a boolean field, a declared predicate or an enum comparison such as [`multilineOption == Auto`](Examples.md#choosing-a-layout). Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right.
-- `@predicate Name;` asks the application to inspect the current node. Use the name without arguments. Keep the test deterministic and free of output or side effects. The compiler resolves the member's node type from all uses and rejects unknown or conflicting names.
+A printer can declare **at most one** `@format struct` across all its entries. Omit it to use the generated empty formatter. There are no standalone or nested struct declarations. The compiler rejects a second options declaration even under a different name. The following is an alternative to the array example.
+
+```text
+enum Mode { Inline, Auto, }
+
+@format struct JsonFormatting
+{
+    var mode : Mode = Auto;
+    var indentation : string = "  ";
+    @internal var multiline : bool = false;
+}
+
+@predicate IsCompact;
+
+@printer JObject, JArray
+    mode == Auto && !IsCompact { multiline = true; }
+    @else                      { multiline = false; }
+```
+
+Each `var` has a type and a default. Use `bool`, `string` or a declared enum. The public fields are read-only during printing. Here the guard tests an enum setting and a predicate. A boolean field also works as a guard. Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right. In `Inline` mode the printer never calls `IsCompact`.
+
+`@predicate Name;` asks the application to inspect the current node. Use the name without arguments. Keep the test deterministic and free of output or side effects. The compiler resolves the [member's node type](#implement-a-predicate) from all uses and rejects unknown or conflicting names.
+
+### Assign a local field
+
+In the [array printer](#export-entries-and-select-a-layout), `multiline = expandArrays;` copies a public option into a private field and `multiline = false;` overrides it for an empty array. The left side must be a field declared with `@internal var`. The right side is a compatible field or a literal of the declared type. Each assignment reads the current values and takes effect immediately. The next assignment or guard sees the change. The caller recovers its own values on return.
+
+A [field redirection](#redirect-a-field-and-prefer-a-spelling) such as `Element.closingName <- Element.name;` controls which AST value supplies a spelling. It never assigns to the node.
 
 ### Place line breaks and indentation
 
-`newline` sets the line ending. `indent` supplies one unit as a string literal or a string field. The defaults are CRLF and four spaces. The optional `if` names the default boolean flag for all three hints. The hint reads the flag when it runs, so `indent indentation if multiline;` can precede the assignment to `multiline`. Without `if` the hints run unconditionally. A flag on an individual hint replaces the default. The line ending and each nonempty unit used for indentation must be valid discarded whitespace in the target language.
+In `Printer.txt`, `@indent_newline "\r\n";` sets the line ending. `@indent "  ";` selects two spaces per new level. `@indent indentation(multiline);` reads the unit from a string field and supplies a default boolean condition for all three hints in `Syntax.txt`. The built-in defaults are CRLF, four spaces and an unconditional break when requested. Line endings and nonempty units must lex as discarded whitespace.
+
+A bare hint reads its default flag when it runs. This lets the common block declare `@indent indentation(multiline);` before assigning `multiline`. Omitting `(multiline)` enables the hints unconditionally by default. A flag on an individual hint replaces the default.
 
 | Hint | Change in depth | Characters written |
 | --- | --- | --- |
@@ -618,40 +698,74 @@ Local operations take precedence at the gap where they execute.
 | `NAME:category @@! ":" @@! NAME:name` | Both defaults around the colon are suppressed. This prints `meta:id`. |
 | `":" @@" "(spaceAfterColon)` | The hint owns the gap even when the flag is false. Other explicit output is retained. |
 | `"new" @@"(" _Type:type @@")"` | Each visible insertion creates new gaps. A rule can still space `new (`. A disabled visible hint leaves the original gap available. |
-| An enabled line break, `infix` spacing or explicit C++ layout | The explicit layout owns that gap. |
+| An enabled line break, `@infix` spacing or explicit C++ layout | The explicit layout owns that gap. |
 | A push, pop, disabled line break or skipped syntax | The gap remains available. |
 
 The final lexer check also runs after `@@!`. For example, joining `var` and `x` would create one identifier. The printer keeps the still-undecided suffix until the lexer can settle its boundaries, including at EOF. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. The printer tries a legal discarded separator and checks the affected suffix again. If no separator preserves the tokens, printing fails. This check cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
 
 ### Space operators and request parentheses
 
+The [InstanceQuery printer](Examples.md#instancequery) can specify spacing and grouping independently. Both directives name the **result class** of a clause. The enclosing `@printer` names the **rule** where the settings take effect.
+
 ```text
 @public @printer QueryRoot
 {
-    infix SetQuery @@" ";
-    wrap SetQuery;
+    @infix SetQuery @@" ";
+    @wrap SetQuery;
 }
 ```
 
-`infix` applies the action on both sides of a fixed operator between two child operands of the named class. It leaves a wildcard or an indexing clause with a closing bracket alone. `wrap` requests a legal grouping for that class. Use `wrap BinaryExpression if NeedParentheses;` to ask a predicate, or supply a boolean option. Without `if` the request is unconditional.
+| Active settings | Union of `/A` and an intersection | Intersection of a union and `/C` |
+| --- | --- | --- |
+| Neither | `/A+/B*/C` | `(/A+/B)*/C` |
+| `@infix` | `/A + /B * /C` | `(/A + /B) * /C` |
+| `@wrap` | `(/A+(/B*/C))` | `((/A+/B)*/C)` |
+| Both | `(/A + (/B * /C))` | `((/A + /B) * /C)` |
 
-For the [InstanceQuery grammar](Examples.md#instancequery), these lines print `(/A + (/B * /C))`. Removing `wrap` gives `/A + /B * /C`. A different tree still requires `(/A + /B) * /C`.
+#### Apply infix to a binary clause
+
+Look at the intersection clause in `Query1`. The second line shows the equivalent local hints for output.
+
+```text
+::= Query1:first      "*"      Query0:second as SetQuery {op=Intersect}
+::= Query1:first @@" " "*" @@" " Query0:second as SetQuery {op=Intersect}
+```
+
+`@infix SetQuery @@" ";` applies this expansion to each matching clause for `^`, `*`, `+` and `-`. The body must have two child operands separated by a fixed operator. Enum assignments such as `op=Intersect` identify the operator and emit nothing. The action accepts a fixed token name or a quoted spelling, just like `@@`. Each inserted space owns its gap, so a matching [lexical rule](#set-lexical-defaults-and-override-one-gap) adds no second space.
+
+The same `*` also spells a wildcard. For `/* * /B` only the middle operator gets spaces. The first star belongs to `PrimaryQuery`. In [Workflow](Workflow.md#printertxt), one `@infix BinaryExpression @@" ";` covers the 21 ordinary binary clauses. Unary `-x` lacks a left operand. Indexing `a[b]` builds the same binary class but has a closing bracket after the second operand. Neither receives the expansion. Use local `@@` hints for other shapes.
+
+#### Request grouping with wrap
+
+`@wrap SetQuery;` requests one pair around each occurrence of `SetQuery`. ParserGen finds a grouping production such as `"(" !QueryRoot ")"` that returns the same node in the incoming position. A direct path and a grouped path can therefore represent the same tree. The directive chooses the grouped spelling even for the outermost expression. Consume the request once at this occurrence. Following the reuse edge back to `QueryRoot` cannot request another pair for the same node.
+
+Use `@wrap UnaryExpression(fullParentheses);` for a boolean field or `@wrap BinaryExpression(NeedParentheses);` for a predicate on the particular binary node. The [Workflow predicate](Generation.md#the-generated-printer-visitor) excludes indexing. A false test leaves all required parentheses intact. In the last column above, the inner union always needs parentheses because intersection binds more tightly. A true test adds only the outer pair. If the grammar provides no legal grouping for a requested occurrence, report the unsatisfied request. The directive cannot invent a grouping production.
 
 ### Redirect a field and prefer a spelling
+
+In `Printer.txt`, map the destination on the left to its source on the right.
 
 ```text
 @public @printer XDocument, XInstruction, XSubNode;
 
 @printer XElement
 {
-    use Element.name for Element.closingName;
-    prefer Element "/>";
+    Element.closingName <- Element.name;
 }
 ```
 
-`use Source.field for Target.field;` reads the source wherever the target is requested on that node. The target's stored value no longer participates in branch selection. Use compatible token fields or fields of the same enum type. This is an explicit normalization. Renaming `p` to `section` now prints `<section>x</section>` even if `closingName` still contains `p`.
+Read `name` whenever the selected clause asks for `closingName`. Ignore the saved closing spelling as evidence for choosing a clause. Both fields must be compatible tokens or members of the same enum on the current node. Put this mapping in the common block. Renaming `p` to `section` now prints `<section>x</section>` even if `closingName` still contains `p`.
 
-`prefer` selects the arm containing the given literal when it uniquely identifies an alternative in a remaining choice for that class. Here both `<p/>` and `<p></p>` can represent an empty element after redirection. Prefer the first. With a child, only the second form can consume the child. A preference cannot discard it.
+After redirection both empty forms are possible. Put `@prefer` directly on the short arm in `Syntax.txt`.
+
+```text
+@parser XElement
+    ::= "<" NAME:name {XAttribute:attributes}
+        (@prefer "/>" | ">" {XSubNode:subNodes} "</" NAME:closingName ">") as Element
+    ;
+```
+
+An empty element prints as `<p/>`. With children, only the long arm can consume the list. The same marker cannot drop those children. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) shows what happens without the marker.
 
 ### Follow an expansion before choosing a rule
 
@@ -679,11 +793,11 @@ No expansion mutates the input tree. A cycle on the active path is invalid. A sh
 @format NamespaceDeclaration.declarations;
 ```
 
-The semicolon distinguishes a formatting override from the options type declared with braces. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
+The two selectors request overrides. Only `@format struct Name { ... }` declares the options type. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
 
 ## Select syntax from the shape of the AST
 
-Work from the selected entry. A successful print must parse under that entry to the requested tree after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Apply declared `use` and `@desugar` transformations to the target first. Compiler caches have no grammar spelling of their own.
+Work from the selected entry. A successful print must parse under that entry to the requested tree after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Apply declared `<-` redirections and `@desugar` transformations to the target first. Compiler caches have no grammar spelling of their own.
 
 ### Read a production backwards
 
@@ -728,13 +842,13 @@ A priority can also force **one wrong tree**. In the [preferred optional grammar
 
 ## Choose between equivalent spellings
 
-First keep only legal plans for the same effective AST, formatting and context. Include visible tokens introduced by hints and lexical rules. Merge alternatives with identical output operations, child requests, layout and range markers. Several grammar paths can then share one emitter. Apply `prefer` only to surviving alternatives. Distinct choices of punctuation or field mapping still need a policy.
+First keep only legal plans for the same effective AST, formatting and context. Include visible tokens introduced by hints and lexical rules. Apply [local preferences](#mark-the-choice-in-syntaxtxt) and the [optional default](#choose-whether-to-print-an-optional) while the source choices are still known. Merge plans with identical output operations, child requests, layout and range markers. Distinct surviving choices of punctuation or field mapping still need a policy.
 
 ### Minimize transparent grouping
 
 A clause such as `"(" !Expr ")"` returns the same object with no new fields or assignments. This is the evidence that the printer can use it for grouping. A clause that creates a parenthesis node, or modifies the reused object, does not have that property.
 
-For a fixed body and field mapping, satisfy required grouping, `wrap` and explicit output first. One legal pair around the same occurrence can meet more than one requirement. The compiler then ranks the remaining plans in this order.
+For a fixed body and field mapping, satisfy required grouping, `@wrap` and explicit output first. One legal pair around the same occurrence can meet more than one requirement. The compiler then ranks the remaining plans in this order.
 
 1. Minimize the total number of additional transparent pairs.
 2. Minimize the sum of the sizes of the subtrees enclosed by those pairs, counting AST occurrences including each grouped root.
@@ -765,36 +879,51 @@ The printer must find one common token sequence for a preserved ambiguity. It ca
 
 Re-run ParserGen after adding an entry. It checks reachable decisions after switch specialization. A choice shared by several callers is reported at its original source location with the relevant callers. A report can include a small AST, the condition under which the alternatives compete and both possible outputs. Fix the indicated decision, then generate again.
 
-### Remove an accidental choice in the grammar
+### Mark the choice in Syntax.txt
+
+Put `@prefer` at the choice that admits several safe spellings. It survives in the printer's view of the grammar and disappears before parser construction. For example, if both keywords create the same node, mark the preferred clause.
 
 ```text
-Syntax/Decls.txt(96,9) PrinterChoiceRequired
-    [":" {_Type : baseTypes ; ","}]
-    ^
-
-Condition  ClassDeclaration.baseTypes.Count() == 0
-Skip       class C {}
-Take       class C : {}
+StopRule
+    ::= "stop" as Stop
+    ::= @prefer "end" as Stop
+    ;
 ```
 
-The [optional colon](Diagnostics.md#an-optional-with-no-evidence) can be present even when the repetition is empty. If a bare colon should be illegal, require a first element.
+Both keywords parse as `Stop`. Printing `Stop` emits `end`. The marker immediately after `::=` covers the entire clause, including any alternatives it contains. Group a choice with parentheses to mark its first arm, as in `(@prefer "end" | "stop")`.
+
+For a [Workflow constructor](Workflow.md#constructor-separators), the choice is inside one clause. Here `A` stands for `_CtorFragment:arguments`.
 
 ```text
-[":" _Type:baseTypes {"," _Type:baseTypes}]
+"{" [A ({A} | @prefer {";" A} ";")] "}"
 ```
 
-Now zero elements select the skip path. Changing the parser language is a deliberate choice. To retain both input spellings and always omit an empty colon, implement `@format ClassDeclaration;`.
+For two arguments the marked arm selects the spelling with semicolons. The [printer-only separator](#emit-tokens-and-separators) in the full example supplies the space in `{a; b;}`. The enclosing optional still disappears for an empty list.
 
-### Use a literal preference when it identifies the choice
+A repeated choice such as `{@prefer _StateInput:inputs | _StateDecl:states}` makes a fresh decision on each iteration. It prints all available inputs before states when both orders are legal. The preference supplies an order, never an iteration count.
 
-Workflow's `{a b}` and `{a; b;}` store the same two arguments. Add `prefer ConstructorExpression ";";` to the entry block. Likewise, if `use` removes the distinction between two empty XML forms, add `prefer Element "/>";`. Clause order and the length of the output have no authority here.
+At each site, allow at most one marked sibling. Consider only paths that can complete safely in the caller's context. Resolve choices from the outside in. If the marked arm is unavailable, continue with the remaining legal paths. A marker cannot override a required field, change a parser priority, or resolve a separate tie within its arm. See the [selection algorithm](Algorithm.md#applying-printer-preferences).
+
+### Choose whether to print an optional
+
+For `[S]`, **omit the optional by default** when both paths are safe and taking it leaves the same effective fields and list positions as skipping it. This test applies to the actual node. A body that captures data on other nodes may have no effect on this one.
+
+| Syntax | No base types | One base type `B` |
+| --- | --- | --- |
+| `[":" {_Type:baseTypes ; ","}]` | `class C {}` | `class C : B {}` |
+| `[@prefer ":" {_Type:baseTypes ; ","}]` | `class C : {}` | `class C : B {}` |
+| `[":" _Type:baseTypes {"," _Type:baseTypes}]` | `class C {}` | `class C : B {}` |
+
+The first two grammars accept the same inputs. Only the third forbids the [bare colon](Diagnostics.md#an-optional-with-no-evidence) on input. A nonempty base list must be printed in all three cases.
+
+`[@prefer (";" | ",")]` prefers presence and leaves the punctuation choice open. Write `[@prefer (";" | @prefer ",")]` to prefer both presence and the comma. In `[(";" | @prefer ",")]` the inner marker alone cannot force the outer optional to appear. The parser's `+[]` and `-[]` still rank competing parses. They supply no printing preference.
 
 ### Supply a policy or retain more data
 
-| Lost information | Why a literal preference fails | Remedy |
+| Lost information | What a preference cannot recover | Remedy |
 | --- | --- | --- |
-| Relative order of `inputs` and `states` in a Workflow state machine | Both orders contain the same tokens. Each list preserves only its own order. | Use `@format StateMachineDeclaration;` to print inputs first, or store a single ordered sequence. |
-| Split point in `"(" {Item:items ; ","} ";" {Item:items ; ","} ")"` | For `[a]` both `(;a)` and `(a;)` contain `;`. | Store the split or implement a whole-node override. |
+| Relative order of `inputs` and `states` in a Workflow state machine | Both orders contain the same tokens. Each list preserves only its own order. | Mark the input arm with `@prefer` for canonical order. Store a single ordered sequence to recover the original interleaving. |
+| Split point in `"(" {Item:items ; ","} ";" {Item:items ; ","} ")"` | For `[a]` both `(;a)` and `(a;)` are legal. The two loops share a field with no alternative arm to mark. | Store the split or implement a whole-node override. |
 | Uncaptured `NAME` in `"let" NAME "=" Expr:value` | The identifier could have any spelling. | Capture `NAME:name` or provide the name from application data. |
 
 An override can establish a canonical output. Recovering the original order or spelling requires storing that information somewhere. A predicate by itself only returns a boolean.
@@ -837,7 +966,7 @@ For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer
 | XML | `vl::glr::xml::printer::PrinterVisitor` |
 | Workflow | `vl::workflow::printer::PrinterVisitor` |
 
-The generated formatter has the name from `@format Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. The prefix is the entry AST group's `ClassPrefix`, or the parser name if there is no single nonempty prefix. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
+The generated formatter has the name from `@format struct Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. The prefix is the entry AST group's `ClassPrefix`, or the parser name if there is no single nonempty prefix. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
 
 Here is the relevant public surface for [the array example](#export-entries-and-select-a-layout), inside `vl::glr::json::printer`. The declaration omits implementation details.
 
@@ -1008,5 +1137,5 @@ Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured
 Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement, including their internal separators.
-- For escaped tokens both members refer to the complete encoded spelling. With XML `use`, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
+- For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
 - A shared node can be printed several times. With updates enabled its single `codeRange` retains the last occurrence. Use a recorder that accepts repeated nodes to keep every occurrence. The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly.

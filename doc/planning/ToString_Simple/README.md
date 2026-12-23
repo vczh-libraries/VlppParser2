@@ -26,7 +26,7 @@
 
 ## Spec
 
-[Writing and using a generated printer](Specification.md) covers the syntax extensions, the printer DSL in ParserGen notation, AST-to-text selection, diagnostics and the generated C++ interface. See [public writer overloads](Specification.md#provide-both-public-writer-overloads), [range updates and recorders](Specification.md#record-output-positions) and [Workflow integration](Workflow.md#wfprint-overloads).
+[Writing and using a generated printer](Specification.md) covers the syntax extensions, the printer DSL in ParserGen notation, AST-to-text selection, diagnostics and the generated C++ interface. Start with the [syntax and printer reference](Specification.md#what-the-two-languages-add). See [public writer overloads](Specification.md#provide-both-public-writer-overloads), [range updates and recorders](Specification.md#record-output-positions) and [Workflow integration](Workflow.md#wfprint-overloads).
 
 ## Design
 
@@ -35,9 +35,9 @@
 3. [Running the common block before guards](Specification.md#run-the-common-block-before-testing-guards) and [formatting scope](Generation.md#formatting-scope) illustrated by [nested containers](Examples.md#nested-containers)
 4. [Indentation hints](Generation.md#layout-in-syntax), [checking indentation balance](Generation.md#checking-indentation-balance), [Workflow blocks](Examples.md#layout-inside-a-clause) and [Python-style indentation](Examples.md#python-style-indentation)
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
-6. [Lexical formatting](Generation.md#lexical-formatting), [local overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators)
+6. [Lexical formatting](Generation.md#lexical-formatting), [local overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators), plus [operator spacing and grouping](Specification.md#space-operators-and-request-parentheses)
 7. [Complete Workflow printer](Workflow.md) with [spacing rules](Workflow.md#spacing), [constructor separators](Workflow.md#constructor-separators), [all five syntax files](Workflow.md#types), [application hooks](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
-8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
+8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon), [local printing preferences](Algorithm.md#applying-printer-preferences) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
 9. [Checking a child in context](Algorithm.md#checking-a-child-in-context), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [dangling `else` with `+[]`](Algorithm.md#dangling-else-with-a-preferred-optional) and [minimizing grouping](Algorithm.md#choosing-the-fewest-grouping-pairs)
 10. [Diagnosing printer choices](Diagnostics.md), including [sample diagnostics](Diagnostics.md#what-the-author-sees), [finding a witness](Diagnostics.md#finding-a-witness) and [reporting each decision once](Diagnostics.md#reporting-each-decision-once)
 11. [Desugaring](Generation.md#desugaring), [selecting syntax after replacement](Algorithm.md#selecting-after-desugaring), [the generated printer visitor](Generation.md#the-generated-printer-visitor) and [overriding one JSON repetition](Examples.md#a-layout-decision-that-requires-c)

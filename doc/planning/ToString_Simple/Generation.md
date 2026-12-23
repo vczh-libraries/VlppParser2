@@ -12,19 +12,19 @@ Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. 
 
 `@printer` names one or more syntax rules. Prefix it with `@public` to export every listed rule. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
 
-Write an unconditional common block, a sequence of guarded blocks, or both. A final `else` requires at least one guard. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
+Write an unconditional common block, a sequence of guarded blocks, or both. A final `@else` requires at least one guard. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
 
-| Directive | Meaning |
+| Statement | Meaning |
 | --- | --- |
-| `newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
-| `indent indentation if multiline;` | Read one indentation unit from the `indentation` field. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
-| `indent "    ";` | Use four spaces per level and enable the hints unconditionally by default. |
-| `infix SetQuery @@" ";` | Put the same hint on both sides of the operator in clauses of the form child, fixed operator, child. |
-| `wrap SetQuery;` | Use the grouping production for this class even when grouping is optional. |
-| `use Element.name for Element.closingName;` | Read the first field wherever the second is requested. Ignore the second as evidence for choosing a branch. Both fields must be compatible tokens or members of the same enum type. |
-| `prefer Element "/>";` | Resolve a tie in favor of the alternative containing this literal. |
+| `multiline = false;`, `commaSpace = spaceAfterComma;` | Set an internal field to a literal or the current value of a compatible field. |
+| `@indent_newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
+| `@indent indentation(multiline);` | Read one indentation unit from `indentation`. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
+| `@indent "    ";` | Use four spaces per new level and enable the hints unconditionally by default. |
+| `@infix SetQuery @@" ";` | Place one space on each side of a fixed binary operator in a matching `SetQuery` clause. |
+| `@wrap SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
+| `Element.closingName <- Element.name;` | Read the right field whenever syntax asks for the left. Ignore the left field as evidence for choosing a branch. Both must be compatible tokens or members of the same enum type. |
 
-`use` and `prefer` affect [syntax selection](#choosing-an-output). Bind them statically in the common block and reject either directive in a guarded block or an `else`. The remaining directives can appear alongside assignments in any block. A branch can replace the common settings for the current invocation. Include the active `wrap` and `infix` settings when checking visible tokens and grouping.
+Bind field redirections statically in the common block. Reject a redirection in a guarded block or an `@else`. The remaining directives can appear alongside assignments in any block. A branch can replace common settings for its invocation. Account for active [`@infix` and `@wrap` directives](Specification.md#space-operators-and-request-parentheses) when checking visible tokens and grouping. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
 
 ## Declared predicates
 
@@ -36,26 +36,26 @@ Declare each application-defined boolean test once. At every use site the predic
 
 @printer JObject, JArray
 {
-    newline "\r\n";
-    indent indentation if multiline;
+    @indent_newline "\r\n";
+    @indent indentation(multiline);
     multiline = false;
     commaSpace = spaceAfterComma;
 }
 multilineOption == SingleLine || IsEmpty {}
 multilineOption == MultiLine            { multiline = true; commaSpace = false; }
 IsCompact                               {}
-else                                    { multiline = true; commaSpace = false; }
+@else                                   { multiline = true; commaSpace = false; }
 ```
 
 This version of the [JSON layout](Examples.md#choosing-a-layout) spells out the cases in order. An empty matching block keeps the common settings and ends the search. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
 
-A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `wrap BinaryExpression if NeedParentheses;` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
+A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `@wrap BinaryExpression(NeedParentheses);` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
 
 ParserGen resolves predicate names from declarations and rejects unknown or ambiguous names. Each predicate becomes a pure virtual `bool` member of the [printer visitor](#the-generated-printer-visitor). Use the most specific common AST base of all its uses. For example, both JSON predicates take `Ptr<JsonNode>` because they apply to `JsonObject` and `JsonArray`. Workflow's `NeedParentheses` takes `Ptr<WfBinaryExpression>`. Require a common type and report incompatible uses at their declarations.
 
 ## Formatting scope
 
-`@format Name { ... }` declares the printer's options. The braces distinguish an options type from a [format override](#custom-printing) such as `@format Module;`. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
+Use at most one `@format struct Name { ... }` per printer. With no options declaration, generate an empty formatter. Reject a second options declaration, a standalone struct or a nested struct. A [format override](#custom-printing) such as `@format Module;` refers to an AST class and can coexist with the options declaration. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
 
 1. Inherit the caller's fields and directives. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
 2. Run the rule's common block in source order. Assignments take effect immediately. A rule that needs a value from its parent can simply leave the field untouched.
@@ -108,7 +108,7 @@ Resolve a position by looking at what the selected syntax emits there. Two adjac
 | Reaches `@@!` | Suppress every lexical insertion at this gap, including a visible token. Keep all explicit output. |
 | Reaches a discarded token hint such as `@@" "(spaceAfterColon)` | Reserve the gap even when the condition is false. Turning off the space must keep the default from putting it back. |
 | Emits a visible token such as `@@"("` | Replace the old gap with two new gaps. Each has its own token context and can have its own override. A disabled visible hint leaves the original gap intact. |
-| Emits a line break or explicit layout from `infix` or a custom printer | Keep the requested layout without adding lexical output in the same gap. |
+| Emits a line break or explicit layout from `@infix` or a custom printer | Keep the requested layout without adding lexical output in the same gap. |
 | Pushes or pops indentation, skips a disabled `@indent` or skips an entire optional branch | Leave the gap available. |
 
 For example, `"new" @@"(" _Type:type @@")" "(" ")"` prints `new (Button)()` for the type `Button`. Disabling the formatter on both sides of every explicit token would lose the space after `new`. To request tight spacing on the left alone, write `"new" @@! @@"("`. For `@meta:id`, use `"@" NAME:category @@! ":" @@! NAME:name` to override both colon defaults.
@@ -132,7 +132,7 @@ The current layout supplies the line ending and indentation unit. The syntax mar
 
 Each enabled push saves its own unit. If an object pushes two spaces and its child array pushes four, the array items start six spaces in. Popping the array's unit puts the closing bracket back at two spaces, even while the array's layout is still active.
 
-Each indentation hint can supply its own condition in parentheses. An explicit condition replaces the default. A bare hint uses the `if` condition on `indent`, or `true` when the directive omits `if`. Resolve the names in the current [formatting scope](#formatting-scope). A false condition skips only that hint. The default on `indent` applies only to the three indentation hints.
+In `Printer.txt`, `@indent unit(flag);` sets the indentation unit and the default flag for the three hints. Omit `(flag)` to enable them unconditionally by default. In `Syntax.txt`, each hint can override that default with a condition in parentheses. Resolve the flag in the current [formatting scope](#formatting-scope) when the hint runs. A false condition skips only that hint.
 
 For example, expanding the default in [`JArray`](Examples.md#placing-spaces-and-line-breaks) gives the following equivalent clause.
 
@@ -166,7 +166,7 @@ Execute the separator only between successive items, exactly once per gap. Empty
 
 `@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a nonempty spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With [Workflow's](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
 
-Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
+Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a class-wide `@wrap` preference. A false condition leaves [required grouping](#parentheses) intact.
 
 ### Checking indentation balance
 
@@ -207,14 +207,15 @@ Start with **the requested rule and the node selected by desugaring**. Retain [t
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `@desugar`.
-3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Collapse equivalent output plans, including their layout and field origins. Four clauses emitting the same prepared `Text.contentRaw` need only one body.
-4. Apply `prefer` only to remaining ties. The literal must identify one arm of a single choice for that class. In the [Workflow constructor](Workflow.md#constructor-separators), only the repeated argument in the second arm contains the literal `";"`. A preference cannot make an unsafe spelling eligible. Within the chosen form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
+3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
+4. Among safe completions of each choice, apply [`@prefer` and the optional default](Algorithm.md#applying-printer-preferences) from the outside in. A marked clause or arm wins when available. An unmarked optional disappears when both paths are safe and their effective fields and list positions agree at the exit. `[@prefer ...]` requests presence. Parser priorities `+[]` and `-[]` still govern parsing.
+5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Within each surviving form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
 
 The [selection algorithm](Algorithm.md) details how to combine field writes, partition lists and establish safety for supported grammar fragments. The generated printer can choose between proven plans without running the parser at print time.
 
-An optional without recoverable presence, a lost token spelling, or two incompatible ways to split one list can make a decision impossible. Fail printer generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
+A lost token spelling or two ways to split one list across consecutive repetitions can still require an author decision. Fail generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
 
-For example, removing `prefer Element "/>"` after redirecting `closingName` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) shows both outputs and points to the `use` directive that erased the distinction.
+In [XML](Examples.md#xml), `Element.closingName <- Element.name;` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) points to the redirection and both alternatives. Write `(@prefer "/>" | ...)` at the choice in `XElement`. The long form remains mandatory when it has children to consume.
 
 A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. For an application that has already selected one candidate, [candidate membership](Algorithm.md#after-the-application-selects-a-candidate) is a weaker, explicit contract. An alternative eliminated by parser priority is unavailable under either contract.
 
@@ -236,7 +237,7 @@ Print_Exp2(node->second);
 
 `_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
 
-For this ladder, choose the direct path when available. If the position requires grouping or a `wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
+For this ladder, choose the direct path when available. If the position requires grouping or a `@wrap` condition requests it, use one legal wrapper and continue with the inner rule's direct body. A single pair satisfies both reasons. Consume the wrap request once per occurrence and reject cycles of reuse or wrapping that make no progress. Descending into a child starts a fresh decision.
 
 Keep competing placements when direct reachability leaves a forward ambiguity. The Workflow grammar admits two trees for `a in b and c` and the parser rejects the ambiguity. The [infix algorithm](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) chooses `(a in b) and c` or `a in (b and c)` from the target tree. Enclosing the whole expression helps neither.
 
@@ -305,7 +306,7 @@ protected:
 
 The owner pointer still refers to the original AST. Use a protected list helper such as `PrintModuleDeclarations` to consume the effective sequence after splicing. For custom layout the visitor also exposes the selected item plans with their origins and a way to emit each item using its selected rule. This lets an override control gaps without walking the unexpanded array, losing range events or expanding an item twice.
 
-Generate a protected `Format…Default` helper whenever the corresponding body has a valid generated plan. It bypasses only the current override, reusing the current scope and open range. Child calls dispatch normally, even to another occurrence of the same override. Calling the public entry on the current node would re-enter the override. Where a decision such as an empty base-list colon blocks the default, expose the usable child printers and let the override supply the missing decision.
+Generate a protected `Format…Default` helper whenever the corresponding body has a valid generated plan. It bypasses only the current override, reusing the current scope and open range. Child calls dispatch normally, even to another occurrence of the same override. Calling the public entry on the current node would re-enter the override. Where a decision such as an unknown split between two repetitions of one field blocks the default, expose the usable child printers and let the override supply the missing decision.
 
 Select a plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Predicates may guide planning and must be free of output and side effects. An enabled `@desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
 
@@ -347,7 +348,7 @@ The writer owns the following decisions.
 2. Match each closing marker to its opening position. Use the final characters, inclusive ends and the writer's `codeIndex`. Notify the node recorder before replacing the node's previous range, so [`ParsingOriginalLocationRecorder`](Facts.md#positions) can read it. Token markers require no recorder callback.
 3. With updates enabled, assign the completed range to the node or token. With updates disabled, preserve the input ranges. The escape pass refreshes raw spellings in either mode. Preserve token kind and input token index in either case. A shared node retains the last range written. A recorder can collect every occurrence.
 
-Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
+Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `Element.closingName <- Element.name;`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
 
 For example, printing `{"k": 1}` puts the key at indices 1–3 and the number at 6. Turning off the colon space moves the number to 5. Toggling range updates alone must leave the text identical. Preserve the existing [Workflow node recorder](Facts.md#positions) even when the caller chooses to keep original AST ranges.
 

@@ -62,7 +62,7 @@ Membership alone cannot promise which candidate the application will choose. If 
 
 ## Reading the grammar backwards
 
-Work on [validated, switch-specialized syntax](../../SyntaxValidation.md) before [automaton construction](../../AutomatonConstruction.md). Retain source locations, clause boundaries, output hints and the correspondence between a repetition and its separator. A switch specialization is part of the requested rule. Keep a parser view with hints erased and a printer view with hints intact.
+Work on [validated, switch-specialized syntax](../../SyntaxValidation.md) before [automaton construction](../../AutomatonConstruction.md). Retain source locations, clause boundaries, output hints and the correspondence between a repetition and its separator. A switch specialization is part of the requested rule. Keep a parser view with hints erased and a printer view with hints intact. Preserve the source choice that owns each `@prefer` through specialization, partial expansion and the lowering of alternatives.
 
 For each entry, build a table indexed by **requested rule and concrete AST class**. A cell contains alternatives with field constraints, child requests and a sequence of output operations. Record each call site. Two occurrences of the same field type can require different rules.
 
@@ -75,7 +75,8 @@ For each entry, build a table indexed by **requested rule and concrete AST class
 | `R:f` | Require the child and request **`R`** for it. For an array consume its next element. |
 | `NAME:f` | Require a spelling accepted in that token position. For `@escaping`, use the [prepared spelling](Generation.md#preparing-the-ast). |
 | `"true"`, `'a'` | The [fixed or conditional literal](../../SyntaxValidation.md) supplies a known spelling even without a field. |
-| `[S]` or an alternative | Compare complete paths, including what would remain unassigned on a skipped path. |
+| `[S]` | Compare complete paths, including what would remain unassigned on a skipped path. Omit an [AST-neutral optional](#the-optional-colon) by default. |
+| `@prefer` | Favor a marked clause, alternative arm or optional body among the [safe completions of this choice](#applying-printer-preferences). |
 | `{A ; B}` | Match the first item, then zero or more separator and item pairs, or match nothing. A [printer-only separator](Generation.md#printer-only-separators) consumes no AST data. |
 
 ### Accumulate the whole object's writes
@@ -110,7 +111,15 @@ The [current Workflow grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Synt
 | `[B]` | Reject, leaves `B` unused | `class C : B {}` |
 | `[B, D]` | Reject, leaves two items unused | `class C : B, D {}` |
 
-The ambiguity exists **only when the list is empty**. Both paths consume zero elements there. The parser can distinguish the inputs, but the returned object has no presence bit for `:`. The same issue occurs for `baseConstructorCalls` in `_Constructor`.
+Only the empty list permits both paths. Taking the optional writes no fields and advances no cursors in this case. The AST has no presence bit for `:`. **Omit the optional by default**, giving `class C {}` without a diagnostic. With one or more bases the skip path fails and the printer must emit the colon. The same rule handles `baseConstructorCalls` in `_Constructor`.
+
+To request the bare colon for an empty list, mark the optional in `Syntax.txt`.
+
+```text
+[@prefer ":" {_Type:baseTypes ; ","}]
+```
+
+Both versions accept exactly the same inputs. The marker changes only which spelling the printer emits when both survive. The test depends on the actual list at this occurrence, even though the optional contains a field capture.
 
 If a bare colon is a grammar bug, require the first element inside the optional.
 
@@ -118,7 +127,7 @@ If a bare colon is a grammar bug, require the first element inside the optional.
 [":" _Type:baseTypes {"," _Type:baseTypes}]
 ```
 
-Now the skip path requires zero elements and the take path requires at least one. The generator can emit a count test with no user code. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original grammar for comparison. Its [constructor and class overrides](Workflow.md#what-still-needs-the-application) omit the colon for empty lists and also handle layout.
+Now the skip path requires zero elements and the take path requires at least one. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original grammar. The [constructor and class overrides](Workflow.md#what-still-needs-the-application) can follow the same omission rule while handling layout.
 
 ### Lists and alternatives
 
@@ -126,7 +135,7 @@ Use one cursor per repeated field for the current object. An alternative sees a 
 
 - In [XML](../../../Source/Xml/Syntax/Syntax.txt), `{XInstruction:prologs | XComment:prologs}` chooses the branch from the next element's class. A single list preserves interleaving.
 - In Workflow, `{_Declaration:declarations} [_StateMachine:declarations]` uses **one** cursor. The ordinary declaration rule excludes state machines. A final machine belongs to the optional suffix. A machine followed by another member cannot be printed by this rule.
-- In `_StateMachine`, `{_StateInput:inputs | _StateDecl:states}` uses **two** cursors. If both lists are nonempty, either can advance first. The original interleaving is lost. The [application policy](Workflow.md#what-still-needs-the-application) prints inputs first.
+- In `_StateMachine`, `{_StateInput:inputs | _StateDecl:states}` uses **two** cursors. If both lists are nonempty, either can advance first. Marking the first arm [prints inputs first](Diagnostics.md#two-lists-with-no-relative-order). The original interleaving is lost.
 
 For one list, derive the accepted element sequences for each arm using the classes, enum tests and child-rule constraints above. A loop followed by a suffix needs a valid split. For example, `{Item:items} Last:items` may have to reserve the last element even if `Item` accepts it. A greedy loop can consume too much. For a finite set of element tests, a finite automaton over these tests can identify legal splits and detect overlapping output paths. Retain the split's output operations when merging states.
 
@@ -150,7 +159,7 @@ planOccurrence(original, requested, continuation, inherited):
     return plans with the original range markers around the replacement
 ```
 
-Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before `wrap` tests and `@format` dispatch. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
+Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before `@wrap` tests and `@format` dispatch. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
 
 Two [Workflow cases](Facts.md#workflow-expansion-fields) illustrate different effects.
 
@@ -404,17 +413,45 @@ The [manual grammar](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) distin
 
 `IfWithOpenElse` may end in another `IfWithOpenElse`. Following the else branches eventually reaches a `HalfIf`. This is why the printer can follow the requested rule at any depth. Testing only whether the root has an `elseBranch` would confuse the last two rows. The [three-grammar regression](Facts.md#three-grammars-for-dangling-else) shows how that changes the tree.
 
+## Applying printer preferences
+
+For a given target and caller, retain the complete plans that satisfy field, token, grouping and parser constraints. Keep each plan's decisions at the original sites in `Syntax.txt`. Erase `@prefer` when building the parser. In particular, `+[]` and `-[]` still determine which parses survive. A printer preference cannot bring back a losing parse.
+
+Resolve choices from the outside in. At a given site and invocation, compare plans with the same decisions up to that site. If the preferred branch has a safe completion, keep the plans through that branch. Otherwise leave the remaining choices available. Apply the same test inside each surviving branch. A nested marker cannot choose its enclosing clause. Two occurrences of the same rule can make different decisions.
+
+| Site in `Syntax.txt` | Decision |
+| --- | --- |
+| `::= @prefer ...` | Choose this clause among the eligible clauses of the rule. |
+| `(@prefer A \| B)` or `(A \| @prefer B)` | Choose the marked arm at this particular alternative. |
+| `[S]` | When taking `S` leaves the same effective fields and cursor positions as skipping it, choose omission if both paths are safe. |
+| `[@prefer S]` or `[@prefer (A \| B)]` | Prefer presence when safe. In the second form, resolve the inner choice between `A` and `B` separately. |
+
+Mark at most one sibling at a given choice. Grouping preserves the [site of each marker](Specification.md#bind-a-preference-to-its-choice). Separate markers can control nested choices. For example, suppose `";"` and `","` both finish the same node.
+
+```text
+End
+    ::= @prefer "end" [@prefer (";" | @prefer ",")] as Stop
+    ::= "stop" as Stop
+    ;
+```
+
+For a `Stop` with all four spellings available, the clause selects `end`, the optional selects a suffix and the inner arm selects `,`. The result is `end,`. Removing the marker on the optional gives `end`. Keeping the optional marker but removing the arm marker leaves `end;` and `end,` tied. A choice depends on the location of the marker, so counting markers in a complete output would give the wrong answer.
+
+Check the effect of an optional **at its boundary**. In `[Item:items] ";" {Item:items}`, moving an element across the semicolon advances a cursor in the optional. The two complete trees can be equal even though the optional contributes an item. The omission default alone cannot select that split.
+
+For a loop, compare the arms anew at each iteration. `{@prefer _StateInput:inputs | _StateDecl:states}` consumes the next input whenever that can lead to a complete plan, then consumes states when the input list runs out. The marker supplies no iteration count. Reject a cycle that can repeatedly emit text without advancing the match. In particular, repeatedly choosing a transparent grouping clause around the same occurrence cannot serve as a termination strategy. Use `@wrap` to request a single extra pair.
+
 ## Choosing the fewest grouping pairs
 
 Apply the following order to each occurrence.
 
 1. Satisfy the field constraints and all explicit output requirements. Enforce the [round-trip contract](#what-counts-as-a-solution) in context, including priority and requested ambiguity nodes. Prefer exact recovery over permitted candidate membership. If the analysis cannot establish safety, report that limitation separately.
-2. Merge plans with identical operations, including child requests, formatting scopes and range markers. Apply [`prefer`](Generation.md#choosing-an-output) to remaining eligible alternatives. If distinct non-grouping choices survive, ask for a policy.
+2. Apply [local printer preferences and the optional default](#applying-printer-preferences) to the eligible paths. Merge plans with identical operations, including child requests, formatting scopes and range markers. If distinct non-grouping choices survive, ask for a policy.
 3. For one chosen body and field mapping, minimize the number of **additional transparent grouping pairs** in the complete plan. Break ties by minimizing the sum of the sizes of the subtrees they enclose. Count AST occurrences, including the grouped root. If still tied within this family, prefer leaving the first differing occurrence in preorder bare.
 
-The second measure chooses `a + (b in c) + d` above. Both spellings use one pair. One encloses three nodes and the other five. The measure is independent of variable name length, whitespace and grammar source order. It cannot choose between `{a b}` and `{a; b;}`, or decide whether to print an empty base-list colon.
+The second measure chooses `a + (b in c) + d` above. Both spellings use one pair. One encloses three nodes and the other five. The measure is independent of variable name length, whitespace and grammar source order. The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [empty base-list colon](#the-optional-colon) follows the optional default.
 
-A requested `wrap` requires a legal group for this occurrence. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
+A requested `@wrap` requires a legal group for this occurrence. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
 
 ### A finite algorithm for the infix fragment
 
@@ -483,9 +520,9 @@ A generator can handle another such family by proving a sufficient set of bounda
 
 | What the grammar forgets | Concrete evidence | What resolves it |
 | --- | --- | --- |
-| The preferred punctuation | Workflow `{a b}` and `{a; b;}` have the same two arguments. | [`prefer ConstructorExpression ";"`](Workflow.md#constructor-separators) picks the terminated form. It also avoids the ambiguity of `{a -b}` for two items `a` and `-b`. |
-| The short or long form of an empty XML element | The raw AST distinguishes `<p/>` and `<p></p>` by `closingName`. The declared `use` removes this evidence. | [`prefer Element "/>"`](Examples.md#xml) breaks the tie. A nonempty child list rules out the short form before preference. |
-| The order between two arrays | In a Workflow state machine, moving `$state_input Tick();` across `$state default() {}` leaves the same `inputs` and `states`. | Specify a canonical order, or store one ordered list if the original order matters. |
+| The preferred punctuation | Workflow `{a b}` and `{a; b;}` have the same two arguments. | Mark the [terminated arm](Workflow.md#constructor-separators) with `@prefer`. It also avoids the ambiguity of `{a -b}` for two items `a` and `-b`. |
+| The short or long form of an empty XML element | The raw AST distinguishes `<p/>` and `<p></p>` by `closingName`. The redirection `Element.closingName <- Element.name;` removes this evidence. | Mark [`@prefer "/>"`](Examples.md#xml). A nonempty child list rules out the short form before preference. |
+| The order between two arrays | In a Workflow state machine, moving `$state_input Tick();` across `$state default() {}` leaves the same `inputs` and `states`. | Mark the input arm for a canonical order, or store one ordered list if the original order matters. |
 | The split point within a single array | In the illustrative rule below, `(a;b,c)` and `(a,b;c)` both store `[a,b,c]`. | Store two lists, record a split index, or let C++ select a split. Each spelling contains the same `";"`. |
 
 The following is a deliberately constructed example, separate from the Workflow grammar.
@@ -505,7 +542,7 @@ Both repetitions append to the same field. With three items the rule has four po
 (a,b,c;)
 ```
 
-In general there are `n + 1` split points. All belong to the same clause and all contain the same semicolon. Neither a literal preference nor minimizing output length recovers the split.
+In general there are `n + 1` split points. All belong to the same clause, with two consecutive repetitions and no alternative arm or optional that distinguishes their counts. There is no choice here where `@prefer` could specify the split.
 
 ### Missing information
 
@@ -519,12 +556,12 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 
 1. Follow only reachable rules from the declared entries. Propagate result classes through reuse to a fixed point, retaining distinct assignment paths and source locations. Collapse effect-free forwarding cycles. Keep productive edges that descend into a child or advance a list. Reject unexplained cycles that can repeatedly emit output on the same data.
 2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. Two accepting paths over the same input with different output operations give a [candidate witness](Diagnostics.md#finding-a-witness). For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together.
-3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. A `prefer` directive settles only a choice of eligible output paths.
+3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. Apply `@prefer` and the optional default only to eligible paths.
 4. Emit C++ tests and child calls for the resolved cases. Select the plan before calling the writer. Run [lexical formatting](Generation.md#lexical-formatting) and [token boundary checks](Generation.md#output-and-positions) once on the winning output. Send the final text and all node and token markers to the same `ParsingWriter` in order. The writer's range policy never changes plan selection or marker placement. Rejected plans produce no writes or recorder callbacks.
 
 The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. A visible insertion by `@lexical` must be accounted for when proving the plan, including any `@@!` overrides. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
-The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs one decision in `_ClassBody` shared by three call sites. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
+The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 
 At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
 
