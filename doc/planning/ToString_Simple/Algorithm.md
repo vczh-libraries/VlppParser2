@@ -4,7 +4,7 @@ Given `Mul(Add(a, b), c)`, print **`(a + b) * c`**. The first pair makes the sum
 
 For each occurrence, ask **which spellings survive in this grammar context and reproduce the requested AST?** The left operand of `*` must admit the sum. The `then` branch of an outer `if` must leave the following `else` for its parent. Both decisions depend on the rule at the call site and on what the child can consume there.
 
-This is a proposed generation algorithm. Start with the [round-trip contract](#what-counts-as-a-solution) and the [writes made by the grammar](#reading-the-grammar-backwards). Then [infer the context](#checking-a-child-in-context), [choose grouping](#choosing-the-fewest-grouping-pairs) and [report unresolved choices](#what-the-generator-should-report). The [checks](#checking-the-algorithm) use separate models and the existing C++ parsers.
+This is a proposed generation algorithm. Start with the [round-trip contract](#what-counts-as-a-solution) and the [writes made by the grammar](#reading-the-grammar-backwards). Then [infer the context](#checking-a-child-in-context), [choose grouping](#choosing-the-fewest-grouping-pairs), [preserve token boundaries](#automatic-separation) and [report unresolved choices](#what-the-generator-should-report). The [checks](#checking-the-algorithm) use separate models and the existing C++ parsers.
 
 ## What counts as a solution
 
@@ -14,7 +14,7 @@ Fix the entry rule, target tree `T` and formatting options. Let `P` be the resul
 
 To obtain `T`, follow enabled, populated [`desugar` links](#selecting-after-desugaring) and then apply any [unique placement of a distinct list suffix](#a-list-with-a-distinct-final-item). Compare the grammar-owned fields of the resulting tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
 
-Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees). Correct invalid token spellings and child shapes in the Workflow and GacUI producers before printing.
+Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees). The [open issue for synthetic identifiers](README.md#known-issue) concerns diagnostic output that may be impossible to reparse. It grants no general exemption for compiler-built input.
 
 | What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
@@ -158,7 +158,9 @@ Consider `{A:items} [B:items]`. Compute the possible concrete results of `A` and
 
 Use this planned order for matching, layout, markers and round-trip comparison. For [Workflow class members](Workflow.md#an-implicit-constructor-after-a-state-machine), `[field, machine, constructor]` has the unique placement `[field, constructor, machine]`. Two surviving machines exceed the capacity of the suffix. If no other complete plan fits, that input raises [`PrinterNoRepresentation`](Diagnostics.md#runtime-errors-for-unrepresentable-trees).
 
-Derive the placement from the captures and accepted classes. It needs no language-specific predicate or `@prefer`. Preserve the existing sequence for overlapping item classes, alternatives within a single repetition such as XML prologs, or any case where the grammar admits different placements. Keep expansion ranges contiguous. A placement that splits an expansion cannot use this transformation.
+Derive the placement from the captures and accepted classes. It needs no language-specific predicate or `@prefer`. Preserve the existing sequence for overlapping item classes, alternatives within a single repetition such as XML prologs, or any case where the grammar admits different placements.
+
+**Satisfy the grammar first, then preserve the order of the remaining items.** Suppose the stored list is `[X, A2]` and `X` expands to `[A1, B]`. Moving `B` to the only legal suffix gives `[A1, A2, B]` even though it separates the replacements of `X`. If the three items print as `a,c,b` with comma separators, the inclusive range of `X` is `[0,4]`. It spans `A2`, which retains its own range `[2,2]` and its original parent. Range bookkeeping cannot veto the move.
 
 ## Selecting after desugaring
 
@@ -212,7 +214,7 @@ Concatenate these results for all elements of **one field** in the parent's form
 
 For [Workflow class members](Workflow.md#printing-declaration-lists), a state machine can expand to ordinary declarations. Apply [forced placement](#a-list-with-a-distinct-final-item) after splicing. Moving a machine before expanding it could change the relative order of ordinary declarations.
 
-The parent supplies one separator per gap in the resulting sequence, including both edges of an expansion when neighbors exist. With comma separation the example prints `A, B, C, D`. The range of `X` covers `B, C`, excluding both outside separators. Open its marker at the first replacement and close it after the last. Nested expansions nest their markers. A [format override](Generation.md#custom-printing) receives the same planned items and origins. An override for `X` itself runs only if `X` survives.
+The parent supplies one separator per gap in the resulting sequence. With comma separation the example prints `A, B, C, D`. The range of `X` covers `B, C`, excluding both outside separators. For each origin occurrence, find its first and last replacements **in final output order** and bracket that interval. This also works for [separated replacements](#a-list-with-a-distinct-final-item). Pair [markers by occurrence](Generation.md#markers-for-shared-text) even when intervals overlap. A [format override](Generation.md#custom-printing) receives the same planned items and origins. An override for `X` itself runs only if `X` survives.
 
 ## Checking a child in context
 
@@ -536,6 +538,87 @@ The [type grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Types.txt
 
 A generator can handle another such family by proving a sufficient set of boundary states for its productions. Until then, an explicit group in the grammar, a restricted spelling or a custom printer can isolate the problematic occurrence. A local matching clause alone gives no guarantee for an arbitrary GLR grammar.
 
+## Automatic separation
+
+The printer has already chosen the tokens and applied [lexical formatting](Generation.md#lexical-formatting). Can it insert copies of the [discarded separator](Specification.md#choose-a-discarded-separator) so the target lexer reads exactly those tokens? This is a question about **the whole entry**, even when a mismatch first appears at one gap.
+
+### Why an earlier gap can still matter
+
+Consider this small lexer and the requested tokens `A B C`.
+
+```text
+A:a
+B:b
+C:c
+BC:bc
+LONG:ab/s+c
+discard SPACE:/s+
+```
+
+| Insertions | Text | Retained tokens |
+| --- | --- | --- |
+| None | `abc` | `A BC` |
+| After `a` | `a bc` | `A BC` |
+| After `b` | `ab c` | `LONG` |
+| After both | `a b c` | `A B C` |
+
+On `abc` the first token `A` is [closed](../ToString/LexerFacts.md#a-token-can-extend-across-two-boundaries). Appending characters cannot change it. Inserting a space between `b` and `c` **changes the lookahead that closed it**. The lexer now matches `LONG` from the very beginning. The `/s+` matters here. With `LONG:ab c` two spaces after `b` would avoid `LONG`. With `LONG:ab/s+c` every positive count there still matches `LONG` unless we also separate `a` and `b`. Dropping `a` and its outgoing gap loses every repair.
+
+A second lexer has `A:a`, `B:b`, `FUSED:ab|a b` and `discard SPACE:/s+`. With `discard " ";` the texts `ab` and `a b` both produce `FUSED`. The shortest spelling of `A B` is `a␠␠b` where each `␠` represents one inserted space in the same gap. The lexer discards them as one token. Change `FUSED` to `a/s*b` and no number of spaces can work. A retry loop needs a way to prove failure.
+
+### Decide what can change
+
+Record the operations for one complete output plan before touching the writer. Keep all text, including explicit layout, and the node and token markers. Mark every retained token's exact characters, kind, start and end. Visible `@@` insertions count as retained tokens. Mark the remaining characters as discarded. For a [prepared fragment](Generation.md#preparing-the-ast), get these spans by lexing its complete spelling. A marker inside the fragment never creates a gap.
+
+Number the editable positions from left to right. Allow insertion between output units, including on either side of fixed layout between them. Never split a terminal, a layout spelling or a prepared fragment. A gap owned by `@@!` still admits required separation. Keep its lexical default suppressed. Insert no leading or trailing padding. Every inserted character must be discarded in context. Adjacent discarded runs may merge or split.
+
+First lex the unchanged text through EOF with the target lexer **before filtering discarded tokens**. Require recognition, completeness and positive progress. Each retained match must cover exactly its marked span with the requested kind and spelling. All remaining input must be covered by discarded matches. If it passes, use it immediately. If it fails and no separator is available, this plan fails.
+
+For a fixed plan minimize the total number of separator copies. Break ties by comparing the lists of insertion positions lexicographically, repeating a position once per copy. For Workflow `INTEGER DOT INTEGER SEMICOLON` with digits `1` and `2`, both `1 .2;` and `1. 2;` cost one. Choose `1 .2;`. A plan requesting a `FLOAT` followed by a semicolon keeps `1.2;` unchanged.
+
+### Search all insertion counts with finite state
+
+Build a graph of the tagged text. Each fixed character advances to the next position at cost zero. At each editable position add a loop spelling one complete separator, with cost one for the whole loop. Give intermediate characters private positions so the path cannot exit halfway through a copy. The graph represents all insertion counts, including zero.
+
+For ordinary tokens, combine this graph with the target lexer's DFA. Use the same Unicode scalar transitions and winning token kind at each accepting state as the lexer. A search state contains the following.
+
+| Component | Meaning |
+| --- | --- |
+| Text position | The next fixed character or a position within a separator loop. |
+| Current match | Idle, or the DFA state for the token being read and its required role (a particular retained span or discarded text). |
+| Set `S` | DFA states reached by continuing to scan from the starts of tokens whose ends the path has already chosen. |
+
+Start idle with `S` empty. For each character `c` apply the following steps in order.
+
+1. Advance every state in `S` on `c`. Drop failed transitions without restarting the DFA. If any transition reaches **any accepting state**, reject this path. A previous token could have matched more characters, even if its kind would have stayed the same. Merge equal surviving states. They have identical future transitions.
+2. Advance the current match on `c`, starting at the DFA start state if idle. Reject a failed transition or a match crossing between roles. Each retained span must start and end exactly where marked.
+3. At the last character of a retained span require an accepting state whose winning kind is the requested one. Inside discarded text try every possible end where the winning kind is discarded. Also keep the path that continues the current match when more discarded text can follow.
+4. On a chosen end, add the accepting state to `S` **after** processing `c` and reset the current match to idle. On the next character the new member of `S` will test for a longer match from the same start.
+
+Accept at EOF only at the end of the text graph with no unfinished match. `S` may still contain live states. A possible extension beyond EOF does not change a completed token.
+
+Use Dijkstra’s algorithm, retaining the best cost and insertion list per combined state and a predecessor for reconstruction. Reaching the same state with a worse prefix cannot improve any common continuation. There are finitely many text positions, current matches and subsets of DFA states. Exploring only reachable states terminates even for `a/s*b`. The set component can be exponential in the DFA size, which is why the unchanged-text check comes first.
+
+For example, in `ab c` the scan from `a` stays in `S` after reading `b` and the space. On `c` it reaches `LONG` and kills this path. In `a b c` that same scan dies at the first space. For `FUSED:a/s*b` the scan from `a` loops on spaces and accepts on `b`. After the first space the discarded run and this older scan can revisit the same combined state. A costlier visit adds no new continuation.
+
+**Why this works.** Every valid repair has a path that chooses exactly the real lexer's token ends. No later character can extend a chosen match to another accepting state on that path. Conversely each accepted path chooses the lexer's winner at every end, and `S` rules out every longer match from the same start. This establishes longest match and the lexer's tie breaking for each token in turn. The shortest accepting path therefore gives the required minimum. Exhausting the graph proves that this plan admits no repair with the selected separator.
+
+### Extended tokens
+
+[Extended tokens](../ToString/LexerFacts.md) have two decisions. The lexer first selects the longest opener and then consumes through the first corresponding closing delimiter. A missing delimiter fails the match. It cannot fall back to a shorter opener.
+
+For a fixed retained spelling, determine the winning opener and its delimiter from that spelling. Check the first closing delimiter against the required end. Add the opener's DFA state to `S` at the **end of the opener**. Continue advancing `S` through the body, the closing delimiter and the following text. This detects even a longer competing opener extending past the token. Check positive progress on the complete token. An empty opener, if allowed, starts its extension check before consuming the first character.
+
+For a discarded extended token, choose the opener end as above and track the closing delimiter in the current match. Consume through its first occurrence, staying within discarded text. A fixed delimiter needs only a prefix match length. A finite set of possible delimiters also works when the opener can select one using finite state. For an unbounded captured delimiter in variable discarded text, this finite-state proof no longer applies. If the generator cannot establish a finite check, report [`PrinterAnalysisIncomplete`](Diagnostics.md#when-to-ask-for-a-choice) for that dependency. An arbitrary insertion limit would give a false proof of failure.
+
+### Commit text and ranges
+
+Reconstruct the chosen edits and verify the final text and shifted spans with the real target lexer through EOF. A disagreement with the model is an implementation error. Only then replay the recorded text and [markers](Generation.md#markers-for-shared-text) once on `ParsingWriter`. Searching the graph never reruns an application override or invokes a recorder. Keep inserted layout between the neighboring token ranges.
+
+The reference algorithm buffers the whole entry. One safe way to release search history is to find a cut that every path must cross. Suppose that just after a particular retained span all surviving paths are idle and `S` contains only the state for that span. They now have identical possible continuations. Keep the cheapest prefix with its tie break and markers and discard the other histories. The same reasoning works for any single common search state. `IsClosedToken` on one candidate cannot establish this condition. Keep the winning operations available for replay until the whole plan succeeds.
+
+Failure eliminates this spelling. Consider the other eligible generated plans before reporting a [formatting conflict](Diagnostics.md#runtime-errors-for-unrepresentable-trees). Include the offending tokens, the editable gaps and the selected separator. Failure with one separator says nothing about whether the grammar itself can represent the AST. Apply [syntax preferences](#applying-printer-preferences) among plans with a valid completion. Compare separator counts only between repairs of the same plan.
+
 ## Where the author must decide
 
 ### Several safe spellings
@@ -579,7 +662,7 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 1. Follow only reachable rules from the declared entries. Propagate result classes through reuse to a fixed point, retaining distinct assignment paths and source locations. Collapse effect-free forwarding cycles. Keep productive edges that descend into a child or advance a list. Reject unexplained cycles that can repeatedly emit output on the same data.
 2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. Two accepting paths over the same input with different output operations give a [candidate witness](Diagnostics.md#finding-a-witness). For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together.
 3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. Apply `@prefer` and the optional default only to eligible paths.
-4. Emit C++ tests and child calls for the resolved cases. Select the plan before calling the writer. Run [lexical formatting](Generation.md#lexical-formatting) and [token boundary checks](Generation.md#output-and-positions) once on the winning output. Send the final text and all node and token markers to the same `ParsingWriter` in order. The writer's range policy never changes plan selection or marker placement. Rejected plans produce no writes or recorder callbacks.
+4. Emit C++ tests and child calls for the resolved cases. Account for [lexical formatting](Generation.md#lexical-formatting) and [automatic separation](#automatic-separation) before committing a plan. Send the final text and all node and token markers to the same `ParsingWriter` in order. The writer's range policy never changes plan selection or marker placement. Rejected plans produce no writes or recorder callbacks.
 
 The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
@@ -588,6 +671,16 @@ The [printer validation pass](Diagnostics.md) reports each unresolved choice at 
 At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
 
 ## Checking the algorithm
+
+### Checking automatic separation
+
+An independent JavaScript model compared the [finite search](#search-all-insertion-counts-with-finite-state) with direct longest-match lexing of complete strings. The checks used ordinary tokens and ASCII spaces. They did not run the native VlppRegex lexer or test extended delimiters.
+
+- For `LONG:ab/s+c` the search chose one space at each gap. Locking either gap made the target impossible. Direct replay checked zero through forty spaces per editable gap under all four combinations of locked gaps.
+- For `FUSED:ab|a b` the search chose two spaces at the only gap. For `FUSED:a/s*b` it exhausted the search with no solution.
+- Start with `A:a`, `B:b` and `discard SPACE:/s+`. Add every subset of seven retained patterns (`aa`, `ab`, `bb`, `a b`, `ba b`, `ab/s+a`, `b/s*a`) and one discarded pattern (`␠b`, with a literal leading space). For each of these 256 lexers, try all 28 sequences of two through four `A` or `B` tokens. Compare the chosen insertion list with replay of zero, one or two spaces per gap. For this family, extra spaces beyond two cannot change which boundaries survive.
+
+The two methods agreed on all 7,168 cases across 132,096 trial strings. There were 5,120 repairable inputs including unchanged spellings and 2,048 with no solution. The replay bound belongs only to this test family.
 
 ### Checking preferred optionals
 

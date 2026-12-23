@@ -28,21 +28,27 @@
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
   - The printer visitor is able to optionally produce simplified code, e.g., reducing unnecessary paranthesis, such inaccuratecy to existing implementation is expected.
   - The existing printer visitor might miss something, due to syntax involving while forget to fix the print visitor, such fixing is reasonable.
-- It should insert specified discard token automatically when needed.
-  - Tokens emit to a string buffer, and will be kept until the first closed token is recognized, and then either fix the output by inserting a discard token, or remove the first token from the buffer.
+- [Insert a discarded separator](Algorithm.md#automatic-separation) only where the target lexer needs it. A later insertion can change an earlier match. Verify the repaired output before committing text or ranges.
 - ParserGen generates a C++ visitor. Public string-returning functions collect its output through the plain writer overload.
 
 ## Known Issue
 
-- Workflow compiler desugaring produces names like `<prop>Name`, which is actually illegal, it is not possible to presume the correctness of printed code.
+- **Synthetic Workflow identifiers** can violate the `NAME` rule both with and without `desugar`. Keep the current name producers for now.
+  - We should define a way to bypass the token checking and just print incorrect code for now.
+  - Expansion can introduce `<prop>Name` and `<state>stateMachineObject`. Disabling expansion still leaves names built directly into the input tree.
+  - Before `Rebuild`, `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_GenerateRpc.cpp` creates `Value<Cached>` and `Value<Available>` for a cached property `Value`.
+  - GacUI builds `<this>` and `<…>Initialize` in `<GacUI repo>/Source/Compiler/WorkflowCodegen/GuiInstanceLoader_WorkflowModule.cpp`. Even a module name can be synthetic. `<GacUI repo>/Source/Compiler/GuiInstanceLoader_PredefinedTypeResolvers.cpp` prefixes class names with `<constructor>`.
+  - The proposed exception would cover only these compiler-generated identifier occurrences. Such output could be useful for inspection even when it cannot be parsed. The DSL still needs a way to identify those occurrences. Keep normal checks for user names, numeric literals, other tokens and AST structure. A spelling containing angle brackets alone cannot authorize the exception.
 - Still need to design how to print AST with `ToResolve` node appeared.
-- Consecutive text node in XML should print without anything between them, but it breaks the rule that auto discard token rule.
-  - Solution: `@format` could be used here so users can handle the special case by themselves.
+- **Missing fragment entries**. A `format` override runs inside a print session started by an entry rule. It can join [adjacent XML text](Examples.md#adjacent-xml-text) in `format Element.subNodes;`. A protected helper alone cannot start a session with the right grammar context, supply the writer and formatting, and finish the lexer and pending ranges at EOF.
+  - **Standalone XML text**. `XmlPrint(Text("a b"))` emits two `NAME` tokens. Empty or whitespace-only text emits none. [`XText`](../../../Source/Xml/Syntax/Syntax.txt#L5) consumes exactly one token. There is no enclosing element to collect and decode a run of children.
+  - **XML content**. `XmlPrintContent(element)` must print just the children, including an empty list, with no tags, attributes or range for the element. The ordinary element entry owns all of those.
+  - **Standalone Workflow declarations**. [`WfPrint(Ptr<WfDeclaration>, ...)`](Workflow.md#printing-declaration-lists) needs a member list at the caller's indentation. One input can expand to several siblings or remain a raw final state machine. A scalar entry cannot consume the siblings, and printing a class would add a header, braces and an owner range.
 - Fixing Code Generation
-  - Fix the following producers as part of this feature. [Print and reparse the resulting trees](Workflow.md#printing-compiler-built-trees) through the normal visitor. The [source inventory](Facts.md#workflow-ast-construction-inventory) lists all scanned sites and separates input-dependent checks from confirmed issues.
+  - The following [producer checks](Workflow.md#printing-compiler-built-trees) are independent of the open synthetic-name exception. [The source inventory](Facts.md#workflow-ast-construction-inventory) separates input-dependent checks from confirmed issues.
   - **Workflow numeric literals** in `<Workflow repo>/Source/Analyzer/`
     - `WfAnalyzer_ExpandBindExpression.cpp` at 795–803. `CreateDefaultValue` stores `0` in a floating-point node. Use `0.0`. State machine, coroutine and GacUI code also call this helper.
-    - `Rpc/WfAnalyzer_RpcAstHelpers.cpp` at 245–249. `CreateInt` must build a unary expression for negative values. Check the RPC type IDs at 836–837 and 1745 in `Rpc/WfAnalyzer_GenerateRpc.cpp`.
+    - `Rpc/WfAnalyzer_RpcAstHelpers.cpp` at 245–249. `CreateInt` must build a unary expression for negative values. Check the RPC type IDs at 836–837 and 1745 in `Rpc/WfAnalyzer_GenerateRpc.cpp`. Verify the resulting types after the unary-minus fix tracked in `<Workflow repo>/TODO.md` under Known Issues.
   - **Workflow RPC wrappers** in `<Workflow repo>/Source/Analyzer/Rpc/`
     - `WfAnalyzer_RpcAstHelpers.cpp` at 440–463 and 561–566. Check `CreateIf`, `CreateTry`, `CreateTryCatch` and `AddSwitchCase` against the [required block slots](Facts.md#compiler-generated-statements). Preserve legal `else if` chains.
     - `WfAnalyzer_GenerateRpc.cpp`. Wrap bare statements in `if`, `case` and `default` at 794–801, 839–848, 867–878, 1245–1251, 1284, 1616–1617, 1710 and 1739–1741. Wrap the dispatch switches directly under `try` at 904 and 963.
@@ -70,7 +76,7 @@
 10. [Diagnosing printer choices](Diagnostics.md), including [generation diagnostics](Diagnostics.md#what-the-author-sees), [runtime errors for unrepresentable trees](Diagnostics.md#runtime-errors-for-unrepresentable-trees), [finding a witness](Diagnostics.md#finding-a-witness) and [reporting each decision once](Diagnostics.md#reporting-each-decision-once)
 11. [Desugaring](Generation.md#desugaring), [selecting syntax after replacement](Algorithm.md#selecting-after-desugaring), [the generated printer visitor](Generation.md#the-generated-printer-visitor) and [overriding one JSON repetition](Examples.md#a-layout-decision-that-requires-c)
 12. [Splicing an expansion into its parent](Algorithm.md#splicing-an-array-into-its-parent), [checking array destinations](Diagnostics.md#checking-array-replacements), [placing a distinct final item](Algorithm.md#a-list-with-a-distinct-final-item) and [an implicit constructor after a state machine](Workflow.md#an-implicit-constructor-after-a-state-machine)
-13. [Automatic separation](Generation.md#automatic-separation), [specifying the separator](Specification.md#choose-a-discarded-separator) and [adjacent XML text](Examples.md#adjacent-xml-text)
+13. [Automatic separation](Algorithm.md#automatic-separation), [separation checks](Algorithm.md#checking-automatic-separation), [buffering and marker replay](Generation.md#automatic-separation), [specifying the separator](Specification.md#choose-a-discarded-separator) and [adjacent XML text](Examples.md#adjacent-xml-text)
 14. [Checking a common spelling for `ToResolve`](Algorithm.md#checking-a-common-spelling) and [recording ranges in shared text](Generation.md#markers-for-shared-text)
 15. [InstanceQuery cascade grouping](Examples.md#cascade-grouping), [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees) and [entry requirements for infix expressions](Algorithm.md#a-finite-algorithm-for-the-infix-fragment)
 

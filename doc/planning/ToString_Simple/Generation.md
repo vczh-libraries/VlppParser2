@@ -350,16 +350,15 @@ The [XML list override](Examples.md#adjacent-xml-text) submits a prepared fragme
 
 ## Output and positions
 
-Use one output session per print. Every generated call and C++ override appends to it. Once [lexical formatting](#lexical-formatting) has decided a gap, buffer the intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
+Use one output session per print. Every generated call and C++ override appends to it. After [lexical formatting](#lexical-formatting), keep the planned text, intended token spans and markers together until [automatic separation](Algorithm.md#automatic-separation) has settled the output through EOF.
 
 ### Automatic separation
 
 Use the specified spelling for automatic separation. Validate it with the target lexer before generation. It must produce one complete, nonempty discarded token in isolation. In the examples a single space satisfies `discard SPACE:/s+`. A token name alone cannot specify the width of that match.
 
-1. Queue the text, intended retained tokens and their boundaries, and all marker events. Wait for the first closed token or EOF. [`IsClosedToken`](../ToString/LexerFacts.md#a-token-can-extend-across-two-boundaries) answers whether more input can change the first match. An unrecognized token can also be closed.
-2. Check the actual first match for recognition, completeness, kind, spelling and extent. Account for discarded layout, which may merge into a single discarded run. At EOF use the lexer's final match, even when another character could have extended it.
-3. If a match crosses an intended boundary, insert the specified separator at a permitted pending gap and recheck the affected text. Each gap can receive at most one automatic insertion. The inserted spelling must still be discarded in context. Never insert inside a prepared fragment. Report a conflict if no permitted repair works.
-4. Commit the verified prefix once subsequent repairs cannot change it. Keep any lookahead and its markers for the next iteration. Reject a terminal whose own spelling is invalid. [Fix the producer](Workflow.md#printing-compiler-built-trees) when this happens on a generated Workflow tree.
+1. Check the original text with the target lexer, including discarded matches. Preserve every retained span's kind, spelling and exact extent. Keep [prepared fragments](#preparing-the-ast) intact.
+2. If necessary, [search the editable gaps](Algorithm.md#search-all-insertion-counts-with-finite-state) for the fewest copies of the separator. A repair can revisit an earlier gap or use several copies at one gap. `IsClosedToken` alone cannot justify releasing a prefix.
+3. Verify the chosen text through EOF before sending any text or markers to the writer. Replay only the final operations. If all plans fail, distinguish a conflicting formatting requirement from an [unrepresentable tree](Diagnostics.md#runtime-errors-for-unrepresentable-trees).
 
 For Workflow `1.2;`, the semicolon closes a `FLOAT`. If the plan requested `INTEGER DOT INTEGER` followed by the semicolon, a space after the first digit gives `1 .2;`. If the plan requested `FLOAT`, preserve `1.2;`.
 

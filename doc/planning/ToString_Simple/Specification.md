@@ -759,7 +759,7 @@ Local operations take precedence at the gap where they execute.
 
 The proposed file-level declaration `discard " ";` selects the spelling used for [automatic separation](Generation.md#automatic-separation) across every entry. A concrete spelling works even for `SPACE:/s+`. Reject a second declaration or a value that fails to lex as one complete, nonempty discarded token. When omitted, use a single space if it passes the same test. Otherwise no automatic separator is available.
 
-The final lexer check runs even after `@@!`. For example, joining `var` and `x` would create one identifier. Buffer the undecided suffix until the lexer can settle its boundaries, including at EOF. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. Insert the chosen separator only when required and recheck the affected suffix. If a required boundary cannot be preserved, printing fails. This check cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
+The final lexer check runs even after `@@!`. For example, joining `var` and `x` would create one identifier. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. The printer [checks the entire plan](Algorithm.md#automatic-separation) and uses the fewest additional copies of the separator. It can insert several at one gap. Earlier gaps win ties, giving `1 .2` here. If no plan preserves the required boundaries, printing fails. Separation cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
 
 ### Space operators and request parentheses
 
@@ -835,7 +835,7 @@ desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 - **Pointer.** Keep the requested rule and surrounding context. In `a & $"hi $(name)"`, the format string fits directly. If the analyzer expands it to `"hi " & name`, the right operand requires `a & ("hi " & name)`. A function body can similarly switch from the coroutine-provider arm to the block arm. A caller explicitly requiring `_CoProvider` alone cannot accept a block.
 - **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In `{_Declaration:declarations} [_StateMachine:declarations]` all three can now go to the repetition. The optional suffix disappears. The parent supplies separators, indentation and item order.
 
-The compiler checks every possible destination of the **owner** of an array expansion, including derived instances, printer roots and chained replacements. Every destination must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal. To print a declaration on its own, use the [single-item list adapter](Workflow.md#printing-declaration-lists).
+The compiler checks every possible destination of the **owner** of an array expansion, including derived instances, printer roots and chained replacements. Every destination must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal. Printing a declaration on its own still needs a [list fragment entry](Workflow.md#printing-declaration-lists).
 
 No expansion mutates the input tree. A cycle on the active path is invalid. A shared sibling is a new occurrence. If an enabled replacement does not fit, the printer tries the other legal parent plans. It cannot silently use the original node. The [container diagnostic](Diagnostics.md#checking-array-replacements) and [selection examples](Algorithm.md#selecting-after-desugaring) cover both cases.
 
@@ -878,7 +878,7 @@ For a `Number`, read the stored token. For a `Literal`, inspect `value`. The two
 
 For example, `["=" Expr:value]` is determined by the presence of `value` if no other path writes it. In `{XInstruction:prologs | XComment:prologs}` the next child's class selects the arm. In [InstanceQuery](Algorithm.md#accumulate-the-whole-objects-writes), three nested rules collectively explain the tokens and options of one `PrimaryQuery`. Applying the tests to the innermost rule alone would lose `//@slot:` from `//@slot:Button.ok`.
 
-A list split is automatic when **only one** partition satisfies all captures. For `{A:items} [B:items]` with disjoint classes and [a unique suffix position](Algorithm.md#a-list-with-a-distinct-final-item), reserve the surviving `B` for the end after expansion. Compare the reparsed list with this planned order. For example, an [implicit constructor](Workflow.md#an-implicit-constructor-after-a-state-machine) can follow a raw state machine in memory. Preserve the order of all ordinary declarations.
+A list split is automatic when **only one** partition satisfies all captures. For `{A:items} [B:items]` with disjoint classes and [a unique suffix position](Algorithm.md#a-list-with-a-distinct-final-item), reserve the surviving `B` for the end after expansion. Compare the reparsed list with this planned order. For example, an [implicit constructor](Workflow.md#an-implicit-constructor-after-a-state-machine) can follow a raw state machine in memory. Preserve the order of all ordinary declarations. A move required by the grammar still happens when it separates the replacements of a single origin.
 
 A repeatable output path that advances no field or cursor, such as `{","}`, cannot obtain a count from the AST. The compiler reports it instead of generating a nonterminating loop.
 
@@ -1163,7 +1163,7 @@ namespace vl::glr::xml
 2. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates with the same node and formatting. The escape pass runs only in the delegated call. The [Workflow overloads](Workflow.md#wfprint-overloads) follow the same pattern and forward the caller's base indentation.
 3. `JsonToString` and `XmlToString` collect the text through the `TextWriter&` overload, for example with `vl::stream::GenerateToStream`. The generated visitor has a single writer interface.
 
-For `XmlPrintContent`, prepare the entire element once and use the same [child-list override](Examples.md#adjacent-xml-text) as `XmlPrint` on that writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
+`XmlPrintContent` needs a [fragment entry](README.md#known-issue) that prepares the entire element once and runs the same [child-list override](Examples.md#adjacent-xml-text) as `XmlPrint` on that writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
 
 ### Record output positions
 
@@ -1192,7 +1192,7 @@ Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured
 
 Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
-- A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement, including their internal separators.
+- A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement in final output order. Its range includes separators and any [intervening siblings](Algorithm.md#a-list-with-a-distinct-final-item) after a required move.
 - Candidates of a preserved `ToResolve` share the wrapper's text. Track each descendant's actual extent. [Pair markers by occurrence](Generation.md#markers-for-shared-text) so a range in one branch can close while a range in another remains open.
 - A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder.
 - For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.

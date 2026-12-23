@@ -8,7 +8,7 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 
 ## Printer.txt
 
-`WfPrint` accepts attributes, types, expressions, statements, declarations and modules. For a coroutine provider, the statement API uses `_CoProvider` when the original node survives and `_Statement` when it [expands to a block](Algorithm.md#selecting-after-desugaring). A declaration can expand to several siblings, so the [standalone declaration API](#printing-declaration-lists) uses a list context. Both `_Declaration` and `_StateMachine` remain reachable through the grammar.
+`WfPrint` accepts attributes, types, expressions, statements, declarations and modules. For a coroutine provider, the statement API uses `_CoProvider` when the original node survives and `_Statement` when it [expands to a block](Algorithm.md#selecting-after-desugaring). A declaration can expand to several siblings, so the [standalone declaration API](#printing-declaration-lists) needs a list context. Both `_Declaration` and `_StateMachine` remain reachable through the grammar.
 
 ```text
 class WfFormatting
@@ -94,15 +94,15 @@ The two range delimiters use `beginBoundary` and `endBoundary` independently. Th
 
 ### Printing compiler-built trees
 
-The [code generation fixes](README.md#known-issue) belong in the Workflow and GacUI producers. Apply the same grammar checks to parsed and constructed trees. The printer must report an invalid input even if it came from a compiler.
+Apply the same grammar checks to parsed and constructed trees. Some compiler-generated identifiers are illegal even before expansion. The [open issue for synthetic identifiers](README.md#known-issue) records the proposed exception for inspection output. Disabling `desugar` alone cannot make those modules valid source.
 
 | Producer input | Required construction |
 | --- | --- |
 | A [local variable named `object`](Facts.md#compiler-generated-spellings) | Use a fresh identifier that lexes as `NAME`. Update the declaration and its references together. |
-| A floating-point zero or a negative integer | Use a `FLOAT` spelling such as `0.0` for a floating-point zero. Build `-7` as [unary negation](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L82) applied to the integer `7`. Preserve the intended numeric type. |
+| A floating-point zero or a negative integer | Use a `FLOAT` spelling such as `0.0` for a floating-point zero. Build `-7` as [unary negation](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L82) applied to the integer `7`. Check the intended type after compilation. Unary minus currently loses the expected type in `var x : Int8 = -7;`. See Known Issues in `<Workflow repo>/TODO.md`. |
 | [RPC statement bodies](Facts.md#compiler-generated-statements) in a `_Block` slot | Construct a `WfBlockStatement` containing the statement. Check `if`, `case`, `default` and the protected statement of `try`. |
 
-Verify both directly constructed modules and analyzed trees with expansion enabled. Include GacUI resource compilation and both RPC wrappers before `Rebuild`. Print each module through both writer overloads, compare the text, reparse it and compare the effective tree. Check name resolution and numeric values after the producer changes. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
+Verify both directly constructed modules and analyzed trees with expansion enabled. Include GacUI resource compilation and both RPC wrappers before `Rebuild`. Compare both writer overloads. For valid source, reparse and compare the effective tree. Keep any inspection output containing illegal synthetic names outside this round-trip test. Check name resolution and numeric values after the producer changes. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
 
 ## Spacing
 
@@ -779,7 +779,7 @@ Suppose a class contains an ordinary declaration `A` and a final state machine `
 
 The parent [splices before selecting the split](Algorithm.md#splicing-an-array-into-its-parent). In the last row the state machine override never runs. Each declaration gets the enclosing class's normal layout. The same mechanism works for properties in a module, namespace or `new` interface body.
 
-For the standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload, the application can put that pointer in a temporary `WfClassDeclaration::declarations` array and invoke only the generated member-list helper. Use its item plans at the caller's depth, with a blank line between items. Emit no class header, braces, initial break or synthetic owner range. This gives the caller a declaration fragment, including the possibility of a final raw state machine. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar printer entry that promises to recover one declaration from several.
+The standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload needs a [fragment entry](README.md#known-issue). Its context is the member list of a class with one input declaration. Expansion may produce several ordinary declarations, or the original declaration may be a raw state machine. Use the caller's depth and a blank line between items. Emit no class header, braces, initial break or synthetic owner range. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar entry. Putting the declaration in a temporary array still leaves the protected list helper without an active print session.
 
 ### An implicit constructor after a state machine
 
@@ -812,7 +812,7 @@ void WfPrint(Ptr<WfModule> node, const WString& indent, stream::TextWriter& outp
 }
 ```
 
-The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. The escape visitor overwrites `valueRaw.value` for ordinary and format strings. To keep the input spellings, print the result of `analyzer::CopyModule(node, false)`. Generated recursion, layout overrides and the [standalone declaration adapter](#printing-declaration-lists) stay on the same writer and never repeat the escape pass.
+The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. The escape visitor overwrites `valueRaw.value` for ordinary and format strings. To keep the input spellings, print the result of `analyzer::CopyModule(node, false)`. Generated recursion and layout overrides stay on the same writer and never repeat the escape pass. The [declaration fragment](#printing-declaration-lists) will need the same guarantee.
 
 The plain overload preserves input positions. A caller supplying a `ParsingWriter` gets [range updates by default](Specification.md#record-output-positions). In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, keep both debugger maps while preserving the input positions by passing `false` explicitly.
 

@@ -128,7 +128,7 @@ The [two `JsonPrint` overloads](Specification.md#provide-both-public-writer-over
 
 ## XML
 
-These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every concrete `XmlNode` accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions.
+These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together reach every concrete `XmlNode` class accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions. The [fragment cases](README.md#known-issue) still need separate entries.
 
 ```text
 @public printer XDocument, XInstruction, XSubNode;
@@ -165,11 +165,11 @@ The arrow in `Printer.txt` tells the printer to read `name` wherever the grammar
 
 Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload updates the raw spellings on the original nodes. After printing this example, the attribute's raw value is `"1"`.
 
-`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the entire element once and uses the same child-list override without the enclosing tags or element range. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
+For a complete element, `XmlPrint` uses the common `Write` entry. `XmlPrintContent` needs to prepare the entire element once and run the same child-list override without the enclosing tags or element range. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
 
 ### Adjacent XML text
 
-`FormatElementSubNodes` submits each maximal run of `XmlText` children as one [prepared fragment](Generation.md#preparing-the-ast). Concatenate their `contentRaw.value` strings without adding characters. Keep the markers of each original child and both of its token fields at the corresponding offsets. A non-text child ends the run and prints through `XSubNode`. A standalone `XmlText` uses a run of one.
+`FormatElementSubNodes` submits each maximal run of `XmlText` children as one [prepared fragment](Generation.md#preparing-the-ast). Concatenate their `contentRaw.value` strings without adding characters. Keep the markers of each original child and both of its token fields at the corresponding offsets. A non-text child ends the run and prints through `XSubNode`. A standalone `XmlText` has no enclosing `Element.subNodes` occurrence to trigger this override. Its spelling may contain zero or several retained tokens.
 
 | Children of `p` | `XmlPrint` | `XmlPrintContent` | Children after parsing the element |
 | --- | --- | --- | --- |
