@@ -210,7 +210,8 @@ Place output hints at the point where text belongs, including inside a separator
 | `@indent_pop`, `@indent_pop(flag)` | Remove the matching unit. | [Pop](#place-line-breaks-and-indentation) |
 | `@indent`, `@indent(flag)` | Write a line ending now and indent the next token at its eventual depth. | [Line breaks](#place-line-breaks-and-indentation) |
 | `::= @prefer ...` | Prefer a clause of the current rule. | [Clauses](#mark-the-choice-in-syntaxtxt) |
-| `(A \| @prefer B)`, `{@prefer A \| B}` | Prefer one arm, including at each iteration of a loop. | [Alternatives](#mark-the-choice-in-syntaxtxt) |
+| `(A \| @prefer B)`, `{@prefer A \| B}` | Prefer one arm of the whole alternative, including at each iteration of a loop. | [Alternatives](#mark-the-choice-in-syntaxtxt) |
+| `(@prefer (A \| B) \| C)` | Prefer the subset containing `A` and `B` when either can complete safely. | [Preferred subsets](#mark-the-choice-in-syntaxtxt) |
 | `[@prefer A]`, `[@prefer (A \| B)]` | Prefer presence when omission would preserve the AST. | [Optionals](#choose-whether-to-print-an-optional) |
 
 Parsing erases the printer annotations. A printer-only separator also loses its introducing `;`. All ordinary [syntax validation](../../SyntaxValidation.md) still applies. A hint cannot make an empty clause or loop legal, consume input or win a parser priority competition.
@@ -275,7 +276,6 @@ class PrinterHint : Syntax
     var flag : token;
 }
 class PreferredArm : Syntax { var marker : token; var syntax : Syntax; }
-class SyntaxGroup : Syntax { var syntax : Syntax; }
 ```
 
 Add `::= !Hint` to the existing [`Syntax0` rule](../../../Source/Syntax/SyntaxSymbol_CreateParserGenRuleSyntax.cpp). Its sequence, alternative, optional and loop rules then accept hints without any other change.
@@ -319,7 +319,17 @@ OptionalBody
 
 In each create, partial and reuse clause, replace the initial `Syntax:syntax` with `[ATT_PREFER:attPrefer] BodySyntax:syntax`. Keep the existing `as` and assignment suffixes. Use `OptionalBody` for `[]`, `+[]` and `-[]`. A repeat body still goes through `Syntax`, so `{@prefer A | B}` chooses an arm per iteration. A marker on a lone sequence inside a repeat cannot decide how often to repeat it.
 
-In `Syntax0`, replace `"(" !Syntax ")"` with `"(" Syntax:syntax ")" as SyntaxGroup`. Preserve group boundaries while locating each choice, so `((A | @prefer B) | @prefer C)` has two separate decisions. Flatten only ungrouped chains of `AlternativeSyntax`. Report a marker without a choice or two marked siblings at their source positions. Save the choices for printing, then unwrap groups and marked arms and erase the annotations for parsing. Keep switch tests and their ordered branches unchanged.
+Keep the [existing grouping production](../../../Source/Syntax/SyntaxSymbol_CreateParserGenRuleSyntax.cpp#L145) in `Syntax0`.
+
+```SYNTAX
+    ::= "(" !Syntax ")"
+```
+
+Parentheses return the enclosed syntax directly. Keep the binary `AlternativeSyntax` with its `first` and `second` fields. A grammar without printer annotations keeps its existing syntax tree shape.
+
+Bind **one choice per maximal tree of connected `AlternativeSyntax` nodes**. Follow both children and look through `PreferredArm` when counting markers. Each such choice admits at most one arm marker. The wrapper still identifies exactly which subtree the author prefers. A sequence, optional, repetition or rule reference ends the traversal. Clause and optional preferences belong to their own `attPrefer` fields.
+
+[Check the markers](Diagnostics.md#invalid-or-insufficient-markers) on the source tree before rewriting it. Keep each choice and its preferred arms in the printer's view. Unwrap `PreferredArm` and erase the annotations for parsing. Keep switch tests and their ordered branches unchanged.
 
 ### Lexer for Printer.txt
 
@@ -975,7 +985,20 @@ For two arguments the marked arm selects the spelling with semicolons. The [prin
 
 A repeated choice such as `{@prefer _StateInput:inputs | _StateDecl:states}` makes a fresh decision on each iteration. It prints all available inputs before states when both orders are legal. The preference supplies an order, never an iteration count.
 
-At each site, allow at most one marked sibling. Consider only paths that can complete safely in the caller's context. Resolve choices from the outside in. If the marked arm is unavailable, continue with the remaining legal paths. A marker cannot override a required field, change a parser priority, or resolve a separate tie within its arm. See the [selection algorithm](Algorithm.md#applying-printer-preferences).
+**One connected tree of `|` operators allows at most one arm marker.** Parentheses can change the shape of the tree. They do not start another choice. The examples use `A`, `B`, `C` and `D` as shorthand for syntax expressions.
+
+| Syntax | Result |
+| --- | --- |
+| `A \| @prefer B \| C` | Prefer `B` over both `A` and `C`. |
+| `(A \| @prefer B) \| C` | Same choice and preference. |
+| `A \| (@prefer B \| C)` | Same choice and preference, even with a different binary tree. |
+| `((A \| @prefer B) \| @prefer C)` | Invalid. Both markers belong to one choice. |
+| `(A \| @prefer B) D \| @prefer C` | Valid. The sequence with `D` separates the two choices. Prefer `C` outside and `B` inside. |
+| `(@prefer (A \| B) \| C)` | Prefer the subset `A` and `B`. Use `C` only if neither can complete safely. |
+
+A preference gives no order within a subset. In the last example, if `A` and `B` still give distinct equally eligible plans, ParserGen reports [`PrinterChoiceRequired`](Diagnostics.md#invalid-or-insufficient-markers). Adding another marker inside the subset would violate the same one-marker rule. When the grammar permits it, put `A | B` in a separate rule to give it an independent preference.
+
+Resolve independent choices from the outside in. A rule can have at most one preferred clause. A marker immediately after `[` controls the optional. Neither counts as an arm marker. A preference cannot override a required field or change a parser priority. See the [selection algorithm](Algorithm.md#applying-printer-preferences).
 
 ### Choose whether to print an optional
 

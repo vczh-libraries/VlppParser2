@@ -91,7 +91,19 @@ Keeping the redirection and adding the [preference](Examples.md#xml) settles the
 
 ### Invalid or insufficient markers
 
-Report [a marker with no choice](Specification.md#bind-a-preference-to-its-choice) at its source position. Point to both markers if the author writes `(@prefer A | @prefer B)`. Only one arm of a choice can have `@prefer`. The same rule applies to two marked clauses of one rule. These are declaration errors, independent of any example AST.
+Report [a marker with no choice](Specification.md#bind-a-preference-to-its-choice) at its source position. For example, in `(@prefer (A | B))` the marker covers the entire expression and has no competing arm. In `(@prefer (A | B) | C)` the competing arm is `C`.
+
+Check for duplicate arm markers across the entire connected `AlternativeSyntax` tree, including through `PreferredArm`. Point to both markers even when they occur at different depths.
+
+```text
+((A | @prefer B) | @prefer C)
+      ^^^^^^^      ^^^^^^^
+Only one @prefer is allowed across A, B and C.
+```
+
+The same error applies to `(@prefer (A | @prefer B) | C)`. Parentheses and the wrapper around the subset leave both markers in the same choice. In `(A | @prefer B) D | @prefer C`, the sequence with `D` separates the choices, so both markers are legal. Reject two marked clauses of one rule independently. These checks need no example AST.
+
+A single marker can still leave a tie. For `(@prefer (A | B) | C)`, if both `A` and `B` survive with distinct output, report `PrinterChoiceRequired` with those two spellings. Suggest narrowing the marker to one arm or factoring the subset into its own rule. If neither can complete safely, `C` remains available.
 
 When `[@prefer (";" | ",")]` has two safe spellings, the marker requests presence. Report the remaining choice at the inner `|`. To request the comma, suggest `[@prefer (";" | @prefer ",")]`. If a marked arm has no safe completion for a particular input, continue with the eligible arms. Report a tie only if distinct alternatives still survive there.
 

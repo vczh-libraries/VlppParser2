@@ -87,7 +87,7 @@ For each entry, build a table indexed by **requested rule and concrete AST class
 | `NAME:f` | Require a spelling accepted in that token position. For `@escaping`, use the [prepared spelling](Generation.md#preparing-the-ast). For an explicitly selected compiler-built field, use its [stored spelling](Generation.md#printing-a-stored-spelling). |
 | `"true"`, `'a'` | The [fixed or conditional literal](../../SyntaxValidation.md) supplies a known spelling even without a field. |
 | `[S]` | Compare complete paths, including what would remain unassigned on a skipped path. Omit an [AST-neutral optional](#the-optional-colon) by default. |
-| `@prefer` | Favor a marked clause, alternative arm or optional body among the [safe completions of this choice](#applying-printer-preferences). |
+| `@prefer` | Favor a marked clause, arm or subset of arms, or optional body among the [safe completions of this choice](#applying-printer-preferences). |
 | `{A ; B}` | Match the first item, then zero or more separator and item pairs, or match nothing. A [printer-only separator](Generation.md#printer-only-separators) consumes no AST data. |
 
 ### Accumulate the whole object's writes
@@ -438,16 +438,26 @@ The [manual grammar](../../../Test/Source/IfElseManual/Syntax/Syntax.txt) distin
 
 For a given target and caller, retain the complete plans that satisfy field, token, grouping and parser constraints. Keep each plan's decisions at the original sites in `Syntax.txt`. Erase `@prefer` when building the parser. In particular, `+[]` and `-[]` still determine which parses survive. A printer preference cannot bring back a losing parse.
 
-Resolve choices from the outside in. At a given site and invocation, compare plans with the same decisions up to that site. If the preferred branch has a safe completion, keep the plans through that branch. Otherwise leave the remaining choices available. Apply the same test inside each surviving branch. A nested marker cannot choose its enclosing clause. Two occurrences of the same rule can make different decisions.
+Bind each preference on the [source syntax tree](Specification.md#bind-a-preference-to-its-choice) before switch specialization, partial expansion or hint erasure. Keep the binary tree for parsing. Build the following view for the printer.
+
+1. At the root of a maximal `AlternativeSyntax` tree, traverse `first` and `second` recursively in source order. Enter both sides regardless of how the author parenthesized the expression.
+2. At a `PreferredArm` record the marker's location and continue through its `syntax` in the same choice. Record the range of arm indices visited under the wrapper. A second marker anywhere in this traversal is a [declaration error](Diagnostics.md#invalid-or-insufficient-markers).
+3. Any other node contributes one arm. Stop at that node and process choices within it separately. For example, in `(A | @prefer B) D | @prefer C` the outer traversal sees a sequence and `C`. Visiting the sequence later finds the independent choice between `A` and `B`.
+4. Carry the source choice and arm indices along with the plans through rewriting. An alternative introduced by switch expansion cannot combine two source preferences into a single decision.
+
+Resolve independent choices from the outside in. At a given site and invocation, compare safe completions with the same decisions up to that site. At an alternative, if any completions use an arm in the marked range, retain all such completions. Otherwise retain all eligible completions. Apply the remaining selection rules to the survivors. Two occurrences of the same rule can make different decisions.
 
 | Site in `Syntax.txt` | Decision |
 | --- | --- |
 | `::= @prefer ...` | Choose this clause among the eligible clauses of the rule. |
-| `(@prefer A \| B)` or `(A \| @prefer B)` | Choose the marked arm at this particular alternative. |
+| `(@prefer A \| B)` or `(A \| @prefer B)` | Prefer the marked arm across the entire connected alternative. |
+| `(@prefer (A \| B) \| C)` | The marked range covers `A` and `B`. Neither has priority over the other. |
 | `[S]` | When taking `S` leaves the same effective fields and cursor positions as skipping it, choose omission if both paths are safe. |
 | `[@prefer S]` or `[@prefer (A \| B)]` | Prefer presence when safe. In the second form, resolve the inner choice between `A` and `B` separately. |
 
-Mark at most one sibling at a given choice. Grouping preserves the [site of each marker](Specification.md#bind-a-preference-to-its-choice). Separate markers can control nested choices. For example, suppose `";"` and `","` both finish the same node.
+For `(A | @prefer B) | C`, an unavailable `B` leaves `A` and `C` equally preferred. The binary tree supplies no fallback order. Report a [remaining tie](Diagnostics.md#when-to-ask-for-a-choice) if distinct plans still survive.
+
+A clause, an optional and the alternative inside it are three independent choices. For example, suppose `";"` and `","` both finish the same node.
 
 ```text
 End
