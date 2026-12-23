@@ -1,4 +1,5 @@
 #include "../../../Source/Xml/GlrXml.h"
+#include "../../../Source/Xml/Generated/XmlAst_Copy.h"
 #include "../../../Source/Xml/Generated/XmlAst_Json.h"
 #include "../../Source/LogTrace.h"
 
@@ -49,7 +50,9 @@ TEST_FILE
 			AssertEscapingToken(cdata->contentRaw, cdata->content, L"<![CDATA[&amp;]]>", L"&amp;", 28, 44, 14, XmlTokens::CDATA);
 			AssertEscapingToken(comment->contentRaw, comment->content, L"<!--&amp;-->", L"&amp;", 45, 56, 15, XmlTokens::COMMENT);
 			TEST_ASSERT(XmlGetValue(element) == L" A & B &amp;");
+			auto saved = copy_visitor::AstVisitor().CopyNode(element.Obj());
 			auto printed = XmlToString(element);
+			AssertEscapingToken(attribute->valueRaw, attribute->value, L"\"&amp;\"", L"&", 5, 11, 4, XmlTokens::ATTVALUE);
 			TEST_ASSERT(printed == L"<p a=\"&amp;\"> A &amp; B <b/><![CDATA[&amp;]]><!--&amp;--></p>");
 			TEST_ASSERT(XmlGetValue(parse(printed)) == L" A & B &amp;");
 			auto compact = PrintAstJson<json_visitor::AstVisitor>(element);
@@ -58,7 +61,13 @@ TEST_FILE
 			attribute->value.value = L"";
 			text->content.value = L"";
 			TEST_ASSERT(XmlToString(element) == L"<p a=\"\"><b/><![CDATA[&amp;]]><!--&amp;--></p>");
-			TEST_ASSERT(attribute->valueRaw.value == L"'&amp;'" && text->contentRaw.value == L" A &amp; B ");
+			AssertEscapingToken(attribute->valueRaw, attribute->value, L"\"\"", L"", 5, 11, 4, XmlTokens::ATTVALUE);
+			AssertEscapingToken(text->contentRaw, text->content, L"", L"", 14, 22, 6, XmlTokens::NAME);
+
+			auto savedAttribute = saved->attributes[0];
+			auto savedText = saved->subNodes[0].Cast<XmlText>();
+			AssertEscapingToken(savedAttribute->valueRaw, savedAttribute->value, L"'&amp;'", L"&", 5, 11, 4, XmlTokens::ATTVALUE);
+			AssertEscapingToken(savedText->contentRaw, savedText->content, L" A &amp; B ", L" A & B ", 14, 22, 6, XmlTokens::NAME);
 		}
 	});
 
@@ -74,12 +83,15 @@ TEST_FILE
 		auto element = Ptr(new XmlElement);
 		element->name.value = L"p";
 		XmlElementWriter(element).Attribute(L"a", L"&").Text(L" < ").CData(L"&amp;").Comment(L"&amp;");
-		TEST_ASSERT(XmlToString(element) == L"<p a=\"&amp;\"> &lt; <![CDATA[&amp;]]><!--&amp;--></p>");
 		auto content = stream::GenerateToStream([&](TextWriter& writer)
 		{
 			XmlPrintContent(element, writer);
 		});
 		TEST_ASSERT(content == L" &lt; <![CDATA[&amp;]]><!--&amp;-->");
+		TEST_ASSERT(element->subNodes[0].Cast<XmlText>()->contentRaw.value == L" &lt; ");
+		TEST_ASSERT(element->subNodes[1].Cast<XmlCData>()->contentRaw.value == L"<![CDATA[&amp;]]>");
+		TEST_ASSERT(element->subNodes[2].Cast<XmlComment>()->contentRaw.value == L"<!--&amp;-->");
+		TEST_ASSERT(XmlToString(element) == L"<p a=\"&amp;\"> &lt; <![CDATA[&amp;]]><!--&amp;--></p>");
 	});
 
 #if !defined _DEBUG || defined NDEBUG

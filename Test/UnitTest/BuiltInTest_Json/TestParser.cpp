@@ -1,4 +1,5 @@
 #include "../../../Source/Json/GlrJson.h"
+#include "../../../Source/Json/Generated/JsonAst_Copy.h"
 #include "../../../Source/Json/Generated/JsonAst_Json.h"
 #include "../../Source/LogTrace.h"
 
@@ -38,13 +39,20 @@ TEST_FILE
 		AssertEscapingToken(value->contentRaw, value->content, LR"("A\nB")", L"A\nB", 10, 15, 3, JsonTokens::STRING);
 		AssertEscapingToken(second->nameRaw, second->name, L"\"\"", L"", 17, 18, 5, JsonTokens::STRING);
 		AssertEscapingToken(empty->contentRaw, empty->content, L"\"\"", L"", 20, 21, 7, JsonTokens::STRING);
+		auto saved = copy_visitor::AstVisitor().CopyNode(object.Obj());
 		TEST_ASSERT(JsonToString(object) == LR"({"k":"A\nB","":""})");
+		AssertEscapingToken(first->nameRaw, first->name, L"\"k\"", L"k", 1, 8, 1, JsonTokens::STRING);
 		auto compact = PrintAstJson<json_visitor::AstVisitor>(object);
 		AssertAstJsonRoundtrip<json_visitor::AstVisitor, json_reader::AstVisitor>(object, compact, parser);
 
 		value->content.value = L"";
 		TEST_ASSERT(JsonToString(object) == LR"({"k":"","":""})");
-		AssertEscapingToken(value->contentRaw, value->content, LR"("A\nB")", L"", 10, 15, 3, JsonTokens::STRING);
+		AssertEscapingToken(value->contentRaw, value->content, L"\"\"", L"", 10, 15, 3, JsonTokens::STRING);
+
+		auto savedField = saved->fields[0];
+		auto savedValue = savedField->value.Cast<JsonString>();
+		AssertEscapingToken(savedField->nameRaw, savedField->name, LR"("\u006b")", L"k", 1, 8, 1, JsonTokens::STRING);
+		AssertEscapingToken(savedValue->contentRaw, savedValue->content, LR"("A\nB")", L"A\nB", 10, 15, 3, JsonTokens::STRING);
 	});
 
 #if !defined _DEBUG || defined NDEBUG
