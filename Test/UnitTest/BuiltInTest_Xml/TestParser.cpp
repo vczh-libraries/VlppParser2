@@ -75,6 +75,11 @@ TEST_FILE
 		element->name.value = L"p";
 		XmlElementWriter(element).Attribute(L"a", L"&").Text(L" < ").CData(L"&amp;").Comment(L"&amp;");
 		TEST_ASSERT(XmlToString(element) == L"<p a=\"&amp;\"> &lt; <![CDATA[&amp;]]><!--&amp;--></p>");
+		auto content = stream::GenerateToStream([&](TextWriter& writer)
+		{
+			XmlPrintContent(element, writer);
+		});
+		TEST_ASSERT(content == L" &lt; <![CDATA[&amp;]]><!--&amp;-->");
 	});
 
 #if !defined _DEBUG || defined NDEBUG

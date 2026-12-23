@@ -4,7 +4,9 @@ These observations describe the current C++ implementations. The [printer declar
 
 ## Escaped fields
 
-The [generated API](../../../.github/KnowledgeBase/KB_VlppParser2_GeneratedApis.md#raw-and-processed-tokens) for `@escaping var field : token;` exposes two `vl::glr::ParsingToken` members for one grammar field. The assembler fills `fieldRaw`. The handwritten parse wrapper copies it to `field` and decodes the spelling. The current handwritten printers encode the processed value directly while writing.
+The [generated API](../../../.github/KnowledgeBase/KB_VlppParser2_GeneratedApis.md#raw-and-processed-tokens) for `@escaping var field : token;` exposes two `vl::glr::ParsingToken` members for one grammar field. The assembler fills `fieldRaw`. The handwritten parse wrapper copies it to `field` and decodes the spelling. Before printing, an escape visitor encodes the current processed value into `fieldRaw.value`. The output visitor writes that spelling verbatim.
+
+JSON and XML prepare a private copy in the escape visitor. Workflow's `ParsingWriter` records positions against the caller's nodes, so `WorkflowEscapeVisitor` temporarily replaces the spellings on those nodes and restores them when the call ends.
 
 In [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h), the boolean conversion of a token tests the length of its value. An empty decoded JSON string or XML attribute is valid. An edited or programmatically constructed node may have a stale or missing raw token.
 
@@ -18,7 +20,7 @@ With `crlf` and `compact` enabled, the visitors test the immediate items of arra
 
 [`XmlUnescapeVisitor`](../../../Source/Xml/GlrXml.cpp) recovers a run of text spanning multiple tokens and the intervening whitespace, merges the nodes and decodes entities once. The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt) share one field. A single original token kind cannot describe all possible output text.
 
-`XmlPrintVisitor` writes one space before each attribute, double quotes its value and uses the opening name for both tags. `XmlElementWriter` can construct an element without setting `closingName`. Two calls to `Text` can also create adjacent children whose contents are printed without separators. `XmlPrintContent` emits the children alone.
+`XmlEscapeVisitor` includes the double quotes in each attribute value. `XmlPrintVisitor` writes one space before each attribute and uses the opening name for both tags. `XmlElementWriter` can construct an element without setting `closingName`. Two calls to `Text` can also create adjacent children whose contents are printed without separators. `XmlPrintContent` emits the children alone.
 
 ## Workflow
 
@@ -31,7 +33,9 @@ In `<Workflow repo>/Source/Parser/Syntax/Syntax/Expressions.txt`, the production
 | `Sub` | `_Exp3` | `_Exp3` | `_Exp2` |
 | `Assign` | `_Exp11` | `_Exp10` | `_Exp11` |
 
-In `<Workflow repo>/Source/Parser/WfExpression.cpp`, `WfPrint` wraps unary expressions and every binary expression except indexing. Constructors put a semicolon after every argument, including the last. A block uses four spaces per level, prints an optional end label followed by `:;` and puts the closing brace on its own line. The virtual expression and statement visitors print their expansions when available.
+In `<Workflow repo>/Source/Parser/WfExpression.cpp`, the `TextWriter` overloads of `WfPrint` construct a `ParsingWriter` and delegate. Each `ParsingWriter` overload prepares the strings once, including the `$` prefix on format strings. All recursion goes through `WfPrintInternal`.
+
+`WfPrint` wraps unary expressions and every binary expression except indexing. Constructors put a semicolon after every argument, including the last. A block uses four spaces per level, prints an optional end label followed by `:;` and puts the closing brace on its own line. The virtual expression and statement visitors print their expansions when available.
 
 Several cases distinguish exact legacy output from printing a string that parses back into the same AST.
 

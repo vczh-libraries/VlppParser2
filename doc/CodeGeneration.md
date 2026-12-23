@@ -419,7 +419,8 @@ They generate literals, strings, numbers, arrays, object fields, and objects. `J
 
 - `JsonUnescapeVisitor` copies `JsonString::contentRaw` and `JsonObjectField::nameRaw` into `content` and `name`, removes quotes and calls `JsonUnescapeString` on the bodies. `JsonNumber::content` remains an ordinary token.
 - `JsonParse` calls the generated `Parser::ParseJRoot` and post-processes the tree.
-- `JsonPrintVisitor` escapes strings and supports spaces after colons/commas, CRLF formatting, indentation, and optional compact formatting for flat containers.
+- `JsonEscapeVisitor` copies the tree and writes complete quoted spellings into `nameRaw.value` and `contentRaw.value` on the copy.
+- `JsonPrintVisitor` writes the prepared tokens and handles spaces after colons and commas, CRLF formatting, indentation, and optional compact formatting for flat containers.
 - `JsonPrint` and `JsonToString` expose serialization.
 - String serialization visits the complete `WString` length, preserving embedded NUL and escaping every C0 control character. Unicode escapes accept all hexadecimal digits; escaped punctuation is limited to JSON escapes, and numeric integer parts reject leading zeroes.
 - `JsonNodeListSerializer` wraps a list in a `JsonArray` for channel-style serialization.
@@ -444,7 +445,9 @@ The visitor copies `XmlAttribute::valueRaw` to `value`, removes either kind of q
 
 Each consecutive run of `XmlText` nodes merges into its first node. The original `contentRaw.index` values identify the first and last tokens. The node and both tokens span those token endpoints. The visitor uses the neighboring tokens' `reading` and `length` to recover discarded whitespace, including any just outside the endpoints. It stores the full spelling in `contentRaw.value` before decoding entities into `content.value`.
 
-Both XML and JSON printers use the current processed values, including an empty value after an edit. Neither printer reads the original spelling.
+Before printing, `XmlEscapeVisitor` copies the tree, quotes attribute values, escapes entities in attributes and text, and wraps CDATA and comments in their delimiters. `XmlPrintVisitor` writes the resulting raw tokens. `XmlPrintContent` prepares and prints each child separately.
+
+Both XML and JSON derive the output from the current processed values, including an empty value after an edit. The caller's tree retains the original spellings.
 
 ### XML utilities
 

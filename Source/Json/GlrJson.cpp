@@ -1,4 +1,5 @@
 #include "GlrJson.h"
+#include "Generated/JsonAst_Copy.h"
 #include "Generated/JsonAst_Traverse.h"
 
 namespace vl
@@ -43,6 +44,36 @@ JsonUnescapeVisitor
 				{
 					node->content = node->contentRaw;
 					node->content.value = Unescape(node->contentRaw.value);
+				}
+			};
+
+/***********************************************************************
+JsonEscapeVisitor
+***********************************************************************/
+
+			class JsonEscapeVisitor : public copy_visitor::AstVisitor
+			{
+			protected:
+				WString Escape(const WString& text)
+				{
+					return stream::GenerateToStream([&](stream::StreamWriter& writer)
+					{
+						writer.WriteChar(L'\"');
+						JsonEscapeString(text, writer);
+						writer.WriteChar(L'\"');
+					});
+				}
+
+				void Visit(JsonObjectField* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<JsonObjectField>()->nameRaw.value = Escape(node->name.value);
+				}
+
+				void Visit(JsonString* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<JsonString>()->contentRaw.value = Escape(node->content.value);
 				}
 			};
 
@@ -174,9 +205,7 @@ JsonPrintVisitor
 
 				void Visit(JsonString* node) override
 				{
-					writer.WriteChar(L'\"');
-					JsonEscapeString(node->content.value, writer);
-					writer.WriteChar(L'\"');
+					writer.WriteString(node->contentRaw.value);
 				}
 
 				void Visit(JsonNumber* node) override
@@ -251,16 +280,8 @@ JsonPrintVisitor
 						for (auto [field, i] : indexed(node->fields))
 						{
 							BeforeChildNode(insertCrlf);
-							writer.WriteChar(L'\"');
-							JsonEscapeString(field->name.value, writer);
-							if (formatting.spaceAfterColon)
-							{
-								writer.WriteString(L"\": ");
-							}
-							else
-							{
-								writer.WriteString(L"\":");
-							}
+							writer.WriteString(field->nameRaw.value);
+							writer.WriteString(formatting.spaceAfterColon ? L": " : L":");
 							field->value->Accept(this);
 							AfterChildNode(insertCrlf, i == node->fields.Count() - 1);
 						}
@@ -283,8 +304,9 @@ API
 
 			void JsonPrint(Ptr<JsonNode> node, stream::TextWriter& writer, JsonFormatting formatting)
 			{
+				auto prepared = JsonEscapeVisitor().CopyNode(node.Obj());
 				JsonPrintVisitor visitor(formatting, writer);
-				node->Accept(&visitor);
+				prepared->Accept(&visitor);
 			}
 
 			WString JsonToString(Ptr<JsonNode> node, JsonFormatting formatting)

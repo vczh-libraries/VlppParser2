@@ -1,4 +1,5 @@
 #include "GlrXml.h"
+#include "Generated/XmlAst_Copy.h"
 #include "Generated/XmlAst_Traverse.h"
 
 namespace vl
@@ -107,6 +108,38 @@ XmlUnescapeVisitor
 			};
 
 /***********************************************************************
+XmlEscapeVisitor
+***********************************************************************/
+
+			class XmlEscapeVisitor : public copy_visitor::AstVisitor
+			{
+			protected:
+				void Visit(XmlAttribute* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<XmlAttribute>()->valueRaw.value = L"\"" + XmlEscapeValue(node->value.value) + L"\"";
+				}
+
+				void Visit(XmlText* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<XmlText>()->contentRaw.value = XmlEscapeValue(node->content.value);
+				}
+
+				void Visit(XmlCData* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<XmlCData>()->contentRaw.value = XmlEscapeCData(node->content.value);
+				}
+
+				void Visit(XmlComment* node) override
+				{
+					copy_visitor::AstVisitor::Visit(node);
+					result.Cast<XmlComment>()->contentRaw.value = XmlEscapeComment(node->content.value);
+				}
+			};
+
+/***********************************************************************
 XmlPrintVisitor
 ***********************************************************************/
 
@@ -122,25 +155,24 @@ XmlPrintVisitor
 
 				void Visit(XmlText* node)
 				{
-					writer.WriteString(XmlEscapeValue(node->content.value));
+					writer.WriteString(node->contentRaw.value);
 				}
 
 				void Visit(XmlCData* node)
 				{
-					writer.WriteString(XmlEscapeCData(node->content.value));
+					writer.WriteString(node->contentRaw.value);
 				}
 
 				void Visit(XmlAttribute* node)
 				{
 					writer.WriteString(node->name.value);
-					writer.WriteString(L"=\"");
-					writer.WriteString(XmlEscapeValue(node->value.value));
-					writer.WriteString(L"\"");
+					writer.WriteChar(L'=');
+					writer.WriteString(node->valueRaw.value);
 				}
 
 				void Visit(XmlComment* node)
 				{
-					writer.WriteString(XmlEscapeComment(node->content.value));
+					writer.WriteString(node->contentRaw.value);
 				}
 
 				void Visit(XmlElement* node)
@@ -308,16 +340,16 @@ Parsing and Printing
 
 			void XmlPrint(Ptr<XmlNode> node, stream::TextWriter& writer)
 			{
+				auto prepared = XmlEscapeVisitor().CopyNode(node.Obj());
 				XmlPrintVisitor visitor(writer);
-				node->Accept(&visitor);
+				prepared->Accept(&visitor);
 			}
 
 			void XmlPrintContent(Ptr<XmlElement> element, stream::TextWriter& writer)
 			{
-				XmlPrintVisitor visitor(writer);
 				for (auto node : element->subNodes)
 				{
-					node->Accept(&visitor);
+					XmlPrint(node, writer);
 				}
 			}
 

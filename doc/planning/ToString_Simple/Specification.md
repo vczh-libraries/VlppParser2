@@ -58,7 +58,7 @@ Now parse `{"\u006b":"A\nB","clear":"x"}`. The first key decodes to `k` and its 
 | `JsonObjectField` | `nameRaw.value` is `"\u006b"` | `name.value` is `L"k"` |
 | `JsonString` | `contentRaw.value` is `"A\nB"` | `content.value` is `L"A\nB"` |
 
-The API maintainer supplies the conversion in C++. The built-in [`JsonParse` wrapper](../../../Source/Json/GlrJson.cpp#L277-L282) already runs [`JsonUnescapeVisitor`](../../../Source/Json/GlrJson.cpp#L17-L47). Its two overrides below handle keys and string values at any nesting depth.
+The API maintainer supplies the conversion in C++. The built-in [`JsonParse` wrapper](../../../Source/Json/GlrJson.cpp#L298-L303) already runs [`JsonUnescapeVisitor`](../../../Source/Json/GlrJson.cpp#L18-L48). Its two overrides below handle keys and string values at any nesting depth.
 
 Add `#include "JsonAst_Traverse.h"` and `#include "JsonAst_Copy.h"` to the includes above. Place the following three snippets together in `namespace vl::glr::json::example`.
 
@@ -101,10 +101,10 @@ Copying the token first preserves the source range, token kind and input index. 
 
 ### Escape the edited values before printing
 
-The [handwritten JSON printer](../../../Source/Json/GlrJson.cpp#L175-L180) writes a quote, calls [`JsonEscapeString`](../../../Source/AstBase.cpp#L169-L199) and writes the closing quote. Move those same three operations into a second visitor. Its output is a complete `STRING` token. The generated printer reads that spelling verbatim and supplies the colon, commas and braces.
+The built-in [`JsonEscapeVisitor`](../../../Source/Json/GlrJson.cpp#L54-L78) prepares a working copy in one pass. Each override first lets the generated copy visitor copy the node and its children. It then writes the opening quote, the output of [`JsonEscapeString`](../../../Source/AstBase.cpp#L169-L199) and the closing quote into the copy's raw field. The generated printer reads this complete `STRING` token verbatim and supplies the colon, commas and braces.
 
 ```cpp
-class JsonEscapeVisitor : public traverse_visitor::AstVisitor
+class JsonEscapeVisitor : public copy_visitor::AstVisitor
 {
 protected:
     WString Escape(const WString& text)
@@ -117,14 +117,16 @@ protected:
         });
     }
 
-    void Traverse(JsonObjectField* node) override
+    void Visit(JsonObjectField* node) override
     {
-        node->nameRaw.value = Escape(node->name.value);
+        copy_visitor::AstVisitor::Visit(node);
+        result.Cast<JsonObjectField>()->nameRaw.value = Escape(node->name.value);
     }
 
-    void Traverse(JsonString* node) override
+    void Visit(JsonString* node) override
     {
-        node->contentRaw.value = Escape(node->content.value);
+        copy_visitor::AstVisitor::Visit(node);
+        result.Cast<JsonString>()->contentRaw.value = Escape(node->content.value);
     }
 };
 ```
@@ -138,8 +140,7 @@ The wrapper below prepares a [working copy](../../../Source/Json/Generated/JsonA
 ```cpp
 WString PrintJson(Ptr<JsonNode> root)
 {
-    auto prepared = copy_visitor::AstVisitor().CopyNode(root.Obj());
-    JsonEscapeVisitor().InspectInto(prepared.Obj());
+    auto prepared = JsonEscapeVisitor().CopyNode(root.Obj());
     printer::PrinterVisitor visitor;
     return visitor.ToStringJValue(prepared);
 }
