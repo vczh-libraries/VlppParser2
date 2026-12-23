@@ -96,15 +96,31 @@ The two range delimiters use `beginBoundary` and `endBoundary` independently. Th
 
 ### Printing compiler-built trees
 
-Apply the same grammar checks to parsed and constructed trees. Some compiler-generated identifiers are illegal even before expansion. The [open issue for synthetic identifiers](README.md#known-issue) records the proposed exception for inspection output. Disabling `desugar` alone cannot make those modules valid source.
+Workflow and GacUI can construct an AST directly. A token field then contains the spelling the producer wants to see, even when the Workflow lexer would split it or classify it differently. Let the [generated printer](Generation.md#printing-a-stored-spelling) handle the following cases without changing the producers or requiring a handwritten visitor for each literal. The examples use shorthand for the existing nodes.
+
+| Stored field | Output in context | What happens on reparse |
+| --- | --- | --- |
+| `WfFloatingExpression("2")` in GacUI's `Percentage` assignment | `2 of (::system::Double)` | `2` becomes an integer node. The annotation still supplies `Double`. |
+| `WfFloatingExpression("0")` from `CreateDefaultValue` | `0 of (::system::Single)` | The same rule applies to the default value. |
+| `WfIntegerExpression("-7")` from RPC `CreateInt` | `return -7;` | The parser builds unary minus over `7`. |
+| `WfIntegerExpression("-7")` under an `Int8` annotation | `(-7) of (::system::Int8)` | The type applies to the signed value. |
+| `WfFloatingExpression("-2")` as the element of a membership test | `(-2) in xs` | Grouping keeps the minus on the element. |
+| A synthetic `NAME` such as `<prop>Name` | `<prop>Name` | The spelling can be useful in a diagnostic even when it cannot be parsed as a name. |
+
+The stored text belongs to one field. When grouping a signed literal, use the binding of the corresponding prefix expression in `_Exp0`. The operand of `of` and the element of `in` require `_ExpPrimitive`, so group the complete spelling in those slots. A return accepts `_Expression` directly. Keep the sign inside the token range and any surrounding parentheses inside the node range. There is no additional `WfUnaryExpression` to visit or record. A real unary node still follows its own clause and `wrap class` policy.
+
+These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. Check the output and ranges of the original objects with both writer overloads. For numeric examples, compare the intended binding and value where the text is valid source. An unannotated `2` alone cannot promise a floating-point type. Keep the [ordinary round-trip check](Algorithm.md#what-counts-as-a-solution) for source trees.
+
+The analyzer issue in `<Workflow repo>/TODO_TASK2.md` still affects source expressions. `(-7) of Int8` gives the expected type to the whole unary expression, while `-7 of Int8` parses as `-(7 of Int8)`. Moving the annotation changes which value is checked at `-128`.
+
+### Remaining RPC producer fixes
 
 | Producer input | Required construction |
 | --- | --- |
-| A [local variable named `object`](Facts.md#compiler-generated-spellings) | Use a fresh identifier that lexes as `NAME`. Update the declaration and its references together. |
-| A floating-point zero or a negative integer | Use a `FLOAT` spelling such as `0.0` for a floating-point zero. Build `-7` as [unary negation](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L82) applied to the integer `7`. Check the intended type after compilation. Unary minus currently loses the expected type in `var x : Int8 = -7;`. See Known Issues in `<Workflow repo>/TODO.md`. |
+| A [local variable named `object`](Facts.md#compiler-generated-spellings) | Use `jsonObject` for the declaration and every reference. This is a keyword collision in ordinary source. |
 | [RPC statement bodies](Facts.md#compiler-generated-statements) in a `_Block` slot | Construct a `WfBlockStatement` containing the statement. Check `if`, `case`, `default` and the protected statement of `try`. |
 
-Verify both directly constructed modules and analyzed trees with expansion enabled. Include GacUI resource compilation and both RPC wrappers before `Rebuild`. Compare both writer overloads. For valid source, reparse and compare the effective tree. Keep any inspection output containing illegal synthetic names outside this round-trip test. Check name resolution and numeric values after the producer changes. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
+The spelling policy cannot supply missing blocks or rename a variable consistently. Check both RPC wrappers [before `Rebuild`](Facts.md#compiler-generated-statements) as well as analyzed trees. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
 
 ## Spacing
 

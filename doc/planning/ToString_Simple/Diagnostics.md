@@ -120,7 +120,7 @@ Reason   The inner and outer suffixes start with the same token.
 
 ### Runtime errors for unrepresentable trees
 
-If no complete input produces the effective target under the requested entry, report `PrinterNoRepresentation` when the generated printer receives that tree. Even when ParserGen proves this for a whole family, emit the failing branch alongside the successful cases. Reject only after considering other legal parent plans and grouping. Include the entry, the path to the failing occurrence and the reason.
+Under the [ordinary round-trip contract](Algorithm.md#what-counts-as-a-solution), if no complete input produces the effective target under the requested entry, report `PrinterNoRepresentation` when the generated printer receives that tree. Even when ParserGen proves this for a whole family, emit the failing branch alongside the successful cases. Reject only after considering other legal parent plans and grouping. Include the entry, the path to the failing occurrence and the reason.
 
 ```text
 PrinterNoRepresentation
@@ -133,6 +133,8 @@ Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
 ```
 
 Test the same printer with the [full wrapper](Algorithm.md#printing-a-preserved-ambiguity), the lone increment and a second valid input. The wrapper prints `a++`. Only the lone increment fails. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) cannot recover their intended `else` binding.
+
+A [compiler-built field](Generation.md#printing-a-stored-spelling) can explicitly request its stored spelling. In that case, `WfFloatingExpression("2")` succeeds even though the lexer returns `INTEGER`. The same mismatch in an ordinary `FLOAT` capture still fails. Check that allowing the field does not also admit a missing operand or an RPC statement in a required block slot.
 
 An incomplete proof still requires a generation diagnostic. If the grammar admits the tree but a formatting constraint rules out its spellings, report the conflicting directive during generation when known, or the actual option or token conflict at runtime when it depends on data. Such a conflict cannot establish that the grammar excludes the tree.
 

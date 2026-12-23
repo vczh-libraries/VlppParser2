@@ -14,7 +14,7 @@ Fix the entry rule, target tree `T` and formatting options. Let `P` be the resul
 
 To obtain `T`, follow enabled, populated [`desugar` links](#selecting-after-desugaring) and then apply any [unique placement of a distinct list suffix](#a-list-with-a-distinct-final-item). Compare the grammar-owned fields of the resulting tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
 
-Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees). The [open issue for synthetic identifiers](README.md#known-issue) concerns diagnostic output that may be impossible to reparse. It grants no general exemption for compiler-built input.
+Apply this contract to parsed trees and ordinary constructed trees. For [selected compiler-built fields](Workflow.md#printing-compiler-built-trees), the requested result is the stored spelling at that occurrence. Preserve the surrounding structure and its boundaries. A different literal class or a synthetic name can make exact AST recovery impossible. [Check the actual spans](Generation.md#printing-a-stored-spelling) and report only the guarantees that hold for this output.
 
 | What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-
 | The application already selected a candidate | `Increment(a)` extracted from `ExprToResolve` | Require the selected tree as the [actual parse result](#after-the-application-selects-a-candidate). |
 | The parser cannot return the ambiguity | [`func () : T*` in Workflow](#beyond-that-fragment) | Find a spelling that selects the intended tree or report failure. |
 
-If no complete input can produce the effective tree under the selected entry, the generated printer raises [`PrinterNoRepresentation` at runtime](Diagnostics.md#runtime-errors-for-unrepresentable-trees). Determine this from the grammar, parser priorities and AST assembly. A printer's formatting constraints can exclude otherwise valid spellings and require a separate diagnostic.
+Under the default contract, if no complete input can produce the effective tree under the selected entry, the generated printer raises [`PrinterNoRepresentation` at runtime](Diagnostics.md#runtime-errors-for-unrepresentable-trees). Determine this from the grammar, parser priorities and AST assembly. A printer's formatting constraints can exclude otherwise valid spellings and require a separate diagnostic.
 
 ### Printing a preserved ambiguity
 
@@ -84,7 +84,7 @@ For each entry, build a table indexed by **requested rule and concrete AST class
 | `as partial C` | Compose that rule's writes and literals into the same object at the call site. |
 | `!R` | Use the current object for `R`. Retain surrounding captures, assignments and tokens. |
 | `R:f` | Require the child and request **`R`** for it. For an array consume its next element. |
-| `NAME:f` | Require a spelling accepted in that token position. For `@escaping`, use the [prepared spelling](Generation.md#preparing-the-ast). |
+| `NAME:f` | Require a spelling accepted in that token position. For `@escaping`, use the [prepared spelling](Generation.md#preparing-the-ast). For an explicitly selected compiler-built field, use its [stored spelling](Generation.md#printing-a-stored-spelling). |
 | `"true"`, `'a'` | The [fixed or conditional literal](../../SyntaxValidation.md) supplies a known spelling even without a field. |
 | `[S]` | Compare complete paths, including what would remain unassigned on a skipped path. Omit an [AST-neutral optional](#the-optional-colon) by default. |
 | `@prefer` | Favor a marked clause, alternative arm or optional body among the [safe completions of this choice](#applying-printer-preferences). |
@@ -493,6 +493,8 @@ choose(requested, body, needsWrap):
 
 Pass each child the operand rule written in the selected body. A grouping step consumes the request for this occurrence before printing the same body. A failed choice only eliminates this path. The caller can still try other eligible paths.
 
+For a [stored signed literal](Workflow.md#printing-compiler-built-trees), perform the reachability test using the binding of the emitted prefix expression. For example, the integer clause itself is reachable from `_ExpPrimitive`, but the characters `-7` begin with a prefix operator defined in `_Exp0`. Use the grouping path for `(-7) of Int8`. This affects only the choice of delimiters. The integer clause still emits the original field.
+
 **Why the local choice is minimal.** In a region between matched delimiters, the loosest operator determines the root. Choose the rightmost one for a left-recursive tier and the leftmost one for a right-recursive tier. A non-associative tier permits only one such operator in that region when it is the loosest. Applying this argument recursively gives the unique tree. If an operand rule cannot reach its child's body directly, a pair on that edge is necessary. Grouping an ancestor leaves the operand rule unchanged, and grouping a descendant leaves the child's root unchanged. One pair on each required edge is sufficient. The same reasoning applies to a restricted entry such as `_ExpPrimitive`, where even a root test requires a pair.
 
 For a fixed ladder, the grouping step makes one decision per occurrence and needs only the recursion stack. [The bounded check](#checking-infix-expressions) compares this rule with every permitted placement of pairs on the same trees.
@@ -538,6 +540,8 @@ A second lexer has `A:a`, `B:b`, `FUSED:ab|a b` and `discard SPACE:/s+`. With `d
 ### Decide what can change
 
 Record the operations for one complete output plan before touching the writer. Keep all text, including explicit layout, and the node and token markers. Mark every retained token's exact characters, kind, start and end. Visible `@@` insertions count as retained tokens. Mark the remaining characters as discarded. For a [prepared fragment](Generation.md#preparing-the-ast), get these spans by lexing its complete spelling. A marker inside the fragment never creates a gap.
+
+For example, a stored `-7` contributes `SUB INTEGER` even when the chosen clause captures `INTEGER:value`. A generated name `Value<Cached>` ends with `GT`. An immediately following `ASSIGN` could merge with it into `GE`. Preserve `Value<Cached>` and allow separation before `=`, even under `@@!`. Treating the whole spelling as one fictitious `NAME` would make the EOF check fail.
 
 Number the editable positions from left to right. Allow insertion between output units, including on either side of fixed layout between them. Never split a terminal, a layout spelling or a prepared fragment. A gap owned by `@@!` still admits required separation. Keep its lexical default suppressed. Insert no leading or trailing padding. Every inserted character must be discarded in context. Adjacent discarded runs may merge or split.
 
@@ -637,7 +641,7 @@ The grouping proof assumes that formatting preserves the planned visible tokens.
 
 The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 
-At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Cache by occurrence and relevant context, never by the node pointer alone.
+At print time guard against malformed input outside the supported domain, such as a missing required operand, an inadmissible token spelling, a cyclic child graph or an edited `ToResolve` with incompatible candidates. A node shared by two parents can be printed twice under different rules. Include the [stored spelling policy](Generation.md#printing-a-stored-spelling) in the context. Cache by occurrence and relevant context, never by the node pointer alone.
 
 ## Checking the algorithm
 

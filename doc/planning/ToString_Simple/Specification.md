@@ -850,7 +850,7 @@ format NamespaceDeclaration.declarations;
 
 ## Select syntax from the shape of the AST
 
-Work from the selected entry. A successful print must parse under that entry to the [effective target](Algorithm.md#what-counts-as-a-solution) after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Account for declared `<-` redirections, `desugar` transformations and any uniquely determined list suffix. Compiler caches have no grammar spelling of their own.
+Work from the selected entry. By default a successful print must parse under that entry to the [effective target](Algorithm.md#what-counts-as-a-solution) after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Account for declared `<-` redirections, `desugar` transformations and any uniquely determined list suffix. Compiler caches have no grammar spelling of their own.
 
 ### Read a production backwards
 
@@ -871,7 +871,7 @@ For a `Number`, read the stored token. For a `Literal`, inspect `value`. The two
 | `as C` | Match the concrete class. Include enum assignments, even those supplied by a partial rule. |
 | `as partial C` and `!R` | Combine all writes to this object in assembler order. Reuse retains surrounding tokens and captures. `?=` fills only an unset enum. |
 | `"true"` or a conditional literal such as `'a'` | Recover the known spelling without a field. |
-| `NAME:f` | Read a spelling admissible in that position. For `@escaping` read the prepared raw member. |
+| `NAME:f` | Read a spelling admissible in that position. For `@escaping` read the prepared raw member. A selected [compiler-built spelling](#print-compiler-built-spellings) can span several tokens. |
 | `R:f` | Match the child under `R` at this call site. The same child type can have different legal spellings under another rule. |
 | `[S]` or alternatives | Test complete paths. A skipped path must explain every remaining field, including defaults. |
 | `{A ; B}` | Consume each list in order. Match separators and later captures against the same cursors. Require every list to be exhausted. |
@@ -881,6 +881,14 @@ For example, `["=" Expr:value]` is determined by the presence of `value` if no o
 A list split is automatic when **only one** partition satisfies all captures. For `{A:items} [B:items]` with disjoint classes and [a unique suffix position](Algorithm.md#a-list-with-a-distinct-final-item), reserve the surviving `B` for the end after expansion. Compare the reparsed list with this planned order. For example, an [implicit constructor](Workflow.md#an-implicit-constructor-after-a-state-machine) can follow a raw state machine in memory. Preserve the order of all ordinary declarations. A move required by the grammar still happens when it separates the replacements of a single origin.
 
 A repeatable output path that advances no field or cursor, such as `{","}`, cannot obtain a count from the AST. The compiler reports it instead of generating a nonterminating loop.
+
+### Print compiler-built spellings
+
+A compiler can construct `WfFloatingExpression("2")` directly. Keep `2 of (::system::Double)` when printing GacUI's typed value. The parser will read `2` as an integer literal, and `of` supplies its expected type. Likewise, `WfIntegerExpression("-7")` can print as `return -7;` even though the source grammar gives the sign its own operator.
+
+Use the [stored spelling](Generation.md#printing-a-stored-spelling) for these fields and for selected internal names such as `<prop>Name`. The printer keeps the spelling intact, checks its boundaries and records the original field once. It still checks the grammar around the field. For instance, [`(-7) of Int8`](Workflow.md#printing-compiler-built-trees) needs the pair to apply `of` to the whole signed value.
+
+Test this output against the requested text and ranges. Reparsing a numeric spelling can change the tree. A synthetic name can prevent parsing altogether. The usual source round-trip guarantee continues to apply when printing ordinary source trees.
 
 ### Keep the caller's rule and the tokens that can follow
 
@@ -989,7 +997,7 @@ ParserGen reports unresolved printer definitions during generation. The generate
 | --- | --- | --- |
 | `PrinterChoiceRequired` | Generation | A reachable target still has two distinct equally eligible plans. Resolve the choice with a preference, grammar edit or override. |
 | `PrinterAnalysisIncomplete` | Generation | The compiler cannot establish a required automatic decision. Isolate the construct or provide an override. |
-| `PrinterNoRepresentation` | Runtime | No complete input under the requested entry can produce the effective target. Report the failing occurrence and its context. |
+| `PrinterNoRepresentation` | Runtime | Under the ordinary round-trip contract, no complete input under the requested entry can produce the effective target. Report the failing occurrence and its context. |
 
 ### Where static analysis stops
 
@@ -1192,6 +1200,6 @@ Positions refer to the final text, use zero-based indices and inclusive ends, an
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement in final output order. Its range includes separators and any [intervening siblings](Algorithm.md#a-list-with-a-distinct-final-item) after a required move.
 - Candidates of a preserved `ToResolve` share the wrapper's text. Track each descendant's actual extent. [Pair markers by occurrence](Generation.md#markers-for-shared-text) so a range in one branch can close while a range in another remains open.
-- A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder.
+- A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder. A [stored spelling](#print-compiler-built-spellings) such as `-7` has one field range covering both characters.
 - For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
 - A shared node can be printed several times. With updates enabled its single `codeRange` retains the last occurrence. Use a recorder that accepts repeated nodes to keep every occurrence. The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly.

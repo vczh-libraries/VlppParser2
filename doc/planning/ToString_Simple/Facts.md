@@ -72,12 +72,18 @@ The [Workflow lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt#L114
 | Producer | Stored spelling | What the source lexer reads |
 | --- | --- | --- |
 | `<Workflow repo>/Source/Analyzer/WfAnalyzer_ExpandBindExpression.cpp` | A default `WfFloatingExpression` with `value.value == L"0"` for `float` or `double` | One `INTEGER` |
+| `CreateInt` in `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_RpcAstHelpers.cpp` | A `WfIntegerExpression` holding `-7` | Two tokens, `SUB` and `INTEGER` |
+| An expanded Workflow property | `<prop>Name` in a name field | Four tokens, `LT KEYWORD_PROP GT NAME` |
 | `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_GenerateRpc_JsonSerialization.cpp` | A variable and references named `object` | One [`TYPE_OBJECT`](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt#L32) where the grammar requires `NAME` |
 | `Workflow_ParseTextValue` in `<GacUI repo>/Source/Compiler/WorkflowCodegen/GuiInstanceLoader_WorkflowParser.cpp` | Resource text copied directly into an integer or floating-point node | A sign would be a separate token. A digit sequence without a decimal point would be `INTEGER` even in a floating-point node. |
 
-GacUI constructs numeric nodes directly from resource values. Disabling all five `desugar` links leaves those tokens unchanged. Inserting a discarded token cannot turn an integer into a `FLOAT` or a keyword into a `NAME`. The [emitter](#positions) needs the expanded text and its positions on the original nodes.
+GacUI constructs numeric nodes directly from resource values. Disabling all five `desugar` links leaves those spellings unchanged. The [printer policy](Generation.md#printing-a-stored-spelling) keeps the text and reports positions on the original objects.
 
-For example, `<GacUI repo>/Test/Resources/App/FullControlTest/EasyLayoutTabPage.xml` (line 18) supplies `Percentage="2"`. The output in `<GacUI repo>/Test/GacUISrc/Generated_FullControlTest/Resource_x64/FullControlTest.InstanceClass.UI.txt` (line 24732) contains `2 of (::system::Double)`. The type annotation survives but reparsing the digit produces an integer expression. The floating-point branch of `Workflow_ParseTextValue` copies the digit into a floating-point expression.
+For example, `<GacUI repo>/Test/Resources/App/FullControlTest/EasyLayoutTabPage.xml` (line 18) supplies `Percentage="2"`. The output in `<GacUI repo>/Test/GacUISrc/Generated_FullControlTest/Resource_x64/FullControlTest.InstanceClass.UI.txt` (line 24732) contains `2 of (::system::Double)`. The type annotation survives but reparsing the digit produces an integer expression. The floating-point branch of `Workflow_ParseTextValue` copies the digit into a floating-point expression. The x86 and x64 generated `FullControlTest.cpp` files call `SetPercentage(static_cast<double>(2))`. In `<Workflow repo>/Source/Analyzer/WfAnalyzer_ValidateSemantic_Expression.cpp` the `WfInferExpression` visitor passes the expected type to its child. The integer visitor can deserialize `2` as `Double`. The type and value survive in this example.
+
+The C++ backend has its own spelling rules. In `<Workflow repo>/Source/Cpp/WfCpp_Expression.cpp`, the floating visitor appends `f` when the resolved type is `Single`. For a stored `2` this would give `2f` instead of a valid C++ floating literal such as `2.0f`. Printing Workflow source cannot fix that independent backend issue.
+
+RPC `CreateInt` stores the sign directly for negative type IDs. See `rpcwrapper_IsInterfaceTypeId` in `<Workflow repo>/Test/Generated/RpcMetadata64/Wrapper_Collection_Default.txt`. A parser builds unary negation for the same characters. The analyzer's [expected-type issue](Workflow.md#printing-compiler-built-trees) concerns that parsed expression.
 
 ### Compiler-generated statements
 
@@ -85,11 +91,9 @@ For example, `<GacUI repo>/Test/Resources/App/FullControlTest/EasyLayoutTabPage.
 
 In the same file, `CreateTry(BuildDispatchChain(...), ...)` passes a switch directly as the protected statement. The [`try` production](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt#L74) also requires a `_Block` there.
 
-`GenerateIsInterfaceTypeIdHelper` also passes negative type IDs to `CreateInt` in `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_RpcAstHelpers.cpp`. It stores the sign in the `WfIntegerExpression` token. The lexer splits `-7` into a minus and an integer. See `rpcwrapper_IsInterfaceTypeId` in `<Workflow repo>/Test/Generated/RpcMetadata64/Wrapper_Collection_Default.txt` for the negative integers and direct returns.
-
 `GenerateRpcCppOutput` in `<GacUI repo>/Source/Compiler/GuiCppGen.cpp` calls `PrintRpcModules` on both the regular and JSON wrappers. It stores the printed text in `workflowCode`, then passes the original module objects to `AddModule` and calls `Rebuild`. These inputs reach the public `TextWriter` overload before analysis.
 
-At Workflow `f790fc551`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/` and `<Workflow repo>/Test/Generated/RpcMetadata64/` contains 130 JSON wrapper files with `var object =` and 130 regular wrappers with `return -100;`. The [producer fixes](README.md#known-issue) identify the code that builds these nodes. The text `-100` alone cannot distinguish a signed token from a unary expression.
+At Workflow `f790fc551`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/` and `<Workflow repo>/Test/Generated/RpcMetadata64/` contains 130 JSON wrapper files with `var object =` and 130 regular wrappers with `return -100;`. The [keyword collision](Workflow.md#remaining-rpc-producer-fixes) requires a rename. Keep the signed token in the second case. The text `-100` alone cannot distinguish it from a unary expression.
 
 ## Workflow ambiguity probes
 
@@ -172,7 +176,7 @@ Writing this text once opens the generic, opens the comparison, closes the gener
 
 ## Workflow AST construction inventory
 
-The [producer fixes](README.md#known-issue) list the cases that require code changes. These tables record scan coverage. The [state machine example](Workflow.md#an-implicit-constructor-after-a-state-machine) exercises automatic list placement.
+The [RPC producer fixes](Workflow.md#remaining-rpc-producer-fixes) cover statement shapes and a keyword collision. The [stored spellings](#compiler-generated-spellings) above also exercise the printer. These tables record scan coverage. The [state machine example](Workflow.md#an-implicit-constructor-after-a-state-machine) exercises automatic list placement.
 
 <details>
 <summary>Indirect construction and input-dependent checks</summary>

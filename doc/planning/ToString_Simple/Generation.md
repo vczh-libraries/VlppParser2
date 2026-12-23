@@ -229,7 +229,7 @@ Start with **the requested rule and the node selected by desugaring**. Retain [t
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in their planned order after expansion and [placement of a distinct suffix](Algorithm.md#a-list-with-a-distinct-final-item). An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `desugar`.
-3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
+3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. For [approved compiler-built fields](#printing-a-stored-spelling), plan the stored spelling before grouping and lexical formatting. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
 4. Among safe completions of each choice, apply [`@prefer` and the optional default](Algorithm.md#applying-printer-preferences) from the outside in. A marked clause or arm wins when available. An unmarked optional disappears when both paths are safe and their effective fields and list positions agree at the exit. `[@prefer ...]` requests presence. Parser priorities `+[]` and `-[]` still govern parsing.
 5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Within each surviving form, [choose grouping from the requested rules](Algorithm.md#choosing-the-fewest-grouping-pairs).
 
@@ -241,7 +241,7 @@ In [XML](Examples.md#xml), `Element.closingName <- Element.name;` leaves two eli
 
 A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. A candidate requested on its own needs a spelling that returns that candidate on its own.
 
-Generate a [runtime error branch](Diagnostics.md#runtime-errors-for-unrepresentable-trees) for an effective AST that no input can produce under the requested entry. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates can reach that branch. Let the parent try all eligible alternatives before rejecting the complete request. Keep generating the successful paths for other inputs.
+Under the default round-trip contract, generate a [runtime error branch](Diagnostics.md#runtime-errors-for-unrepresentable-trees) for an effective AST that no input can produce under the requested entry. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates can reach that branch. Let the parent try all eligible alternatives before rejecting the complete request. Keep generating the successful paths for other inputs.
 
 ### Parentheses
 
@@ -347,6 +347,17 @@ The [public wrappers](Specification.md#provide-both-public-writer-overloads) sha
 Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Each print leaves the new `fieldRaw.value` on the node. Callers that need the input spelling can [print a copy](Specification.md#parse-edit-and-print). The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers.
 
 The [XML list override](Examples.md#adjacent-xml-text) submits a prepared fragment to the same session. Accept the encoded pieces and their node and token markers together. Determine the retained tokens from the concatenation, including cases where a single token spans several pieces. Check boundaries with the surrounding output. Preserve every character inside the fragment. Marker offsets within a token create no gaps for formatting or separator insertion. An empty piece contributes no characters and receives no new range.
+
+### Printing a stored spelling
+
+A compiler can put `"2"` in a floating-point node, `"-7"` in an integer node or `"<prop>Name"` in a name field. Support these [Workflow examples](Workflow.md#printing-compiler-built-trees) in the generated printer. Reuse the prepared fragment mechanism. The application need not rewrite its tree, escape the spelling or override every visitor that can print a name.
+
+1. Select the grammar clause from the actual node, assignments and captures. Allow the exception only for a designated field occurrence. Keep its declared role in the grammar. A floating node still uses `FLOAT:value`. Do not retry failed matches with token checking disabled.
+2. Read the stored field once. Lex the complete nonempty text to get its actual spans. For Workflow, `2` yields `INTEGER`, `-7` yields `SUB INTEGER` and `<prop>Name` yields `LT KEYWORD_PROP GT NAME`. Require the agreed form for that field. For example, accepting a minus followed by digits in an integer field cannot authorize `7 + 8` in that field. Reject unrecognized or incomplete text. The ordinary one-token check still applies everywhere else.
+3. Keep the fragment intact. Place any required [grouping](Workflow.md#printing-compiler-built-trees) around it. Expose only its outer gaps to lexical formatting. Prevent a local binary operator rule from inserting spaces inside the sign or a synthetic name. Use the actual spans for [automatic separation](#automatic-separation) through EOF.
+4. Emit one pair of token markers around the complete stored text. Preserve the node pointer, field value, token kind and input index. For `return -7;`, the integer node and its token both cover offsets 7–8. The two lexer tokens introduce no extra callbacks.
+
+The [open design question](README.md#known-issue) is how a printer definition identifies eligible occurrences and specifies any binding needed for grouping. Numeric fields can be identified by their owner, field and spelling. A synthetic identifier can share a field with user names and needs evidence of its origin. A general fallback for any failed token would hide spelling errors.
 
 ## Output and positions
 
