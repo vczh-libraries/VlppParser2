@@ -40,14 +40,134 @@ vl::WString Example()
 {
     vl::glr::json::Parser parser;
     auto root = parser.ParseJRoot(L"[ 1.00, true ]");
-    vl::glr::json::printer::JsonPrinterVisitor printer;
+    vl::glr::json::printer::PrinterVisitor printer;
     return printer.ToStringJValue(root);
 }
 ```
 
 `JRoot` parses objects and arrays. `JValue` also admits a single number, string or literal. You can expose it for printing without adding `@parser`. The grammar supplies both brackets and the comma. `Number.content` retains the spelling `1.00`. The enum value `True` supplies `true`. The input spaces were discarded.
 
-This example uses no escaped fields. Before printing edited strings, [prepare their encoded spellings](#prepare-escaped-fields). If you omit the printer definition, ParserGen generates the usual parser API alone.
+If you omit the printer definition, ParserGen generates the usual parser API alone.
+
+### Unescape keys and strings after parsing
+
+Now parse `{"\u006b":"A\nB","clear":"x"}`. The first key decodes to `k` and its value is a three-character string with a line break in the middle. The [JSON AST](../../../Source/Json/Syntax/Ast.txt) marks two fields with `@escaping`. The grammar still captures `STRING:name` and `STRING:content`. The generated parser saves the complete quoted tokens in the raw members.
+
+| Node | Raw spelling from `ParseJRoot` | Decoded value as a C++ literal |
+| --- | --- | --- |
+| `JsonObjectField` | `nameRaw.value` is `"\u006b"` | `name.value` is `L"k"` |
+| `JsonString` | `contentRaw.value` is `"A\nB"` | `content.value` is `L"A\nB"` |
+
+The API maintainer supplies the conversion in C++. The built-in [`JsonParse` wrapper](../../../Source/Json/GlrJson.cpp#L277-L282) already runs [`JsonUnescapeVisitor`](../../../Source/Json/GlrJson.cpp#L17-L47). Its two overrides below handle keys and string values at any nesting depth.
+
+Add `#include "JsonAst_Traverse.h"` and `#include "JsonAst_Copy.h"` to the includes above. Place the following three snippets together in `namespace vl::glr::json::example`.
+
+```cpp
+class JsonUnescapeVisitor : public traverse_visitor::AstVisitor
+{
+protected:
+    WString Unescape(const WString& token)
+    {
+        for (vint i = 1; i < token.Length() - 1; i++)
+        {
+            if (token[i] < 0x20) throw Exception(L"Unescaped control character in JSON string.");
+        }
+        stream::MemoryStream buffer;
+        stream::StreamWriter writer(buffer);
+        JsonUnescapeString(token.Sub(1, token.Length() - 2), writer);
+
+        collections::Array<wchar_t> chars(static_cast<vint>(buffer.Size() / sizeof(wchar_t)));
+        if (!chars.Count()) return {};
+        buffer.SeekFromBegin(0);
+        buffer.Read(&chars[0], static_cast<vint>(buffer.Size()));
+        return WString::CopyFrom(&chars[0], chars.Count());
+    }
+
+    void Traverse(JsonObjectField* node) override
+    {
+        node->name = node->nameRaw;
+        node->name.value = Unescape(node->nameRaw.value);
+    }
+
+    void Traverse(JsonString* node) override
+    {
+        node->content = node->contentRaw;
+        node->content.value = Unescape(node->contentRaw.value);
+    }
+};
+```
+
+Copying the token first preserves the source range, token kind and input index. Strip the two quotes before calling [`JsonUnescapeString`](../../../Source/AstBase.cpp#L220-L257). Read the result by length so `"A\u0000B"` keeps all three characters, including the [embedded NUL](../../../Test/UnitTest/BuiltInTest_Json/TestAPI.cpp#L9-L26).
+
+### Escape the edited values before printing
+
+The [handwritten JSON printer](../../../Source/Json/GlrJson.cpp#L175-L180) writes a quote, calls [`JsonEscapeString`](../../../Source/AstBase.cpp#L169-L199) and writes the closing quote. Move those same three operations into a second visitor. Its output is a complete `STRING` token. The generated printer reads that spelling verbatim and supplies the colon, commas and braces.
+
+```cpp
+class JsonEscapeVisitor : public traverse_visitor::AstVisitor
+{
+protected:
+    WString Escape(const WString& text)
+    {
+        return stream::GenerateToStream([&](stream::StreamWriter& writer)
+        {
+            writer.WriteChar(L'"');
+            JsonEscapeString(text, writer);
+            writer.WriteChar(L'"');
+        });
+    }
+
+    void Traverse(JsonObjectField* node) override
+    {
+        node->nameRaw.value = Escape(node->name.value);
+    }
+
+    void Traverse(JsonString* node) override
+    {
+        node->contentRaw.value = Escape(node->content.value);
+    }
+};
+```
+
+Run this visitor on every print, even when the raw members already have values. They can still contain the spelling from before the edit. An empty decoded string must produce the two quotes in `""`.
+
+### Parse, edit and print
+
+The wrapper below prepares a [working copy](../../../Source/Json/Generated/JsonAst_Copy.h) to preserve the caller's original tokens, as required by the [JSON editing example](../../../Test/UnitTest/BuiltInTest_Json/TestParser.cpp#L29-L48).
+
+```cpp
+WString PrintJson(Ptr<JsonNode> root)
+{
+    auto prepared = copy_visitor::AstVisitor().CopyNode(root.Obj());
+    JsonEscapeVisitor().InspectInto(prepared.Obj());
+    printer::PrinterVisitor visitor;
+    return visitor.ToStringJValue(prepared);
+}
+
+WString EditAndPrint()
+{
+    Parser parser;
+    auto root = parser.ParseJRoot(LR"({"\u006b":"A\nB","clear":"x"})");
+    JsonUnescapeVisitor().InspectInto(root.Obj());
+
+    auto object = root.Cast<JsonObject>();
+    auto first = object->fields[0];
+    first->name.value += L"1";
+    first->value.Cast<JsonString>()->content.value += L"\t\"C\"";
+    object->fields[1]->value.Cast<JsonString>()->content.value = L"";
+    return PrintJson(root);
+}
+```
+
+`EditAndPrint()` returns the following text.
+
+```json
+{"k1":"A\nB\t\"C\"","clear":""}
+```
+
+The original `nameRaw.value` still contains `"\u006b"`. On the copy it contains `"k1"`. When using the [built-in JSON API](../../../Source/Json/GlrJson.h), call `JsonParse(input, parser)` in place of both `ParseJRoot` and the unescape pass.
+
+Range updates on a copy affect only the copy. If you need [output positions](#record-output-positions) on the original nodes, prepare them in place and restore their saved raw spellings afterwards.
 
 ## What the two languages add
 
@@ -641,9 +761,15 @@ Test custom code by printing a complete example, parsing it under the same entry
 
 ### Include the visitor and choose an entry
 
-For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer.h`. The files use the parser-wide name. The types live in `printer` under the configured C++ namespace, so a wrapper can keep its own public formatter. The visitor uses the entry AST group's `ClassPrefix`, for example `JsonPrinterVisitor` and `WfPrinterVisitor`. Use the parser name if there is no single nonempty prefix.
+For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer.h`. The files use the parser-wide name. Every parser generates the same class name, `printer::PrinterVisitor`, inside its configured C++ namespace.
 
-The generated formatter has the name from `@format Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
+| Parser | Generated visitor |
+| --- | --- |
+| JSON | `vl::glr::json::printer::PrinterVisitor` |
+| XML | `vl::glr::xml::printer::PrinterVisitor` |
+| Workflow | `vl::workflow::printer::PrinterVisitor` |
+
+The generated formatter has the name from `@format Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. The prefix is the entry AST group's `ClassPrefix`, or the parser name if there is no single nonempty prefix. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
 
 Here is the relevant public surface for [the array example](#export-entries-and-select-a-layout), inside `vl::glr::json::printer`. The declaration omits implementation details.
 
@@ -665,7 +791,7 @@ struct PrintOptions
     vl::Ptr<vl::glr::IParsingPrintNodeRecorder> recorder;
 };
 
-class JsonPrinterVisitor
+class PrinterVisitor
 {
 public:
     void WriteJValue(vl::Ptr<JsonNode> node, vl::stream::TextWriter& writer,
@@ -688,7 +814,7 @@ One public call owns a single output session. The visitor selects the plan befor
 With no predicates or overrides, instantiate the generated visitor directly as in the [first example](#print-a-json-value). For the array layout, derive a class and implement the one pure virtual member. The following code uses the same namespace as the generated visitor.
 
 ```cpp
-class ArrayPrinter : public JsonPrinterVisitor
+class ArrayPrinter : public PrinterVisitor
 {
 protected:
     bool IsEmpty(const JsonFormatting&, vl::Ptr<JsonArray> node) override

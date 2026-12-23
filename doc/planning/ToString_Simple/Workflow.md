@@ -758,7 +758,7 @@ For the standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload, the application 
 
 ## What still needs the application
 
-Derive from `WfPrinterVisitor` and implement the following members. Each receives the current `const WfFormatting&` and a typed `Ptr` to the selected node. A field override receives its owner. The five `@desugar` declarations are implemented entirely by the generator.
+Derive from `vl::workflow::printer::PrinterVisitor` and implement the following members. Each receives the current `const WfFormatting&` and a typed `Ptr` to the selected node. A field override receives its owner. The five `@desugar` declarations are implemented entirely by the generator.
 
 | Name | When the application takes over |
 | --- | --- |

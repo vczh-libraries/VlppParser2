@@ -239,10 +239,10 @@ Resolve selectors against the effective node after `@desugar`. Diagnose ambiguou
 
 ### The generated printer visitor
 
-The application derives from the generated visitor and implements its pure virtual members. The following excerpt shows two declarations from the [Workflow printer](Workflow.md#printertxt) and the protected helpers available to the implementation. C++ names in these examples are proposed, with `vl::Ptr` in scope.
+The application derives from [`printer::PrinterVisitor`](Specification.md#include-the-visitor-and-choose-an-entry) and implements its pure virtual members. The following excerpts are in `vl::workflow::printer`. They show two declarations from the [Workflow printer](Workflow.md#printertxt) and the protected helpers available to the implementation.
 
 ```cpp
-class WfPrinterVisitor
+class PrinterVisitor
 {
 protected:
     virtual bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) = 0;
@@ -255,7 +255,7 @@ protected:
 ```
 
 ```cpp
-class ApplicationPrinter : public WfPrinterVisitor
+class ApplicationPrinter : public PrinterVisitor
 {
 protected:
     bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) override
