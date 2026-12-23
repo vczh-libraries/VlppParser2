@@ -1,6 +1,6 @@
 # ToString Planning
 
-- Only the `Design` and `Facts` section can be updated to index other files in this folder.
+- Only the `Spec`, `Design` and `Facts` sections can be updated to index other files in this folder.
 - I am going to discuss with you about the design and implementation of the feature.
 - When i agree with your idea, write them in other files and index them under `Design`.
 - When you find important fact about the code that restricts the design, write them in ither files and index them under `Facts`.
@@ -25,6 +25,10 @@
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
 - When ending up multiple possible input from the specific AST, the algorithm must choose the best one, and when not possible, tell the user to write custom code.
 - `ToString` will be generated in C++ code.
+
+## Spec
+
+[Writing and using a generated printer](Specification.md) covers the syntax extensions, the printer DSL in ParserGen notation, AST-to-text selection, diagnostics and the generated C++ interface.
 
 ## Design
 
