@@ -55,6 +55,19 @@ TEST_FILE
 	Folder(dirWorkflow).GetFiles(indexFiles);
 
 	workflow::Parser parser;
+
+	TEST_CASE(L"Workflow string tokens preserve quotes and escapes")
+	{
+		auto literal = parser.Parse_Expression(L"'a\\nb'", 17).Cast<WfStringExpression>();
+		auto format = parser.Parse_Expression(L"$\"x\\ty\"", 17).Cast<WfFormatExpression>();
+		TEST_ASSERT(literal && !literal->value && format && !format->value);
+		WorkflowUnescapeVisitor visitor;
+		visitor.InspectInto(literal.Obj());
+		visitor.InspectInto(format.Obj());
+		AssertEscapingToken(literal->valueRaw, literal->value, L"'a\\nb'", L"a\nb", 0, 5, 0, WorkflowTokens::STRING, 17);
+		AssertEscapingToken(format->valueRaw, format->value, L"$\"x\\ty\"", L"x\ty", 0, 6, 0, WorkflowTokens::FORMATSTRING, 17);
+	});
+
 	json::Parser jsonParser;
 	Regex regexCaseName(L"^(-)?(<name>/w+)(@/d+)?(/=/.*)?$");
 	vint NAME = regexCaseName.CaptureNames().IndexOf(L"name");
@@ -101,18 +114,6 @@ TEST_FILE
 			TEST_PRINT(L"Finished");
 		});
 #endif
-
-	TEST_CASE(L"Workflow string tokens preserve quotes and escapes")
-	{
-		auto literal = parser.Parse_Expression(L"'a\\nb'", 17).Cast<WfStringExpression>();
-		auto format = parser.Parse_Expression(L"$\"x\\ty\"", 17).Cast<WfFormatExpression>();
-		TEST_ASSERT(literal && !literal->value && format && !format->value);
-		WorkflowUnescapeVisitor visitor;
-		visitor.InspectInto(literal.Obj());
-		visitor.InspectInto(format.Obj());
-		AssertEscapingToken(literal->valueRaw, literal->value, L"'a\\nb'", L"a\nb", 0, 5, 0, WorkflowTokens::STRING, 17);
-		AssertEscapingToken(format->valueRaw, format->value, L"$\"x\\ty\"", L"x\ty", 0, 6, 0, WorkflowTokens::FORMATSTRING, 17);
-	});
 
 	auto saveAst = [&](auto ast)
 	{
