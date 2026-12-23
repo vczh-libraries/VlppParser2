@@ -37,6 +37,38 @@ TEST_FILE
 	TypeParser typeParser;
 	RuleParser ruleParser;
 
+	TEST_CASE(L"Round trip a negated switch condition with parentheses")
+	{
+		auto file = ruleParser.ParseFile(L"switch s,t; Choice ::= ?(! (s || t): \"a\":id | s || t: \"b\":id) as IdNode;");
+		auto printed = GenerateToStream([&](TextWriter& writer) { SyntaxAstToCode(file, writer); });
+
+		List<ParsingError> errors;
+		auto handler = InstallDefaultErrorMessageGenerator(ruleParser, errors);
+		auto reparsed = ruleParser.ParseFile(printed);
+		ruleParser.OnError.Remove(handler);
+		TEST_ASSERT(errors.Count() == 0);
+		TEST_ASSERT(reparsed);
+		TEST_ASSERT(GenerateToStream([&](TextWriter& writer) { SyntaxAstToCode(reparsed, writer); }) == printed);
+	});
+
+	TEST_CASE(L"Allow whitespace before the opening parenthesis of a switch push")
+	{
+		const wchar_t* syntaxCode =
+LR"SYNTAX(
+switch s;
+Choice ::= ?(s: "a":id | !s: "b":id) as IdNode;
+Root ::= ! (!s; !Choice);
+)SYNTAX";
+
+		const wchar_t* rewrittenCode =
+LR"SYNTAX(
+Choice_SWITCH_0s : IdNode ::= "b":id as IdNode;
+Root ::= !Choice_SWITCH_0s;
+)SYNTAX";
+
+		TestRewrite(typeParser, ruleParser, astCode, lexerCode, syntaxCode, rewrittenCode);
+	});
+
 	TEST_CASE(L"Default Switch Value 1")
 	{
 		const wchar_t* syntaxCode =
