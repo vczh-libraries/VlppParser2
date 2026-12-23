@@ -34,7 +34,7 @@ The existing Debug x64 JSON and XML tests passed 146 and 29 cases respectively. 
 
 # PROPOSALS
 
-- No.1 Prepare full token spellings at the public printing boundary
+- No.1 Prepare full token spellings at the public printing boundary [CONFIRMED]
 
 ## No.1 Prepare full token spellings at the public printing boundary
 
@@ -43,5 +43,18 @@ Keep unescaping on the parse path. Prepare every escaped token from the current 
 ### CODE CHANGE
 
 - Put a dedicated escape visitor below each unescape visitor. Include quotes, CDATA and comment delimiters, and the Workflow format prefix in the raw values.
-- Make JSON and XML output visitors read the prepared fields. Include the XML content-only path.
+- Make JSON and XML output visitors read the prepared fields. Exercise `XmlPrintContent` on an element built without parsing so it has no original spelling to fall back on.
 - In Workflow, place recursion in a separate `WfPrintInternal` group accepting `ParsingWriter&`. Use the six public `WfPrint` overloads for that writer to run the escape visitor. Keep the six `TextWriter&` overloads as adapters. Verify downstream call sites.
+- Update the built-in printer documentation and the JSON example in the ToString specification to show the copy visitor preparing the quoted tokens.
+
+### CONFIRMED
+
+The JSON and XML escape visitors prepare private copies, preserving the caller's original tokens. Workflow's assembler records locations against the original nodes in `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`. The Workflow escape visitor saves each changed spelling and restores it on scope exit. Concurrent access to the same Workflow tree during printing requires synchronization.
+
+Compared `<Workflow repo>/Source/Parser/WfExpression.cpp` with its previous version. The six `TextWriter&` adapters are unchanged. All 122 recursive calls preserve their arguments and call `WfPrintInternal`. The six `ParsingWriter&` entry points each run exactly one escape pass before entering the internal group. The emitter and the unsupported type diagnostic in Workflow call the public API directly. The six calls in GacUI print individual modules, RPC wrappers or metadata. None recursively calls the public printer on the same tree.
+
+- VlppParser2 passed all 3,196 cases across 12 Debug x64 test programs. Rebuilt and reran all 29 XML and 146 JSON cases after adding the `XmlPrintContent` assertion.
+- Workflow passed the Debug Win32 and x64 library, metadata, runtime and three C++ suites. The x64 compiler run passed both sets of 875 cases. Both native RPC stdio runs passed with the project's shared-memory skip list. Both repositories passed TypeScript checking.
+- Compared SHA-256 hashes of generated files, including ignored outputs. The final sets match all 7,272 original VlppParser2 files and all 7,343 original Workflow files. There were no additions or removals.
+
+The first Workflow comparison found one varying file, `<Workflow repo>/Test/TypeScript/JsonValues32/JsonValue_ListOps_OblistEventException.ts`. Four consecutive runs of the same Win32 `CppTest` executable reproduced both versions of the event trace. Three matched the original and one also recorded the event arguments and result before the exception. Each run passed 252 cases. The exception message, generated source, assembly and parser output stayed the same. No output file was edited to obtain the match.
