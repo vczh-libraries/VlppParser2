@@ -9,7 +9,7 @@ namespace vl
 			using namespace collections;
 
 /***********************************************************************
-CreateParserGenAst
+CreateParserGenLexer
 ***********************************************************************/
 
 			void CreateParserGenLexer(LexerSymbolManager& manager)
@@ -17,6 +17,8 @@ CreateParserGenAst
 				manager.CreateToken(L"ATT_AMBIGUOUS", L"@ambiguous");
 				manager.CreateToken(L"ATT_PUBLIC", L"@public");
 				manager.CreateToken(L"ATT_PARSER", L"@parser");
+				manager.CreateToken(L"ATT_SEALED", L"@sealed");
+				manager.CreateToken(L"ATT_ESCAPING", L"@escaping");
 
 				manager.CreateToken(L"CLASS", L"class");
 				manager.CreateToken(L"ENUM", L"enum");
@@ -33,7 +35,6 @@ CreateParserGenAst
 				manager.CreateToken(L"OPEN_CURLY", L"/{");
 				manager.CreateToken(L"CLOSE_CURLY", L"/}");
 
-				manager.CreateToken(L"OPEN_PUSH", L"!/(");
 				manager.CreateToken(L"OPEN_TEST", L"/?/(");
 				manager.CreateToken(L"AND", L"&&");
 				manager.CreateToken(L"OR", L"/|/|");
@@ -56,10 +57,6 @@ CreateParserGenAst
 
 				manager.CreateDiscardedToken(L"SPACE", L"/s+");
 				manager.CreateDiscardedToken(L"COMMENT", L"////[^/r/n]*");
-
-				// Keep the existing definition-language token IDs stable.
-				manager.CreateToken(L"ATT_SEALED", L"@sealed");
-				manager.CreateToken(L"ATT_ESCAPING", L"@escaping");
 			}
 		}
 	}

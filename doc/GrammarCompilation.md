@@ -124,7 +124,7 @@ Only if pass 1 produced no errors, `FillAstSymbolVisitor`:
 
 ### Escaping token properties
 
-The definition grammar accepts `@escaping` immediately before `var` only in the token alternative. The definition lexer appends `ATT_ESCAPING` after `ATT_SEALED` to preserve older token IDs. `GlrClassProp::attEscaping` becomes `AstClassPropSymbol::isEscaping`. Both forms of the definition printer preserve the modifier.
+The definition grammar accepts `@escaping` immediately before `var` only in the token alternative. `GlrClassProp::attEscaping` becomes `AstClassPropSymbol::isEscaping`. Both forms of the definition printer preserve the modifier.
 
 For `@escaping var field : token;`, the symbol table contains only `field`. After all bases and members are resolved, `ValidateEscapingFields` rejects a declaration of `fieldRaw` in the same class or along the same inheritance chain with `DuplicatedClassProp`. Checking at this point covers forward references and fields moved to an ambiguity class's common subtype. The [generated assembler](CodeGeneration.md#stable-ids) uses the extra C++ member without making it available to syntax rules.
 
@@ -212,6 +212,8 @@ A discarded token cannot be used as a syntax literal.
 The conditional form records both the broad token ID and an exact lexeme condition. It solves contextual-token cases: for example, an identifier token can accept most names while one grammar edge accepts only a particular spelling. A token that already has fixed display text must use the ordinary literal form, keeping the two mechanisms unambiguous.
 
 ## Entering syntax compilation
+
+The [definition lexer](../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp) shared by `TypeParser` and `RuleParser` emits `USE` and `OPEN_ROUND` for `!(`. The [rule grammar](../Source/Syntax/SyntaxSymbol_CreateParserGenRuleSyntax.cpp) distinguishes `!Expr` (reuse) from `!(A; !Expr)` (push a switch) by the token after `!`. In a condition, `!(A || B)` and `! (A || B)` both negate a group. This lets [`SyntaxAstToCode`](../Source/ParserGen_Printer/SyntaxAstToCode.cpp) print the compact form and preserve its meaning on a second parse.
 
 `CompileSyntax` in [`CompileSyntax.cpp`](../Source/ParserGen/CompileSyntax.cpp):
 

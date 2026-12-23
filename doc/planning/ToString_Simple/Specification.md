@@ -322,38 +322,22 @@ In `Syntax0`, replace `"(" !Syntax ")"` with `"(" Syntax:syntax ")" as SyntaxGro
 
 ### Lexer for Printer.txt
 
-Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. Keep the fixed tokens `@public`, `class`, `enum` and `var` from the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). The other directive names are identifiers.
+The parsers for `Ast.txt`, `Syntax.txt` and `Printer.txt` share the definition lexer built by [**`CreateParserGenLexer`**](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). Each parser supplies its own grammar. The target language still has its own `Lexer.txt`, which `CompileLexer` reads separately.
+
+The printer reuses `@public` and the punctuation in the definition lexer. Of the six planned [syntax extensions](#extend-the-syntax-definition-language), `@@` and `@@!` also appear in printer rules. Add four more fixed tokens for `Printer.txt`.
 
 ```LEXER
-ATT_PUBLIC:@public
-SUPPRESS:@@!
-EMIT:@@
-CLASS:class
-ENUM:enum
-VAR:var
 STAR:/*
 REDIRECT:<-
-OPEN_ROUND:/(
-CLOSE_ROUND:/)
-OPEN_CURLY:/{
-CLOSE_CURLY:/}
-COMMA:,
-COLON::
-SEMICOLON:;
 DOT:.
 EQUAL:==
-ASSIGN:=
-NOT:!
-AND:&&
-OR:/|/|
-BAR:/|
-ID:[a-zA-Z_][a-zA-Z0-9_]*
-STRING:("[^"]*")+
-discard SPACE:/s+
-discard COMMENT:////[^/r/n]*
 ```
 
-The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
+The lexer reads `!(` as two tokens, `USE` and `OPEN_ROUND`. In `Syntax.txt`, `!(A; !Expr)` sets a switch for the enclosed syntax. In a switch condition or a printer guard, `!(A || B)` negates a group. Both grammars also accept whitespace between `!` and `(`. The lexer still recognizes `?(` as one `OPEN_TEST` token and `|` as `ALTERNATIVE`.
+
+The shared lexer reserves `class`, `enum`, `var`, `switch`, `token`, `as` and `partial`. Prefer uppercase token names to avoid these keywords. In `@@COMMA` the printer resolves `COMMA` in the target lexer. A quoted `"as"` in a pattern matches the exact spelling of a target token.
+
+The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file.
 
 The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
 

@@ -128,8 +128,8 @@ CreateParserGenRuleSyntax
 				// Syntax (conditional)
 				///////////////////////////////////////////////////////////////////////////////////
 
-				// "!(" {SwitchItem:switches ; ","} ";" Syntax:syntax ")" as PushConditionSyntax
-				Clause{ _syntax0 } = create(tok(T::OPEN_PUSH) + loop(rule(_switchItem, F::PushConditionSyntax_switches), tok(T::COMMA)) + tok(T::SEMICOLON) + rule(_syntax, F::PushConditionSyntax_syntax) + tok(T::CLOSE_ROUND), C::PushConditionSyntax);
+				// "!" "(" {SwitchItem:switches ; ","} ";" Syntax:syntax ")" as PushConditionSyntax
+				Clause{ _syntax0 } = create(tok(T::USE) + tok(T::OPEN_ROUND) + loop(rule(_switchItem, F::PushConditionSyntax_switches), tok(T::COMMA)) + tok(T::SEMICOLON) + rule(_syntax, F::PushConditionSyntax_syntax) + tok(T::CLOSE_ROUND), C::PushConditionSyntax);
 
 				// Condition:condition ":" (Syntax1:syntax | ";") as TestConditionBranch
 				Clause{ _testBranch } = create(rule(_cond, F::TestConditionBranch_condition) + tok(T::COLON) + (rule(_syntax1, F::TestConditionBranch_syntax) | tok(T::SEMICOLON)), C::TestConditionBranch);
