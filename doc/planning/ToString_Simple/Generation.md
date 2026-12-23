@@ -12,7 +12,7 @@ Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. 
 
 `@printer` names one or more syntax rules. Prefix it with `@public` to export every listed rule. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
 
-Write an unconditional common block, a sequence of guarded blocks, or both. A final `@else` requires at least one guard. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
+Write an unconditional common block, a sequence of guarded blocks, or both. An optional `*` block comes last and requires at least one guard. It runs when every guard fails. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
 
 | Statement | Meaning |
 | --- | --- |
@@ -24,7 +24,7 @@ Write an unconditional common block, a sequence of guarded blocks, or both. A fi
 | `@wrap SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
 | `Element.closingName <- Element.name;` | Read the right field whenever syntax asks for the left. Ignore the left field as evidence for choosing a branch. Both must be compatible tokens or members of the same enum type. |
 
-Bind field redirections statically in the common block. Reject a redirection in a guarded block or an `@else`. The remaining directives can appear alongside assignments in any block. A branch can replace common settings for its invocation. Account for active [`@infix` and `@wrap` directives](Specification.md#space-operators-and-request-parentheses) when checking visible tokens and grouping. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
+Bind field redirections statically in the common block. Reject a redirection in a guarded block or the `*` fallback. The remaining directives can appear alongside assignments in any block. A branch can replace common settings for its invocation. Account for active [`@infix` and `@wrap` directives](Specification.md#space-operators-and-request-parentheses) when checking visible tokens and grouping. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
 
 ## Declared predicates
 
@@ -44,7 +44,7 @@ Declare each application-defined boolean test once. At every use site the predic
 multilineOption == SingleLine || IsEmpty {}
 multilineOption == MultiLine            { multiline = true; commaSpace = false; }
 IsCompact                               {}
-@else                                   { multiline = true; commaSpace = false; }
+*                                       { multiline = true; commaSpace = false; }
 ```
 
 This version of the [JSON layout](Examples.md#choosing-a-layout) spells out the cases in order. An empty matching block keeps the common settings and ends the search. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
@@ -55,7 +55,7 @@ ParserGen resolves predicate names from declarations and rejects unknown or ambi
 
 ## Formatting scope
 
-Use at most one `@format struct Name { ... }` per printer. With no options declaration, generate an empty formatter. Reject a second options declaration, a standalone struct or a nested struct. A [format override](#custom-printing) such as `@format Module;` refers to an AST class and can coexist with the options declaration. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
+Use at most one `class Name { ... }` per printer to declare the formatter for all entries. With no class declaration, generate an empty formatter. Reject a second class or a nested class. Each [format override](#custom-printing) such as `@format Module;` refers to an AST class or one of its fields. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
 
 1. Inherit the caller's fields and directives. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
 2. Run the rule's common block in source order. Assignments take effect immediately. A rule that needs a value from its parent can simply leave the field untouched.

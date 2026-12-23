@@ -11,7 +11,7 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 `WfPrint` accepts attributes, types, expressions, statements, declarations and modules. For a coroutine provider, the statement API uses `_CoProvider` when the original node survives and `_Statement` when it [expands to a block](Algorithm.md#selecting-after-desugaring). A declaration can expand to several siblings, so the [standalone declaration API](#printing-declaration-lists) uses a list context. Both `_Declaration` and `_StateMachine` remain reachable through the grammar.
 
 ```text
-@format struct WfFormatting
+class WfFormatting
 {
     var fullParentheses : bool = true;
     var printExpandedExpression : bool = true;
@@ -78,7 +78,7 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
 }
 ```
 
-`@format struct WfFormatting` declares the options shared by the whole printer. Each `@format` declaration ending in `;` requests an application override. `@public` exports a printing method for each of the six rules. They share one unconditional `@printer` block. Each invocation applies these settings to its subtree and restores the caller's settings on return.
+`class WfFormatting` declares the options shared by the whole printer. Each `@format` declaration requests an application override. `@public` exports a printing method for each of the six rules. They share one unconditional `@printer` block. Each invocation applies these settings to its subtree and restores the caller's settings on return.
 
 `@infix BinaryExpression @@" ";` inserts one space on each side of the fixed operator in all 21 ordinary binary clauses. This gives `a - b` for subtraction while leaving unary `-b` alone. Indexing also builds a `BinaryExpression`, but its second operand is followed by `"]"`. It keeps the spelling `a[b]`.
 

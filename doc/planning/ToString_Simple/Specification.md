@@ -223,9 +223,9 @@ Use rule names for `@printer` and AST class names for `@format` overrides, `@des
 | --- | --- | --- |
 | `@public @printer R, S;` | Export `WriteR` and `WriteS`. | [Entries](#export-entries-and-select-a-layout) |
 | `@printer R, S { ... }` | Apply a common block on each call. Prefix with `@public` to export the rules too. | [Common blocks](#run-the-common-block-before-testing-guards) |
-| `@printer R { ... } test { ... } other { ... } @else { ... }` | Select the first matching branch after the optional common block. The fallback is optional. | [Branches](#run-the-common-block-before-testing-guards) |
+| `@printer R { ... } test { ... } other { ... } * { ... }` | Select the first matching branch after the optional common block. The fallback is optional. | [Branches](#run-the-common-block-before-testing-guards) |
 | `enum Mode { Inline, Auto, }` | Define an option type. | [Enums](#declare-options-guards-and-predicates) |
-| `@format struct F { ... }` | Declare the single options type shared by all entries. | [Formatter](#declare-options-guards-and-predicates) |
+| `class F { ... }` | Declare the optional formatter shared by all entries. | [Formatter](#declare-options-guards-and-predicates) |
 | `var mode : Mode = Auto;` | Expose a read-only setting to the printer. | [Options](#declare-options-guards-and-predicates) |
 | `@internal var multiline : bool = false;` | Give a private field its root default. | [Private fields](#assign-a-local-field) |
 | `@predicate IsCompact;` | Request a boolean member on the visitor. | [Predicates](#implement-a-predicate) |
@@ -320,7 +320,7 @@ In `Syntax0`, replace `"(" !Syntax ")"` with `"(" Syntax:syntax ")" as SyntaxGro
 
 ### Lexer for Printer.txt
 
-Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. The only bare keywords here, `enum` and `var`, already belong to the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). Use `@else` for the fallback so `else` remains a valid name in a guard.
+Use a separate lexer. In a guard, `!(a || b)` starts with negation and an opening parenthesis. The syntax language gives `!(` a different meaning. The three bare keywords `class`, `enum` and `var` already belong to the [definition lexer](../../../Source/Lexer/LexerSymbol_CreateParserGenLexer.cpp). The fallback marker `*` leaves `else` available as a guard name.
 
 ```LEXER
 ATT_FORMAT:@format
@@ -330,15 +330,16 @@ ATT_PUBLIC:@public
 ATT_PRINTER:@printer
 ATT_LEXICAL:@lexical
 ATT_DESUGAR:@desugar
-ATT_ELSE:@else
 ATT_INDENT_NEWLINE:@indent_newline
 ATT_INDENT:@indent
 ATT_INFIX:@infix
 ATT_WRAP:@wrap
 SUPPRESS:@@!
 EMIT:@@
+CLASS:class
 ENUM:enum
 VAR:var
+STAR:/*
 REDIRECT:<-
 OPEN_ROUND:/(
 CLOSE_ROUND:/)
@@ -362,7 +363,7 @@ discard COMMENT:////[^/r/n]*
 
 The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `@indent_newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file. Token names in this lexer describe the printer language. A name such as `COMMA` written in `@@COMMA` is looked up in the target lexer.
 
-Keep `struct` as an `ID`. The [conditional literal](../../SyntaxValidation.md) `'struct'` tests its spelling only in the options declaration. For example, `@format struct JsonFormatting { ... }` declares options, `@format struct;` delegates a class named `struct`, and `@printer wrap { use.for <- use.if; }` can refer to a rule called `wrap` and fields called `for` and `if`.
+Names such as `struct`, `else` and `wrap` are ordinary identifiers. For example, `@printer wrap { use.for <- use.if; }` refers to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback in a layout. A quoted `"*"` in a lexical pattern matches the target language's asterisk token.
 
 ### AST for Printer.txt
 
@@ -442,7 +443,7 @@ Head
 
 Declaration
     ::= "enum" ID:name "{" NameItem:items {"," NameItem:items} [","] "}" as EnumDecl
-    ::= "@format" 'struct' ID:name "{" {FieldItem:fields} "}" as Options
+    ::= "class" ID:name "{" {FieldItem:fields} "}" as Options
     ::= "@format" ID:owner ["." ID:field] ";" as Override
     ::= "@predicate" ID:name ";" as Predicate
     ::= "@desugar" ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
@@ -450,7 +451,7 @@ Declaration
     ::= ATT_PUBLIC:visibility Head ";" as Layout
     ::= [ATT_PUBLIC:visibility] Head Body:common as Layout
     ::= [ATT_PUBLIC:visibility] Head [Body:common]
-        Case:branches {Case:branches} ["@else" Body:fallback] as Layout
+        Case:branches {Case:branches} ["*" Body:fallback] as Layout
     ;
 
 Case ::= Guard:test Body:body as Branch ;
@@ -501,11 +502,11 @@ GapRule
     ;
 ```
 
-All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third requires at least one guard before `@else`, so `@printer JArray {} @else {}` is a syntax error. Empty blocks are legal. An empty matching branch still stops the search.
+All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third permits one final `*` block after at least one guard. Both `@printer JArray * {}` and `@printer JArray {} * {}` are syntax errors. Empty blocks are legal. An empty matching branch still stops the search.
 
 For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. A lexical action never takes a flag. Parentheses after it describe right context.
 
-The grammar recognizes the structure. Binding checks names, types, reachability, the single options declaration limit and the [semantic restrictions below](#use-each-construct). For example, `@@!;` parses as a gap rule but has no context and is rejected. A grammar for `Printer.txt` cannot decide by itself whether `JValue` exists in the target parser.
+The grammar recognizes the structure. Binding checks names, types, reachability, the one-class limit and the [semantic restrictions below](#use-each-construct). For example, `@@!;` parses as a gap rule but has no context and is rejected. A grammar for `Printer.txt` cannot decide by itself whether `JValue` exists in the target parser.
 
 ## Use each construct
 
@@ -516,7 +517,7 @@ The grammar recognizes the structure. Binding checks names, types, reachability,
 Replace the one-line JSON printer with this `Printer.txt`. It breaks nonempty arrays across lines on request. The rules for object fields stay unchanged.
 
 ```text
-@format struct JsonFormatting
+class JsonFormatting
 {
     var expandArrays : bool = false;
     var indentation : string = "  ";
@@ -582,7 +583,7 @@ A layout can have a common block alone, guarded blocks alone or both. End every 
 
 1. Inherit the caller's formatting. At the root, start with the caller's options and the declared defaults of the internal fields.
 2. Execute the common block in source order if present.
-3. Test the guards in order. Run only the first matching block, or the final `@else` if none match. Without a match or an `@else`, keep the settings from step 2.
+3. Test the guards in order. Run only the first matching block. If no guard matches, run the final `*` block if present or keep the settings from step 2.
 4. Print with the resulting settings. Children inherit them. Restore the caller's settings on return.
 
 For example, replace both printer declarations above with the following to let the calling rule `JValue` decide whether a nonempty array spans lines.
@@ -601,7 +602,7 @@ multiline && !IsEmpty
 {
     commaSpace = false;
 }
-@else
+*
 {
     multiline = false;
     commaSpace = spaceAfterComma;
@@ -612,12 +613,12 @@ Leaving `multiline` untouched in the `JArray` common block preserves the parent'
 
 ### Declare options, guards and predicates
 
-A printer can declare **at most one** `@format struct` across all its entries. Omit it to use the generated empty formatter. There are no standalone or nested struct declarations. The compiler rejects a second options declaration even under a different name. The following is an alternative to the array example.
+A printer can declare **at most one** `class`. It defines the formatter shared by all entries. Omit it to use the generated empty formatter. The compiler rejects nested classes and a second class even under a different name. The following is an alternative to the array example.
 
 ```text
 enum Mode { Inline, Auto, }
 
-@format struct JsonFormatting
+class JsonFormatting
 {
     var mode : Mode = Auto;
     var indentation : string = "  ";
@@ -628,7 +629,7 @@ enum Mode { Inline, Auto, }
 
 @printer JObject, JArray
     mode == Auto && !IsCompact { multiline = true; }
-    @else                      { multiline = false; }
+    *                          { multiline = false; }
 ```
 
 Each `var` has a type and a default. Use `bool`, `string` or a declared enum. The public fields are read-only during printing. Here the guard tests an enum setting and a predicate. A boolean field also works as a guard. Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right. In `Inline` mode the printer never calls `IsCompact`.
@@ -793,7 +794,7 @@ No expansion mutates the input tree. A cycle on the active path is invalid. A sh
 @format NamespaceDeclaration.declarations;
 ```
 
-The two selectors request overrides. Only `@format struct Name { ... }` declares the options type. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
+`@format` always requests a C++ override. The first declaration delegates the complete node, including derived instances. The second delegates the repetition identified by that field. Its caller still emits the surrounding syntax. If several repetitions share a field and the decision spans them, delegate the containing node. Both forms generate [typed virtual members](#implement-a-format-override). They apply only to nodes that survive desugaring.
 
 ## Select syntax from the shape of the AST
 
@@ -966,7 +967,7 @@ For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer
 | XML | `vl::glr::xml::printer::PrinterVisitor` |
 | Workflow | `vl::workflow::printer::PrinterVisitor` |
 
-The generated formatter has the name from `@format struct Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. The prefix is the entry AST group's `ClassPrefix`, or the parser name if there is no single nonempty prefix. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
+The generated formatter has the name from `class Name { ... }`. Without an options declaration it is an empty `<prefix>Formatting` type. The prefix is the entry AST group's `ClassPrefix`, or the parser name if there is no single nonempty prefix. Public fields keep their names and defaults. `string` maps to `vl::WString` and a DSL enum becomes a scoped C++ enum. Internal fields stay in the visitor.
 
 Here is the relevant public surface for [the array example](#export-entries-and-select-a-layout), inside `vl::glr::json::printer`. The declaration omits implementation details.
 

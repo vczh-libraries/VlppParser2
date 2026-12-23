@@ -24,7 +24,7 @@ enum MultilineOption
     Auto,
 }
 
-@format struct JsonFormatting
+class JsonFormatting
 {
     var spaceAfterColon : bool = false;
     var spaceAfterComma : bool = false;
@@ -54,7 +54,7 @@ enum MultilineOption
 }
 ```
 
-The printer's one `@format struct` holds the public options and the private fields shared by both container rules. Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
+The `JsonFormatting` class holds the public options and the private fields shared by both container rules. Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
 
 The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. In `@indent indentation(multiline);`, `indentation` supplies the unit and `multiline` names the default condition. Each indentation hint reads the flag when it runs, so the guarded block can enable all three hints. The two private fields return to their previous values when the call finishes.
 
@@ -200,7 +200,7 @@ Removing a style preference cannot remove parentheses required by the [operand's
 These excerpts illustrate expression and statement layout for [Workflow](Facts.md#workflow). The [complete Workflow sample](Workflow.md) includes all five syntax files, the printer declarations and a count of the annotations.
 
 ```text
-@format struct WfFormatting
+class WfFormatting
 {
     var fullParentheses : bool = true;
     var printExpandedExpression : bool = true;
