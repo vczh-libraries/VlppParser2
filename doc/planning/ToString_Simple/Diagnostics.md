@@ -67,7 +67,7 @@ To print inputs first, mark the input arm in Syntax/Decls.txt
     {@prefer _StateInput:inputs | _StateDecl:states}
 ```
 
-The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The printer applies `@prefer` at every iteration, consuming inputs until only states remain. The [Workflow override](Workflow.md#what-still-needs-the-application) handles application-specific formatting. To recover the original interleaving, record it in the AST.
+The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L14) preserve order within each kind of member. The printer applies `@prefer` at every iteration, consuming inputs until only states remain. The [Workflow repetition](Workflow.md#declarations) puts an extra `@indent` in its separator to leave a blank line between entries. To recover the original interleaving, record it in the AST.
 
 ### A printer directive can create the tie
 
@@ -144,7 +144,7 @@ An incomplete proof still requires a generation diagnostic. If the grammar admit
 
 For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the caller explicitly requests `_CoProvider` for that expanded block, report `PrinterNoRepresentation` at runtime with the replacement chain and failed entry.
 
-`format ClassDeclaration;` delegates the entire class layout. `format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
+For a custom layout, an application can add either of two overrides. `format ClassDeclaration;` delegates the entire class layout. `format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
 
 ### Checking array replacements
 

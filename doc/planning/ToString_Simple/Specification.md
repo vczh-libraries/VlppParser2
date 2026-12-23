@@ -208,7 +208,7 @@ Place output hints at the point where text belongs, including inside a separator
 | `{E:items ";" ; @@" "}` | Print a separator that consumes no input. | [Separators](#emit-tokens-and-separators) |
 | `@indent_push`, `@indent_push(flag)` | Save an indentation unit. | [Push](#place-line-breaks-and-indentation) |
 | `@indent_pop`, `@indent_pop(flag)` | Remove the matching unit. | [Pop](#place-line-breaks-and-indentation) |
-| `@indent`, `@indent(flag)` | Write a line ending and the current indentation. | [Line breaks](#place-line-breaks-and-indentation) |
+| `@indent`, `@indent(flag)` | Write a line ending now and indent the next token at its eventual depth. | [Line breaks](#place-line-breaks-and-indentation) |
 | `::= @prefer ...` | Prefer a clause of the current rule. | [Clauses](#mark-the-choice-in-syntaxtxt) |
 | `(A \| @prefer B)`, `{@prefer A \| B}` | Prefer one arm, including at each iteration of a loop. | [Alternatives](#mark-the-choice-in-syntaxtxt) |
 | `[@prefer A]`, `[@prefer (A \| B)]` | Prefer presence when omission would preserve the AST. | [Optionals](#choose-whether-to-print-an-optional) |
@@ -648,13 +648,23 @@ In `Printer.txt`, `newline "\r\n";` sets the line ending. `indent "  ";` selects
 
 A bare hint reads its default flag when it runs. This lets the common block declare `indent indentation(multiline);` before assigning `multiline`. Omitting `(multiline)` enables the hints unconditionally by default. A flag on an individual hint replaces the default.
 
-| Hint | Change in depth | Characters written |
+| Enabled hint | Immediate change | Text added to the plan |
 | --- | --- | --- |
-| `@indent_push` | Save the current unit as a new level | None |
-| `@indent_pop` | Remove the last saved unit | None |
-| `@indent` | None | Current line ending, caller's base indentation, then the saved units from outermost to innermost |
+| `@indent_push` | Push the current unit | None |
+| `@indent_pop` | Pop the last saved unit | None |
+| `@indent` | Set `pendingIndent = true` | The configured line ending |
 
-In `JArray` the comma belongs to the separator. The next item's `@indent` runs after that comma. `@indent_pop @indent` puts the closing bracket at the previous depth. An independent `@indent` works at depth zero. Several consecutive pops followed by a single `@indent` produce just one line break.
+Before the next token, check `pendingIndent`. If set, write the caller's base indentation followed by the **current** stack of units, outermost first, then clear the flag. A child call or return preserves the flag. Disabled hints have no effect. The line ending comes from the layout at the break. The depth comes from the stack at the token.
+
+In `JArray` the comma belongs to the separator. The next item's `@indent` runs after that comma. Both `@indent_pop @indent "]"` and `@indent @indent_pop "]"` align the closing bracket with the enclosing line. Several pops after one break still produce just one break.
+
+To leave a blank line between declarations, put one break in the repeated body and another in its separator.
+
+```text
+{@indent _Declaration:declarations ; @indent}
+```
+
+The first item gets one break. Between items, `@indent @indent` emits two line endings and just one indentation prefix before the next token. The blank line stays empty even inside a [namespace](Workflow.md#declarations). At EOF keep every requested line ending and drop any pending indentation. See the [session rules](Generation.md#layout-in-syntax) for markers and prepared fragments.
 
 Pair pushes and pops within each clause, alternative arm, optional body, loop body and separator. Each pair must have the same condition after defaults are expanded. The push evaluates it once for both ends. A pair may enclose a whole loop. `{@indent_push JValue:items ; ","} @indent_pop` fails because the two ends can run different numbers of times.
 
@@ -833,13 +843,15 @@ desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 `desugar` applies to the class and its subclasses. The application supplies the fields. The visitor follows them recursively in the inherited formatting scope before running the rule's common block, testing guards, choosing a clause or calling an override. Omit the boolean flag for unconditional expansion. A disabled declaration, null pointer or empty array leaves the original node in place.
 
 - **Pointer.** Keep the requested rule and surrounding context. In `a & $"hi $(name)"`, the format string fits directly. If the analyzer expands it to `"hi " & name`, the right operand requires `a & ("hi " & name)`. A function body can similarly switch from the coroutine-provider arm to the block arm. A caller explicitly requiring `_CoProvider` alone cannot accept a block.
-- **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In `{_Declaration:declarations} [_StateMachine:declarations]` all three can now go to the repetition. The optional suffix disappears. The parent supplies separators, indentation and item order.
+- **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In the [class member list](Workflow.md#printing-declaration-lists) all three can now print as ordinary declarations. The optional suffix disappears. The parent supplies separators, indentation and item order.
 
 The compiler checks every possible destination of the **owner** of an array expansion, including derived instances, printer roots and chained replacements. Every destination must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal. Printing a declaration on its own still needs a [list fragment entry](Workflow.md#printing-declaration-lists).
 
 No expansion mutates the input tree. A cycle on the active path is invalid. A shared sibling is a new occurrence. If an enabled replacement does not fit, the printer tries the other legal parent plans. It cannot silently use the original node. The [container diagnostic](Diagnostics.md#checking-array-replacements) and [selection examples](Algorithm.md#selecting-after-desugaring) cover both cases.
 
 ### Delegate output to C++
+
+For a custom header or a different namespace layout, an application can extend the [Workflow example](Workflow.md#printertxt) with these declarations.
 
 ```text
 format Module;
@@ -1043,7 +1055,8 @@ class PrinterVisitor
 {
 public:
     void WriteJValue(vl::Ptr<JsonNode> node, vl::glr::ParsingWriter& writer,
-        const JsonFormatting& formatter = {}, const vl::WString& baseIndentation = {});
+        const JsonFormatting& formatter = {}, const vl::WString& baseIndentation = {},
+        bool indentFirstLine = false);
 
 protected:
     virtual bool IsEmpty(const JsonFormatting& formatter, vl::Ptr<JsonArray> node) = 0;
@@ -1051,7 +1064,7 @@ protected:
 };
 ```
 
-For every exported rule `R`, `WriteR` takes the inferred node type and a caller-owned `vl::glr::ParsingWriter&`. Rule names retain leading underscores, so `_Module` generates `Write_Module`. The last two arguments control layout. The writer owns the output position, code index, recorder and range policy. For disjoint entry results with a common base, `Write` also dispatches on that base with the same writer argument. For example, the three XML entries cover `XmlNode`. If two entries admit the same concrete class, call the desired rule explicitly.
+For every exported rule `R`, `WriteR` takes the inferred node type and a caller-owned `vl::glr::ParsingWriter&`. Rule names retain leading underscores, so `_Module` generates `Write_Module`. The optional arguments select formatting, base indentation and whether to indent the first line. Set `indentFirstLine` to start with [indentation pending](#place-line-breaks-and-indentation) without writing a newline. The default allows inline output. Subsequent breaks use the same base indentation in either mode. The writer owns the output position, code index, recorder and range policy. For disjoint entry results with a common base, `Write` also dispatches on that base with the same writer and layout arguments. For example, the three XML entries cover `XmlNode`. If two entries admit the same concrete class, call the desired rule explicitly.
 
 The visitor selects the plan before calling overrides that write text. Child calls, default bodies and overrides continue with the same writer, depth, formatting scope, pending tokens and range markers. The entry flushes pending output before returning. Reusing the writer for another entry continues from its current position. The printer uses the core AST interfaces and works with optional AST utilities disabled. The AST's `Accept` and `Visit` signatures stay unchanged.
 
@@ -1127,13 +1140,13 @@ The grammar still owns the brackets, push, pop and final line break. The overrid
 
 | Member | Contract |
 | --- | --- |
-| `Literal(text)`, `Space()`, `Indent()` | Submit a token, explicit space or line break at the current depth. These operations participate in boundary and position handling. |
+| `Literal(text)`, `Space()`, `Indent()` | Submit a token, explicit space or line break. `Indent()` has the same deferred indentation semantics as an enabled `@indent`. |
 | `PreparedFragment(pieces)` | Queue encoded text and the markers for each piece in the active session. Check the two outer boundaries and preserve the interior, as in [adjacent XML text](Examples.md#adjacent-xml-text). |
 | `PrintR(child)` | Print a child under the named rule. Normal dispatch applies, including this override for nested arrays. |
 | `Format…Default(node)` | Execute the generated body in the current scope and open range, bypassing just this override. Available only when the compiler can derive a complete default. |
 | `PrintModuleDeclarations(node)` and other generated list helpers | Print the planned sequence in the parent context. For custom gaps, use the selected item plans and their origins. |
 
-A whole-node declaration such as `format Module;` generates `virtual void FormatModule(const WfFormatting& formatter, vl::Ptr<WfModule> node) = 0;`. The [module example](Generation.md#the-generated-printer-visitor) calls `FormatModuleDefault` or writes the header and reuses `PrintModuleDeclarations`. Where a choice prevents generating a default, the usable child printers remain available. Calling the public entry again on the same node would restart dispatch.
+A whole-node declaration such as `format Module;` generates `virtual void FormatModule(const WfFormatting& formatter, vl::Ptr<WfModule> node) = 0;`. The [custom header example](Generation.md#the-generated-printer-visitor) calls `FormatModuleDefault` or writes the header and reuses `PrintModuleDeclarations`. Where a choice prevents generating a default, the usable child printers remain available. Calling the public entry again on the same node would restart dispatch.
 
 The JSON override can walk `items` directly because the example has no replacements. A Workflow override receives the original owner pointer even when its declaration array has been expanded. Use the generated list plan to preserve the new item count, the selected rules and the original ranges. Each replacement prints its own attributes. A policy that also prints a removed declaration's attributes can use the origin of the first replacement.
 

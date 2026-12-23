@@ -6,7 +6,7 @@ Start with the [printer definitions](Examples.md). The generator follows the gra
 
 `@public printer JValue;` requests a public `WriteJValue` method and implementations of the rules reachable from `JValue`. Printing and parsing have independent roots. JSON parses from `JRoot` and prints from `JValue` so the printer can accept a scalar. A parser with no printer definition keeps its current API.
 
-Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
+Generate `WriteR(node, writer, formatter, baseIndentation, indentFirstLine)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. The optional final argument initializes [pending indentation](#layout-in-syntax). It defaults to `false` so a print can start in the middle of a line. The [Workflow module wrapper](Workflow.md#wfprint-overloads) passes `true` to prefix the header without a leading line break. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
 
 ## Rule layouts
 
@@ -139,7 +139,7 @@ Keep multiple explicit hints in execution order. The [lexer safety check](#outpu
 
 ## Layout in syntax
 
-The current layout supplies the line ending and indentation unit. The syntax marks where to change depth and where to write whitespace. A child inherits the indentation already in effect at its call site.
+The current layout supplies the line ending and indentation unit. The output session shares an indentation stack and a boolean `pendingIndent` across generated rules, C++ overrides and returns. Initialize the stack empty and `pendingIndent` from `indentFirstLine`. Neither operation emits text.
 
 | Hint | Effect when enabled |
 | --- | --- |
@@ -148,11 +148,15 @@ The current layout supplies the line ending and indentation unit. The syntax mar
 | `@@!` | Suppress [lexical formatting](#local-overrides) at this position. Write nothing. |
 | `@@"(" _Type:returnType @@")"` | Always put the return type in parentheses. |
 | `@@"("(flag) _Type:returnType @@")"(flag)` | Add those parentheses when `flag` is true. Always print the type. |
-| `@indent_push` | Push the current indentation unit without writing text. |
-| `@indent_pop` | Pop the last unit without writing text. |
-| `@indent` | Emit the current line ending, the caller's base indentation and all saved units in push order. Leave the depth unchanged. |
+| `@indent_push` | Immediately push the current indentation unit. Write nothing. |
+| `@indent_pop` | Immediately pop the last unit. Write nothing. |
+| `@indent` | Append the current line ending to the plan and set `pendingIndent = true`. Leave the stack unchanged. |
 
-Each enabled push saves its own unit. If an object pushes two spaces and its child array pushes four, the array items start six spaces in. Popping the array's unit puts the closing bracket back at two spaces, even while the array's layout is still active.
+Just before emitting the next token, if `pendingIndent` is set, append the caller's base indentation followed by the units on the stack **at that moment**, from outermost to innermost. Clear the flag. The same rule applies to a visible `@@` token and the first character of a nonempty prepared fragment. Keep each fragment intact. A marker, a rule boundary, a skipped hint or an empty fragment leaves the flag alone.
+
+Each enabled `@indent` appends one line ending even if the flag is already set. Consecutive breaks leave intervening lines empty. At the end of the entry, discard the flag without writing any indentation. Preserve explicit whitespace and whitespace inside tokens. Only automatic indentation is deferred.
+
+Each push saves its own unit. If an object pushes two spaces and its child array pushes four, the array items start six spaces in. Both `@indent_pop @indent "]"` and `@indent @indent_pop "]"` put the closing bracket two spaces in. Even after a line break, a push or pop changes the indentation of the next token.
 
 In `Printer.txt`, `indent unit(flag);` sets the indentation unit and the default flag for the three hints. Omit `(flag)` to enable them unconditionally by default. In `Syntax.txt`, each hint can override that default with a condition in parentheses. Resolve the flag in the current [formatting scope](#formatting-scope) when the hint runs. A false condition skips only that hint.
 
@@ -164,9 +168,9 @@ For example, expanding the default in [`JArray`](Examples.md#placing-spaces-and-
         @indent_pop(multiline) @indent(multiline) "]" as Array
 ```
 
-The [repetition](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#syntax-definition) prints the separator before the next item. Putting `@indent` at the start of the item keeps the comma on the previous line. The final `@indent` uses the restored depth. An `@indent` can also stand alone at any depth, as in [Workflow's `_ElseStat`](Examples.md#layout-inside-a-clause).
+The [repetition](../../../.github/KnowledgeBase/manual/vlppparser2/syntax.md#syntax-definition) prints the separator before the next item. Putting `@indent` at the start of the item keeps the comma on the previous line. The closing bracket uses the restored depth. An `@indent` can also stand alone, as in [Workflow's `_ElseStat`](Examples.md#layout-inside-a-clause).
 
-Consecutive pops can span several rule returns. Only the next enabled `@indent` writes a line ending and indentation at the resulting depth. This gives [Python-style indentation](Examples.md#python-style-indentation) without inserting blank lines or spaces at intermediate depths.
+Consecutive pops can span several rule returns after a break. The next token sees the resulting depth, as in [Python-style indentation](Examples.md#python-style-indentation). In [Workflow declaration lists](Workflow.md#printing-declaration-lists), the separator and the next item each request a break. Only the next item receives indentation.
 
 Erase all printer hints when building the parser. Hints cannot consume input, satisfy a nonempty loop or change a parser priority.
 
@@ -179,6 +183,7 @@ In `{A ; B}`, keep `B` in the print plan even if it consists entirely of printer
 | `{E:items ; "," @@" "}` | `{E:items ; ","}` | `a, b` |
 | `{E:items ";" ; @@" "}` | `{E:items ";"}` | `a; b;` |
 | `{E:items ";" ; @@!}` | `{E:items ";"}` | `a;b;` |
+| `{@indent D:items ; @indent}` | `{D:items}` | Each item starts on a new line with one empty line between them. |
 
 Execute the separator only between successive items, exactly once per gap. Empty and singleton lists execute it zero times. Putting the space in the body instead would leave a trailing space in [Workflow constructors](Workflow.md#constructor-separators).
 
@@ -269,6 +274,8 @@ The same [context check for a preferred optional](Algorithm.md#dangling-else-wit
 
 ## Custom printing
 
+An application with its own module header or namespace layout can add either of the following overrides. The [complete Workflow example](Workflow.md#printertxt) handles its blank lines in the grammar and needs neither.
+
 ```text
 format Module;
 format NamespaceDeclaration.declarations;
@@ -283,14 +290,15 @@ Resolve selectors against the effective node after `desugar`. Diagnose ambiguous
 
 ### The generated printer visitor
 
-The application derives from [`printer::PrinterVisitor`](Specification.md#include-the-visitor-and-choose-an-entry) and implements its pure virtual members. The following excerpts are in `vl::workflow::printer`. They show the [module entry](Workflow.md#wfprint-overloads), two abstract members and the protected helpers available to the implementation.
+The application derives from [`printer::PrinterVisitor`](Specification.md#include-the-visitor-and-choose-an-entry) and implements its pure virtual members. These excerpts in `vl::workflow::printer` illustrate adding `format Module;` to the [Workflow printer](Workflow.md#wfprint-overloads) for a custom header. The additional declaration generates `FormatModule` and its default helper.
 
 ```cpp
 class PrinterVisitor
 {
 public:
     void Write_Module(Ptr<WfModule> node, glr::ParsingWriter& writer,
-        const WfFormatting& formatter = {}, const WString& baseIndentation = {});
+        const WfFormatting& formatter = {}, const WString& baseIndentation = {},
+        bool indentFirstLine = false);
 
 protected:
     virtual bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) = 0;
@@ -303,7 +311,7 @@ protected:
 ```
 
 ```cpp
-class ApplicationPrinter : public PrinterVisitor
+class CustomHeaderPrinter : public PrinterVisitor
 {
 protected:
     bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) override
@@ -322,7 +330,7 @@ protected:
         PrintModuleDeclarations(node);
     }
 
-    // Application helpers and the remaining overrides omitted.
+    // Application helpers omitted.
 };
 ```
 
@@ -361,7 +369,7 @@ The [open design question](README.md#known-issue) is how a printer definition id
 
 ## Output and positions
 
-Use one output session per print. Every generated call and C++ override appends to it. After [lexical formatting](#lexical-formatting), keep the planned text, intended token spans and markers together until [automatic separation](Algorithm.md#automatic-separation) has settled the output through EOF.
+Use one output session per print. Every generated call and C++ override appends to it. Resolve [pending indentation](#layout-in-syntax) in the plan, before [automatic separation](Algorithm.md#automatic-separation). Place the prefix before the opening markers of the token and any child starting at that token. Keep already open enclosing ranges intact. After [lexical formatting](#lexical-formatting), keep the planned text, intended token spans and markers together until the lexer has verified the output through EOF. Never regenerate indentation during writer replay.
 
 ### Automatic separation
 

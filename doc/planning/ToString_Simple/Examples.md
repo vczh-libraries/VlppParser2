@@ -90,7 +90,7 @@ JArray
     ;
 ```
 
-For a multiline array, `@indent_push` adds one level. The `@indent` at the start of the repeated item begins a new line at that depth. It runs before the first item and **after** the comma for every subsequent item. The final `@indent` runs after `@indent_pop`, so the closing bracket aligns with the enclosing line.
+For a multiline array, `@indent_push` adds one level. The `@indent` at the start of an item emits a line ending before the first item and **after** the comma for every subsequent item. The item gets its indentation at its first token. By the time `"]"` prints, `@indent_pop` has restored the enclosing depth.
 
 For a single-line array, `multiline` is false. All three [indentation hints](Generation.md#layout-in-syntax) do nothing and `commaSpace` controls the space after each comma. The same rules keep empty containers as `[]` and `{}` even in `MultiLine` mode.
 
@@ -379,15 +379,16 @@ if ready:
 finish()
 ```
 
-Between `run()` and `finish()`, the printer executes `@indent_pop @indent_pop @indent` across three calls.
+The enclosing list can request its break after both pops. Alternatively, the inner statement can request the break before either pop. Here is the second ordering with no base indentation.
 
-| Where | Hint | Depth | Text written |
+| Where | Action | Depth | Text added |
 | --- | --- | --- | --- |
+| After `run()` | `@indent` | 2 → 2 | One line ending |
 | End of the inner block | `@indent_pop` | 2 → 1 | None |
 | End of the outer block | `@indent_pop` | 1 → 0 | None |
-| Before the next top-level statement | `@indent` | 0 → 0 | One line ending |
+| Next top-level statement | Emit `finish` | 0 → 0 | `finish` at column zero |
 
-Each block balances its own push. If `run()` is the last statement in the file, the two pops alone leave the output untouched.
+Each block balances its own push. The pending indentation survives both returns. If `run()` ends the file, the requested line ending remains and EOF drops the pending indentation. With no requested break, the two pops alone leave the output untouched.
 
 ## A layout decision that requires C++
 

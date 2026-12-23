@@ -138,7 +138,7 @@ If a bare colon is a grammar bug, require the first element inside the optional.
 [":" _Type:baseTypes {"," _Type:baseTypes}]
 ```
 
-Now the skip path requires zero elements and the take path requires at least one. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original grammar. The [constructor and class overrides](Workflow.md#what-still-needs-the-application) can follow the same omission rule while handling layout.
+Now the skip path requires zero elements and the take path requires at least one. This edit changes the input language. The [Workflow listing](Workflow.md#declarations) keeps the original optional colon. Both the constructor and the class body use the omission rule directly.
 
 ### Lists and alternatives
 
@@ -155,6 +155,8 @@ A parser loop can consume tokens without consuming AST data, as in `{","}`. In r
 ### A list with a distinct final item
 
 Consider `{A:items} [B:items]`. Compute the possible concrete results of `A` and `B`, including reuse and partial rules. If the sets are disjoint and this is the only placement in the enclosing syntax, the grammar fixes which items belong to each part. After splicing enabled expansions, scan the occurrences once. Retain the `A` items in their existing order and reserve the sole `B` item, if any, for the suffix. Carry the original node, index and expansion origins with each item. The stored array stays intact.
+
+Use the element sequences allowed by the whole field when identifying a forced suffix. For example, the [Workflow layout](Workflow.md#printing-declaration-lists) spells `{A} [B]` as `[A {A} [B] | B]` to distinguish a lone `B` from a `B` following ordinary members. Both accept zero or more `A` items followed by at most one `B`. Place the suffix before choosing the layout arm.
 
 Use this planned order for matching, layout, markers and round-trip comparison. For [Workflow class members](Workflow.md#an-implicit-constructor-after-a-state-machine), `[field, machine, constructor]` has the unique placement `[field, constructor, machine]`. Two surviving machines exceed the capacity of the suffix. If no other complete plan fits, that input raises [`PrinterNoRepresentation`](Diagnostics.md#runtime-errors-for-unrepresentable-trees).
 
@@ -539,7 +541,7 @@ A second lexer has `A:a`, `B:b`, `FUSED:ab|a b` and `discard SPACE:/s+`. With `d
 
 ### Decide what can change
 
-Record the operations for one complete output plan before touching the writer. Keep all text, including explicit layout, and the node and token markers. Mark every retained token's exact characters, kind, start and end. Visible `@@` insertions count as retained tokens. Mark the remaining characters as discarded. For a [prepared fragment](Generation.md#preparing-the-ast), get these spans by lexing its complete spelling. A marker inside the fragment never creates a gap.
+Record the operations for one complete output plan before touching the writer. Resolve [pending indentation](Generation.md#layout-in-syntax) at each token and discard any remaining flag at EOF. Keep the resulting text, explicit layout and node and token markers fixed throughout the search. Mark every retained token's exact characters, kind, start and end. Visible `@@` insertions count as retained tokens. Mark the remaining characters as discarded. For a [prepared fragment](Generation.md#preparing-the-ast), get these spans by lexing its complete spelling. A marker inside the fragment never creates a gap.
 
 For example, a stored `-7` contributes `SUB INTEGER` even when the chosen clause captures `INTEGER:value`. A generated name `Value<Cached>` ends with `GT`. An immediately following `ASSIGN` could merge with it into `GE`. Preserve `Value<Cached>` and allow separation before `=`, even under `@@!`. Treating the whole spelling as one fictitious `NAME` would make the EOF check fail.
 
