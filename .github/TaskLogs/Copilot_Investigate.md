@@ -21,3 +21,17 @@ Compare the generated files in both repositories with the pre-change snapshots, 
 Both updated test projects compiled. The pre-change JSON and XML printers failed the new `raw.value == spelling` assertions on an escaped key and a single-quoted attribute. Workflow's previous passing test explicitly checked that printing an edited string restored the original spelling. Its escape visitor saved raw values and wrote them back on destruction.
 
 The generator in `<VlppParser2 repo>/Source/Ast/AstCppGen_CopyVisitor.cpp` emits assignments of both tokens. Verified the generated assignments for two JSON fields, four XML fields and two Workflow fields.
+
+# PROPOSALS
+
+- No.1 Refresh escaped token values on the supplied tree
+
+## No.1 Refresh escaped token values on the supplied tree
+
+Use the generated traversal visitor in all three parsers. Assign the encoded spelling to each raw token's value, retaining the source coordinates. The output visitor receives the same nodes and the new spellings remain available after the call. Callers can use the existing copy visitor before printing to preserve the input.
+
+### CODE CHANGE
+
+- Switch JSON and XML to `Traverse` overrides. Prepare the entire XML element once even for content-only output.
+- Remove Workflow's saved spellings and destructor. Keep traversal at the six public `ParsingWriter&` entry points.
+- Update the print and copy documentation, including the examples for callers retaining an input tree.
