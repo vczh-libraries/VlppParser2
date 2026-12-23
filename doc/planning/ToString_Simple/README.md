@@ -31,8 +31,8 @@
 ## Design
 
 1. [Writing a printer](Examples.md) with examples for [JSON](Examples.md#json), [XML](Examples.md#xml), [InstanceQuery](Examples.md#instancequery) and [Workflow](Examples.md#workflow)
-2. [Declaring predicates](Generation.md#declared-predicates), [choosing a layout](Examples.md#choosing-a-layout) and [placing spaces and line breaks](Examples.md#placing-spaces-and-line-breaks)
-3. [Formatting scope](Generation.md#formatting-scope) illustrated by [nested containers](Examples.md#nested-containers)
+2. [Public printer entries](Generation.md#entry-rules), [declaring predicates](Generation.md#declared-predicates), [choosing a layout](Examples.md#choosing-a-layout) and [placing spaces and line breaks](Examples.md#placing-spaces-and-line-breaks)
+3. [Running the common block before guards](Specification.md#run-the-common-block-before-testing-guards) and [formatting scope](Generation.md#formatting-scope) illustrated by [nested containers](Examples.md#nested-containers)
 4. [Indentation hints](Generation.md#layout-in-syntax), [checking indentation balance](Generation.md#checking-indentation-balance), [Workflow blocks](Examples.md#layout-inside-a-clause) and [Python-style indentation](Examples.md#python-style-indentation)
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
 6. [Lexical formatting](Generation.md#lexical-formatting), [local overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators)

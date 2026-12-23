@@ -3,7 +3,7 @@
 Start with a single declaration.
 
 ```text
-@printer _Module;
+@public @printer _Module;
 ```
 
 Before generating C++, ParserGen should list the decisions that the grammar and the current printer definition leave to the author. Show where each decision belongs, a small AST that needs it, and the effect of choosing each alternative. Run the same check again after the author edits the grammar or supplies a policy. Each resolved choice should disappear from the report.
@@ -17,7 +17,7 @@ This is a proposed validation pass for the [selection algorithm](Algorithm.md#wh
 For shorter examples, expose three Workflow rules directly with no preferences, overrides or desugaring. The [full printer](Workflow.md#printertxt) uses a list context for declarations because it enables array expansion.
 
 ```text
-@printer _Declaration, _Expression, _StateMachine;
+@public @printer _Declaration, _Expression, _StateMachine;
 ```
 
 ### An optional with no evidence
@@ -52,8 +52,8 @@ Witness    ConstructorExpression with one argument a
     Adjacent arguments    {a}
     Terminated arguments  {a;}
 
-To select the terminated form, add this directive to the printer
-    prefer ConstructorExpression ";";
+To select the terminated form, add this layout
+    @printer _ExpPrimitive { prefer ConstructorExpression ";"; }
 ```
 
 The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L51-L54) places the first argument before this choice. An empty constructor never reaches it. One argument already proves that the choice matters. Label this an **example**, since a count alone cannot establish that both forms are safe. For two arguments `a` and `-b`, the text `{a -b}` also admits a subtraction. The [terminated form](Workflow.md#constructor-separators) protects the argument boundary.
@@ -90,7 +90,7 @@ Related    Printer.txt  use Element.name for Element.closingName;
     <p/>
     <p></p>
 
-To select the short form when possible, add
+To select the short form when possible, add this line beside the use directive
     prefer Element "/>";
 ```
 
@@ -98,7 +98,9 @@ Keeping `use` and adding the [preference](Examples.md#xml) settles the empty cas
 
 ## When to ask for a choice
 
-Fix one entry, a target AST, the formatting values and the surrounding syntax. Count the **distinct surviving plans** for this same input. Separate a choice between outputs from the parser's choice between interpretations of one string.
+Fix one public entry, a target AST, the formatting values and the surrounding syntax. Count the **distinct surviving plans** for this same input. Separate a choice between outputs from the parser's choice between interpretations of one string.
+
+Follow the [formatting scope](Generation.md#formatting-scope) when building a witness. Run the common block before testing the guards. Plans from mutually exclusive layout branches cannot tie on one invocation. If the common block sets `multiline = false;`, that invocation cannot reach a `multiline` branch even if the caller was printing multiple lines.
 
 | Diagnostic | Evidence required | What can help |
 | --- | --- | --- |

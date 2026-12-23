@@ -144,11 +144,13 @@ planOccurrence(original, requested, continuation, inherited):
         remember node as the origin of this replacement
         node = the field value
         reject a cycle on this active path
-    plans = match(node, requested, continuation, inherited)
+    local = applyCommonBlock(requested, inherited)
+    local = applyFirstMatchingBranchOrFallback(requested, node, local)
+    plans = match(node, requested, continuation, local)
     return plans with the original range markers around the replacement
 ```
 
-Do this once per occurrence, before the node's own layout guards, `wrap` tests and `@format` dispatch. Reuse and grouping stay within that occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
+Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before `wrap` tests and `@format` dispatch. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
 
 Two [Workflow cases](Facts.md#workflow-expansion-fields) illustrate different effects.
 

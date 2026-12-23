@@ -27,7 +27,7 @@ Take the JSON [AST](../../../Source/Json/Syntax/Ast.txt), [lexer](../../../Sourc
 Put this one line in `Printer.txt`.
 
 ```text
-@printer JValue;
+@public @printer JValue;
 ```
 
 Run `GlrParserGen.exe Parser.xml` and compile the generated `Json_Printer.cpp` alongside the other generated files. With `Json` as the parser name and AST class prefix, the following code writes `[1.00,true]`.
@@ -207,8 +207,10 @@ PrintJson(root, writer);
 
 | Form | Meaning |
 | --- | --- |
-| `@printer Rule, Other;` or `@printer Rule { ... }` | Export entries. The block holds `newline`, `indent`, `infix`, `wrap`, `use` and `prefer` directives. |
-| `@printer Rule condition { ... } else { ... }` | Select a local layout on each call to the rule. |
+| `@public @printer Rule, Other;` | Expose `WriteRule` and `WriteOther` with the default layout. |
+| `@public @printer Rule { ... }` | Expose `WriteRule` and apply the layout on every call to `Rule`. |
+| `@printer Rule, Other { ... }` | Run a common block on every call to either rule. |
+| `@printer Rule { ... } condition { ... } else { ... }` | Run the common block first, then select at most one branch. With guards, both the common block and the final `else` are optional. |
 | `enum`, `@format Name { ... }`, `var`, `@internal` | Declare option types, public settings and private state. |
 | `@predicate Name;` | Request a boolean member on the printer visitor. |
 | `@lexical { ... }` | Set defaults for gaps selected by surrounding tokens. |
@@ -267,6 +269,7 @@ Use a separate lexer. In a guard, `!(a || b)` starts with negation and an openin
 ATT_FORMAT:@format
 ATT_INTERNAL:@internal
 ATT_PREDICATE:@predicate
+ATT_PUBLIC:@public
 ATT_PRINTER:@printer
 ATT_LEXICAL:@lexical
 ATT_DESUGAR:@desugar
@@ -307,7 +310,7 @@ The string token uses the definition language's doubled quote convention. For ex
 
 ### AST for Printer.txt
 
-Use one AST file. Wrap each name in a list in a `Name` node because ParserGen arrays contain nodes. Scalar names and spellings can use `token` directly. `PrinterDecl` holds the prefix shared by entry declarations and layout declarations.
+Use one AST file. Wrap each name in a list in a `Name` node because ParserGen arrays contain nodes. Scalar names and spellings can use `token` directly. `Layout.visibility` records the optional `@public` modifier. A single list in `Block` preserves the order of assignments and directives.
 
 ```AST
 class PrinterFile { var declarations : Decl[]; }
@@ -327,12 +330,16 @@ class Predicate : Decl { var name : token; }
 class Override : Decl { var owner : token; var field : token; }
 class Desugar : Decl { var owner : token; var field : token; var flag : token; }
 
-class PrinterDecl : Decl { var rules : Name[]; }
-class Entry : PrinterDecl { var directives : Directive[]; }
-class Layout : PrinterDecl { var branches : Branch[]; var fallback : Block; }
+class Layout : Decl
+{
+    var visibility : token;
+    var rules : Name[];
+    var common : Block;
+    var branches : Branch[];
+    var fallback : Block;
+}
 class Branch { var test : Condition; var body : Block; }
-class Block { var assignments : Assignment[]; }
-class Assignment { var name : token; var value : token; }
+class Block { var items : BlockItem[]; }
 
 class Condition {}
 class Test : Condition { var name : token; }
@@ -341,14 +348,15 @@ class Negate : Condition { var operand : Condition; }
 class Both : Condition { var first : Condition; var second : Condition; }
 class Either : Condition { var first : Condition; var second : Condition; }
 
-class Directive {}
-class Newline : Directive { var text : token; }
-class Indent : Directive { var unit : token; var flag : token; }
-class Infix : Directive { var owner : token; var spelling : token; }
-class Wrap : Directive { var owner : token; var test : token; }
+class BlockItem {}
+class Assignment : BlockItem { var name : token; var value : token; }
+class Newline : BlockItem { var text : token; }
+class Indent : BlockItem { var unit : token; var flag : token; }
+class Infix : BlockItem { var owner : token; var spelling : token; }
+class Wrap : BlockItem { var owner : token; var test : token; }
 class FieldRef { var owner : token; var field : token; }
-class Use : Directive { var source : FieldRef; var target : FieldRef; }
-class Prefer : Directive { var owner : token; var literal : token; }
+class Use : BlockItem { var source : FieldRef; var target : FieldRef; }
+class Prefer : BlockItem { var owner : token; var literal : token; }
 
 class Lexical : Decl { var rules : Gap[]; }
 class Gap { var left : Pattern[]; var action : Action; var right : Pattern[]; }
@@ -359,7 +367,7 @@ class Action { var spelling : token; }
 
 ### Syntax for Printer.txt
 
-Use the following rules together in one syntax file. `Head` writes to the same object as `Entry` or `Layout`. The first token after the rule list distinguishes an entry (`;` or `{`) from a guard. A guarded declaration does not export a printing entry.
+Use the following rules together in one syntax file. The partial rule `Head` fills the rule list on `Layout`. A brace immediately after the names opens the common block. A guard starts with an identifier, `!` or `(`.
 
 ```SYNTAX
 @parser File
@@ -374,7 +382,7 @@ FieldItem
     ;
 
 Head
-    ::= "@printer" NameItem:rules {"," NameItem:rules} as partial PrinterDecl
+    ::= "@printer" NameItem:rules {"," NameItem:rules} as partial Layout
     ;
 
 Declaration
@@ -384,17 +392,14 @@ Declaration
     ::= "@predicate" ID:name ";" as Predicate
     ::= "@desugar" ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
     ::= "@lexical" "{" {GapRule:rules} "}" as Lexical
-    ::= Head (";" | "{" {DirectiveItem:directives} "}") as Entry
-    ::= Head Case:branches {Case:branches} ["else" Assignments:fallback] as Layout
+    ::= ATT_PUBLIC:visibility Head ";" as Layout
+    ::= [ATT_PUBLIC:visibility] Head Body:common as Layout
+    ::= [ATT_PUBLIC:visibility] Head [Body:common]
+        Case:branches {Case:branches} ["else" Body:fallback] as Layout
     ;
 
-Case ::= Guard:test Assignments:body as Branch ;
-
-Assignments
-    ::= "{" SetField:assignments {"," SetField:assignments} [","] "}" as Block
-    ;
-
-SetField ::= ID:name "=" (ID:value | STRING:value) as Assignment ;
+Case ::= Guard:test Body:body as Branch ;
+Body ::= "{" {Item:items} "}" as Block ;
 
 Atom
     ::= ID:name as Test
@@ -415,7 +420,8 @@ Guard
 
 Member ::= ID:owner "." ID:field as FieldRef ;
 
-DirectiveItem
+Item
+    ::= ID:name "=" (ID:value | STRING:value) ";" as Assignment
     ::= "newline" STRING:text ";" as Newline
     ::= "indent" (ID:unit | STRING:unit) ["if" ID:flag] ";" as Indent
     ::= "infix" ID:owner "@@" (ID:spelling | STRING:spelling) ";" as Infix
@@ -441,24 +447,24 @@ GapRule
     ;
 ```
 
+All three printer clauses build a `Layout`. The first exports a rule without adding any local settings. The second accepts a common block alone. The third requires at least one guard before `else`, so `@printer JArray {} else {}` is a syntax error. Empty blocks are legal. An empty matching branch still stops the search.
+
 For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. A lexical action never takes a flag. Parentheses after it describe right context.
 
 The grammar recognizes the structure. Binding checks names, types, reachability and the [semantic restrictions below](#use-each-construct). For example, `@@!;` parses as a gap rule but has no context and is rejected. A grammar for `Printer.txt` cannot decide by itself whether `JValue` exists in the target parser.
 
 ## Use each construct
 
-[Entries](#export-entries-and-select-a-layout) · [Options and guards](#declare-options-guards-and-predicates) · [Indentation](#place-line-breaks-and-indentation) · [Tokens](#emit-tokens-and-separators) · [Lexical defaults](#set-lexical-defaults-and-override-one-gap) · [Operators](#space-operators-and-request-parentheses) · [Field redirection](#redirect-a-field-and-prefer-a-spelling) · [Desugaring](#follow-an-expansion-before-choosing-a-rule) · [Overrides](#delegate-output-to-c)
+[Entries](#export-entries-and-select-a-layout) · [Common blocks](#run-the-common-block-before-testing-guards) · [Options and guards](#declare-options-guards-and-predicates) · [Indentation](#place-line-breaks-and-indentation) · [Tokens](#emit-tokens-and-separators) · [Lexical defaults](#set-lexical-defaults-and-override-one-gap) · [Operators](#space-operators-and-request-parentheses) · [Field redirection](#redirect-a-field-and-prefer-a-spelling) · [Desugaring](#follow-an-expansion-before-choosing-a-rule) · [Overrides](#delegate-output-to-c)
 
 ### Export entries and select a layout
 
 Replace the one-line JSON printer with this `Printer.txt`. It breaks nonempty arrays across lines on request. The rules for object fields stay unchanged.
 
 ```text
-enum ArrayLayout { Inline, Expanded, }
-
 @format JsonFormatting
 {
-    var arrays : ArrayLayout = Inline;
+    var expandArrays : bool = false;
     var indentation : string = "  ";
     var spaceAfterComma : bool = true;
 
@@ -468,24 +474,28 @@ enum ArrayLayout { Inline, Expanded, }
 
 @predicate IsEmpty;
 
-@printer JValue
+@public @printer JValue;
+
+@printer JArray
 {
     newline "\r\n";
     indent indentation if multiline;
+    multiline = expandArrays;
+    commaSpace = spaceAfterComma;
 }
-
-@printer JArray
-    arrays == Inline || IsEmpty
-    {
-        multiline = false,
-        commaSpace = spaceAfterComma,
-    }
-    else
-    {
-        multiline = true,
-        commaSpace = false,
-    }
+multiline && IsEmpty
+{
+    multiline = false;
+}
+multiline
+{
+    commaSpace = false;
+}
 ```
+
+`@public @printer JValue;` generates `WriteJValue` and the code for its reachable rules. A printing entry must produce a node. A partial rule only writes to its caller. `@printer JArray` configures every call to `JArray`, including nested arrays, without exporting `WriteJArray`. Add `@public` before that declaration to expose `WriteJArray` too. The modifier applies to every rule in a comma-separated list and leaves the layout unchanged.
+
+The first block runs on every array. **Guards see the values just assigned by this block.** When `expandArrays` is false, both guards fail without calling `IsEmpty`. When it is true, an empty array takes the first branch and stays on one line. A nonempty array takes the second branch and drops the space after each comma because a line break follows.
 
 Change only `JArray` in `Syntax.txt`.
 
@@ -497,7 +507,7 @@ JArray
     ;
 ```
 
-The [C++ implementation of `IsEmpty`](#implement-a-predicate) checks `items.Count()`. With the defaults, `[1,[],[2,3]]` becomes `[1, [], [2, 3]]`. Set `arrays` to `Expanded` for this output.
+The [C++ implementation of `IsEmpty`](#implement-a-predicate) checks `items.Count()`. With the defaults, `[1,[],[2,3]]` becomes `[1, [], [2, 3]]`. Set `expandArrays` to `true` for this output.
 
 ```json
 [
@@ -510,25 +520,58 @@ The [C++ implementation of `IsEmpty`](#implement-a-predicate) checks `items.Coun
 ]
 ```
 
-`@printer JValue { ... }` exports a printing entry and requests code for its reachable rules. Entries must produce nodes. A partial rule only writes to its caller. List several entries with commas to share the same directives. `@printer JArray` followed by guards controls calls to `JArray` wherever it occurs. The [full JSON example](Examples.md#choosing-a-layout) applies one set of guards to both `JObject` and `JArray`.
+The empty child temporarily sets `multiline` to false. Its caller recovers `multiline = true` before printing the next comma and line break. The [full JSON example](Examples.md#choosing-a-layout) shares a common block and a guard between `JObject` and `JArray`.
+
+### Run the common block before testing guards
+
+A layout can have a common block alone, guarded blocks alone or both. End every assignment and directive with `;`. A block can mix assignments with `newline`, `indent`, `infix` and `wrap`. Keep [`use` and `prefer`](#redirect-a-field-and-prefer-a-spelling) in the common block so the compiler can determine the field mapping and spelling preferences for that rule without evaluating guards.
+
+1. Inherit the caller's formatting. At the root, start with the caller's options and the declared defaults of the internal fields.
+2. Execute the common block in source order if present.
+3. Test the guards in order. Run only the first matching block, or the final `else` if none match. Without a match or an `else`, keep the settings from step 2.
+4. Print with the resulting settings. Children inherit them. Restore the caller's settings on return.
+
+For example, replace both printer declarations above with the following to let the calling rule `JValue` decide whether a nonempty array spans lines.
+
+```text
+@public @printer JValue
+{
+    multiline = expandArrays;
+}
+
+@printer JArray
+{
+    indent indentation if multiline;
+}
+multiline && !IsEmpty
+{
+    commaSpace = false;
+}
+else
+{
+    multiline = false;
+    commaSpace = spaceAfterComma;
+}
+```
+
+Leaving `multiline` untouched in the `JArray` common block preserves the parent's decision. Assigning `multiline = false;` there would make the subsequent guard always fail. That is legal and needs no special diagnostic.
 
 ### Declare options, guards and predicates
 
 - `enum` defines the possible values of a setting. `@format Name { ... }` defines the formatter. Each `var` has a type and a default. Use `bool`, `string` or a declared enum. Public fields are read-only during printing.
-- `@internal var` supplies a private value with a root default. On entry to a rule, inherit the caller's values. Evaluate guards in order, apply the first matching block and skip the rest. An optional last `else` handles the remaining cases. Unassigned fields retain their inherited values. Pop the local values on return.
-- A block assigns literals or compatible field values to internal fields. In the example, `commaSpace` can change at every array while `spaceAfterComma` stays fixed. The empty child `[]` temporarily sets `multiline` to false. The next item still starts on a new line.
-- A guard tests a boolean field, a declared predicate or an enum comparison such as `arrays == Inline`. Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right. In inline mode the example never calls `IsEmpty`.
+- Only `@internal var` fields can be assigned in a block. Assign a literal or copy a compatible field. A branch can override a value set in the common block. The public `spaceAfterComma` stays fixed while `commaSpace` can change at every array.
+- A guard tests a boolean field, a declared predicate or an enum comparison such as [`multilineOption == Auto`](Examples.md#choosing-a-layout). Group with parentheses. Negation binds more tightly than `&&`, which binds more tightly than `||`. Both binary operators short-circuit from left to right.
 - `@predicate Name;` asks the application to inspect the current node. Use the name without arguments. Keep the test deterministic and free of output or side effects. The compiler resolves the member's node type from all uses and rejects unknown or conflicting names.
 
 ### Place line breaks and indentation
 
-`newline` sets the line ending. `indent` supplies one unit as a string literal or a string field. The defaults are CRLF and four spaces. The optional `if` names the default boolean flag for all three hints. Without `if` the hints run unconditionally. A flag on an individual hint replaces the default. The line ending and each nonempty unit used for indentation must be valid discarded whitespace in the target language.
+`newline` sets the line ending. `indent` supplies one unit as a string literal or a string field. The defaults are CRLF and four spaces. The optional `if` names the default boolean flag for all three hints. The hint reads the flag when it runs, so `indent indentation if multiline;` can precede the assignment to `multiline`. Without `if` the hints run unconditionally. A flag on an individual hint replaces the default. The line ending and each nonempty unit used for indentation must be valid discarded whitespace in the target language.
 
 | Hint | Change in depth | Characters written |
 | --- | --- | --- |
-| `@indent_push` | Add one | None |
-| `@indent_pop` | Subtract one | None |
-| `@indent` | None | Line ending, caller's base indentation, then one unit per active level |
+| `@indent_push` | Save the current unit as a new level | None |
+| `@indent_pop` | Remove the last saved unit | None |
+| `@indent` | None | Current line ending, caller's base indentation, then the saved units from outermost to innermost |
 
 In `JArray` the comma belongs to the separator. The next item's `@indent` runs after that comma. `@indent_pop @indent` puts the closing bracket at the previous depth. An independent `@indent` works at depth zero. Several consecutive pops followed by a single `@indent` produce just one line break.
 
@@ -583,7 +626,7 @@ The final lexer check also runs after `@@!`. For example, joining `var` and `x` 
 ### Space operators and request parentheses
 
 ```text
-@printer QueryRoot
+@public @printer QueryRoot
 {
     infix SetQuery @@" ";
     wrap SetQuery;
@@ -597,7 +640,9 @@ For the [InstanceQuery grammar](Examples.md#instancequery), these lines print `(
 ### Redirect a field and prefer a spelling
 
 ```text
-@printer XDocument, XInstruction, XSubNode
+@public @printer XDocument, XInstruction, XSubNode;
+
+@printer XElement
 {
     use Element.name for Element.closingName;
     prefer Element "/>";
@@ -618,7 +663,7 @@ For the [InstanceQuery grammar](Examples.md#instancequery), these lines print `(
 @desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 ```
 
-`@desugar` applies to the class and its subclasses. The application supplies the fields. The visitor follows them recursively in the inherited formatting scope before choosing a clause, evaluating the node's own guards or calling its override. Omit the boolean flag for unconditional expansion. A disabled declaration, null pointer or empty array leaves the original node in place.
+`@desugar` applies to the class and its subclasses. The application supplies the fields. The visitor follows them recursively in the inherited formatting scope before running the rule's common block, testing guards, choosing a clause or calling an override. Omit the boolean flag for unconditional expansion. A disabled declaration, null pointer or empty array leaves the original node in place.
 
 - **Pointer.** Keep the requested rule and surrounding context. In `a & $"hi $(name)"`, the format string fits directly. If the analyzer expands it to `"hi " & name`, the right operand requires `a & ("hi " & name)`. A function body can similarly switch from the coroutine-provider arm to the block arm. A caller explicitly requiring `_CoProvider` alone cannot accept a block.
 - **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In `{_Declaration:declarations} [_StateMachine:declarations]` all three can now go to the repetition. The optional suffix disappears. The parent supplies separators, indentation and item order.
@@ -797,11 +842,9 @@ The generated formatter has the name from `@format Name { ... }`. Without an opt
 Here is the relevant public surface for [the array example](#export-entries-and-select-a-layout), inside `vl::glr::json::printer`. The declaration omits implementation details.
 
 ```cpp
-enum class ArrayLayout { Inline, Expanded };
-
 struct JsonFormatting
 {
-    ArrayLayout arrays = ArrayLayout::Inline;
+    bool expandArrays = false;
     vl::WString indentation = L"  ";
     bool spaceAfterComma = true;
 };
@@ -840,7 +883,7 @@ void PrintArrays(vl::glr::ParsingWriter& writer)
 {
     auto root = vl::glr::json::Parser().ParseJRoot(L"[1,[],[2,3]]");
     JsonFormatting formatter;
-    formatter.arrays = ArrayLayout::Expanded;
+    formatter.expandArrays = true;
     ArrayPrinter printer;
     printer.WriteJValue(root, writer, formatter);
 }
@@ -864,7 +907,7 @@ class PairPrinter : public ArrayPrinter
 protected:
     void FormatArrayItems(const JsonFormatting& formatter, vl::Ptr<JsonArray> node) override
     {
-        if (formatter.arrays == ArrayLayout::Inline || node->items.Count() == 0)
+        if (!formatter.expandArrays || node->items.Count() == 0)
         {
             FormatArrayItemsDefault(node);
             return;

@@ -7,7 +7,7 @@ This is an alternative to the [Mini Haskell examples](../ToString/Examples.md). 
 The smallest printer that accepts every JSON value, including a single number, is
 
 ```text
-@printer JValue;
+@public @printer JValue;
 ```
 
 The [grammar](../../../Source/Json/Syntax/Syntax.txt) already supplies the brackets, commas, child order and literal spellings. Use `JValue` as the entry because `JsonPrint` accepts scalars as well as the objects and arrays accepted by `JRoot`.
@@ -38,30 +38,25 @@ enum MultilineOption
 @predicate IsEmpty;
 @predicate IsCompact;
 
-@printer JValue
+@public @printer JValue;
+
+@printer JObject, JArray
 {
     newline "\r\n";
     indent indentation if multiline;
+    multiline = false;
+    commaSpace = spaceAfterComma;
 }
-
-@printer JObject, JArray
-    multilineOption == SingleLine
-    || IsEmpty
-    || (multilineOption == Auto && IsCompact)
-    {
-        multiline = false,
-        commaSpace = spaceAfterComma,
-    }
-    else
-    {
-        multiline = true,
-        commaSpace = false,
-    }
+!IsEmpty && (multilineOption == MultiLine || (multilineOption == Auto && !IsCompact))
+{
+    multiline = true;
+    commaSpace = false;
+}
 ```
 
-The caller chooses the four public options. The `JValue` entry specifies CRLF as the line ending and the caller's `indentation` string as one level of indentation. The `if multiline` condition applies to all three indentation hints in the grammar.
+Only `JValue` has `@public`, so the visitor exposes `WriteJValue`. Each call to `JObject` or `JArray` inherits the caller's formatting and runs the first, unconditional block. This common block sets CRLF and the indentation unit, then starts the container on one line with the caller's preferred comma spacing.
 
-Each invocation of `JObject` or `JArray` chooses its own `multiline` and `commaSpace`. Both are private to the printer. An outer object can turn off its comma spaces without changing the caller's `spaceAfterComma` preference for an inner array.
+The printer tests the guard **after** the common block. A match turns on line breaks and turns off comma spaces. Otherwise the common settings stand. Each indentation hint reads `multiline` when it runs, so the guarded block can enable all three hints even though `indent` appears earlier. The two private fields return to their previous values when the call finishes.
 
 `@predicate` declares a boolean member of the [generated printer visitor](Generation.md#the-generated-printer-visitor). Use its name directly in a condition. Override `IsEmpty` to test the current container. Override `IsCompact` to test whether every immediate item or field value is a scalar or an empty container. It can reuse [`JsonIsCompactVisitor`](../../../Source/Json/GlrJson.cpp). Only a nonempty container in `Auto` mode needs that test.
 
@@ -116,7 +111,7 @@ With the defaults the output is `{"a":[1,2],"b":[3,{"x":4,"y":5}],"c":[]}`. With
 }
 ```
 
-The [formatting stack](Generation.md#formatting-scope) restores the outer decision as soon as a child returns. The object inside `b` fits on one line but its presence makes `b` multiline.
+The array in `a` inherits `multiline = true` from the outer object. Its common block resets that field to `false`, and the guard fails because the array is compact. The [formatting stack](Generation.md#formatting-scope) restores the outer decision as soon as the array returns. The object inside `b` fits on one line but its presence makes `b` multiline.
 
 | Active scope | `multiline` | `commaSpace` | Indent depth |
 | --- | --- | --- | --- |
@@ -136,18 +131,24 @@ The [two `JsonPrint` overloads](Specification.md#provide-both-public-writer-over
 These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every concrete `XmlNode` accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions.
 
 ```text
-@printer XDocument, XInstruction, XSubNode
+@public @printer XDocument, XInstruction, XSubNode;
+
+@printer XElement
 {
     use Element.name for Element.closingName;
     prefer Element "/>";
 }
+```
 
+In `Syntax.txt`, add the leading space to each attribute.
+
+```text
 XAttribute
     ::= @@" " NAME:name "=" ATTVALUE:value as Attribute
     ;
 ```
 
-`use` makes the opening name the source of both spellings. A stale or missing `closingName` no longer influences the branch choice. When there are children, only the long form can consume them. With no children both forms work and `prefer` selects the short one.
+Put `use` and `prefer` in the common block of `XElement` so the compiler can account for them when choosing a production. `use` makes the opening name the source of both spellings. A stale or missing `closingName` no longer influences the branch choice. When there are children, only the long form can consume them. With no children both forms work and `prefer` selects the short one.
 
 | Operation | Text |
 | --- | --- |
@@ -162,10 +163,10 @@ Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWrite
 
 ## InstanceQuery
 
-The [GacUI query printer](Facts.md#instancequery) surrounds every set operation with parentheses and spaces its operator. The following declaration reproduces that style.
+The [GacUI query printer](Facts.md#instancequery) surrounds every set operation with parentheses and spaces its operator. The following declarations reproduce that style.
 
 ```text
-@printer QueryRoot
+@public @printer QueryRoot
 {
     infix SetQuery @@" ";
     wrap SetQuery;
@@ -209,7 +210,7 @@ These excerpts illustrate expression and statement layout for [Workflow](Facts.m
     "if" @@" " "(";
 }
 
-@printer _Expression, _Statement
+@public @printer _Expression, _Statement
 {
     newline "\r\n";
     indent "    ";

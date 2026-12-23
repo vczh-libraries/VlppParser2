@@ -4,9 +4,15 @@ Start with the [printer definitions](Examples.md). The generator follows the gra
 
 ## Entry rules
 
-`@printer JValue;` exposes a printing entry for the inferred AST type of `JValue` and requests implementations of its reachable rules. A declaration can name several entries and include directives in braces. The [XML example](Examples.md#xml) uses three entries and two directives. A parser with no printer declaration keeps its current API.
+`@public @printer JValue;` requests a public `WriteJValue` method and implementations of the rules reachable from `JValue`. Printing and parsing have independent roots. JSON parses from `JRoot` and prints from `JValue` so the printer can accept a scalar. A parser with no printer definition keeps its current API.
 
 Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
+
+## Rule layouts
+
+`@printer` names one or more syntax rules. Prefix it with `@public` to export every listed rule. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
+
+Write an unconditional common block, a sequence of guarded blocks, or both. A final `else` requires at least one guard. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
 
 | Directive | Meaning |
 | --- | --- |
@@ -18,7 +24,7 @@ Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. 
 | `use Element.name for Element.closingName;` | Read the first field wherever the second is requested. Ignore the second as evidence for choosing a branch. Both fields must be compatible tokens or members of the same enum type. |
 | `prefer Element "/>";` | Resolve a tie in favor of the alternative containing this literal. |
 
-A rule name followed by a sequence of guarded assignments has a different purpose. It selects formatting for each invocation of that rule, including recursive calls. For example, the [JSON printer](Examples.md#choosing-a-layout) exposes `JValue` and selects formatting at `JObject` and `JArray`.
+`use` and `prefer` affect [syntax selection](#choosing-an-output). Bind them statically in the common block and reject either directive in a guarded block or an `else`. The remaining directives can appear alongside assignments in any block. A branch can replace the common settings for the current invocation. Include the active `wrap` and `infix` settings when checking visible tokens and grouping.
 
 ## Declared predicates
 
@@ -29,13 +35,19 @@ Declare each application-defined boolean test once. At every use site the predic
 @predicate IsCompact;
 
 @printer JObject, JArray
-    multilineOption == SingleLine || IsEmpty { multiline = false, commaSpace = spaceAfterComma }
-    multilineOption == MultiLine            { multiline = true,  commaSpace = false }
-    IsCompact                               { multiline = false, commaSpace = spaceAfterComma }
-    else                                    { multiline = true,  commaSpace = false }
+{
+    newline "\r\n";
+    indent indentation if multiline;
+    multiline = false;
+    commaSpace = spaceAfterComma;
+}
+multilineOption == SingleLine || IsEmpty {}
+multilineOption == MultiLine            { multiline = true; commaSpace = false; }
+IsCompact                               {}
+else                                    { multiline = true; commaSpace = false; }
 ```
 
-This is the longer, equivalent form of the JSON example. The first matching branch wins. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
+This version of the [JSON layout](Examples.md#choosing-a-layout) spells out the cases in order. An empty matching block keeps the common settings and ends the search. An empty container stays inline even under `MultiLine`. Only a nonempty container in `Auto` reaches `IsCompact`.
 
 A predicate tests the current AST node and can consult the formatting options. It returns `bool` and emits no text. For instance, `wrap BinaryExpression if NeedParentheses;` uses the [Workflow predicate](Examples.md#workflow) to request an extra pair of parentheses. A false result always leaves required grouping intact.
 
@@ -45,10 +57,15 @@ ParserGen resolves predicate names from declarations and rejects unknown or ambi
 
 `@format Name { ... }` declares the printer's options. The braces distinguish an options type from a [format override](#custom-printing) such as `@format Module;`. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
 
-1. On entry to a rule, inherit the current formatting values. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
-2. Test the rule's guards in source order against the inherited values and the resulting node. Apply the first matching set of assignments to the local `@internal` fields. A final `else` supplies a fallback. Unassigned fields keep their inherited values.
-3. Emit the selected clause. Child calls inherit this local formatting and may make their own decisions.
-4. On return, restore the caller's values before printing any following separator, sibling or closing delimiter.
+1. Inherit the caller's fields and directives. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
+2. Run the rule's common block in source order. Assignments take effect immediately. A rule that needs a value from its parent can simply leave the field untouched.
+3. Test guards in order against the updated fields and the resulting node. Apply the first matching block. If none matches, apply the fallback when present. Missing blocks have no effect.
+4. Select and emit the clause with the resulting settings. Child calls inherit them and can make their own decisions.
+5. On return, restore the caller's fields and directives before printing a separator, sibling or closing delimiter.
+
+The common block and the selected branch share **one scope**. A branch may override any local setting from the common block. If the common block sets `multiline = false;`, a subsequent `multiline` guard fails even when the caller passed down `true`. See [both ways to control a nested array](Specification.md#run-the-common-block-before-testing-guards).
+
+The evaluator can treat a missing branch list as an empty search. Even a manually constructed `Layout` with no branches and a fallback would then run the common block followed by the fallback, exactly as if their statements formed one block. The source grammar excludes this redundant spelling.
 
 The recursive calls form a stack. In the [nested JSON example](Examples.md#nested-containers), the array in field `a` temporarily changes `multiline` from true to false and `commaSpace` from false to true. When it returns, the comma after the array belongs to the outer object again. The public `spaceAfterComma` option remains true throughout.
 
@@ -100,7 +117,7 @@ Keep multiple explicit hints in execution order. The [lexer safety check](#outpu
 
 ## Layout in syntax
 
-The printer definition supplies the line ending and indentation unit once for its entries and all reachable rules. The syntax marks where to change depth and where to write whitespace. A child starts at the depth of its call site.
+The current layout supplies the line ending and indentation unit. The syntax marks where to change depth and where to write whitespace. A child inherits the indentation already in effect at its call site.
 
 | Hint | Effect when enabled |
 | --- | --- |
@@ -109,9 +126,11 @@ The printer definition supplies the line ending and indentation unit once for it
 | `@@!` | Suppress [lexical formatting](#local-overrides) at this position. Write nothing. |
 | `@@"(" _Type:returnType @@")"` | Always put the return type in parentheses. |
 | `@@"("(flag) _Type:returnType @@")"(flag)` | Add those parentheses when `flag` is true. Always print the type. |
-| `@indent_push` | Increase the depth by one without writing text. |
-| `@indent_pop` | Decrease the depth by one without writing text. |
-| `@indent` | Emit the configured line ending, the caller's base indentation and one indentation unit per active level. Leave the depth unchanged. |
+| `@indent_push` | Push the current indentation unit without writing text. |
+| `@indent_pop` | Pop the last unit without writing text. |
+| `@indent` | Emit the current line ending, the caller's base indentation and all saved units in push order. Leave the depth unchanged. |
+
+Each enabled push saves its own unit. If an object pushes two spaces and its child array pushes four, the array items start six spaces in. Popping the array's unit puts the closing bracket back at two spaces, even while the array's layout is still active.
 
 Each indentation hint can supply its own condition in parentheses. An explicit condition replaces the default. A bare hint uses the `if` condition on `indent`, or `true` when the directive omits `if`. Resolve the names in the current [formatting scope](#formatting-scope). A false condition skips only that hint. The default on `indent` applies only to the three indentation hints.
 

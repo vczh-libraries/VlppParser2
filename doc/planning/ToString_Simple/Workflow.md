@@ -63,7 +63,7 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
     ("$goto_state" | "$push_state" | "$state_input" | "$state" | "$interface") @@" ";
 }
 
-@printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module
+@public @printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module
 {
     newline "\r\n";
     indent "    ";
@@ -78,6 +78,8 @@ The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. I
     use RangeExpression.beginBoundary for RangeExpression.endBoundary;
 }
 ```
+
+`@public` exports a printing method for each of the six rules. They share one unconditional `@printer` block. Each invocation applies these settings to its subtree and restores the caller's settings on return. Both `prefer` and `use` belong in this common block.
 
 `NeedParentheses` tests `fullParentheses` and excludes `Index`. The single `infix` directive spaces all 21 ordinary binary operators. Indexing uses brackets and keeps its original spacing. The grammar supplies parentheses required by operand position even with `fullParentheses` off.
 
