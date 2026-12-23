@@ -6,7 +6,7 @@ Start with the [printer definitions](Examples.md). The generator follows the gra
 
 `@printer JValue;` exposes a printing entry for the inferred AST type of `JValue` and requests implementations of its reachable rules. A declaration can name several entries and include directives in braces. The [XML example](Examples.md#xml) uses three entries and two directives. A parser with no printer declaration keeps its current API.
 
-For disjoint entry results, also generate a common dispatch entry over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
+Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
 
 | Directive | Meaning |
 | --- | --- |
@@ -232,18 +232,22 @@ The same [context check for a preferred optional](Algorithm.md#dangling-else-wit
 
 Each `@format` declaration ending in `;` asks for one application override. The selector determines the C++ member name and argument type.
 
-- `@format Class;` delegates the node's output to `FormatClass`. It covers derived nodes. The visitor still owns the incoming rule, indentation, formatting scope and node range.
+- `@format Class;` delegates the node's output to `FormatClass`. It covers derived nodes. The visitor retains the incoming rule, indentation and formatting scope, and places the writer's node markers around the override.
 - `@format Class.field;` delegates the repetition for that array to `FormatClassField`. Pass the owning node so the application can inspect siblings or consult a side table. The containing clause retains its other tokens and hints. For example, [`@format Array.items;`](Examples.md#a-layout-decision-that-requires-c) leaves both brackets to `JArray`.
 
 Resolve selectors against the effective node after `@desugar`. Diagnose ambiguous overrides, collisions in generated names and fields that cannot identify a repetition. One choice such as the [split across two loops](Algorithm.md#several-safe-spellings) can require a whole-node override.
 
 ### The generated printer visitor
 
-The application derives from [`printer::PrinterVisitor`](Specification.md#include-the-visitor-and-choose-an-entry) and implements its pure virtual members. The following excerpts are in `vl::workflow::printer`. They show two declarations from the [Workflow printer](Workflow.md#printertxt) and the protected helpers available to the implementation.
+The application derives from [`printer::PrinterVisitor`](Specification.md#include-the-visitor-and-choose-an-entry) and implements its pure virtual members. The following excerpts are in `vl::workflow::printer`. They show the [module entry](Workflow.md#wfprint-overloads), two abstract members and the protected helpers available to the implementation.
 
 ```cpp
 class PrinterVisitor
 {
+public:
+    void Write_Module(Ptr<WfModule> node, glr::ParsingWriter& writer,
+        const WfFormatting& formatter = {}, const WString& baseIndentation = {});
+
 protected:
     virtual bool NeedParentheses(const WfFormatting& formatter, Ptr<WfBinaryExpression> node) = 0;
     virtual void FormatModule(const WfFormatting& formatter, Ptr<WfModule> node) = 0;
@@ -278,7 +282,7 @@ protected:
 };
 ```
 
-`CanUseModuleLayout` and `WriteHeaderAndImports` belong to the application. The read-only formatter exposes the public options. The visitor supplies the active writer, base indentation, token and layout operations, range tracking and generated rule calls. The [JSON example](Examples.md#a-layout-decision-that-requires-c) shows a complete repetition override.
+`CanUseModuleLayout` and `WriteHeaderAndImports` belong to the application. The read-only formatter exposes the public options. The visitor supplies the base indentation, token and layout operations and generated rule calls. Use these operations in overrides so that all text and markers reach the same `ParsingWriter` in order, including when a token boundary is still pending. The [JSON example](Examples.md#a-layout-decision-that-requires-c) shows a complete repetition override.
 
 The owner pointer still refers to the original AST. Use a protected list helper such as `PrintModuleDeclarations` to consume the effective sequence after splicing. For custom layout the visitor also exposes the selected item plans with their origins and a way to emit each item using its selected rule. This lets an override control gaps without walking the unexpanded array, losing range events or expanding an item twice.
 
@@ -290,21 +294,41 @@ Keep the existing AST `Accept` and `Visit` signatures. The printer can hold the 
 
 ## Preparing the AST
 
-Keep the [two directions](Facts.md#escaped-fields) explicit. The public parse wrapper decodes `fieldRaw` into `field`. Before printing, the API maintainer runs a handwritten visitor in the opposite direction. It encodes the current `field.value` into a complete `fieldRaw.value`, including quotes or delimiters, on every print. The generated printer only reads that spelling. Neither generated entry invokes a conversion visitor.
+Both [conversion visitors](Facts.md#escaped-fields) operate in place. The public parse wrapper unescapes `fieldRaw` into `field` on the newly parsed node. Before each print, the public print wrapper escapes the current `field.value` into a complete `fieldRaw.value` on that same node, including quotes or delimiters. The generated printer reads that spelling verbatim. Neither generated entry invokes a conversion visitor.
 
 For example, the API prepares JSON string values and keys with `JsonEscapeString` and double quotes. It prepares XML attribute values with `XmlEscapeValue` and double quotes, text with `XmlEscapeValue` alone and the two delimited bodies with `XmlEscapeCData` and `XmlEscapeComment`. The raw spelling can be a fragment containing several lexer tokens. Empty decoded data is valid.
 
-Prepare the raw fields of any replacement subtree that can be printed as well as the original spelling used on fallback. If the public API must preserve source spellings, prepare a working copy or temporarily save and restore the raw values. A working copy needs a mapping back to the caller's objects for range reporting and for overrides keyed by node identity, such as `FormatArrayItems`. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep the original child spans within that run when recording ranges.
+The [public wrappers](Specification.md#provide-both-public-writer-overloads) share one path. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates to the `ParsingWriter&` overload. The latter scopes the escape visitor around the generated call on the original nodes, including any replacement subtrees. A caller-supplied writer passes through unchanged. Child calls reuse the same prepared tree. The string-returning APIs collect the text through the plain overload.
+
+Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Save and restore only `fieldRaw.value`, including on exceptional exit. Restoring a whole token would undo a range update. The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep each original child's markers within that run.
 
 ## Output and positions
 
-Use one output session per print. Every generated call and C++ hook appends to it. Once [lexical formatting](#lexical-formatting) has decided a gap, buffer the intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
+Use one output session per print. Every generated call and C++ override appends to it. Once [lexical formatting](#lexical-formatting) has decided a gap, buffer the intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
 
 If a retained token would change, try a separating space validated as one discarded token, or a fixed discarded spelling provided by the grammar. Recheck the affected suffix. Report a conflict if no legal separator works. Preserve the interior of prepared fragments.
 
-With `updateRanges` off, leave original positions alone. With it on, commit node and token `codeRange` values against the final characters, including inserted separators, indentation and the configured line endings. Queue range markers alongside pending text. A later space belongs **between** tokens. Mark a node once across reuse and grouping, including its parentheses. Use inclusive ends and the caller's `codeIndex`. Keep token kind and input token index separate from the new output positions.
+Queue range markers alongside pending text. A later space belongs **between** tokens. When the characters are final, replay every marker as a call on the supplied `ParsingWriter`. Extend the node overloads `BeforePrint(ParsingAstBase*)` and `AfterPrint(ParsingAstBase*)` with corresponding `ParsingToken&` overloads. For example, the committed operations for a JSON string are the same in every [writer mode](Specification.md#record-output-positions).
 
-For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range. Multiple occurrences of a shared node need a recorder that accepts each occurrence if the caller wants all of them. An AST member alone can hold only one range.
+```cpp
+writer.BeforePrint(node.Obj());
+writer.BeforePrint(node->content);
+writer.BeforePrint(node->contentRaw);
+writer.WriteString(node->contentRaw.value);
+writer.AfterPrint(node->contentRaw);
+writer.AfterPrint(node->content);
+writer.AfterPrint(node.Obj());
+```
+
+The generated code never checks `updateRanges` or the recorder. Fixed punctuation and layout also pass through the writer so they advance its position even without a stored token. Flush all pending text and markers before returning to the wrapper. A subsequent call on the same writer continues at that position.
+
+The writer owns the following decisions.
+
+1. Track characters when `updateRanges` is true (the default) or a node recorder is present. Only the writer can skip range bookkeeping when both are absent. Always forward the text.
+2. Match each closing marker to its opening position. Use the final characters, inclusive ends and the writer's `codeIndex`. Notify the node recorder before replacing the node's previous range, so [`ParsingOriginalLocationRecorder`](Facts.md#positions) can read it. Token markers require no recorder callback.
+3. With updates enabled, assign the completed range to the node or token. With updates disabled, leave both untouched. Preserve token kind and input token index in either case. A shared node retains the last range written. A recorder can collect every occurrence.
+
+Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
 
 For example, printing `{"k": 1}` puts the key at indices 1–3 and the number at 6. Turning off the colon space moves the number to 5. Toggling range updates alone must leave the text identical. Preserve the existing [Workflow node recorder](Facts.md#positions) even when the caller chooses to keep original AST ranges.
 

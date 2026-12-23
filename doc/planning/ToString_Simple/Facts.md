@@ -6,7 +6,7 @@ These observations describe the current C++ implementations. The [printer declar
 
 The [generated API](../../../.github/KnowledgeBase/KB_VlppParser2_GeneratedApis.md#raw-and-processed-tokens) for `@escaping var field : token;` exposes two `vl::glr::ParsingToken` members for one grammar field. The assembler fills `fieldRaw`. The handwritten parse wrapper copies it to `field` and decodes the spelling. Before printing, an escape visitor encodes the current processed value into `fieldRaw.value`. The output visitor writes that spelling verbatim.
 
-JSON and XML prepare a private copy in the escape visitor. Workflow's `ParsingWriter` records positions against the caller's nodes, so `WorkflowEscapeVisitor` temporarily replaces the spellings on those nodes and restores them when the call ends.
+Workflow's `ParsingWriter` records positions against the caller's nodes. `WorkflowEscapeVisitor` temporarily replaces raw spellings on those nodes and restores them when the call ends. The [printer contract](Specification.md#prepare-escaped-fields) uses in-place traversal in both directions for JSON, XML and Workflow so the same objects reach the writer.
 
 In [`<VlppParser2 repo>/Source/AstBase.h`](../../../Source/AstBase.h), the boolean conversion of a token tests the length of its value. An empty decoded JSON string or XML attribute is valid. An edited or programmatically constructed node may have a stale or missing raw token.
 
@@ -119,6 +119,8 @@ After the grammar fixes, all three parsers agreed on all 6,439 inputs. A second 
 
 ## Positions
 
-[`vl::glr::ParsingWriter`](../../../Source/AstPrint.h) uses paired `BeforePrint` and `AfterPrint` calls. Its [implementation](../../../Source/AstPrint.cpp) tracks the first and last character, including the last character in the range. The existing recorder interface receives AST nodes. A token has its own `codeRange` but does not have a corresponding recorder callback.
+[`vl::glr::ParsingWriter`](../../../Source/AstPrint.h) derives from `vl::stream::TextWriter`. Its current constructor takes a writer, an optional node recorder and a code index. Its [implementation](../../../Source/AstPrint.cpp) skips position tracking without a recorder. When a recorder is present, `BeforePrint` and `AfterPrint` bracket each node and report its inclusive output range. `ParsingUpdateLocationRecorder` can write that range to the node. Tokens have a `codeRange` but the existing writer only has node markers.
 
-In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, the emitter uses `WfPrint` with both an original-location recorder and a generated-location recorder for debugger information. A string assembled separately for each subtree would lose the nested events unless it also preserved and translated their positions.
+In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, the emitter calls `WfPrint` with `ParsingWriter(streamWriter, recorderMultiple, index)`. `ParsingOriginalLocationRecorder` reads `node->codeRange` and substitutes the supplied code index. A second recorder stores the generated range. Both maps are keyed by the original node pointers. The emitter can therefore keep two sets of debugger positions without modifying its input tree.
+
+The [JSON](../../../Source/Json/GlrJson.h) and [XML](../../../Source/Xml/GlrXml.h) headers currently expose only `TextWriter&` for printing. Passing a derived writer through that interface alone provides no node or token markers. The [new overloads](Specification.md#provide-both-public-writer-overloads) and [Workflow adapter](Workflow.md#wfprint-overloads) describe the migration to writer-controlled range updates.

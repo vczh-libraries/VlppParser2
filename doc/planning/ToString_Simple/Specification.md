@@ -30,20 +30,23 @@ Put this one line in `Printer.txt`.
 @printer JValue;
 ```
 
-Run `GlrParserGen.exe Parser.xml` and compile the generated `Json_Printer.cpp` alongside the other generated files. With `Json` as the parser name and AST class prefix, the following code prints `[1.00,true]`.
+Run `GlrParserGen.exe Parser.xml` and compile the generated `Json_Printer.cpp` alongside the other generated files. With `Json` as the parser name and AST class prefix, the following code writes `[1.00,true]`.
 
 ```cpp
 #include "JsonParser.h"
 #include "Json_Printer.h"
 
-vl::WString Example()
+void Example(vl::stream::TextWriter& output)
 {
     vl::glr::json::Parser parser;
     auto root = parser.ParseJRoot(L"[ 1.00, true ]");
+    vl::glr::ParsingWriter writer(output);
     vl::glr::json::printer::PrinterVisitor printer;
-    return printer.ToStringJValue(root);
+    printer.WriteJValue(root, writer);
 }
 ```
+
+The generated visitor always takes a `vl::glr::ParsingWriter&`. Here `writer(output)` also updates the nodes and tokens to point into the new text. The number moves from index 2 to index 1. Use `writer(output, false)` to keep the input ranges. Both calls write identical text.
 
 `JRoot` parses objects and arrays. `JValue` also admits a single number, string or literal. You can expose it for printing without adding `@parser`. The grammar supplies both brackets and the comma. `Number.content` retains the spelling `1.00`. The enum value `True` supplies `true`. The input spaces were discarded.
 
@@ -58,9 +61,9 @@ Now parse `{"\u006b":"A\nB","clear":"x"}`. The first key decodes to `k` and its 
 | `JsonObjectField` | `nameRaw.value` is `"\u006b"` | `name.value` is `L"k"` |
 | `JsonString` | `contentRaw.value` is `"A\nB"` | `content.value` is `L"A\nB"` |
 
-The API maintainer supplies the conversion in C++. The built-in [`JsonParse` wrapper](../../../Source/Json/GlrJson.cpp#L298-L303) already runs [`JsonUnescapeVisitor`](../../../Source/Json/GlrJson.cpp#L18-L48). Its two overrides below handle keys and string values at any nesting depth.
+The API maintainer supplies the conversion in C++. The built-in [`JsonParse` wrapper](../../../Source/Json/GlrJson.cpp) runs `JsonUnescapeVisitor` on the tree returned by `ParseJRoot`. Its two overrides below decode keys and string values in place at any nesting depth.
 
-Add `#include "JsonAst_Traverse.h"` and `#include "JsonAst_Copy.h"` to the includes above. Place the following three snippets together in `namespace vl::glr::json::example`.
+Add `#include "JsonAst_Traverse.h"` to the includes above. Place the following three snippets together in `namespace vl::glr::json::example`.
 
 ```cpp
 class JsonUnescapeVisitor : public traverse_visitor::AstVisitor
@@ -101,48 +104,69 @@ Copying the token first preserves the source range, token kind and input index. 
 
 ### Escape the edited values before printing
 
-The built-in [`JsonEscapeVisitor`](../../../Source/Json/GlrJson.cpp#L54-L78) prepares a working copy in one pass. Each override first lets the generated copy visitor copy the node and its children. It then writes the opening quote, the output of [`JsonEscapeString`](../../../Source/AstBase.cpp#L169-L199) and the closing quote into the copy's raw field. The generated printer reads this complete `STRING` token verbatim and supplies the colon, commas and braces.
+Traverse the same tree in place before printing. For each key or string, write the opening quote, the output of [`JsonEscapeString`](../../../Source/AstBase.cpp#L169-L199) and the closing quote into the raw member's `value`. The generated printer reads this complete `STRING` token verbatim and supplies the colon, commas and braces.
 
 ```cpp
-class JsonEscapeVisitor : public copy_visitor::AstVisitor
+class JsonEscapeVisitor : public traverse_visitor::AstVisitor
 {
 protected:
-    WString Escape(const WString& text)
+    collections::List<collections::Pair<ParsingToken*, WString>> originals;
+
+    void Escape(ParsingToken& raw, const WString& text)
     {
-        return stream::GenerateToStream([&](stream::StreamWriter& writer)
+        auto spelling = stream::GenerateToStream([&](stream::StreamWriter& writer)
         {
             writer.WriteChar(L'"');
             JsonEscapeString(text, writer);
             writer.WriteChar(L'"');
         });
+        if (raw.value != spelling)
+        {
+            originals.Add({ &raw, raw.value });
+            raw.value = spelling;
+        }
     }
 
-    void Visit(JsonObjectField* node) override
+    void Traverse(JsonObjectField* node) override
     {
-        copy_visitor::AstVisitor::Visit(node);
-        result.Cast<JsonObjectField>()->nameRaw.value = Escape(node->name.value);
+        Escape(node->nameRaw, node->name.value);
     }
 
-    void Visit(JsonString* node) override
+    void Traverse(JsonString* node) override
     {
-        copy_visitor::AstVisitor::Visit(node);
-        result.Cast<JsonString>()->contentRaw.value = Escape(node->content.value);
+        Escape(node->contentRaw, node->content.value);
+    }
+
+public:
+    ~JsonEscapeVisitor()
+    {
+        for (auto&& [token, spelling] : originals)
+        {
+            token->value = spelling;
+        }
     }
 };
 ```
 
-Run this visitor on every print, even when the raw members already have values. They can still contain the spelling from before the edit. An empty decoded string must produce the two quotes in `""`.
+Run this visitor once per public print, even when the raw members already have values. They can still contain the spelling from before the edit. An empty decoded string must produce the two quotes in `""`. Keep the visitor alive through the last write. Restoring just `value` preserves any new `codeRange` on the same token.
 
 ### Parse, edit and print
 
-The wrapper below prepares a [working copy](../../../Source/Json/Generated/JsonAst_Copy.h) to preserve the caller's original tokens, as required by the [JSON editing example](../../../Test/UnitTest/BuiltInTest_Json/TestParser.cpp#L29-L48).
+Give the public wrapper two overloads. The `ParsingWriter&` overload prepares the tree and passes the writer through unchanged. The `TextWriter&` overload chooses the traditional text-only behavior and delegates. This example uses the one-line printer with its default formatting.
 
 ```cpp
-WString PrintJson(Ptr<JsonNode> root)
+void PrintJson(Ptr<JsonNode> root, ParsingWriter& writer)
 {
-    auto prepared = JsonEscapeVisitor().CopyNode(root.Obj());
+    JsonEscapeVisitor escape;
+    escape.InspectInto(root.Obj());
     printer::PrinterVisitor visitor;
-    return visitor.ToStringJValue(prepared);
+    visitor.WriteJValue(root, writer);
+}
+
+void PrintJson(Ptr<JsonNode> root, stream::TextWriter& output)
+{
+    ParsingWriter writer(output, false);
+    PrintJson(root, writer);
 }
 
 WString EditAndPrint()
@@ -156,7 +180,10 @@ WString EditAndPrint()
     first->name.value += L"1";
     first->value.Cast<JsonString>()->content.value += L"\t\"C\"";
     object->fields[1]->value.Cast<JsonString>()->content.value = L"";
-    return PrintJson(root);
+    return stream::GenerateToStream([&](stream::StreamWriter& output)
+    {
+        PrintJson(root, output);
+    });
 }
 ```
 
@@ -166,9 +193,14 @@ WString EditAndPrint()
 {"k1":"A\nB\t\"C\"","clear":""}
 ```
 
-The original `nameRaw.value` still contains `"\u006b"`. On the copy it contains `"k1"`. When using the [built-in JSON API](../../../Source/Json/GlrJson.h), call `JsonParse(input, parser)` in place of both `ParseJRoot` and the unescape pass.
+During output, `nameRaw.value` holds `"k1"`. On return it again holds `"\u006b"`, while `name.value` remains `k1`. The text-only call also preserves the input positions, as in the [JSON editing test](../../../Test/UnitTest/BuiltInTest_Json/TestParser.cpp#L29-L48). When using the [built-in JSON API](../../../Source/Json/GlrJson.h), call `JsonParse(input, parser)` in place of both `ParseJRoot` and the unescape pass.
 
-Range updates on a copy affect only the copy. If you need [output positions](#record-output-positions) on the original nodes, prepare them in place and restore their saved raw spellings afterwards.
+To [record output positions](#record-output-positions), replace `PrintJson(root, output);` inside the callback with these two lines. The key's `name.codeRange` and `nameRaw.codeRange` now both cover `"k1"` at indices 1 through 4, even after the original spelling is restored.
+
+```cpp
+ParsingWriter writer(output);
+PrintJson(root, writer);
+```
 
 ## What the two languages add
 
@@ -784,21 +816,11 @@ struct JsonFormatting
     bool spaceAfterComma = true;
 };
 
-struct PrintOptions
-{
-    vl::WString baseIndentation;
-    bool updateRanges = false;
-    vl::vint codeIndex = -1;
-    vl::Ptr<vl::glr::IParsingPrintNodeRecorder> recorder;
-};
-
 class PrinterVisitor
 {
 public:
-    void WriteJValue(vl::Ptr<JsonNode> node, vl::stream::TextWriter& writer,
-        const JsonFormatting& formatter = {}, const PrintOptions& options = {});
-    vl::WString ToStringJValue(vl::Ptr<JsonNode> node,
-        const JsonFormatting& formatter = {}, const PrintOptions& options = {});
+    void WriteJValue(vl::Ptr<JsonNode> node, vl::glr::ParsingWriter& writer,
+        const JsonFormatting& formatter = {}, const vl::WString& baseIndentation = {});
 
 protected:
     virtual bool IsEmpty(const JsonFormatting& formatter, vl::Ptr<JsonArray> node) = 0;
@@ -806,9 +828,9 @@ protected:
 };
 ```
 
-For every exported rule `R`, `WriteR` and `ToStringR` start a print with the inferred result type. Rule names retain leading underscores. For several entries with disjoint result classes and a common base, `Write` and `ToString` also dispatch on that base. For example, the three XML entries cover `XmlNode`. If two entries admit the same concrete class, call the desired rule explicitly.
+For every exported rule `R`, `WriteR` takes the inferred node type and a caller-owned `vl::glr::ParsingWriter&`. Rule names retain leading underscores, so `_Module` generates `Write_Module`. The last two arguments control layout. The writer owns the output position, code index, recorder and range policy. For disjoint entry results with a common base, `Write` also dispatches on that base with the same writer argument. For example, the three XML entries cover `XmlNode`. If two entries admit the same concrete class, call the desired rule explicitly.
 
-One public call owns a single output session. The visitor selects the plan before calling overrides that write text. Generated child calls continue in that session with the current writer, depth, formatting scope, pending tokens and range markers. The printer uses the core AST interfaces and works with optional AST utilities disabled. The AST's `Accept` and `Visit` signatures stay unchanged.
+The visitor selects the plan before calling overrides that write text. Child calls, default bodies and overrides continue with the same writer, depth, formatting scope, pending tokens and range markers. The entry flushes pending output before returning. Reusing the writer for another entry continues from its current position. The printer uses the core AST interfaces and works with optional AST utilities disabled. The AST's `Accept` and `Visit` signatures stay unchanged.
 
 ### Implement a predicate
 
@@ -824,13 +846,13 @@ protected:
     }
 };
 
-vl::WString PrintArrays()
+void PrintArrays(vl::glr::ParsingWriter& writer)
 {
     auto root = vl::glr::json::Parser().ParseJRoot(L"[1,[],[2,3]]");
     JsonFormatting formatter;
     formatter.arrays = ArrayLayout::Expanded;
     ArrayPrinter printer;
-    return printer.ToStringJValue(root, formatter);
+    printer.WriteJValue(root, writer, formatter);
 }
 ```
 
@@ -895,12 +917,63 @@ The JSON override can walk `items` directly because the example has no replaceme
 
 An [`@escaping var content : token;` field](../../../.github/KnowledgeBase/KB_VlppParser2_GeneratedApis.md#raw-and-processed-tokens) has two members. Your public parse wrapper decodes `contentRaw.value` into `content.value`. Your public print wrapper encodes the current value back into a complete `contentRaw.value` on every print. Neither generated entry runs these conversions automatically.
 
-For a JSON string, write the opening quote, call [`vl::glr::JsonEscapeString`](../../../Source/AstBase.h) on the processed text and write the closing quote. Prepare object keys the same way. An empty processed string still prints `""`. Prepare printable expansion subtrees as well. XML text can span several lexer tokens, so preserve the interior of the prepared fragment. Use a working copy or restore the raw values afterwards when the API must retain original spellings.
+Both visitors operate in place on the same nodes. The [scoped escape visitor](#escape-the-edited-values-before-printing) also prepares any printable expansion subtrees. Restore raw strings after the last write, leaving token metadata and updated positions intact. The recorder sees the caller's original node pointers. XML text can span several lexer tokens, so preserve the interior of the prepared fragment.
+
+### Provide both public writer overloads
+
+Keep the language-specific functions outside the generated visitor. The [JSON walkthrough](#parse-edit-and-print) shows the two overload bodies for a minimal grammar. These are the public signatures for the full [JSON](Examples.md#json) and [XML](Examples.md#xml) printers.
+
+```cpp
+namespace vl::glr::json
+{
+    void JsonPrint(Ptr<JsonNode> node, ParsingWriter& writer, JsonFormatting formatting = {});
+    void JsonPrint(Ptr<JsonNode> node, stream::TextWriter& writer, JsonFormatting formatting = {});
+    WString JsonToString(Ptr<JsonNode> node, JsonFormatting formatting = {});
+}
+
+namespace vl::glr::xml
+{
+    void XmlPrint(Ptr<XmlNode> node, ParsingWriter& writer);
+    void XmlPrint(Ptr<XmlNode> node, stream::TextWriter& writer);
+    void XmlPrintContent(Ptr<XmlElement> element, ParsingWriter& writer);
+    void XmlPrintContent(Ptr<XmlElement> element, stream::TextWriter& writer);
+    WString XmlToString(Ptr<XmlNode> node);
+}
+```
+
+1. The `ParsingWriter&` overload runs the handwritten escape visitor once and calls the generated entry on the original nodes. Forward the caller's writer directly. The JSON wrapper [translates its public formatting options](Examples.md#choosing-a-layout) to `printer::JsonFormatting`.
+2. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates with the same node and formatting. The escape pass runs only in the delegated call. The [Workflow overloads](Workflow.md#wfprint-overloads) follow the same pattern and forward the caller's base indentation.
+3. `JsonToString` and `XmlToString` collect the text through the `TextWriter&` overload, for example with `vl::stream::GenerateToStream`. The generated visitor has a single writer interface.
+
+For `XmlPrintContent`, prepare the children once and print them in order using the same writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
 
 ### Record output positions
 
-Set `options.updateRanges = true` to update node and token `codeRange` values. Positions refer to the final text, use zero-based indices and inclusive ends, and carry `options.codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
+Choose the policy when constructing `vl::glr::ParsingWriter`. The default is `updateRanges = true`. The recorder and code index retain their argument positions in the longer form.
+
+```cpp
+// Inside vl::glr::ParsingWriter
+ParsingWriter(stream::TextWriter& output,
+    Ptr<IParsingPrintNodeRecorder> recorder = nullptr,
+    vint codeIndex = -1, bool updateRanges = true);
+
+ParsingWriter(stream::TextWriter& output, std::same_as<bool> auto updateRanges)
+    : ParsingWriter(output, nullptr, -1, updateRanges) {}
+```
+
+The short form accepts a boolean directly. Constraining it to `bool` keeps a `Ptr` to a derived recorder from being interpreted as a flag.
+
+| Construction | Update node and token `codeRange` | Notify the supplied node recorder |
+| --- | --- | --- |
+| `ParsingWriter writer(output);` | Yes | No recorder |
+| `ParsingWriter writer(output, false);` | No | No recorder |
+| `ParsingWriter writer(output, recorder, index);` | Yes | Yes |
+| `ParsingWriter writer(output, recorder, index, false);` | No | Yes |
+
+Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured tokens in all four cases. Only the writer tests the flag. A [node recorder](../../../Source/AstPrint.h) receives the new range before the writer overwrites the node's previous range. The flag controls the writer's own assignments. Use a read-only recorder when preserving the original tree.
+
+Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement, including their internal separators.
 - For escaped tokens both members refer to the complete encoded spelling. With XML `use`, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
-- Supply a [`vl::glr::IParsingPrintNodeRecorder`](../../../Source/AstPrint.h) to receive each node occurrence, even with `updateRanges` off. This is useful when a node is shared. One `codeRange` member can hold only one occurrence. The recorder receives nodes, while token positions are available on the token members.
+- A shared node can be printed several times. With updates enabled its single `codeRange` retains the last occurrence. Use a recorder that accepts repeated nodes to keep every occurrence. The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly.

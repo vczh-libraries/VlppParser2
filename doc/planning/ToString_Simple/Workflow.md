@@ -2,7 +2,7 @@
 
 [Printer.txt](#printertxt) defines 13 lexical rules for the whole language. The five syntax files contain **74 rules and 218 clauses**. Only **42 clauses** carry inline hints, down from 84 with explicit spacing throughout. The grammar now has six `@@" "` hints and nine `@@!` overrides. See the [size breakdown](#size).
 
-[Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
+[Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
 The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. Keep the lexer and AST files unchanged. This is a [design example](Generation.md) for ParserGen. The application implements the abstract members of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
@@ -755,6 +755,37 @@ Suppose a class contains an ordinary declaration `A` and a final state machine `
 The parent [splices before selecting the split](Algorithm.md#splicing-an-array-into-its-parent). In the last row the state machine override never runs. Each declaration gets the enclosing class's normal layout. The same mechanism works for properties in a module, namespace or `new` interface body.
 
 For the standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload, the application can put that pointer in a temporary `WfClassDeclaration::declarations` array and invoke only the generated member-list helper. Use its item plans at the caller's depth, with a blank line between items. Emit no class header, braces, initial break or synthetic owner range. This gives the caller a declaration fragment, including the possibility of a final raw state machine. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar printer entry that promises to recover one declaration from several.
+
+## WfPrint overloads
+
+Keep both public overloads for each of the six node types in `<Workflow repo>/Source/Parser/WfExpression.h`. Here is the module pair inside `vl::workflow`. The [application printer](Generation.md#the-generated-printer-visitor) implements the [abstract members below](#what-still-needs-the-application).
+
+```cpp
+void WfPrint(Ptr<WfModule> node, const WString& indent, glr::ParsingWriter& writer)
+{
+    WorkflowEscapeVisitor escape;
+    escape.InspectInto(node.Obj());
+    printer::ApplicationPrinter visitor;
+    visitor.Write_Module(node, writer, {}, indent);
+}
+
+void WfPrint(Ptr<WfModule> node, const WString& indent, stream::TextWriter& output)
+{
+    glr::ParsingWriter writer(output, false);
+    WfPrint(node, indent, writer);
+}
+```
+
+The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. The escape visitor stays alive until the entry flushes the final text and markers. It restores only the raw spellings. Generated recursion, layout overrides and the [standalone declaration adapter](#printing-declaration-lists) stay on the same writer and never repeat the escape pass.
+
+The plain overload preserves input positions. A caller supplying a `ParsingWriter` gets [range updates by default](Specification.md#record-output-positions). In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, keep both debugger maps while preserving the original tree by passing `false` explicitly.
+
+```cpp
+glr::ParsingWriter writer(streamWriter, recorderMultiple, index, false);
+WfPrint(module, L"", writer);
+```
+
+The writer still reports every node occurrence. The [original-location recorder](Facts.md#positions) reads the node's input range and the generated-location recorder receives the output range. Both see the caller's original node pointers and the module's code index.
 
 ## What still needs the application
 

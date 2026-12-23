@@ -10,25 +10,23 @@
 ## Background
 
 - This project is a GLR parser generator, this feature is about its reversing, turning AST back to code.
-- Handling `@escaping token field;`.
-  - Before calling the generated `ToString` algorithm we also call manual maintains to unescape from `field` to `fieldRaw`.
-  - Users generated parser and `ToString` won't call these visitors automatically, their API maintainer is responsible to do this by themselves.
+- For `@escaping var field : token;`, the public API decodes `fieldRaw` into `field` after parsing and prepares `fieldRaw.value` from `field.value` before printing. Both handwritten visitors operate in place on the same AST.
 - Different rules and clauses could producr the same AST class, I expect the generated `ToString` to deal with such ambiguity automatically.
   - When it can't, an error should be generated during generating the `ToString` C++ algorithm unless users provide their implementation.
   - Implementation could be in DSL, that's how to help users express some complexity that can't simply inffered from syntax and AST/
   - Implementation could be in C++, we should generate code that directly call them instead of implementing any kind of runtime binding.
 - We will keep the DSL only serving `ToString`:
   - Support formatting.
-  - Generated code should offer a switch to AST/token's text range position during printing.
+  - Generated visitors always send node and token markers to `vl::glr::ParsingWriter`. The writer updates ranges by default. Plain `TextWriter` overloads delegate with updates disabled.
   - Reserve the ability to implement another switch feature but not in this plan yet: mark which AST should regenerate, formmatting only applies here, the rest will be copied from a user provided code and keep them exactly unchanged. This would help implementing editor features.
 - Adding new features to ParserGen syntax is acceptable.
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
 - When ending up multiple possible input from the specific AST, the algorithm must choose the best one, and when not possible, tell the user to write custom code.
-- `ToString` will be generated in C++ code.
+- ParserGen generates a C++ visitor. Public string-returning functions collect its output through the plain writer overload.
 
 ## Spec
 
-[Writing and using a generated printer](Specification.md) covers the syntax extensions, the printer DSL in ParserGen notation, AST-to-text selection, diagnostics and the generated C++ interface.
+[Writing and using a generated printer](Specification.md) covers the syntax extensions, the printer DSL in ParserGen notation, AST-to-text selection, diagnostics and the generated C++ interface. See [public writer overloads](Specification.md#provide-both-public-writer-overloads), [range updates and recorders](Specification.md#record-output-positions) and [Workflow integration](Workflow.md#wfprint-overloads).
 
 ## Design
 

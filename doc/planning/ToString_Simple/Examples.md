@@ -129,7 +129,7 @@ The [formatting stack](Generation.md#formatting-scope) restores the outer decisi
 | Back at the root comma after `b` | true | false | 1 |
 | Closing `}` of the root, after `@indent_pop` | true | false | 0 |
 
-The API maintainer [prepares escaped tokens](Generation.md#preparing-the-ast) before either printer runs. Editing a decoded string to empty therefore prints `""`. An ordinary number token such as `1.00` keeps its spelling.
+The [two `JsonPrint` overloads](Specification.md#provide-both-public-writer-overloads) share the same [escape pass](Specification.md#escape-the-edited-values-before-printing). The `ParsingWriter&` overload prepares the caller's nodes and invokes `WriteJValue`. The `TextWriter&` overload delegates with `ParsingWriter(output, false)`. `JsonToString` follows the latter path. Editing a decoded string to empty prints `""`. An ordinary number token such as `1.00` keeps its spelling.
 
 ## XML
 
@@ -156,7 +156,9 @@ XAttribute
 | Change `name.value` to `section` and print | `<section id="1">a &amp; <b/> c</section>` |
 | Print only the children | `a &amp; <b/> c` |
 
-`XmlPrintContent` can call the generated `XSubNode` entry for each child in the same output session. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`. No layout operation runs between text and child elements.
+Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload prepares the raw spellings on the original nodes and restores them after printing.
+
+`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the children once and emits them under `XSubNode` in the same output session. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. The enclosing element gets no range. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
 
 ## InstanceQuery
 
@@ -393,4 +395,4 @@ void TablePrinter::FormatArrayItems(const JsonFormatting& formatter, Ptr<JsonArr
 }
 ```
 
-`FormatArrayItemsDefault` runs the marked repetition once. `PrintJValue` reuses the generated child printer, including normal dispatch back to this override for nested arrays. Both calls continue in the same output session.
+`FormatArrayItemsDefault` runs the marked repetition once. `PrintJValue` reuses the generated child printer, including normal dispatch back to this override for nested arrays. Both calls use the active `ParsingWriter`. The override issues the same layout and child calls regardless of the writer's range policy.
