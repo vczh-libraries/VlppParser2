@@ -232,6 +232,7 @@ In `Printer.txt`, keep `@public` on exported entries and use `@@` and `@@!` for 
 | `{ ... }` at file scope | Supply shared defaults for every entry. The block is optional. | [Global block](#share-defaults-across-entries) |
 | `desugar C.field;`, `desugar C.field(flag);` | Replace one node or splice an array before syntax selection. | [Expansion](#follow-an-expansion-before-choosing-a-rule) |
 | `format C;`, `format C.field;` | Delegate a node or a repetition to C++. | [Overrides](#delegate-output-to-c) |
+| `discard " ";` | Specify a spelling for automatic separation at file scope. | [Token boundaries](#choose-a-discarded-separator) |
 
 | Statement or expression | Effect | Learn more |
 | --- | --- | --- |
@@ -339,7 +340,7 @@ The shared lexer reserves `class`, `enum`, `var`, `switch`, `token`, `as` and `p
 
 The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file.
 
-The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
+The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `discard`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
 
 ### AST for Printer.txt
 
@@ -362,6 +363,7 @@ class Field
 class Predicate : Decl { var name : token; }
 class Override : Decl { var owner : token; var field : token; }
 class Desugar : Decl { var owner : token; var field : token; var flag : token; }
+class Discard : Decl { var spelling : token; }
 
 class Global : Decl { var body : Block; }
 class Layout : Decl
@@ -429,6 +431,7 @@ Declaration
     ::= 'format' ID:owner ["." ID:field] ";" as Override
     ::= 'predicate' ID:name ";" as Predicate
     ::= 'desugar' ID:owner "." ID:field ["(" ID:flag ")"] ";" as Desugar
+    ::= 'discard' STRING:spelling ";" as Discard
     ::= Body:body as Global
     ::= ATT_PUBLIC:visibility Head ";" as Layout
     ::= [ATT_PUBLIC:visibility] Head Body:common as Layout
@@ -752,7 +755,11 @@ Local operations take precedence at the gap where they execute.
 | An enabled line break or explicit C++ layout | The explicit layout owns that gap. |
 | A push, pop, disabled line break or skipped syntax | The gap remains available. |
 
-The final lexer check also runs after `@@!`. For example, joining `var` and `x` would create one identifier. The printer keeps the still-undecided suffix until the lexer can settle its boundaries, including at EOF. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. The printer tries a legal discarded separator and checks the affected suffix again. If no separator preserves the tokens, printing fails. This check cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
+### Choose a discarded separator
+
+The proposed file-level declaration `discard " ";` selects the spelling used for [automatic separation](Generation.md#automatic-separation) across every entry. A concrete spelling works even for `SPACE:/s+`. Reject a second declaration or a value that fails to lex as one complete, nonempty discarded token. When omitted, use a single space if it passes the same test. Otherwise no automatic separator is available.
+
+The final lexer check runs even after `@@!`. For example, joining `var` and `x` would create one identifier. Buffer the undecided suffix until the lexer can settle its boundaries, including at EOF. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. Insert the chosen separator only when required and recheck the affected suffix. If a required boundary cannot be preserved, printing fails. This check cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
 
 ### Space operators and request parentheses
 
@@ -843,7 +850,7 @@ format NamespaceDeclaration.declarations;
 
 ## Select syntax from the shape of the AST
 
-Work from the selected entry. A successful print must parse under that entry to the requested tree after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Apply declared `<-` redirections and `desugar` transformations to the target first. Compiler caches have no grammar spelling of their own.
+Work from the selected entry. A successful print must parse under that entry to the [effective target](Algorithm.md#what-counts-as-a-solution) after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Account for declared `<-` redirections, `desugar` transformations and any uniquely determined list suffix. Compiler caches have no grammar spelling of their own.
 
 ### Read a production backwards
 
@@ -871,7 +878,9 @@ For a `Number`, read the stored token. For a `Literal`, inspect `value`. The two
 
 For example, `["=" Expr:value]` is determined by the presence of `value` if no other path writes it. In `{XInstruction:prologs | XComment:prologs}` the next child's class selects the arm. In [InstanceQuery](Algorithm.md#accumulate-the-whole-objects-writes), three nested rules collectively explain the tokens and options of one `PrimaryQuery`. Applying the tests to the innermost rule alone would lose `//@slot:` from `//@slot:Button.ok`.
 
-A list split is automatic when **only one** partition satisfies all captures. A repeatable output path that advances no field or cursor, such as `{","}`, cannot obtain a count from the AST. The compiler reports it instead of generating a nonterminating loop.
+A list split is automatic when **only one** partition satisfies all captures. For `{A:items} [B:items]` with disjoint classes and [a unique suffix position](Algorithm.md#a-list-with-a-distinct-final-item), reserve the surviving `B` for the end after expansion. Compare the reparsed list with this planned order. For example, an [implicit constructor](Workflow.md#an-implicit-constructor-after-a-state-machine) can follow a raw state machine in memory. Preserve the order of all ordinary declarations.
+
+A repeatable output path that advances no field or cursor, such as `{","}`, cannot obtain a count from the AST. The compiler reports it instead of generating a nonterminating loop.
 
 ### Keep the caller's rule and the tokens that can follow
 
@@ -917,9 +926,9 @@ In [GenericAmbiguity](../../../Test/Source/GenericAmbiguity/Syntax/Syntax.txt), 
 | --- | --- |
 | `ExprToResolve([Increment(a), Add(Add(a))])` | Print `a++` once. Reparsing must recover exactly this candidate list. |
 | `Add(Add(a))` | Print `(a+)+` to keep only this interpretation. |
-| `Increment(a)` alone | Every spelling with adjacent postfix plus tokens also allows two additions. There is no exact spelling. |
+| `Increment(a)` alone | Raise `PrinterNoRepresentation` at print time. Every spelling with adjacent postfix plus tokens also allows two additions. |
 
-The printer must find one common token sequence for a preserved ambiguity. It cannot print each candidate separately or select the first. If your application has already resolved the ambiguity and accepts a weaker guarantee, verify that policy with your resolver. A derivation eliminated by parser priority is never a returned candidate.
+The printer must find [one common token sequence](Algorithm.md#checking-a-common-spelling) for a preserved ambiguity. It emits the sequence once, with markers for the wrapper and every candidate, including [overlapping descendants](Facts.md#crossing-ranges-in-ambiguity-candidates). A candidate appearing inside a returned wrapper does not make it a valid standalone result. A derivation eliminated by parser priority is never a returned candidate.
 
 ## Resolve choices that need an author
 
@@ -976,13 +985,13 @@ An override can establish a canonical output. Recovering the original order or s
 
 ## Understand the limits of checking
 
-The compiler distinguishes a proven tie, a proven impossibility and an analysis it cannot complete. Each blocks generation of the affected automatic printer. The [diagnostic reference](Diagnostics.md#when-to-ask-for-a-choice) gives complete reports.
+ParserGen reports unresolved printer definitions during generation. The generated visitor reports an [impossible AST](Diagnostics.md#runtime-errors-for-unrepresentable-trees) when the caller supplies it. Even a static proof that a particular shape can never occur translates into a runtime check for that shape.
 
-| Diagnostic | What the compiler has established | What to do |
+| Diagnostic | Phase | Reason |
 | --- | --- | --- |
-| `PrinterChoiceRequired` | One reachable input still has two distinct equally eligible plans. | Resolve the reported source choice with a preference, grammar edit or override. |
-| `PrinterNoRepresentation` | Every spelling for a required target fails. A lone `Increment(a)` above is an example if the entry promises it. | Change the accepted syntax, stored tree or required contract. A custom writer cannot make a losing parse win. |
-| `PrinterAnalysisIncomplete` | A reachable automatic decision depends on a test the compiler cannot prove. | Isolate that construct, delimit it explicitly or take responsibility for it with an override. |
+| `PrinterChoiceRequired` | Generation | A reachable target still has two distinct equally eligible plans. Resolve the choice with a preference, grammar edit or override. |
+| `PrinterAnalysisIncomplete` | Generation | The compiler cannot establish a required automatic decision. Isolate the construct or provide an override. |
+| `PrinterNoRepresentation` | Runtime | No complete input under the requested entry can produce the effective target. Report the failing occurrence and its context. |
 
 ### Where static analysis stops
 
@@ -1113,6 +1122,7 @@ The grammar still owns the brackets, push, pop and final line break. The overrid
 | Member | Contract |
 | --- | --- |
 | `Literal(text)`, `Space()`, `Indent()` | Submit a token, explicit space or line break at the current depth. These operations participate in boundary and position handling. |
+| `PreparedFragment(pieces)` | Queue encoded text and the markers for each piece in the active session. Check the two outer boundaries and preserve the interior, as in [adjacent XML text](Examples.md#adjacent-xml-text). |
 | `PrintR(child)` | Print a child under the named rule. Normal dispatch applies, including this override for nested arrays. |
 | `Format…Default(node)` | Execute the generated body in the current scope and open range, bypassing just this override. Available only when the compiler can derive a complete default. |
 | `PrintModuleDeclarations(node)` and other generated list helpers | Print the planned sequence in the parent context. For custom gaps, use the selected item plans and their origins. |
@@ -1153,7 +1163,7 @@ namespace vl::glr::xml
 2. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates with the same node and formatting. The escape pass runs only in the delegated call. The [Workflow overloads](Workflow.md#wfprint-overloads) follow the same pattern and forward the caller's base indentation.
 3. `JsonToString` and `XmlToString` collect the text through the `TextWriter&` overload, for example with `vl::stream::GenerateToStream`. The generated visitor has a single writer interface.
 
-For `XmlPrintContent`, prepare the entire element once and print its children in order using the same writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
+For `XmlPrintContent`, prepare the entire element once and use the same [child-list override](Examples.md#adjacent-xml-text) as `XmlPrint` on that writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
 
 ### Record output positions
 
@@ -1183,5 +1193,7 @@ Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured
 Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement, including their internal separators.
+- Candidates of a preserved `ToResolve` share the wrapper's text. Track each descendant's actual extent. [Pair markers by occurrence](Generation.md#markers-for-shared-text) so a range in one branch can close while a range in another remains open.
+- A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder.
 - For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
 - A shared node can be printed several times. With updates enabled its single `codeRange` retains the last occurrence. Use a recorder that accepts repeated nodes to keep every occurrence. The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly.

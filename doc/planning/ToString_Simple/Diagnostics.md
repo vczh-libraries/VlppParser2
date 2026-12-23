@@ -10,7 +10,7 @@ Before generating C++, ParserGen should list the decisions that the grammar and 
 
 An unresolved decision blocks generation of the affected printer. Skip decisions delegated to a [`format` override](Generation.md#custom-printing) within its declared scope. Still validate generated child calls and any default implementation the generator exposes. Grammars without printer entries need no such validation.
 
-This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). The diagnostics below illustrate its output.
+This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). An impossible input shape has a defined outcome. Generate a [runtime error branch](#runtime-errors-for-unrepresentable-trees) for it and continue generating the printer.
 
 ## What the author sees
 
@@ -103,21 +103,14 @@ Fix one public entry, a target AST, the formatting values and the surrounding sy
 
 Follow the [formatting scope](Generation.md#formatting-scope) when building a witness. Run the common block before testing the guards. Plans from mutually exclusive layout branches cannot tie on one invocation. If the common block sets `multiline = false;`, that invocation cannot reach a `multiline` branch even if the caller was printing multiple lines.
 
-| Diagnostic | Evidence required | What can help |
+| Generation diagnostic | Evidence required | What can help |
 | --- | --- | --- |
 | `PrinterChoiceRequired` | Two distinct, equally eligible plans for one reachable input. Show both outputs or the differing observable operations. | A preference, a narrower grammar or a custom printer. |
-| `PrinterNoRepresentation` | A target required by the printer contract and proof that every spelling fails that contract. Show why the last alternative fails. | Change the grammar, retain more information or specify a different contract. |
 | `PrinterAnalysisIncomplete` | A reachable decision for which the analysis cannot establish the answer. Name the unsupported test or dependency. | Restrict the form, supply a custom implementation or extend the analysis. |
 
-One surviving plan needs no input. Several equivalent plans share one emitter. A failed search up to some depth proves neither uniqueness nor impossibility.
+One surviving plan needs no author decision. Several equivalent plans share one emitter. A failed search up to some depth proves neither uniqueness nor impossibility.
 
 ```text
-PrinterNoRepresentation
-Target   Increment(a) as a single expression
-Reason   Two applications of the postfix Add clause consume the
-         same two "+" tokens as one application of Increment.
-Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
-
 PrinterAnalysisIncomplete
 Site     A +[] parser priority inside a recursive statement
 Reason   The inner and outer suffixes start with the same token.
@@ -125,15 +118,29 @@ Reason   The inner and outer suffixes start with the same token.
          whenever the outer one can finish.
 ```
 
-For example, [printing a preserved ambiguity](Algorithm.md#printing-a-preserved-ambiguity) can require `a++` to reproduce **both** candidates. Asking which candidate to print would destroy the requested wrapper. A contract requiring a lone `Increment(a)` instead has no exact spelling. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) in the preferred-optional experiment cannot recover their intended `else` binding. The [348 ties](Algorithm.md#checking-infix-expressions) on grouping count already have a winner after comparing enclosed subtree sizes. None of these cases calls for `PrinterChoiceRequired`.
+### Runtime errors for unrepresentable trees
 
-Check coverage against the domain promised by the printer. A printer restricted to parser results need not support every object constructible through the C++ API. Reject an out-of-domain object at print time. Reserve generation errors for obligations the declaration actually makes.
+If no complete input produces the effective target under the requested entry, report `PrinterNoRepresentation` when the generated printer receives that tree. Even when ParserGen proves this for a whole family, emit the failing branch alongside the successful cases. Reject only after considering other legal parent plans and grouping. Include the entry, the path to the failing occurrence and the reason.
+
+```text
+PrinterNoRepresentation
+Entry    Module
+Path     Module.expr
+Target   Increment(a) as a single expression
+Reason   Two applications of the postfix Add clause consume the
+         same two "+" tokens as one application of Increment.
+Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
+```
+
+Test the same printer with the [full wrapper](Algorithm.md#printing-a-preserved-ambiguity), the lone increment and a second valid input. The wrapper prints `a++`. Only the lone increment fails. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) cannot recover their intended `else` binding. The [348 ties](Algorithm.md#checking-infix-expressions) on grouping count already have a winner after comparing enclosed subtree sizes.
+
+An incomplete proof still requires a generation diagnostic. If the grammar admits the tree but a formatting constraint rules out its spellings, report the conflicting directive during generation when known, or the actual option or token conflict at runtime when it depends on data. Such a conflict cannot establish that the grammar excludes the tree.
 
 ### Replacement paths and overrides
 
 [`desugar`](Algorithm.md#selecting-after-desugaring) introduces mutually exclusive inputs. Analyze both the original case (disabled, null or empty) and the replacement case (enabled and populated). Keep the requested rule for a pointer and recheck the complete parent sequence for an array. A format string and its expanded expression are never two competing outputs for the same flag and field values. Keep the flag and field presence in a witness when a choice remains within either case.
 
-For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the contract specifically demands `_CoProvider` for that expanded block, show the replacement chain and the failed entry in `PrinterNoRepresentation`. Do not ask the author to choose between the block and the provider.
+For example, a coroutine provider expanded to a block fits `_FunctionStat` through `_Block`. If the caller explicitly requests `_CoProvider` for that expanded block, report `PrinterNoRepresentation` at runtime with the replacement chain and failed entry.
 
 `format ClassDeclaration;` delegates the entire class layout. `format NamespaceDeclaration.declarations;` covers only the list and leaves the choices inside individual declarations to their own printers. A [predicate](Generation.md#declared-predicates) supplies a boolean test. It cannot by itself discharge a missing spelling. ParserGen checks the declarations and generated calls. C++ checks that the subclass implements the required abstract members.
 
@@ -159,7 +166,7 @@ Header.member can hold one declaration. An expansion can supply two.
 Use an array or narrow the selector or field type to exclude this case.
 ```
 
-This is an invalid declaration, independent of the three output-selection diagnostics. A single-element test input would hide the error. Conversely, Workflow's `[_StateMachine:declarations]` is legal. The optional appends to [`ClassDeclaration.declarations`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/DeclsClass.txt), an array. The surrounding EBNF operator alone cannot determine the storage type. The [Workflow reference check](Facts.md#workflow-expansion-fields) also explains why two scalar declaration fields are harmless.
+This invalid declaration blocks generation. A single-element test input would hide the error. Conversely, Workflow's `[_StateMachine:declarations]` is legal. The optional appends to [`ClassDeclaration.declarations`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/DeclsClass.txt), an array. The surrounding EBNF operator alone cannot determine the storage type. The [Workflow reference check](Facts.md#workflow-expansion-fields) also explains why two scalar declaration fields are harmless.
 
 ## Finding a witness
 

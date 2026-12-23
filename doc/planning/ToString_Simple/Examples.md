@@ -133,6 +133,8 @@ These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together cover every 
 ```text
 @public printer XDocument, XInstruction, XSubNode;
 
+format Element.subNodes;
+
 printer XElement
 {
     Element.closingName <- Element.name;
@@ -163,7 +165,21 @@ The arrow in `Printer.txt` tells the printer to read `name` wherever the grammar
 
 Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload updates the raw spellings on the original nodes. After printing this example, the attribute's raw value is `"1"`.
 
-`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the entire element once and emits only its children under `XSubNode` in the same output session. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. The enclosing element gets no range. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
+`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the entire element once and uses the same child-list override without the enclosing tags or element range. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
+
+### Adjacent XML text
+
+`FormatElementSubNodes` submits each maximal run of `XmlText` children as one [prepared fragment](Generation.md#preparing-the-ast). Concatenate their `contentRaw.value` strings without adding characters. Keep the markers of each original child and both of its token fields at the corresponding offsets. A non-text child ends the run and prints through `XSubNode`. A standalone `XmlText` uses a run of one.
+
+| Children of `p` | `XmlPrint` | `XmlPrintContent` | Children after parsing the element |
+| --- | --- | --- | --- |
+| `Text("a"), Text("b")` | `<p>ab</p>` | `ab` | `Text("ab")` |
+| `Text("&"), Text("b")` | `<p>&amp;b</p>` | `&amp;b` | `Text("&b")` |
+| `Text("a"), Element("b"), Text("c")` | `<p>a<b/>c</p>` | `a<b/>c` | The same three children |
+| `Text("")` | `<p></p>` | Empty | None |
+| `Text(" ")` | `<p> </p>` | One space | None |
+
+Use the original child count to select the element form. For the [round-trip comparison](Algorithm.md#what-counts-as-a-solution), merge adjacent text values and omit runs that produce no retained `XText` token, matching the [XML decoder](Facts.md#xml). Keep all spaces in a run containing a retained token. In `<p>&amp;b</p>` the first child's output range is `[3,7]` and the second's is `[8,8]`. The input list still has two children.
 
 ## InstanceQuery
 
@@ -198,6 +214,12 @@ The wildcard in `/*` has the same token kind as intersection. It comes from `QPr
 | `/A - (/B - /C)` | `(/A - (/B - /C))` | `/A - (/B - /C)` |
 
 Removing a style preference cannot remove parentheses required by the [operand's grammar rule](Generation.md#parentheses).
+
+### Cascade grouping
+
+Under strict AST comparison, `/A(/B/C)` needs its parentheses because `Query0` is left-recursive. To reproduce [`GuiIqPrintVisitor`](Facts.md#instancequery), the application can additionally declare `format CascadeQuery;`. Its override prints the parent and child in order as `Query0` queries. This admits a further cascade on the right while retaining parentheses around a set operation. Emit the original occurrences with their markers.
+
+Compare each uninterrupted cascade as an ordered sequence of steps. Thus `/A(/B/C)` prints as `/A/B/C`, with the original right child's range covering `/B/C`. Keep `/A(/B + /C)` grouped. Moving `/C` outside the group changes its input. This equivalence is specific to InstanceQuery. The generator cannot infer associativity from a recursive production alone.
 
 ## Workflow
 
@@ -255,13 +277,7 @@ Use the grammar spelling of unary negation in both styles. The [existing spellin
     ::= "not" _Exp0:operand as UnaryExpression {op = Not}
 ```
 
-The two partial rules for a range normally select their delimiters independently. If a caller needs to reproduce the old range printer exactly, the same field substitution as in XML can express that choice.
-
-```text
-    RangeExpression.endBoundary <- RangeExpression.beginBoundary;
-```
-
-Omit this substitution to preserve mixed boundaries such as `range [a, b)` when reparsing.
+The two partial rules for a range select their delimiters independently. The [complete sample](Workflow.md#output-examples) preserves both `range [a, b)` and `range (a, b]` when reparsing.
 
 ### Layout inside a clause
 

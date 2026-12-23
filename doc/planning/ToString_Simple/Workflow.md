@@ -31,11 +31,9 @@ desugar VirtualCseStatement.expandedStatement(printExpandedStatement);
 desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
 desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 
-// Separate state machine entries with blank lines and match legacy parameter output.
+// Separate state machine entries with blank lines.
 format StateMachineDeclaration;
 
-// Match the old constructor parameter output.
-format ConstructorDeclaration;
 // Leave a blank line between members.
 format ClassDeclaration;
 
@@ -53,8 +51,6 @@ format Module;
     wrap class BinaryExpression(NeedParentheses);
     wrap class TypeCastingExpression(fullParentheses);
     wrap class ExpectedTypeCastExpression(fullParentheses);
-
-    RangeExpression.endBoundary <- RangeExpression.beginBoundary;
 
     "." "observe" @@! "(";
     ("const" | "observe") @@! ("," | "}");
@@ -86,7 +82,7 @@ printer _Exp1, _Exp2, _Exp3, _Exp4, _Exp5,
 }
 ```
 
-`class WfFormatting` declares the shared options. Each `format` declaration requests an application override. The single top-level block sets up indentation, grouping, field redirection and lexical formatting for every entry. `@public printer` exports six methods. The other `printer` declaration names ten [expression rules](#expressions) and adds no public methods.
+`class WfFormatting` declares the shared options. Each `format` declaration requests an application override. The single top-level block sets up indentation, grouping and lexical formatting for every entry. `@public printer` exports six methods. The other `printer` declaration names ten [expression rules](#expressions) and adds no public methods.
 
 The two `@@" "` actions in the `local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The printer never needs to infer an operator from the shape of `BinaryExpression`.
 
@@ -94,7 +90,19 @@ Both the weak cast in `_ExpPrimitive` and the strong cast in `_Exp0` construct a
 
 The three expansion options default to following available [Workflow expansions](Facts.md#workflow-expansion-fields). Turn them off to print the original syntax even on an analyzed tree. The two expression classes have separate fields with the same name. Both follow the same flag. The statement flag covers switches, loops and coroutine providers. The declaration flag controls both kinds of list expansion.
 
-The `<-` redirection makes the printer read `beginBoundary` for both ends of a range to reproduce the [old range printer](Facts.md#workflow). Remove that one line to honor `endBoundary` independently and preserve mixed ranges. The output examples below distinguish these choices.
+The two range delimiters use `beginBoundary` and `endBoundary` independently. This preserves mixed ranges such as `range [a, b)` and corrects the [old range printer](Facts.md#workflow).
+
+### Printing compiler-built trees
+
+The [code generation fixes](README.md#known-issue) belong in the Workflow and GacUI producers. Apply the same grammar checks to parsed and constructed trees. The printer must report an invalid input even if it came from a compiler.
+
+| Producer input | Required construction |
+| --- | --- |
+| A [local variable named `object`](Facts.md#compiler-generated-spellings) | Use a fresh identifier that lexes as `NAME`. Update the declaration and its references together. |
+| A floating-point zero or a negative integer | Use a `FLOAT` spelling such as `0.0` for a floating-point zero. Build `-7` as [unary negation](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L82) applied to the integer `7`. Preserve the intended numeric type. |
+| [RPC statement bodies](Facts.md#compiler-generated-statements) in a `_Block` slot | Construct a `WfBlockStatement` containing the statement. Check `if`, `case`, `default` and the protected statement of `try`. |
+
+Verify both directly constructed modules and analyzed trees with expansion enabled. Include GacUI resource compilation and both RPC wrappers before `Rebuild`. Print each module through both writer overloads, compare the text, reparse it and compare the effective tree. Check name resolution and numeric values after the producer changes. Exercise the [emitter](#wfprint-overloads) with both debugger maps and verify that it retains the input positions.
 
 ## Spacing
 
@@ -445,7 +453,7 @@ _StateStatement
 
 [Syntax/Decls.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) keeps attributes inline on function arguments and on their own lines for declarations, enum items and struct members. The extra level for base constructor calls ends before the constructor body. `_FunctionArgumentList` is included for comparison even though the current grammar spells out the argument list at each call site.
 
-The two arrays in `_StateMachine` preserve order within each kind of entry but lose their relative order. At each iteration, `@prefer` selects the input arm whenever both arms can complete the list. The generated body therefore prints all inputs before the states. The [application override](#what-still-needs-the-application) keeps this order and reproduces the old blank lines and parameter formatting.
+The two arrays in `_StateMachine` preserve order within each kind of entry but lose their relative order. At each iteration, `@prefer` selects the input arm whenever both arms can complete the list. The generated body therefore prints all inputs before the states. The [application override](#what-still-needs-the-application) keeps this order and inserts blank lines between entries. Functions, constructors, state inputs and states all use `_FunctionArgument` to retain parameter attributes.
 
 The generated bodies of `_Constructor` and `_ClassBody` skip the optional colon when the corresponding list is empty. With no bases, both paths produce the same AST and the default is to omit the optional. Writing `[@prefer ":" {_Type:baseTypes ; ","}]` would request a bare colon in that case. A nonempty list requires the colon either way.
 
@@ -746,8 +754,8 @@ class Counter : system::StateMachine
 | Same tree with `printExpandedExpression = false` | `(a & $"hi $(name)")` | `a & $"hi $(name)"` |
 | Strong cast of `x` to `int` | `(cast (int) x)` | `cast (int) x` |
 | `new Button()` | `new (Button)()` | `new (Button)()` |
-| `range [0, 10)` with `<-` | `range [0, 10]` | `range [0, 10]` |
-| `range [0, 10)` without `<-` | `range [0, 10)` | `range [0, 10)` |
+| `range [0, 10)` | `range [0, 10)` | `range [0, 10)` |
+| `range (0, 10]` | `range (0, 10]` | `range (0, 10]` |
 
 The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `wrap class TypeCastingExpression(fullParentheses);`.
 
@@ -772,6 +780,18 @@ Suppose a class contains an ordinary declaration `A` and a final state machine `
 The parent [splices before selecting the split](Algorithm.md#splicing-an-array-into-its-parent). In the last row the state machine override never runs. Each declaration gets the enclosing class's normal layout. The same mechanism works for properties in a module, namespace or `new` interface body.
 
 For the standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload, the application can put that pointer in a temporary `WfClassDeclaration::declarations` array and invoke only the generated member-list helper. Use its item plans at the caller's depth, with a blank line between items. Emit no class header, braces, initial break or synthetic owner range. This gives the caller a declaration fragment, including the possibility of a final raw state machine. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar printer entry that promises to recover one declaration from several.
+
+### An implicit constructor after a state machine
+
+In [`VariantMachine`](Facts.md#implicit-constructors), let `A` denote the field `output`, `M` the `$state_machine` and `K` the implicit constructor. The structure checker appends `K` to `[A,M]`. The printer can infer the [only legal placement](Algorithm.md#a-list-with-a-distinct-final-item) of an unexpanded `M` because `_Declaration` and `_StateMachine` accept disjoint classes.
+
+| Stored list | Active replacement for `M` | Printed member order | Reason |
+| --- | --- | --- | --- |
+| `[A,M,K]` | Disabled or empty | `[A,K,M]` | Reserve `M` for the suffix. The field still precedes the constructor. |
+| `[A,M,K]` | `[B,C]` | `[A,B,C,K]` | All four declarations are ordinary members. Keep the expansion at its original index. |
+| `[A,M,K,M2]` | Both machines unexpanded | Runtime error | The grammar has only one state machine slot. |
+
+Compare the reparsed list with the printed order. The input list keeps its original order, and the recorder receives the original pointers at their actual output positions. `FormatClassDeclaration` only supplies the blank lines.
 
 ## WfPrint overloads
 
@@ -810,8 +830,7 @@ Derive from `vl::workflow::printer::PrinterVisitor` and implement the following 
 | Name | When the application takes over |
 | --- | --- |
 | `NeedParentheses` | Return `formatter.fullParentheses && node->op != WfBinaryOperator::Index`. |
-| `FormatStateMachineDeclaration` | Separate entries with a blank line and omit parameter attributes as in the old printer. The input-first order already follows from `@prefer`. |
-| `FormatConstructorDeclaration` | Omit parameter attributes for compatibility. Keep the generated layout of the base calls, including the indented leading colon and commas. |
+| `FormatStateMachineDeclaration` | Separate entries with a blank line. Use the generated item printers for the entries and their parameters. The input-first order already follows from `@prefer`. |
 | `FormatClassDeclaration` | Print the members with a blank line between them, including any final state machine. |
 | `FormatNamespaceDeclarationDeclarations` | Insert one extra line ending between successive declarations inside a namespace. |
 | `FormatNewInterfaceExpressionDeclarations` | Use the same list layout in a `new` interface body. The two overrides can share one private helper. |
@@ -821,7 +840,7 @@ Use the visitor's effective list and item origins in the four declaration contai
 
 At positive depth, `@indent @indent` would put spaces on an otherwise empty line. The list overrides insert the extra line ending before the item's `@indent`. A single `@indent` per statement is sufficient for ordinary blocks. The [optional colon](Algorithm.md#the-optional-colon) and the choice of which state machine entry to print next are both handled by the grammar.
 
-The reference is `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Its constructor and state parameter loops omit parameter attributes. For exact compatibility, `FormatConstructorDeclaration` and `FormatStateMachineDeclaration` follow those loops. The common `_FunctionArgument` rule shows how to retain the attributes instead. The same source spells unary negation as `!` and omits the dollar signs from `$switch` and `$push_state`. This sample keeps all three grammar spellings.
+Compare with `vl::workflow::WfPrint` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. Expected [corrections](Facts.md#workflow) include `not`, `$switch`, `$push_state`, independent range boundaries and preserved parameter attributes. With the original declarations selected, verify that `new (@meta:id x : int)`, `$state_input Tick(@meta:id x : int)` and `$state Active(@meta:id x : int)` all retain the attribute on `x`. These fragments illustrate syntax only.
 
 ## Size
 
@@ -838,6 +857,6 @@ Count a clause once if it contains any inline printer hint. The table counts the
 
 The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves 124 output hints. The two `@prefer` markers bring the total to **126 annotations**. Both occur in clauses that already have output hints.
 
-`Printer.txt` has **52** lines of code, excluding comments and blank lines. Its global block contains 12 lexical rules including three suppressions. The ten expression rules share a single local lexical rule. Counting the two actions in each two-sided rule separately gives 13 global and two local gap actions.
+`Printer.txt` has **50** lines of code, excluding comments and blank lines. Its global block contains 12 lexical rules including three suppressions. The ten expression rules share a single local lexical rule. Counting the two actions in each two-sided rule separately gives 13 global and two local gap actions.
 
-`Printer.txt` declares five replacement fields and seven abstract members (one predicate and six format overrides). Its six entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.
+`Printer.txt` declares five replacement fields and six abstract members (one predicate and five format overrides). Its six entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.

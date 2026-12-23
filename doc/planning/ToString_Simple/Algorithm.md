@@ -10,19 +10,21 @@ This is a proposed generation algorithm. Start with the [round-trip contract](#w
 
 Fix the entry rule, target tree `T` and formatting options. Let `P` be the result of parsing the complete output under the same entry, after [priority competitions](../../RuntimeParsing.md#priority-competitions) and AST assembly. Lexer errors, recovery, failed assembly and parser exceptions all disqualify a spelling.
 
-**The default is `P == T`.** Compare concrete classes, enum and token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. An application that normalizes data must name its target first. For example, [XML](Examples.md#xml) redirects the closing name and the [legacy Workflow range option](Workflow.md#printertxt) deliberately replaces the end boundary. Test these policies against the normalized tree.
+**The default is `P == T`.** Compare concrete classes, enum and token values, absent fields, children and ordered lists recursively. Ignore source positions, object identity and discarded layout. Compare escaped data after the public decoding step. An application that normalizes data must name its target first. For example, XML derives the closing name from the chosen element form and compares [runs of text](Examples.md#adjacent-xml-text). InstanceQuery can compare [cascade steps](Examples.md#cascade-grouping) in order. Keep these equivalences local to the application that requests them.
 
-With [`desugar`](#selecting-after-desugaring), `T` is the tree obtained by following the enabled, populated replacement fields at each occurrence. Compare the grammar-owned fields of that tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
+To obtain `T`, follow enabled, populated [`desugar` links](#selecting-after-desugaring) and then apply any [unique placement of a distinct list suffix](#a-list-with-a-distinct-final-item). Compare the grammar-owned fields of the resulting tree. Compiler caches used to find it are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
+
+Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees). Correct invalid token spellings and child shapes in the Workflow and GacUI producers before printing.
 
 | What happened during parsing? | Example | What the printer must preserve |
 | --- | --- | --- |
 | Several strings give one tree | `a`, `(a)`, `((a))` | Pick a canonical spelling in context. |
 | A priority selected one interpretation | [Dangling `else`](#dangling-else-with-a-preferred-optional) | Preserve the winner. A discarded derivation cannot count as a candidate. |
 | The parser retained several interpretations | [`a++` in GenericAmbiguity](#printing-a-preserved-ambiguity) | Preserve the local `ToResolve` node when it is part of the target. |
-| The application already selected a candidate | `Increment(a)` extracted from `ExprToResolve` | Prefer an exact spelling. The application may explicitly accept [candidate membership](#after-the-application-selects-a-candidate). |
+| The application already selected a candidate | `Increment(a)` extracted from `ExprToResolve` | Require the selected tree as the [actual parse result](#after-the-application-selects-a-candidate). |
 | The parser cannot return the ambiguity | [`a in b and c` in Workflow](#when-a-child-can-take-the-next-operator) | Find a spelling that selects the intended tree or report failure. |
 
-An edited or constructed tree can have no faithful spelling. A preference can choose between existing solutions, never manufacture one.
+If no complete input can produce the effective tree under the selected entry, the generated printer raises [`PrinterNoRepresentation` at runtime](Diagnostics.md#runtime-errors-for-unrepresentable-trees). Determine this from the grammar, parser priorities and AST assembly. A printer's formatting constraints can exclude otherwise valid spellings and require a separate diagnostic.
 
 ### Printing a preserved ambiguity
 
@@ -46,6 +48,17 @@ Printing **`a++`** is an exact round trip for this target. The wrapper is create
 
 For example, `(a+)+` preserves only `Add(Add(a))`. The candidates `Add(Add(a))` and `Add(Add(b))` can each be printed exactly in isolation. An edited wrapper containing both has no common identifier spelling. For [`Func(a++, b++)`](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_CallWithIncrement%5D.json), handle two independent local wrappers in their argument slots. There is no need to build four copies of the call. In [`Func(a < b, c > (d))`](../../../Test/ParserLog/Generated-GenericAmbiguity/Output%5BAmbiguity_CallWithComparison%5D.json), the competing parses disagree on the number of arguments, so the shared spelling must cover the call.
 
+#### Checking a common spelling
+
+Distinguish two decisions. Several clauses can encode one object, in which case a preference can choose a clause. A [generated `ToResolve` class](../../../Source/Ast/AstSymbol.cpp#L198) stores several interpretations of one occurrence. Every candidate constrains that occurrence. A preference cannot discard any of them.
+
+1. Match each candidate under the same incoming rule and continuation. Keep derivations that can coexist with other candidates. Requiring each candidate to round-trip alone at this step would eliminate `Increment(a)`.
+2. Advance the alternatives together by visible token kind and spelling. Keep the origins of each aligned token in every branch. For the two postfix derivations the aligned sequence is `ID(x) "+" "+"`. Generate a test that both captured names equal `x`. Grouping the inner addition produces an unmatched `(` and drops that plan. Different numbers of child calls are legal if the terminals align.
+3. Verify the result of the whole sequence in context. Check parser priorities, the wrapper location and class, candidate order, multiplicities and nested wrappers. Matching the requested derivations proves their presence only. An extra surviving candidate also fails the check. Require one compatible layout, including any visible insertions requested by different emitting rules. Apply printing preferences only to complete shared plans.
+4. Emit the winning text once with [markers from all branches](Generation.md#markers-for-shared-text). On `a++`, both top candidate nodes and the wrapper cover `[0,2]`. The inner addition covers `[0,1]`. Both references and their name tokens cover `[0,0]`.
+
+Generate these tests for families whose possible continuations and competing derivations can be established statically. For example, a complete `Module` containing a single identifier followed by exactly two plus tokens has just the two postfix derivations above. The same argument does not cover an arbitrary longer postfix chain. If the analysis cannot establish the complete result for a required family, issue [`PrinterAnalysisIncomplete`](Diagnostics.md#when-to-ask-for-a-choice) at generation unless a typed override owns the occurrence. If the two captured identifiers in an edited wrapper disagree, the generated check raises `PrinterNoRepresentation` at runtime before output. Never search by repeatedly running the parser at print time.
+
 ### After the application selects a candidate
 
 Every derivation of `Increment(a)` ends in `Exp2 "+" "+"`. Replacing that step with two postfix `Add` steps derives the same tokens at the same site. Whitespace in `a+ +`, grouping the operand in `(a)++` and enclosing the result in `(a++)` all preserve the ambiguity.
@@ -54,11 +67,9 @@ Every derivation of `Increment(a)` ends in `Exp2 "+" "+"`. Replacing that step w
 | --- | --- | --- |
 | The full `ExprToResolve` above | `a++` | Exact, both candidates survive. |
 | Only `Add(Add(a))` | `(a+)+` | Exact, only the requested candidate survives. |
-| Only `Increment(a)` | `a++` | Candidate membership only. Exact recovery as a lone node is impossible in this grammar. |
+| Only `Increment(a)` | No output | Raise `PrinterNoRepresentation` at runtime. |
 
-For an application that accepts this last result, the proposed weaker check is `T ∈ Candidates(P)` at the selected occurrence. Follow an actual candidate of the returned wrapper and compare the complete subtree. Match all ordinary ancestors, field positions and sibling order as usual. Never combine fields from different candidates. A wrapper still present in `T` requires its full contents. A parser error or a branch discarded by priority supplies no candidate.
-
-Membership alone cannot promise which candidate the application will choose. If that matters, test `Resolve(P, context) == T` with the application's resolver. Keep the relaxation explicit and prefer an exact spelling when one exists. This proposal leaves the API for selecting that contract open.
+An application resolver may select `Increment(a)` from the returned wrapper. The printer checks the parser's result before any application selection. Merely finding `T` in `Candidates(P)` cannot satisfy this check. A caller that wants `a++` can supply the complete wrapper.
 
 ## Reading the grammar backwards
 
@@ -131,15 +142,23 @@ Now the skip path requires zero elements and the take path requires at least one
 
 ### Lists and alternatives
 
-Use one cursor per repeated field for the current object. An alternative sees a copy of the incoming cursors. A successful path returns updated cursors. A complete plan must consume each list exactly once, in order. Account for captures inside separators too.
+Use one cursor per repeated field for the current object. An alternative sees a copy of the incoming cursors. A successful path returns updated cursors. A complete plan must consume each occurrence exactly once, in the order of the effective list after [any forced placement](#a-list-with-a-distinct-final-item). Account for captures inside separators too.
 
 - In [XML](../../../Source/Xml/Syntax/Syntax.txt), `{XInstruction:prologs | XComment:prologs}` chooses the branch from the next element's class. A single list preserves interleaving.
-- In Workflow, `{_Declaration:declarations} [_StateMachine:declarations]` uses **one** cursor. The ordinary declaration rule excludes state machines. A final machine belongs to the optional suffix. A machine followed by another member cannot be printed by this rule.
+- In Workflow, `{_Declaration:declarations} [_StateMachine:declarations]` uses **one** cursor over the planned order. The ordinary declaration rule excludes state machines. Only the optional suffix can consume a surviving state machine.
 - In `_StateMachine`, `{_StateInput:inputs | _StateDecl:states}` uses **two** cursors. If both lists are nonempty, either can advance first. Marking the first arm [prints inputs first](Diagnostics.md#two-lists-with-no-relative-order). The original interleaving is lost.
 
 For one list, derive the accepted element sequences for each arm using the classes, enum tests and child-rule constraints above. A loop followed by a suffix needs a valid split. For example, `{Item:items} Last:items` may have to reserve the last element even if `Item` accepts it. A greedy loop can consume too much. For a finite set of element tests, a finite automaton over these tests can identify legal splits and detect overlapping output paths. Retain the split's output operations when merging states.
 
 A parser loop can consume tokens without consuming AST data, as in `{","}`. In reverse this gives unbounded choices for the same object. Detect a repeatable path with no field or cursor progress and require an explicit policy before generating a loop. A separator may supply progress even when the item alone does not.
+
+### A list with a distinct final item
+
+Consider `{A:items} [B:items]`. Compute the possible concrete results of `A` and `B`, including reuse and partial rules. If the sets are disjoint and this is the only placement in the enclosing syntax, the grammar fixes which items belong to each part. After splicing enabled expansions, scan the occurrences once. Retain the `A` items in their existing order and reserve the sole `B` item, if any, for the suffix. Carry the original node, index and expansion origins with each item. The stored array stays intact.
+
+Use this planned order for matching, layout, markers and round-trip comparison. For [Workflow class members](Workflow.md#an-implicit-constructor-after-a-state-machine), `[field, machine, constructor]` has the unique placement `[field, constructor, machine]`. Two surviving machines exceed the capacity of the suffix. If no other complete plan fits, that input raises [`PrinterNoRepresentation`](Diagnostics.md#runtime-errors-for-unrepresentable-trees).
+
+Derive the placement from the captures and accepted classes. It needs no language-specific predicate or `@prefer`. Preserve the existing sequence for overlapping item classes, alternatives within a single repetition such as XML prologs, or any case where the grammar admits different placements. Keep expansion ranges contiguous. A placement that splits an expansion cannot use this transformation.
 
 ## Selecting after desugaring
 
@@ -189,9 +208,9 @@ expandItem(node, inherited, origins):
             expandItem(child, inherited, origins + node)
 ```
 
-Concatenate these results for all elements of **one field** in the parent's formatting scope. Keep the original AST intact. Use this sequence for every count, presence test, cursor, split and child request involving that field. A yielded occurrence is already resolved. Keep its origin path active when descending into its children. A cyclic expansion is invalid even when the field's declared type allows recursion.
+Concatenate these results for all elements of **one field** in the parent's formatting scope. Keep the original AST intact. After placing any distinct suffix, use the same sequence for every count, presence test, cursor, split and child request involving that field. A yielded occurrence is already resolved. Keep its origin path active when descending into its children. A cyclic expansion is invalid even when the field's declared type allows recursion.
 
-For [Workflow class members](Workflow.md#printing-declaration-lists), a final state machine can expand to ordinary declarations. Matching the optional suffix before this step would commit all of them to the wrong rule. Match the entire new sequence against the repetition and suffix together. A type-correct array can still violate the grammar, for example by leaving a raw state machine before another member.
+For [Workflow class members](Workflow.md#printing-declaration-lists), a state machine can expand to ordinary declarations. Apply [forced placement](#a-list-with-a-distinct-final-item) after splicing. Moving a machine before expanding it could change the relative order of ordinary declarations.
 
 The parent supplies one separator per gap in the resulting sequence, including both edges of an expansion when neighbors exist. With comma separation the example prints `A, B, C, D`. The range of `X` covers `B, C`, excluding both outside separators. Open its marker at the first replacement and close it after the last. Nested expansions nest their markers. A [format override](Generation.md#custom-printing) receives the same planned items and origins. An override for `X` itself runs only if `X` survives.
 
@@ -445,7 +464,7 @@ For a loop, compare the arms anew at each iteration. `{@prefer _StateInput:input
 
 Apply the following order to each occurrence.
 
-1. Satisfy the field constraints and all explicit output requirements. Enforce the [round-trip contract](#what-counts-as-a-solution) in context, including priority and requested ambiguity nodes. Prefer exact recovery over permitted candidate membership. If the analysis cannot establish safety, report that limitation separately.
+1. Satisfy the field constraints and all explicit output requirements. Enforce the [round-trip contract](#what-counts-as-a-solution) in context, including priority and requested ambiguity nodes. If the analysis cannot establish safety, report that limitation separately.
 2. Apply [local printer preferences and the optional default](#applying-printer-preferences) to the eligible paths. Merge plans with identical operations, including child requests, formatting scopes and range markers. If distinct non-grouping choices survive, ask for a policy.
 3. For one chosen body and field mapping, minimize the number of **additional transparent grouping pairs** in the complete plan. Break ties by minimizing the sum of the sizes of the subtrees they enclose. Count AST occurrences, including the grouped root. If still tied within this family, prefer leaving the first differing occurrence in preorder bare.
 
@@ -460,6 +479,9 @@ Here is a case that requires an ordinary, unambiguous result and can generate sm
 - For each ordinary infix body, record its defining rule and its two operand rules. After forwarding, each tier extends a tighter tier by chaining on one consistent side. The distinct operator token sequences determine the tier. A tier with one side recursing into itself and the other side accepting only tighter forms determines associativity.
 - A second kind of infix body returns a primitive, takes a primitive on the left and a full expression on the right. In Workflow both `in` and `not in` have this shape. Recognize the shape through the partial operator rule. No list of special keywords belongs in the generator.
 - Check that the token sequences in this fragment have no competing uses in the same positions, the operands are uniquely delimited or atomic, and a grouped full expression acts as a primitive. Analyze the actual alternatives of the requested entry. Other constructs that could also consume these tokens need a separate check.
+- Start the proof at a full-expression boundary. The enclosing region must admit both consuming the remaining chain inside the collection and continuing it outside the membership. Apply the operand rules within that region. A restricted entry requires a separate check of which continuations can finish.
+
+For example, the [Workflow expression entry](Workflow.md#printertxt) allows both `In(a, And(b,c))` and `And(In(a,b),c)` for `a in b and c`. If a printer instead requested [`_ExpPrimitive`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) as its entire entry, only the first tree could consume the complete input. The top-level `and` needs [`_Exp7`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L126). Applying the three-state pruning below to that restricted entry would add an unnecessary pair around `b and c`.
 
 Within one region between matching parentheses, temporarily reduce each already grouped subexpression to one atom. If a membership operator has another infix operator to its right in that region, there are at least two derivations. Its collection can end at the next atom, leaving the remaining chain outside, or take the entire suffix. In either case the membership result can occupy a primitive position. Conversely, if membership occurs only as the last operator, replace that last pair of atoms and the membership operator by a primitive. The ordinary ladder has a unique parse. Apply this argument recursively inside the groups.
 
@@ -548,7 +570,7 @@ In general there are `n + 1` split points. All belong to the same clause, with t
 
 An uncaptured variable token can lose even more. In the illustrative clause `"let" NAME "=" Expr:value as Binding`, the name could be any identifier. Capture it or ask the application for it. A fixed spelling for `"let"` gives no information about the identifier.
 
-Distinguish a preference among legal outputs from a missing representation. Choosing a split can be delegated to the application. Recovering a lone `Increment` demands [a different round-trip contract](#after-the-application-selects-a-candidate) or a change to the parser. Moving an `else` across an exposed `if` requires [an available grouping form](#what-grouping-can-repair) or a change to the tree. A C++ printer is subject to those same constraints.
+Choosing a split can be delegated to the application. A [lone `Increment`](#after-the-application-selects-a-candidate) has no representation in this grammar. Moving an `else` across an exposed `if` requires [an available grouping form](#what-grouping-can-repair) or a change to the tree. A C++ printer is subject to those same constraints.
 
 ## What the generator should report
 

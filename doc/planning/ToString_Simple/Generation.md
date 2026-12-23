@@ -228,7 +228,7 @@ Work on [validated grammar rules](../../SyntaxValidation.md) after switch specia
 Start with **the requested rule and the node selected by desugaring**. Retain [the surrounding syntax](Algorithm.md#checking-a-child-in-context) when a child can take tokens from its parent. Derive the possible concrete results of each rule by following reuse clauses to a fixed point. Keep the field assignments and literals along each path. For example, `QPrimary`, `QPrimaryAttributed` and `QPrimaryFragment` contribute the child, attribute and type options of the same `PrimaryQuery`.
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
-2. Require each path to account for its captured data. Check optional children for presence and consume list fields in order. An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `desugar`.
+2. Require each path to account for its captured data. Check optional children for presence and consume list fields in their planned order after expansion and [placement of a distinct suffix](Algorithm.md#a-list-with-a-distinct-final-item). An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `desugar`.
 3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
 4. Among safe completions of each choice, apply [`@prefer` and the optional default](Algorithm.md#applying-printer-preferences) from the outside in. A marked clause or arm wins when available. An unmarked optional disappears when both paths are safe and their effective fields and list positions agree at the exit. `[@prefer ...]` requests presence. Parser priorities `+[]` and `-[]` still govern parsing.
 5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Within each surviving form, [minimize grouping](Algorithm.md#choosing-the-fewest-grouping-pairs).
@@ -239,9 +239,9 @@ A lost token spelling or two ways to split one list across consecutive repetitio
 
 In [XML](Examples.md#xml), `Element.closingName <- Element.name;` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) points to the redirection and both alternatives. Write `(@prefer "/>" | ...)` at the choice in `XElement`. The long form remains mandatory when it has children to consume.
 
-A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. For an application that has already selected one candidate, [candidate membership](Algorithm.md#after-the-application-selects-a-candidate) is a weaker, explicit contract. An alternative eliminated by parser priority is unavailable under either contract.
+A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. A candidate requested on its own needs a spelling that returns that candidate on its own.
 
-Report malformed input at print time. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates must fail explicitly if no hook handles it.
+Generate a [runtime error branch](Diagnostics.md#runtime-errors-for-unrepresentable-trees) for an effective AST that no input can produce under the requested entry. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates can reach that branch. Let the parent try all eligible alternatives before rejecting the complete request. Keep generating the successful paths for other inputs.
 
 ### Parentheses
 
@@ -344,13 +344,28 @@ For example, the API prepares JSON string values and keys with `JsonEscapeString
 
 The [public wrappers](Specification.md#provide-both-public-writer-overloads) share one path. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates to the `ParsingWriter&` overload. The latter runs the escape visitor on the original nodes, including any replacement subtrees, before calling the generated entry. A caller-supplied writer passes through unchanged. Child calls reuse the same prepared tree. The string-returning APIs collect the text through the plain overload.
 
-Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Each print leaves the new `fieldRaw.value` on the node. Callers that need the input spelling can [print a copy](Specification.md#parse-edit-and-print). The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep each original child's markers within that run.
+Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Each print leaves the new `fieldRaw.value` on the node. Callers that need the input spelling can [print a copy](Specification.md#parse-edit-and-print). The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers.
+
+The [XML list override](Examples.md#adjacent-xml-text) submits a prepared fragment to the same session. Accept the encoded pieces and their node and token markers together. Determine the retained tokens from the concatenation, including cases where a single token spans several pieces. Check boundaries with the surrounding output. Preserve every character inside the fragment. Marker offsets within a token create no gaps for formatting or separator insertion. An empty piece contributes no characters and receives no new range.
 
 ## Output and positions
 
 Use one output session per print. Every generated call and C++ override appends to it. Once [lexical formatting](#lexical-formatting) has decided a gap, buffer the intended token boundaries until the target lexer can settle them. At end of input finish with the lexer's EOF rules. For instance, `1`, `.` and `2` can become one Workflow float even though both neighboring pairs look safe. See [lexer behavior](../ToString/LexerFacts.md).
 
-If a retained token would change, try a separating space validated as one discarded token, or a fixed discarded spelling provided by the grammar. Recheck the affected suffix. Report a conflict if no legal separator works. Preserve the interior of prepared fragments.
+### Automatic separation
+
+Use the specified spelling for automatic separation. Validate it with the target lexer before generation. It must produce one complete, nonempty discarded token in isolation. In the examples a single space satisfies `discard SPACE:/s+`. A token name alone cannot specify the width of that match.
+
+1. Queue the text, intended retained tokens and their boundaries, and all marker events. Wait for the first closed token or EOF. [`IsClosedToken`](../ToString/LexerFacts.md#a-token-can-extend-across-two-boundaries) answers whether more input can change the first match. An unrecognized token can also be closed.
+2. Check the actual first match for recognition, completeness, kind, spelling and extent. Account for discarded layout, which may merge into a single discarded run. At EOF use the lexer's final match, even when another character could have extended it.
+3. If a match crosses an intended boundary, insert the specified separator at a permitted pending gap and recheck the affected text. Each gap can receive at most one automatic insertion. The inserted spelling must still be discarded in context. Never insert inside a prepared fragment. Report a conflict if no permitted repair works.
+4. Commit the verified prefix once subsequent repairs cannot change it. Keep any lookahead and its markers for the next iteration. Reject a terminal whose own spelling is invalid. [Fix the producer](Workflow.md#printing-compiler-built-trees) when this happens on a generated Workflow tree.
+
+For Workflow `1.2;`, the semicolon closes a `FLOAT`. If the plan requested `INTEGER DOT INTEGER` followed by the semicolon, a space after the first digit gives `1 .2;`. If the plan requested `FLOAT`, preserve `1.2;`.
+
+### Markers for shared text
+
+Each occurrence has one opening and one closing event. The [two interpretations of a call](Facts.md#crossing-ranges-in-ambiguity-candidates) require closing one range while a later range remains open. Pair these events by occurrence, independently of nesting and object identity. For example, pass an occurrence ID to both writer calls and retain each start until its matching close. The ordinary nested calls can keep the existing signatures. Run the same checks with a recorder, with range updates, with both and with neither.
 
 Queue range markers alongside pending text. A later space belongs **between** tokens. When the characters are final, replay every marker as a call on the supplied `ParsingWriter`. Extend the node overloads `BeforePrint(ParsingAstBase*)` and `AfterPrint(ParsingAstBase*)` with corresponding `ParsingToken&` overloads. For example, the committed operations for a JSON string are the same in every [writer mode](Specification.md#record-output-positions).
 
