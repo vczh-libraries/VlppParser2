@@ -11,9 +11,13 @@
 
 - This project is a GLR parser generator, this feature is about its reversing, turning AST back to code.
 - For `@escaping var field : token;`, the public API decodes `fieldRaw` into `field` after parsing and prepares `fieldRaw.value` from `field.value` before printing. Both handwritten visitors operate in place. The new raw spellings remain on the tree. [Print a copy](Specification.md#parse-edit-and-print) to keep the input spellings.
+
+## Goal of the Feature
+
 - Different rules and clauses could producr the same AST class, I expect the generated `ToString` to deal with such ambiguity automatically.
+  - Some rule could be designed to pick the best option from ambiguous candidates, but it should be intuitive.
   - When it can't, an error should be generated during generating the `ToString` C++ algorithm unless users provide their implementation.
-  - Implementation could be in DSL, that's how to help users express some complexity that can't simply inffered from syntax and AST/
+  - Implementation could be in DSL, that's how to help users express some complexity that can't simply inffered from syntax and AST.
   - Implementation could be in C++, we should generate code that directly call them instead of implementing any kind of runtime binding.
 - We will keep the DSL only serving `ToString`:
   - Support formatting.
@@ -21,8 +25,18 @@
   - Reserve the ability to implement another switch feature but not in this plan yet: mark which AST should regenerate, formmatting only applies here, the rest will be copied from a user provided code and keep them exactly unchanged. This would help implementing editor features.
 - Adding new features to ParserGen syntax is acceptable.
 - It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
-- When ending up multiple possible input from the specific AST, the algorithm must choose the best one, and when not possible, tell the user to write custom code.
+  - The printer visitor is able to optionally produce simplified code, e.g., reducing unnecessary paranthesis, such inaccuratecy to existing implementation is expected.
+  - The existing printer visitor might miss something, due to syntax involving while forget to fix the print visitor, such fixing is reasonable.
+- It should insert specified discard token automatically when needed.
+  - Tokens emit to a string buffer, and will be kept until the first closed token is recognized, and then either fix the output by inserting a discard token, or remove the first token from the buffer.
 - ParserGen generates a C++ visitor. Public string-returning functions collect its output through the plain writer overload.
+
+## Known Issue
+
+- Workflow compiler desugaring produces names like `<prop>Name`, which is actually illegal, it is not possible to presume the correctness of printed code.
+- Still need to design how to print AST wich `ToResolve` node appeared.
+- Consecutive text node in XML should print without anything between them, but it breaks the rule that auto discard token rule.
+  - Solution: `@format` could be used here so users can handle the special case by themselves.
 
 ## Spec
 
