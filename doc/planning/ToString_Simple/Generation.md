@@ -1,6 +1,6 @@
 # Generating a printer from syntax
 
-Start with the [printer definitions](Examples.md). The generator follows the grammar to select clauses and traverse children. Put common token spacing in `@lexical`, mark exceptions in the syntax and choose a layout on entry to a rule. A printer can use application-defined decisions without defining functions or traversals in the DSL.
+Start with the [printer definitions](Examples.md). The generator follows the grammar to select clauses and traverse children. Put common token spacing in the global block, mark exceptions in the syntax and choose a layout on entry to a rule. A printer can use application-defined decisions without defining functions or traversals in the DSL.
 
 ## Entry rules
 
@@ -10,9 +10,9 @@ Generate `WriteR(node, writer, formatter, baseIndentation)` for each entry `R`. 
 
 ## Rule layouts
 
-`@printer` names one or more syntax rules. Prefix it with `@public` to export every listed rule. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
+`@printer` resolves every name against syntax rules. Prefix `@printer` with `@public` to export every listed rule. In Workflow, `BinaryExpression` names an AST class only. Resolve the [ten rules](Workflow.md#printertxt) that emit its binary operators by their own names. A public declaration can end in `;` if it needs no local settings. With a layout, the same blocks run on calls from the public API and from other rules. In the [XML example](Examples.md#xml), three public entries share the policy declared on `XElement`. Adding that policy does not expose `WriteXElement`.
 
-Write an unconditional common block, a sequence of guarded blocks, or both. An optional `*` block comes last and requires at least one guard. It runs when every guard fails. Every block holds one ordered list of assignments and directives, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` type for all three positions.
+Write an unconditional common block, a sequence of guarded blocks, or both. An optional `*` block comes last and requires at least one guard. It runs when every guard fails. Every block holds one ordered list of assignments, directives and lexical rules, each ending in `;`. The [grammar](Specification.md#syntax-for-printertxt) uses the same `Block` for the global defaults, common block, guarded branches and fallback.
 
 | Statement | Meaning |
 | --- | --- |
@@ -20,11 +20,12 @@ Write an unconditional common block, a sequence of guarded blocks, or both. An o
 | `@indent_newline "\r\n";` | Use CRLF for each line break emitted by `@indent`. |
 | `@indent indentation(multiline);` | Read one indentation unit from `indentation`. Use the current `multiline` as the default condition for all three [indentation hints](#layout-in-syntax). |
 | `@indent "    ";` | Use four spaces per new level and enable the hints unconditionally by default. |
-| `@infix SetQuery @@" ";` | Place one space on each side of a fixed binary operator in a matching `SetQuery` clause. |
+| `"," @@" ";` | Request a space after a comma in this scope and its descendants. |
+| `@local @@" " ("+" \| "-") @@" ";` | Request spaces around these tokens only when the current rule emits them directly. |
 | `@wrap SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
 | `Element.closingName <- Element.name;` | Read the right field whenever syntax asks for the left. Ignore the left field as evidence for choosing a branch. Both must be compatible tokens or members of the same enum type. |
 
-Bind field redirections statically in the common block. Reject a redirection in a guarded block or the `*` fallback. The remaining directives can appear alongside assignments in any block. A branch can replace common settings for its invocation. Account for active [`@infix` and `@wrap` directives](Specification.md#space-operators-and-request-parentheses) when checking visible tokens and grouping. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
+Bind field redirections statically in the global block or a rule's common block. Reject a redirection in a guarded block or the `*` fallback. Reject `@local` in the global block because it has no producing rule. A branch can replace common settings for its invocation. Include the active [lexical actions and grouping requests](Specification.md#space-operators-and-request-parentheses) when checking visible tokens. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
 
 ## Declared predicates
 
@@ -57,11 +58,13 @@ ParserGen resolves predicate names from declarations and rejects unknown or ambi
 
 Use at most one `class Name { ... }` per printer to declare the formatter for all entries. With no class declaration, generate an empty formatter. Reject a second class or a nested class. Each [format override](#custom-printing) such as `@format Module;` refers to an AST class or one of its fields. Ordinary fields are visible to callers and remain unchanged throughout the print. An `@internal` field is private to the generated printer. It starts with its declared default at the root.
 
-1. Inherit the caller's fields and directives. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
+Collect top-level declarations in any order, then resolve their names. Accept at most one [global block](Specification.md#share-defaults-across-entries) per printer. Run it once for each public entry call after initializing the fields, before resolving replacements at the root. Its position among the declarations has no effect. Directives such as `@wrap BinaryExpression(NeedParentheses);` install a policy. Evaluate the predicate later on the matching node.
+
+1. Inherit the caller's fields, directives and lexical rules except those marked `@local`. At a new node occurrence [follow enabled replacements](#desugaring) using these values.
 2. Run the rule's common block in source order. Assignments take effect immediately. A rule that needs a value from its parent can simply leave the field untouched.
 3. Test guards in order against the updated fields and the resulting node. Apply the first matching block. If none matches, apply the fallback when present. Missing blocks have no effect.
 4. Select and emit the clause with the resulting settings. Child calls inherit them and can make their own decisions.
-5. On return, restore the caller's fields and directives before printing a separator, sibling or closing delimiter.
+5. On return, restore the caller's fields, directives and lexical rules before printing a separator, sibling or closing delimiter.
 
 The common block and the selected branch share **one scope**. A branch may override any local setting from the common block. If the common block sets `multiline = false;`, a subsequent `multiline` guard fails even when the caller passed down `true`. See [both ways to control a nested array](Specification.md#run-the-common-block-before-testing-guards).
 
@@ -77,27 +80,45 @@ The ordering follows the idea of [grammar switches](../../../.github/KnowledgeBa
 
 ## Lexical formatting
 
-An optional `@lexical` block in `Printer.txt` supplies defaults for all entries. Write the desired insertion between the tokens that select it. Here is a subset of the [Workflow rules](Workflow.md#printertxt).
+Write lexical rules alongside directives and assignments. The bare block below supplies defaults for all entries. A lexical rule inside `@printer` follows its [formatting scope](#formatting-scope). The [complete Workflow sample](Workflow.md#printertxt) shares a single operator pattern across ten rules.
 
 ```text
-@lexical
 {
     ("return" | "raise" | COROUTINE_OPERATOR) @@! (";" | ")");
     "," @@" ";
-    ":" @@" ";
-    @@" " ":";
+    @@" " ":" @@" ";
     ("return" | "raise" | COROUTINE_OPERATOR) @@" ";
     ("if" | "new") @@" " "(";
     @@" " "not" "in";
 }
+
+@printer _Exp2, _Exp3
+{
+    @local @@" " ("*" | "/" | "%" | "+" | "-") @@" ";
+}
 ```
 
-For each gap between consecutive visible tokens, try the rules in source order. **The first match wins.** The first rule above keeps `return;`, `$Await;` and `$switch (return)` tight. The later rule gives `return (x + y);`. Two matching rules still produce at most one insertion.
+### Compile patterns into gap rules
 
-- Each rule has one action. `@@NAME` or `@@"text"` inserts one [output token](#explicit-output-tokens). `@@!` ends the search with no insertion.
-- Each side is a sequence of token names, quoted spellings or groups of alternatives such as `("if" | "new")`. Each group matches one token. Match the left side against the suffix before the gap and the right side against the prefix after it. Either side may be omitted. Require at least one token of context overall.
-- A name matches a lexer token kind. A quoted spelling matches one complete token with that spelling. For example, `":"` cannot match part of `"::"`. Patterns see visible tokens across rule calls, including parentheses added by the printer. They never inspect AST fields, split a token or match inside a prepared fragment.
-- Match against the stream **before** lexical insertions. Inserted tokens never trigger another rule. The longest right side bounds the lookahead needed for formatting. At the start and end of the stream there is no gap to format.
+- A single action divides a pattern into left and right context. `@@NAME` or `@@"text"` inserts one [output token](#explicit-output-tokens). `@@!` ends the search with no insertion.
+- Two actions surround one nonempty pattern. Expand `@local @@" " "+" @@" ";` in place into `@local @@" " "+";` and `@local "+" @@" ";` in that order. Both keep the same scope and source location. Evaluate the gaps independently.
+- Each context is a sequence of token names, quoted spellings or alternatives such as `("if" | "new")`. A group consumes one token. Match the left side against the preceding suffix and the right side against the following prefix. Either side may be empty. Require at least one context token overall.
+- A name matches a lexer token kind. A quoted spelling matches one complete token, so `":"` cannot match part of `"::"`. Context can include parentheses produced by grouping. Patterns never inspect AST fields, split a token or match inside a prepared fragment.
+- Match against the stream **before** lexical insertions. Inserted tokens never trigger another rule. The longest right side bounds the lookahead needed for formatting. There is no gap before the first token or after the last one.
+
+### Resolve a gap in its scope
+
+Keep the invocation that directly emitted each visible token, including those from a repetition or separator. Use the original rule boundaries even when the generator inlines a call. A child, a recursive call and a reuse such as `!_Exp2` each have their own invocation. The owner of a gap is the innermost invocation containing both neighboring tokens. A gap between sibling calls therefore belongs to their caller.
+
+1. Apply [explicit syntax overrides](#local-overrides) first.
+2. At the gap's owner, try the selected branch's lexical rules, then the common block's rules.
+3. Continue through enclosing invocations from nearest to outermost, taking inherited rules in the same order. Finish with the global block.
+
+Within each block use source order. **The first eligible match wins**, including `@@!`. The exception above keeps `return;` tight even though a later rule requests a space after `return`. An assignment operator covered by two blocks still gets at most one insertion per gap.
+
+A rule marked `@local` is eligible only at its own invocation, and every token mentioned in the pattern must come directly from that invocation. Unmentioned neighbors may be child tokens. In `a - -b`, `_Exp3` emits the first minus. Its local actions can insert spaces on both sides, but neither can match the unary minus emitted by `_Exp0`. A nested binary expression gets a fresh invocation with its own local rules. The modifier adds no priority within a block.
+
+A delayed decision may outlive the call that emitted a token. Retain the relevant scope and token origins until the right context is available. Looking only at the active scope when the writer flushes would allow a returned child to change its caller's formatting.
 
 ### Local overrides
 
@@ -108,7 +129,7 @@ Resolve a position by looking at what the selected syntax emits there. Two adjac
 | Reaches `@@!` | Suppress every lexical insertion at this gap, including a visible token. Keep all explicit output. |
 | Reaches a discarded token hint such as `@@" "(spaceAfterColon)` | Reserve the gap even when the condition is false. Turning off the space must keep the default from putting it back. |
 | Emits a visible token such as `@@"("` | Replace the old gap with two new gaps. Each has its own token context and can have its own override. A disabled visible hint leaves the original gap intact. |
-| Emits a line break or explicit layout from `@infix` or a custom printer | Keep the requested layout without adding lexical output in the same gap. |
+| Emits a line break or explicit layout from a custom printer | Keep the requested layout without adding lexical output in the same gap. |
 | Pushes or pops indentation, skips a disabled `@indent` or skips an entire optional branch | Leave the gap available. |
 
 For example, `"new" @@"(" _Type:type @@")" "(" ")"` prints `new (Button)()` for the type `Button`. Disabling the formatter on both sides of every explicit token would lose the space after `new`. To request tight spacing on the left alone, write `"new" @@! @@"("`. For `@meta:id`, use `"@" NAME:category @@! ":" @@! NAME:name` to override both colon defaults.
@@ -225,15 +246,15 @@ Report malformed input at print time. A missing required child, an invalid enum 
 
 In a layered expression grammar, follow bare reuse edges to find the clauses directly available in each operand position. Treat a grouping production such as `"(" !_Expression ")"` as a separate way to reach the inner rule. It produces no new AST node.
 
-For example, Workflow declares subtraction with `_Exp3:first` and `_Exp2:second`. The generated body with infix spacing amounts to
+For example, Workflow declares subtraction with `_Exp3:first` and `_Exp2:second`. The selected clause emits the operands and their separator.
 
 ```cpp
 Print_Exp3(node->first);
-Space();
 Literal(L"-");
-Space();
 Print_Exp2(node->second);
 ```
+
+The [local lexical rule](Workflow.md#spacing) recognizes the minus emitted by this `_Exp3` call and requests a space in each adjacent gap. Operator precedence comes from the two operand rules.
 
 `_Exp3` can produce a subtraction directly. `_Exp2` can reach that subtraction only through grouping. The same `second` field in an index goes through `_Expression` and needs no grouping. Assignment uses `_Exp11` on the right, which admits another assignment directly.
 

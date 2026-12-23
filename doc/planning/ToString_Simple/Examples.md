@@ -94,7 +94,7 @@ For a multiline array, `@indent_push` adds one level. The `@indent` at the start
 
 For a single-line array, `multiline` is false. All three [indentation hints](Generation.md#layout-in-syntax) do nothing and `commaSpace` controls the space after each comma. The same rules keep empty containers as `[]` and `{}` even in `MultiLine` mode.
 
-This printer needs no `@lexical` block. If a shared style later adds a space after every colon, the [explicit hint](Generation.md#local-overrides) in `JField` still decides that gap. With `spaceAfterColon` off it gives `"a":1`, and with the option on it gives `"a": 1` with exactly one space.
+This printer needs no global spacing rules. If a shared style later adds a space after every colon, the [explicit hint](Generation.md#local-overrides) in `JField` still decides that gap. With `spaceAfterColon` off it gives `"a":1`, and with the option on it gives `"a": 1` with exactly one space.
 
 ### Nested containers
 
@@ -172,18 +172,22 @@ The [GacUI query printer](Facts.md#instancequery) surrounds every set operation 
 ```text
 @public @printer QueryRoot
 {
-    @infix SetQuery @@" ";
     @wrap SetQuery;
+}
+
+@printer Query1, Query2
+{
+    @local @@" " ("^" | "*" | "+" | "-") @@" ";
 }
 ```
 
-`@infix` puts the same hint on both sides of the operator in each matching `SetQuery` clause. For example, intersection prints as if the grammar contained
+`Query1` writes `^` and `*`. `Query2` writes `+` and `-`. The actions on either side request spaces at two independent gaps. For example, intersection prints as if the grammar contained
 
 ```text
     ::= Query1:first @@" " "*" @@" " Query0:second as SetQuery {op = Intersect}
 ```
 
-The same declaration covers `^`, `+` and `-`. A lexical rule around every `*` would also see the wildcard in `/*`. The wildcard belongs to `PrimaryQuery`, so `@infix SetQuery` leaves it alone.
+The wildcard in `/*` has the same token kind as intersection. It comes from `QPrimaryFragment`, so it falls outside the [local pattern](Specification.md#restrict-a-pattern-to-one-rule-invocation). In `/* * /B` only the second star requests spaces.
 
 `@wrap SetQuery;` asks for a pair of parentheses around each set operation. `QPrimary` already admits `"(" !QueryRoot ")"`, which produces the same AST. The printer can take this path even when a direct path would work. If the operand position already needs a pair, the same pair satisfies both requirements.
 
@@ -212,28 +216,30 @@ class WfFormatting
 @desugar VirtualCseExpression.expandedExpression(printExpandedExpression);
 @desugar VirtualCseStatement.expandedStatement;
 
-@lexical
 {
+    @indent_newline "\r\n";
+    @indent "    ";
+    @wrap UnaryExpression(fullParentheses);
+    @wrap BinaryExpression(NeedParentheses);
+
     "return" @@! ";";
     "," @@" ";
-    (":" | "=") @@" ";
-    @@" " (":" | "=");
+    @@" " (":" | "=") @@" ";
     ("not" | "return") @@" ";
     "if" @@" " "(";
 }
 
-@public @printer _Expression, _Statement
-{
-    @indent_newline "\r\n";
-    @indent "    ";
+@public @printer _Expression, _Statement;
 
-    @infix BinaryExpression @@" ";
-    @wrap UnaryExpression(fullParentheses);
-    @wrap BinaryExpression(NeedParentheses);
+@printer _Exp3, _Exp11
+{
+    @local @@" " ("+" | "-" | "=") @@" ";
 }
 ```
 
-`WfFormatting` is the generated C++ options type. `@wrap UnaryExpression(fullParentheses);` reads the flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. Indexing has a closing bracket after the second operand, so `@infix` skips it.
+The bare block sets shared defaults for both entries. This excerpt lists just the operators used below. The [complete declaration](Workflow.md#printertxt) lists all ten rules and 21 spellings once. The assignment token matches both the local and global patterns. The local match wins at each gap, so `a = b` still has only one space per side.
+
+`WfFormatting` is the generated C++ options type. `@wrap UnaryExpression(fullParentheses);` reads the flag directly. For binary expressions, the C++ predicate `NeedParentheses` requests an extra pair only when the flag is on and the operation is not indexing. The grammar always supplies required parentheses. The brackets in `a[b]` belong to `_ExpPrimitive`. A subtraction inside the brackets enters `_Exp3` and receives its own spacing.
 
 | AST | `fullParentheses = true` | `fullParentheses = false` |
 | --- | --- | --- |

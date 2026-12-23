@@ -1,6 +1,6 @@
 # A complete Workflow printer
 
-[Printer.txt](#printertxt) defines 13 lexical rules for the whole language. The five syntax files contain **74 rules and 218 clauses**. Only **42 clauses** carry inline hints, down from 84 with explicit spacing throughout. The grammar now has six `@@" "` hints, nine `@@!` overrides and two `@prefer` markers. See the [size breakdown](#size).
+[Printer.txt](#printertxt) shares 12 lexical rules across all six public entries. One local rule handles 21 binary operators. The five syntax files contain **74 rules and 218 clauses**. Only **42 clauses** carry inline hints, down from 84 with explicit spacing throughout. The grammar now has six `@@" "` hints, nine `@@!` overrides and two `@prefer` markers. See the [size breakdown](#size).
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
@@ -45,15 +45,23 @@ class WfFormatting
 // Apply the caller's base indentation to content lines and leave blank lines and EOF clean.
 @format Module;
 
-@lexical
 {
+    @indent_newline "\r\n";
+    @indent "    ";
+
+    @wrap UnaryExpression(fullParentheses);
+    @wrap BinaryExpression(NeedParentheses);
+    @wrap TypeCastingExpression(fullParentheses);
+    @wrap ExpectedTypeCastExpression(fullParentheses);
+
+    RangeExpression.endBoundary <- RangeExpression.beginBoundary;
+
     "." "observe" @@! "(";
     ("const" | "observe") @@! ("," | "}");
     ("return" | "raise" | COROUTINE_OPERATOR) @@! (";" | ")");
 
     "," @@" ";
-    ("=" | "|" | ":" | "as" | "on" | "of" | "in" | "is") @@" ";
-    @@" " ("=" | "|" | ":" | "as" | "on" | "of" | "in" | "is");
+    @@" " ("=" | "|" | ":" | "as" | "on" | "of" | "in" | "is") @@" ";
     @@" " "not" "in";
     ("not" | "reversed" | "using" | "range" | "cast" | "case" | "delete") @@" ";
     ("return" | "raise" | COROUTINE_OPERATOR | "const" | "observe") @@" ";
@@ -63,24 +71,24 @@ class WfFormatting
     ("$goto_state" | "$push_state" | "$state_input" | "$state" | "$interface") @@" ";
 }
 
-@public @printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module
+@public @printer _Attribute, _Type, _Expression, _Statement, _CoProvider, _Module;
+
+@printer _Exp1, _Exp2, _Exp3, _Exp4, _Exp5,
+         _Exp6, _Exp7, _Exp8, _Exp9, _Exp11
 {
-    @indent_newline "\r\n";
-    @indent "    ";
-
-    @infix BinaryExpression @@" ";
-    @wrap UnaryExpression(fullParentheses);
-    @wrap BinaryExpression(NeedParentheses);
-    @wrap TypeCastingExpression(fullParentheses);
-    @wrap ExpectedTypeCastExpression(fullParentheses);
-
-    RangeExpression.endBoundary <- RangeExpression.beginBoundary;
+    @local @@" " (
+        "^" | "*" | "/" | "%" |
+        "+" | "-" | "&" | "|" |
+        "shl" | "shr" |
+        "<" | ">" | "<=" | ">=" | "==" | "!=" |
+        "xor" | "and" | "or" | "??" | "="
+    ) @@" ";
 }
 ```
 
-`class WfFormatting` declares the options shared by the whole printer. Each `@format` declaration requests an application override. `@public` exports a printing method for each of the six rules. They share one unconditional `@printer` block. Each invocation applies these settings to its subtree and restores the caller's settings on return.
+`class WfFormatting` declares the shared options. Each `@format` declaration requests an application override. The single top-level block sets up indentation, grouping, field redirection and lexical formatting for every entry. `@public @printer` exports six methods. The other `@printer` declaration names ten [expression rules](#expressions) and adds no public methods.
 
-`@infix BinaryExpression @@" ";` inserts one space on each side of the fixed operator in all 21 ordinary binary clauses. This gives `a - b` for subtraction while leaving unary `-b` alone. Indexing also builds a `BinaryExpression`, but its second operand is followed by `"]"`. It keeps the spelling `a[b]`.
+The two `@@" "` actions in the `@local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The printer never needs to infer an operator from the shape of `BinaryExpression`.
 
 `@wrap` asks for an extra grouping pair around an occurrence of the named class when its flag or predicate is true. `NeedParentheses` tests `fullParentheses` and excludes `Index`. An operand that already needs parentheses gets just one pair. With `fullParentheses` off, the grammar still requires the inner pair in `a - (b - c)`.
 
@@ -90,7 +98,9 @@ The `<-` redirection makes the printer read `beginBoundary` for both ends of a r
 
 ## Spacing
 
-Read each [lexical rule](Generation.md#lexical-formatting) at the gap marked by `@@`. The first match wins. A comma normally adds a space, even when the next token comes from a child call. A line break before the next enum item already occupies that gap. The comma adds nothing there.
+Read each [lexical rule](Generation.md#lexical-formatting) at the gap marked by `@@`. An explicit hint in the syntax takes precedence. Otherwise try the current rule's settings before inherited defaults. The first match wins. For example, both the local and global rules cover `=` in an assignment, so only one space appears on each side. The global rule also covers `=` in variable declarations and `|` in enum declarations.
+
+With `fullParentheses` off, `a - -b` has two minus tokens. The first comes directly from `_Exp3` and gets a space on each side, even though each operand comes from another rule. The second comes from `_Exp0`. The local rule never follows a child call or a reuse such as `!_Exp2` into another rule. In `a[-b]` the unary minus stays tight. In `a[b - c]` the nested `_Exp3` invocation applies its own rule.
 
 | Output | How the gap is decided |
 | --- | --- |
@@ -826,6 +836,8 @@ Count a clause once if it contains any inline printer hint. The table counts the
 | Module | 5 | 7 | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
 | **Total** | **74** | **218** | **42** | **6** | **9** | **11** | **65** | **11** | **2** |
 
-The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves 124 output hints. The two `@prefer` markers bring the total to **126 annotations**. Both occur in clauses that already have output hints. The shared `@lexical` block accounts for 16 of the **46** lines of code in `Printer.txt`, excluding comments and blank lines. Its three exceptions are counted among the 13 lexical rules, separately from the nine inline overrides.
+The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves 124 output hints. The two `@prefer` markers bring the total to **126 annotations**. Both occur in clauses that already have output hints.
+
+`Printer.txt` has **52** lines of code, excluding comments and blank lines. Its global block contains 12 lexical rules including three suppressions. The ten expression rules share a single local lexical rule. Counting the two actions in each two-sided rule separately gives 13 global and two local gap actions.
 
 `Printer.txt` declares five replacement fields and seven abstract members (one predicate and six format overrides). Its six entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.
