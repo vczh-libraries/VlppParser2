@@ -21,7 +21,7 @@
 ||   + StackBegin()                                                                          ||
 ||   + Token(0)                                                                              ||
 || [RETURN STACK]:                                                                           ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         ||
@@ -48,7 +48,7 @@
 || [AST-INSTRUCTIONS]:                                                                       ||
 ||   + Token(1)                                                                              ||
 || [RETURN STACK]:                                                                           ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         ||
@@ -76,7 +76,7 @@
 ||   + StackBegin()                                                                                                        ||
 ||   + Token(0)                                                                                                            ||
 || [RETURN STACK]:                                                                                                         ||
-||   [26][23][2]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      ||
+||   [26][23][2]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              ||
 ||   [25][22][2]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      ||
 ||   [24][21][2]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      ||
 ||   [23][20][2]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                      ||
@@ -90,7 +90,7 @@
 ||   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    ||
 ||   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              ||
 ||   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       ||
@@ -111,12 +111,11 @@
 |
 +-------------------------------------------------------------------------------------------------------------------------+
 | [4]: <Ending>                                                                                                           |
-| [240][_Exp0]<! !_ExpPrimitive @ !>                                                                                      |
+| [221][_Exp0] BEGIN [pm-lr]                                                                                              |
 | [AST-INSTRUCTIONS]:                                                                                                     |
 |   + CreateObject(IntegerExpression)                                                                                     |
 |   + Field(IntegerExpression::value, 0)                                                                                  |
 |   + StackEnd()                                                                                                          |
-|   > StackBegin()                                                                                                        |
 | [RETURN STACK]:                                                                                                         |
 |   [25][22][2]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [24][21][2]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
@@ -131,7 +130,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -154,6 +153,7 @@
 | [5]: <Ending>                                                                                                           |
 | [247][_Exp1]<! !_Exp0 @ !>                                                                                              |
 | [AST-INSTRUCTIONS]:                                                                                                     |
+|   + StackBegin()                                                                                                        |
 |   + StackEnd()                                                                                                          |
 |   > StackBegin()                                                                                                        |
 | [RETURN STACK]:                                                                                                         |
@@ -169,7 +169,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -206,7 +206,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -242,7 +242,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -277,7 +277,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -311,7 +311,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -344,7 +344,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -376,7 +376,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -407,7 +407,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -437,7 +437,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -465,7 +465,7 @@
 |   [15][12][2]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -493,7 +493,7 @@
 | [RETURN STACK]:                                                                                                         |
 |   [14][11][2]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -521,7 +521,7 @@
 |   > StackBegin()                                                                                                        |
 | [RETURN STACK]:                                                                                                         |
 |   [13][60][2]: _Expression -> [127][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression @ "," _Expression ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                       |
@@ -548,7 +548,7 @@
 |   > EnumItem(1, 2)                                                                        |
 |   > StackSlot(5)                                                                          |
 | [RETURN STACK]:                                                                           |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         |
@@ -575,7 +575,7 @@
 || [AST-INSTRUCTIONS]:                                                                       ||
 ||   + Token(6)                                                                              ||
 || [RETURN STACK]:                                                                           ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         ||
@@ -603,7 +603,7 @@
 ||   + StackBegin()                                                                                                         ||
 ||   + Token(0)                                                                                                             ||
 || [RETURN STACK]:                                                                                                          ||
-||   [40][23][18]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                      ||
+||   [40][23][18]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                              ||
 ||   [39][22][18]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      ||
 ||   [38][21][18]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      ||
 ||   [37][20][18]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                      ||
@@ -617,7 +617,7 @@
 ||   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    ||
 ||   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              ||
 ||   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        ||
@@ -638,12 +638,11 @@
 |
 +--------------------------------------------------------------------------------------------------------------------------+
 | [20]: <Ending>                                                                                                           |
-| [240][_Exp0]<! !_ExpPrimitive @ !>                                                                                       |
+| [221][_Exp0] BEGIN [pm-lr]                                                                                               |
 | [AST-INSTRUCTIONS]:                                                                                                      |
 |   + CreateObject(IntegerExpression)                                                                                      |
 |   + Field(IntegerExpression::value, 0)                                                                                   |
 |   + StackEnd()                                                                                                           |
-|   > StackBegin()                                                                                                         |
 | [RETURN STACK]:                                                                                                          |
 |   [39][22][18]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                      |
 |   [38][21][18]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                      |
@@ -658,7 +657,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -681,6 +680,7 @@
 | [21]: <Ending>                                                                                                           |
 | [247][_Exp1]<! !_Exp0 @ !>                                                                                               |
 | [AST-INSTRUCTIONS]:                                                                                                      |
+|   + StackBegin()                                                                                                         |
 |   + StackEnd()                                                                                                           |
 |   > StackBegin()                                                                                                         |
 | [RETURN STACK]:                                                                                                          |
@@ -696,7 +696,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -733,7 +733,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -769,7 +769,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -804,7 +804,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -838,7 +838,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -871,7 +871,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -903,7 +903,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -934,7 +934,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -964,7 +964,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -992,7 +992,7 @@
 |   [29][12][18]: _Exp10 -> [338][_Exp11] BEGIN [pm-lr]                                                                    |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -1020,7 +1020,7 @@
 | [RETURN STACK]:                                                                                                          |
 |   [28][11][18]: _Exp11 -> [345][_Expression]<! !_Exp11 @ !>                                                              |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -1048,7 +1048,7 @@
 |   > StackBegin()                                                                                                         |
 | [RETURN STACK]:                                                                                                          |
 |   [27][61][18]: _Expression -> [126][_ExpPrimitive]< "range" ( "(" | "[" ) _Expression "," _Expression @ ( ")" | "]" ) > |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                                       |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                                               |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                                       |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                                       |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                                        |
@@ -1074,7 +1074,7 @@
 |   + StackEnd()                                                                            |
 |   > StackSlot(7)                                                                          |
 | [RETURN STACK]:                                                                           |
-|   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        |
+|   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        |
 |   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         |
@@ -1101,7 +1101,7 @@
 || [AST-INSTRUCTIONS]:                                                                       ||
 ||   + Token(8)                                                                              ||
 || [RETURN STACK]:                                                                           ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                        ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                        ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                        ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                         ||
@@ -1122,7 +1122,7 @@
 |
 +-----------------------------------------------------------+
 | [35]: <Ending>                                            |
-| [240][_Exp0]<! !_ExpPrimitive @ !>                        |
+| [221][_Exp0] BEGIN [pm-lr]                                |
 | [AST-INSTRUCTIONS]:                                       |
 |   + EnumItem(1, 9)                                        |
 |   + CreateObject(RangeExpression)                         |
@@ -1133,7 +1133,6 @@
 |   + Field(RangeExpression::endBoundary, 9)                |
 |   + Field(RangeExpression::endBoundary, 11)               |
 |   + StackEnd()                                            |
-|   > StackBegin()                                          |
 | [RETURN STACK]:                                           |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>        |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>        |
@@ -1157,6 +1156,7 @@
 | [36]: <Ending>                                            |
 | [247][_Exp1]<! !_Exp0 @ !>                                |
 | [AST-INSTRUCTIONS]:                                       |
+|   + StackBegin()                                          |
 |   + StackEnd()                                            |
 |   > StackBegin()                                          |
 | [RETURN STACK]:                                           |

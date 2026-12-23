@@ -1,0 +1,869 @@
+﻿{
+    "$ast": "Module",
+    "declarations": [{
+        "$ast": "VariableDeclaration",
+        "attributes": [],
+        "name": "checks",
+        "expression": {
+            "$ast": "IntegerExpression",
+            "value": "0"
+        },
+        "type": null
+    }, {
+        "$ast": "VariableDeclaration",
+        "attributes": [],
+        "name": "elementCalls",
+        "expression": {
+            "$ast": "IntegerExpression",
+            "value": "0"
+        },
+        "type": null
+    }, {
+        "$ast": "VariableDeclaration",
+        "attributes": [],
+        "name": "hitCalls",
+        "expression": {
+            "$ast": "IntegerExpression",
+            "value": "0"
+        },
+        "type": null
+    }, {
+        "$ast": "VariableDeclaration",
+        "attributes": [],
+        "name": "missCalls",
+        "expression": {
+            "$ast": "IntegerExpression",
+            "value": "0"
+        },
+        "type": null
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "Check",
+        "anonymity": "Named",
+        "arguments": [{
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "value",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Bool"
+            }
+        }],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "Void"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "IfStatement",
+                "expression": {
+                    "$ast": "UnaryExpression",
+                    "op": "Not",
+                    "operand": {
+                        "$ast": "ReferenceExpression",
+                        "name": "value"
+                    }
+                },
+                "falseBranch": null,
+                "name": "",
+                "trueBranch": {
+                    "$ast": "BlockStatement",
+                    "endLabel": "",
+                    "statements": [{
+                        "$ast": "RaiseExceptionStatement",
+                        "expression": {
+                            "$ast": "StringExpression",
+                            "value": "Membership precedence check failed.",
+                            "valueRaw": "\"Membership precedence check failed.\""
+                        }
+                    }]
+                },
+                "type": null
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "checks"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "checks"
+                        },
+                        "op": "Add",
+                        "second": {
+                            "$ast": "IntegerExpression",
+                            "value": "1"
+                        }
+                    }
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "Guarded",
+        "anonymity": "Named",
+        "arguments": [{
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "ready",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Bool"
+            }
+        }, {
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "x",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            }
+        }, {
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "xs",
+            "type": {
+                "$ast": "MapType",
+                "key": null,
+                "value": {
+                    "$ast": "PredefinedType",
+                    "name": "Int"
+                },
+                "writability": "Writable"
+            }
+        }, {
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "enabled",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Bool"
+            }
+        }],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "Bool"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "ready"
+                        },
+                        "op": "And",
+                        "second": {
+                            "$ast": "SetTestingExpression",
+                            "collection": {
+                                "$ast": "ReferenceExpression",
+                                "name": "xs"
+                            },
+                            "element": {
+                                "$ast": "ReferenceExpression",
+                                "name": "x"
+                            },
+                            "test": "In"
+                        }
+                    },
+                    "op": "And",
+                    "second": {
+                        "$ast": "ReferenceExpression",
+                        "name": "enabled"
+                    }
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "NextElement",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "Int"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "elementCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "elementCalls"
+                        },
+                        "op": "Add",
+                        "second": {
+                            "$ast": "IntegerExpression",
+                            "value": "1"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "IntegerExpression",
+                    "value": "7"
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "HitList",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "MapType",
+            "key": null,
+            "value": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            },
+            "writability": "Writable"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "hitCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "hitCalls"
+                        },
+                        "op": "Add",
+                        "second": {
+                            "$ast": "IntegerExpression",
+                            "value": "1"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "ConstructorExpression",
+                    "arguments": [{
+                        "$ast": "ConstructorArgument",
+                        "key": {
+                            "$ast": "IntegerExpression",
+                            "value": "7"
+                        },
+                        "value": null
+                    }]
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "MissList",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "MapType",
+            "key": null,
+            "value": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            },
+            "writability": "Writable"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "missCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "missCalls"
+                        },
+                        "op": "Add",
+                        "second": {
+                            "$ast": "IntegerExpression",
+                            "value": "1"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "ConstructorExpression",
+                    "arguments": [{
+                        "$ast": "ConstructorArgument",
+                        "key": {
+                            "$ast": "IntegerExpression",
+                            "value": "8"
+                        },
+                        "value": null
+                    }]
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "CheckConditional",
+        "anonymity": "Named",
+        "arguments": [{
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "ok",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Bool"
+            }
+        }],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "Void"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "elementCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "0"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "hitCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "0"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "missCalls"
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "0"
+                    }
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "result",
+                    "expression": {
+                        "$ast": "SetTestingExpression",
+                        "collection": {
+                            "$ast": "IfExpression",
+                            "condition": {
+                                "$ast": "ReferenceExpression",
+                                "name": "ok"
+                            },
+                            "falseBranch": {
+                                "$ast": "CallExpression",
+                                "arguments": [],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "MissList"
+                                }
+                            },
+                            "trueBranch": {
+                                "$ast": "CallExpression",
+                                "arguments": [],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "HitList"
+                                }
+                            }
+                        },
+                        "element": {
+                            "$ast": "CallExpression",
+                            "arguments": [],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "NextElement"
+                            }
+                        },
+                        "test": "In"
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "result"
+                        },
+                        "op": "EQ",
+                        "second": {
+                            "$ast": "ReferenceExpression",
+                            "name": "ok"
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "elementCalls"
+                        },
+                        "op": "EQ",
+                        "second": {
+                            "$ast": "IntegerExpression",
+                            "value": "1"
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "hitCalls"
+                        },
+                        "op": "EQ",
+                        "second": {
+                            "$ast": "IfExpression",
+                            "condition": {
+                                "$ast": "ReferenceExpression",
+                                "name": "ok"
+                            },
+                            "falseBranch": {
+                                "$ast": "IntegerExpression",
+                                "value": "0"
+                            },
+                            "trueBranch": {
+                                "$ast": "IntegerExpression",
+                                "value": "1"
+                            }
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "missCalls"
+                        },
+                        "op": "EQ",
+                        "second": {
+                            "$ast": "IfExpression",
+                            "condition": {
+                                "$ast": "ReferenceExpression",
+                                "name": "ok"
+                            },
+                            "falseBranch": {
+                                "$ast": "IntegerExpression",
+                                "value": "1"
+                            },
+                            "trueBranch": {
+                                "$ast": "IntegerExpression",
+                                "value": "0"
+                            }
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "main",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "String"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "xs",
+                    "expression": {
+                        "$ast": "ConstructorExpression",
+                        "arguments": [{
+                            "$ast": "ConstructorArgument",
+                            "key": {
+                                "$ast": "IntegerExpression",
+                                "value": "7"
+                            },
+                            "value": null
+                        }]
+                    },
+                    "type": {
+                        "$ast": "MapType",
+                        "key": null,
+                        "value": {
+                            "$ast": "PredefinedType",
+                            "name": "Int"
+                        },
+                        "writability": "Writable"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "LiteralExpression",
+                            "value": "True"
+                        }, {
+                            "$ast": "IntegerExpression",
+                            "value": "7"
+                        }, {
+                            "$ast": "ReferenceExpression",
+                            "name": "xs"
+                        }, {
+                            "$ast": "LiteralExpression",
+                            "value": "True"
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "Guarded"
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "UnaryExpression",
+                        "op": "Not",
+                        "operand": {
+                            "$ast": "CallExpression",
+                            "arguments": [{
+                                "$ast": "LiteralExpression",
+                                "value": "True"
+                            }, {
+                                "$ast": "IntegerExpression",
+                                "value": "8"
+                            }, {
+                                "$ast": "ReferenceExpression",
+                                "name": "xs"
+                            }, {
+                                "$ast": "LiteralExpression",
+                                "value": "True"
+                            }],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Guarded"
+                            }
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "UnaryExpression",
+                        "op": "Not",
+                        "operand": {
+                            "$ast": "CallExpression",
+                            "arguments": [{
+                                "$ast": "LiteralExpression",
+                                "value": "False"
+                            }, {
+                                "$ast": "IntegerExpression",
+                                "value": "7"
+                            }, {
+                                "$ast": "ReferenceExpression",
+                                "name": "xs"
+                            }, {
+                                "$ast": "LiteralExpression",
+                                "value": "True"
+                            }],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Guarded"
+                            }
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "UnaryExpression",
+                        "op": "Not",
+                        "operand": {
+                            "$ast": "CallExpression",
+                            "arguments": [{
+                                "$ast": "LiteralExpression",
+                                "value": "True"
+                            }, {
+                                "$ast": "IntegerExpression",
+                                "value": "7"
+                            }, {
+                                "$ast": "ReferenceExpression",
+                                "name": "xs"
+                            }, {
+                                "$ast": "LiteralExpression",
+                                "value": "False"
+                            }],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Guarded"
+                            }
+                        }
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "lo",
+                    "expression": {
+                        "$ast": "IntegerExpression",
+                        "value": "2"
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "hi",
+                    "expression": {
+                        "$ast": "IntegerExpression",
+                        "value": "5"
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "SetTestingExpression",
+                        "collection": {
+                            "$ast": "RangeExpression",
+                            "begin": {
+                                "$ast": "ReferenceExpression",
+                                "name": "lo"
+                            },
+                            "beginBoundary": "Inclusive",
+                            "end": {
+                                "$ast": "ReferenceExpression",
+                                "name": "hi"
+                            },
+                            "endBoundary": "Exclusive"
+                        },
+                        "element": {
+                            "$ast": "ReferenceExpression",
+                            "name": "lo"
+                        },
+                        "test": "In"
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "SetTestingExpression",
+                        "collection": {
+                            "$ast": "RangeExpression",
+                            "begin": {
+                                "$ast": "ReferenceExpression",
+                                "name": "lo"
+                            },
+                            "beginBoundary": "Inclusive",
+                            "end": {
+                                "$ast": "ReferenceExpression",
+                                "name": "hi"
+                            },
+                            "endBoundary": "Exclusive"
+                        },
+                        "element": {
+                            "$ast": "ReferenceExpression",
+                            "name": "hi"
+                        },
+                        "test": "NotIn"
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "Check"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "LiteralExpression",
+                        "value": "True"
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "CheckConditional"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "LiteralExpression",
+                        "value": "False"
+                    }],
+                    "function": {
+                        "$ast": "ReferenceExpression",
+                        "name": "CheckConditional"
+                    }
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "ReferenceExpression",
+                    "name": "checks"
+                }
+            }]
+        }
+    }],
+    "moduleType": "Module",
+    "name": "test",
+    "paths": [{
+        "$ast": "ModuleUsingPath",
+        "items": [{
+            "$ast": "ModuleUsingItem",
+            "fragments": [{
+                "$ast": "ModuleUsingNameFragment",
+                "name": "system"
+            }]
+        }, {
+            "$ast": "ModuleUsingItem",
+            "fragments": [{
+                "$ast": "ModuleUsingWildCardFragment"
+            }]
+        }]
+    }]
+}

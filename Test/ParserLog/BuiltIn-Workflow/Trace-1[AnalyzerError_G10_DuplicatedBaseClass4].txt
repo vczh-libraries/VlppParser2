@@ -5,7 +5,7 @@
 
 +-----------------------+
 | [0]: <Start>          |
-| [787][_Module] BEGIN  |
+| [791][_Module] BEGIN  |
 | [AST-INSTRUCTIONS]:   |
 | [SUCCESORS 1-1]: [1]  |
 +-----------------------+
@@ -16,7 +16,7 @@
 [0]
 ++===========================================================================++
 || [1]: {KEYWORD_MODULE} module                                              ||
-|| [793][_Module]< "module" @ ( NAME ";" { _UsingPath } { _Declaration } ) > ||
+|| [797][_Module]< "module" @ ( NAME ";" { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + StackBegin()                                                          ||
 ||   + Token(0)                                                              ||
@@ -30,7 +30,7 @@
 [0]
 ++===========================================================================++
 || [2]: {NAME} test                                                          ||
-|| [792][_Module]< "module" ( NAME @ ";" { _UsingPath } { _Declaration } ) > ||
+|| [796][_Module]< "module" ( NAME @ ";" { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + Token(1)                                                              ||
 || [PREDECESSORS 1-1]: [1]                                                   ||
@@ -43,7 +43,7 @@
 [0]
 ++===========================================================================++
 || [3]: {SEMICOLON} ;                                                        ||
-|| [789][_Module]< "module" ( NAME ";" @ { _UsingPath } { _Declaration } ) > ||
+|| [793][_Module]< "module" ( NAME ";" @ { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + Token(2)                                                              ||
 || [PREDECESSORS 2-2]: [2]                                                   ||
@@ -54,145 +54,146 @@
  +
  |
 [0]
-++===========================================================================================================++
-|| [5]: {KEYWORD_CLASS} class                                                                                ||
-|| [642][_Class]< "class" @ NAME ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >    ||
-|| [AST-INSTRUCTIONS]:                                                                                       ||
-||   + StackBegin()                                                                                          ||
-||   + Token(0)                                                                                              ||
-|| [RETURN STACK]:                                                                                           ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
-|| [PREDECESSORS 3-3]: [3]                                                                                   ||
-|| [SUCCESORS 6-6]: [6]                                                                                      ||
-++===========================================================================================================++
+++============================================================================================================++
+|| [5]: {KEYWORD_CLASS} class                                                                                 ||
+|| [643][_Class]< "class" @ NAME ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                        ||
+||   + StackBegin()                                                                                           ||
+||   + Token(0)                                                                                               ||
+|| [RETURN STACK]:                                                                                            ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   ||
+|| [PREDECESSORS 3-3]: [3]                                                                                    ||
+|| [SUCCESORS 6-6]: [6]                                                                                       ||
+++============================================================================================================++
 [0]
  |
  +
  |
 [0]
-++===========================================================================================================++
-|| [6]: {NAME} A                                                                                             ||
-|| [650][_Class]< "class" NAME @ ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >    ||
-|| [AST-INSTRUCTIONS]:                                                                                       ||
-||   + Token(1)                                                                                              ||
-|| [RETURN STACK]:                                                                                           ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
-|| [PREDECESSORS 5-5]: [5]                                                                                   ||
-|| [SUCCESORS 7-7]: [7]                                                                                      ||
-++===========================================================================================================++
+++============================================================================================================++
+|| [6]: {NAME} A                                                                                              ||
+|| [652][_Class]< "class" NAME @ ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                        ||
+||   + Token(1)                                                                                               ||
+|| [RETURN STACK]:                                                                                            ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   ||
+|| [PREDECESSORS 5-5]: [5]                                                                                    ||
+|| [SUCCESORS 7-7]: [7]                                                                                       ||
+++============================================================================================================++
 [0]
  |
  +
  |
 [0]
-++===========================================================================================================++
-|| [7]: {COLON} :                                                                                            ||
-|| [643][_Class]< "class" NAME ( [ ":" @ { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >    ||
-|| [AST-INSTRUCTIONS]:                                                                                       ||
-||   + Token(2)                                                                                              ||
-|| [RETURN STACK]:                                                                                           ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
-|| [PREDECESSORS 6-6]: [6]                                                                                   ||
-|| [SUCCESORS 8-8]: [8]                                                                                      ||
-++===========================================================================================================++
+++============================================================================================================++
+|| [7]: {COLON} :                                                                                             ||
+|| [644][_Class]< "class" NAME ( [ ":" @ _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                        ||
+||   + Token(2)                                                                                               ||
+|| [RETURN STACK]:                                                                                            ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   ||
+|| [PREDECESSORS 6-6]: [6]                                                                                    ||
+|| [SUCCESORS 8-8]: [8]                                                                                       ||
+++============================================================================================================++
 [0]
  |
  +
  |
 [0]
-++================================================================================================================================++
-|| [8]: {NAME} B                                                                                                                  ||
-|| [35][_Type]< NAME @ >                                                                                                          ||
-|| [AST-INSTRUCTIONS]:                                                                                                            ||
-||   + StackBegin()                                                                                                               ||
-||   + Token(0)                                                                                                                   ||
-|| [RETURN STACK]:                                                                                                                ||
-||   [3][208][7]: _Type -> [649][_Class]< "class" NAME ( [ ":" { _Type @ ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                                           ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                      ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                       ||
-|| [PREDECESSORS 7-7]: [7]                                                                                                        ||
-|| [SUCCESORS 10-10]: [10]                                                                                                        ||
-++================================================================================================================================++
+++====================================================================================================================================++
+|| [8]: {NAME} B                                                                                                                      ||
+|| [35][_Type]< NAME @ >                                                                                                              ||
+|| [AST-INSTRUCTIONS]:                                                                                                                ||
+||   + StackBegin()                                                                                                                   ||
+||   + Token(0)                                                                                                                       ||
+|| [RETURN STACK]:                                                                                                                    ||
+||   [3][208][7]: _Type -> [645][_Class]< "class" NAME ( [ ":" _Type @ { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                                               ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                          ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                           ||
+|| [PREDECESSORS 7-7]: [7]                                                                                                            ||
+|| [SUCCESORS 10-10]: [10]                                                                                                            ||
+++====================================================================================================================================++
 |
 +
 |
-+-----------------------------------------------------------------------------------------------------------+
-| [10]: <Ending>                                                                                            |
-| [649][_Class]< "class" NAME ( [ ":" { _Type @ ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >    |
-| [AST-INSTRUCTIONS]:                                                                                       |
-|   + CreateObject(ReferenceType)                                                                           |
-|   + Field(ReferenceType::name, 0)                                                                         |
-|   + StackEnd()                                                                                            |
-|   > StackSlot(3)                                                                                          |
-| [RETURN STACK]:                                                                                           |
-|   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      |
-|   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
-|   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
-| [PREDECESSORS 8-8]: [8]                                                                                   |
-| [SUCCESORS 12-12]: [12]                                                                                   |
-+-----------------------------------------------------------------------------------------------------------+
++------------------------------------------------------------------------------------------------------------+
+| [10]: <Ending>                                                                                             |
+| [645][_Class]< "class" NAME ( [ ":" _Type @ { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > |
+| [AST-INSTRUCTIONS]:                                                                                        |
+|   + CreateObject(ReferenceType)                                                                            |
+|   + Field(ReferenceType::name, 0)                                                                          |
+|   + StackEnd()                                                                                             |
+|   > StackSlot(3)                                                                                           |
+| [RETURN STACK]:                                                                                            |
+|   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       |
+|   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  |
+|   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   |
+| [PREDECESSORS 8-8]: [8]                                                                                    |
+| [SUCCESORS 12-12]: [12]                                                                                    |
++------------------------------------------------------------------------------------------------------------+
 [0]
  |
  +
  |
 [0]
-++===========================================================================================================++
-|| [12]: {OPEN_BRACE} {                                                                                      ||
-|| [645][_Class]< "class" NAME ( [ ":" { _Type ; "," } ] "{" @ { _Declaration } [ _StateMachine ] "}" ) >    ||
-|| [AST-INSTRUCTIONS]:                                                                                       ||
-||   + Token(5)                                                                                              ||
-|| [RETURN STACK]:                                                                                           ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
-|| [PREDECESSORS 10-10]: [10]                                                                                ||
-|| [SUCCESORS 15-15]: [15]                                                                                   ||
-++===========================================================================================================++
+++============================================================================================================++
+|| [12]: {OPEN_BRACE} {                                                                                       ||
+|| [648][_Class]< "class" NAME ( [ ":" _Type { "," _Type } ] "{" @ { _Declaration } [ _StateMachine ] "}" ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                        ||
+||   + Token(6)                                                                                               ||
+|| [RETURN STACK]:                                                                                            ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   ||
+|| [PREDECESSORS 10-10]: [10]                                                                                 ||
+|| [SUCCESORS 15-15]: [15]                                                                                    ||
+++============================================================================================================++
 [0]
  |
  +
  |
 [0]
-++===========================================================================================================++
-|| [15]: {CLOSE_BRACE} }                                                                                     ||
-|| [648][_Class]< "class" NAME ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" @ ) >    ||
-|| [AST-INSTRUCTIONS]:                                                                                       ||
-||   + Token(8)                                                                                              ||
-|| [RETURN STACK]:                                                                                           ||
-||   [2][46][3]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
-|| [PREDECESSORS 12-12]: [12]                                                                                ||
-|| [SUCCESORS 16-16]: [16]                                                                                   ||
-++===========================================================================================================++
+++============================================================================================================++
+|| [15]: {CLOSE_BRACE} }                                                                                      ||
+|| [651][_Class]< "class" NAME ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" @ ) > ||
+|| [AST-INSTRUCTIONS]:                                                                                        ||
+||   + Token(9)                                                                                               ||
+|| [RETURN STACK]:                                                                                            ||
+||   [2][46][3]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                       ||
+||   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>  ||
+||   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >   ||
+|| [PREDECESSORS 12-12]: [12]                                                                                 ||
+|| [SUCCESORS 16-16]: [16]                                                                                    ||
+++============================================================================================================++
 |
 +
 |
 +-----------------------------------------------------------------------------------------------------------+
 | [16]: <Ending>                                                                                            |
-| [757][_DeclarationCandidates]<! !_Class @ !>                                                              |
+| [761][_DeclarationCandidates]<! !_Class @ !>                                                              |
 | [AST-INSTRUCTIONS]:                                                                                       |
-|   + EnumItem(0, 9)                                                                                        |
 |   + EnumItem(0, 10)                                                                                       |
+|   + EnumItem(0, 11)                                                                                       |
 |   + CreateObject(ClassDeclaration)                                                                        |
 |   + Field(Declaration::name, 1)                                                                           |
 |   + Field(ClassDeclaration::baseTypes, 3)                                                                 |
-|   + Field(ClassDeclaration::declarations, 6)                                                              |
+|   + Field(ClassDeclaration::baseTypes, 5)                                                                 |
 |   + Field(ClassDeclaration::declarations, 7)                                                              |
-|   + Field(ClassDeclaration::kind, 9)                                                                      |
-|   + Field(ClassDeclaration::constructorType, 10)                                                          |
+|   + Field(ClassDeclaration::declarations, 8)                                                              |
+|   + Field(ClassDeclaration::kind, 10)                                                                     |
+|   + Field(ClassDeclaration::constructorType, 11)                                                          |
 |   + StackEnd()                                                                                            |
 |   > StackBegin()                                                                                          |
 | [RETURN STACK]:                                                                                           |
-|   [1][45][3]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
-|   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
+|   [1][45][3]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
+|   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
 | [PREDECESSORS 15-15]: [15]                                                                                |
 | [SUCCESORS 17-17]: [17]                                                                                   |
 +-----------------------------------------------------------------------------------------------------------+
@@ -201,12 +202,12 @@
 |
 +----------------------------------------------------------------------------------------------------------+
 | [17]: <Ending>                                                                                           |
-| [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                        |
+| [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                        |
 | [AST-INSTRUCTIONS]:                                                                                      |
 |   + StackEnd()                                                                                           |
 |   > StackBegin()                                                                                         |
 | [RETURN STACK]:                                                                                          |
-|   [0][254][3]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+|   [0][254][3]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [PREDECESSORS 16-16]: [16]                                                                               |
 | [SUCCESORS 18-18]: [18]                                                                                  |
 +----------------------------------------------------------------------------------------------------------+
@@ -215,7 +216,7 @@
 |
 +---------------------------------------------------------------------------+
 | [18]: <Ending>                                                            |
-| [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+| [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [AST-INSTRUCTIONS]:                                                       |
 |   + Field(Declaration::attributes, 0)                                     |
 |   + StackEnd()                                                            |
@@ -230,14 +231,14 @@
 [0]
 ++============================================================================================================++
 || [20]: {KEYWORD_CLASS} class                                                                                ||
-|| [642][_Class]< "class" @ NAME ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >     ||
+|| [643][_Class]< "class" @ NAME ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
 || [AST-INSTRUCTIONS]:                                                                                        ||
 ||   + StackBegin()                                                                                           ||
 ||   + Token(0)                                                                                               ||
 || [RETURN STACK]:                                                                                            ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
 || [PREDECESSORS 18-18]: [18]                                                                                 ||
 || [SUCCESORS 21-21]: [21]                                                                                    ||
 ++============================================================================================================++
@@ -248,13 +249,13 @@
 [0]
 ++============================================================================================================++
 || [21]: {NAME} B                                                                                             ||
-|| [650][_Class]< "class" NAME @ ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >     ||
+|| [652][_Class]< "class" NAME @ ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
 || [AST-INSTRUCTIONS]:                                                                                        ||
 ||   + Token(1)                                                                                               ||
 || [RETURN STACK]:                                                                                            ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
 || [PREDECESSORS 20-20]: [20]                                                                                 ||
 || [SUCCESORS 22-22]: [22]                                                                                    ||
 ++============================================================================================================++
@@ -265,13 +266,13 @@
 [0]
 ++============================================================================================================++
 || [22]: {COLON} :                                                                                            ||
-|| [643][_Class]< "class" NAME ( [ ":" @ { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >     ||
+|| [644][_Class]< "class" NAME ( [ ":" @ _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
 || [AST-INSTRUCTIONS]:                                                                                        ||
 ||   + Token(2)                                                                                               ||
 || [RETURN STACK]:                                                                                            ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
 || [PREDECESSORS 21-21]: [21]                                                                                 ||
 || [SUCCESORS 23-23]: [23]                                                                                    ||
 ++============================================================================================================++
@@ -280,35 +281,35 @@
  +
  |
 [0]
-++=================================================================================================================================++
-|| [23]: {NAME} A                                                                                                                  ||
-|| [35][_Type]< NAME @ >                                                                                                           ||
-|| [AST-INSTRUCTIONS]:                                                                                                             ||
-||   + StackBegin()                                                                                                                ||
-||   + Token(0)                                                                                                                    ||
-|| [RETURN STACK]:                                                                                                                 ||
-||   [7][208][22]: _Type -> [649][_Class]< "class" NAME ( [ ":" { _Type @ ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                                           ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                      ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                       ||
-|| [PREDECESSORS 22-22]: [22]                                                                                                      ||
-|| [SUCCESORS 25-25]: [25]                                                                                                         ||
-++=================================================================================================================================++
+++=====================================================================================================================================++
+|| [23]: {NAME} A                                                                                                                      ||
+|| [35][_Type]< NAME @ >                                                                                                               ||
+|| [AST-INSTRUCTIONS]:                                                                                                                 ||
+||   + StackBegin()                                                                                                                    ||
+||   + Token(0)                                                                                                                        ||
+|| [RETURN STACK]:                                                                                                                     ||
+||   [7][208][22]: _Type -> [645][_Class]< "class" NAME ( [ ":" _Type @ { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                                               ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                          ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                           ||
+|| [PREDECESSORS 22-22]: [22]                                                                                                          ||
+|| [SUCCESORS 25-25]: [25]                                                                                                             ||
+++=====================================================================================================================================++
 |
 +
 |
 +------------------------------------------------------------------------------------------------------------+
 | [25]: <Ending>                                                                                             |
-| [649][_Class]< "class" NAME ( [ ":" { _Type @ ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" ) >     |
+| [645][_Class]< "class" NAME ( [ ":" _Type @ { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" ) > |
 | [AST-INSTRUCTIONS]:                                                                                        |
 |   + CreateObject(ReferenceType)                                                                            |
 |   + Field(ReferenceType::name, 0)                                                                          |
 |   + StackEnd()                                                                                             |
 |   > StackSlot(3)                                                                                           |
 | [RETURN STACK]:                                                                                            |
-|   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      |
-|   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
-|   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
+|   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      |
+|   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
+|   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
 | [PREDECESSORS 23-23]: [23]                                                                                 |
 | [SUCCESORS 27-27]: [27]                                                                                    |
 +------------------------------------------------------------------------------------------------------------+
@@ -319,13 +320,13 @@
 [0]
 ++============================================================================================================++
 || [27]: {OPEN_BRACE} {                                                                                       ||
-|| [645][_Class]< "class" NAME ( [ ":" { _Type ; "," } ] "{" @ { _Declaration } [ _StateMachine ] "}" ) >     ||
+|| [648][_Class]< "class" NAME ( [ ":" _Type { "," _Type } ] "{" @ { _Declaration } [ _StateMachine ] "}" ) > ||
 || [AST-INSTRUCTIONS]:                                                                                        ||
-||   + Token(5)                                                                                               ||
+||   + Token(6)                                                                                               ||
 || [RETURN STACK]:                                                                                            ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
 || [PREDECESSORS 25-25]: [25]                                                                                 ||
 || [SUCCESORS 30-30]: [30]                                                                                    ||
 ++============================================================================================================++
@@ -336,13 +337,13 @@
 [0]
 ++============================================================================================================++
 || [30]: {CLOSE_BRACE} }                                                                                      ||
-|| [648][_Class]< "class" NAME ( [ ":" { _Type ; "," } ] "{" { _Declaration } [ _StateMachine ] "}" @ ) >     ||
+|| [651][_Class]< "class" NAME ( [ ":" _Type { "," _Type } ] "{" { _Declaration } [ _StateMachine ] "}" @ ) > ||
 || [AST-INSTRUCTIONS]:                                                                                        ||
-||   + Token(8)                                                                                               ||
+||   + Token(9)                                                                                               ||
 || [RETURN STACK]:                                                                                            ||
-||   [6][46][18]: _Class -> [757][_DeclarationCandidates]<! !_Class @ !>                                      ||
-||   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
-||   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
+||   [6][46][18]: _Class -> [761][_DeclarationCandidates]<! !_Class @ !>                                      ||
+||   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> ||
+||   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  ||
 || [PREDECESSORS 27-27]: [27]                                                                                 ||
 || [SUCCESORS 31-31]: [31]                                                                                    ||
 ++============================================================================================================++
@@ -351,22 +352,23 @@
 |
 +------------------------------------------------------------------------------------------------------------+
 | [31]: <Ending>                                                                                             |
-| [757][_DeclarationCandidates]<! !_Class @ !>                                                               |
+| [761][_DeclarationCandidates]<! !_Class @ !>                                                               |
 | [AST-INSTRUCTIONS]:                                                                                        |
-|   + EnumItem(0, 9)                                                                                         |
 |   + EnumItem(0, 10)                                                                                        |
+|   + EnumItem(0, 11)                                                                                        |
 |   + CreateObject(ClassDeclaration)                                                                         |
 |   + Field(Declaration::name, 1)                                                                            |
 |   + Field(ClassDeclaration::baseTypes, 3)                                                                  |
-|   + Field(ClassDeclaration::declarations, 6)                                                               |
+|   + Field(ClassDeclaration::baseTypes, 5)                                                                  |
 |   + Field(ClassDeclaration::declarations, 7)                                                               |
-|   + Field(ClassDeclaration::kind, 9)                                                                       |
-|   + Field(ClassDeclaration::constructorType, 10)                                                           |
+|   + Field(ClassDeclaration::declarations, 8)                                                               |
+|   + Field(ClassDeclaration::kind, 10)                                                                      |
+|   + Field(ClassDeclaration::constructorType, 11)                                                           |
 |   + StackEnd()                                                                                             |
 |   > StackBegin()                                                                                           |
 | [RETURN STACK]:                                                                                            |
-|   [5][45][18]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
-|   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
+|   [5][45][18]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
+|   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
 | [PREDECESSORS 30-30]: [30]                                                                                 |
 | [SUCCESORS 32-32]: [32]                                                                                    |
 +------------------------------------------------------------------------------------------------------------+
@@ -375,12 +377,12 @@
 |
 +-----------------------------------------------------------------------------------------------------------+
 | [32]: <Ending>                                                                                            |
-| [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                         |
+| [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                         |
 | [AST-INSTRUCTIONS]:                                                                                       |
 |   + StackEnd()                                                                                            |
 |   > StackBegin()                                                                                          |
 | [RETURN STACK]:                                                                                           |
-|   [4][258][18]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+|   [4][258][18]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [PREDECESSORS 31-31]: [31]                                                                                |
 | [SUCCESORS 33-33]: [33]                                                                                   |
 +-----------------------------------------------------------------------------------------------------------+
@@ -389,7 +391,7 @@
 |
 +---------------------------------------------------------------------------+
 | [33]: <Ending>                                                            |
-| [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+| [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [AST-INSTRUCTIONS]:                                                       |
 |   + Field(Declaration::attributes, 0)                                     |
 |   + StackEnd()                                                            |
@@ -402,7 +404,7 @@
 |
 +------------------------------------+
 | [34]: <Ending>                     |
-| [788][_Module] END [ENDING]        |
+| [792][_Module] END [ENDING]        |
 | [AST-INSTRUCTIONS]:                |
 |   + EnumItem(0, 5)                 |
 |   + CreateObject(Module)           |

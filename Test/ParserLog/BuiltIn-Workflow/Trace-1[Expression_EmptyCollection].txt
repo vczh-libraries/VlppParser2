@@ -21,7 +21,7 @@
 ||   + StackBegin()                                                                                      ||
 ||   + Token(0)                                                                                          ||
 || [RETURN STACK]:                                                                                       ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                    ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                            ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                    ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                    ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                     ||
@@ -48,7 +48,7 @@
 || [AST-INSTRUCTIONS]:                                                                                   ||
 ||   + Token(6)                                                                                          ||
 || [RETURN STACK]:                                                                                       ||
-||   [12][23][0]: _ExpPrimitive -> [240][_Exp0]<! !_ExpPrimitive @ !>                                    ||
+||   [12][23][0]: _ExpPrimitive -> [221][_Exp0] BEGIN [pm-lr]                                            ||
 ||   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>                                                    ||
 ||   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>                                                    ||
 ||   [9][20][0]: _Exp2 -> [274][_Exp3]<! !_Exp2 @ !>                                                     ||
@@ -69,14 +69,13 @@
 |
 +-----------------------------------------------------------+
 | [3]: <Ending>                                             |
-| [240][_Exp0]<! !_ExpPrimitive @ !>                        |
+| [221][_Exp0] BEGIN [pm-lr]                                |
 | [AST-INSTRUCTIONS]:                                       |
 |   + CreateObject(ConstructorExpression)                   |
 |   + Field(ConstructorExpression::arguments, 1)            |
 |   + Field(ConstructorExpression::arguments, 2)            |
 |   + Field(ConstructorExpression::arguments, 4)            |
 |   + StackEnd()                                            |
-|   > StackBegin()                                          |
 | [RETURN STACK]:                                           |
 |   [11][22][0]: _Exp0 -> [247][_Exp1]<! !_Exp0 @ !>        |
 |   [10][21][0]: _Exp1 -> [259][_Exp2]<! !_Exp1 @ !>        |
@@ -100,6 +99,7 @@
 | [4]: <Ending>                                             |
 | [247][_Exp1]<! !_Exp0 @ !>                                |
 | [AST-INSTRUCTIONS]:                                       |
+|   + StackBegin()                                          |
 |   + StackEnd()                                            |
 |   > StackBegin()                                          |
 | [RETURN STACK]:                                           |

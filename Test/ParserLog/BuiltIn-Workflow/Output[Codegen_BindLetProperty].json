@@ -1,0 +1,1624 @@
+﻿{
+    "$ast": "Module",
+    "declarations": [{
+        "$ast": "ClassDeclaration",
+        "attributes": [],
+        "name": "BindLetLeaf",
+        "baseTypes": [],
+        "constructorType": "Undefined",
+        "declarations": [{
+            "$ast": "AutoPropertyDeclaration",
+            "attributes": [],
+            "name": "c",
+            "expandedDeclarations": [],
+            "configConst": "Writable",
+            "configObserve": "Observable",
+            "expression": {
+                "$ast": "IntegerExpression",
+                "value": "1"
+            },
+            "functionKind": "Normal",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            }
+        }],
+        "kind": "Class"
+    }, {
+        "$ast": "ClassDeclaration",
+        "attributes": [],
+        "name": "BindLetParent",
+        "baseTypes": [],
+        "constructorType": "Undefined",
+        "declarations": [{
+            "$ast": "AutoPropertyDeclaration",
+            "attributes": [],
+            "name": "b",
+            "expandedDeclarations": [],
+            "configConst": "Writable",
+            "configObserve": "Observable",
+            "expression": {
+                "$ast": "NewClassExpression",
+                "arguments": [],
+                "type": {
+                    "$ast": "SharedPointerType",
+                    "element": {
+                        "$ast": "ReferenceType",
+                        "name": "BindLetLeaf"
+                    }
+                }
+            },
+            "functionKind": "Normal",
+            "type": {
+                "$ast": "SharedPointerType",
+                "element": {
+                    "$ast": "ReferenceType",
+                    "name": "BindLetLeaf"
+                }
+            }
+        }],
+        "kind": "Class"
+    }, {
+        "$ast": "ClassDeclaration",
+        "attributes": [],
+        "name": "ObservableRoot",
+        "baseTypes": [],
+        "constructorType": "Undefined",
+        "declarations": [{
+            "$ast": "AutoPropertyDeclaration",
+            "attributes": [],
+            "name": "a",
+            "expandedDeclarations": [],
+            "configConst": "Writable",
+            "configObserve": "Observable",
+            "expression": {
+                "$ast": "NewClassExpression",
+                "arguments": [],
+                "type": {
+                    "$ast": "SharedPointerType",
+                    "element": {
+                        "$ast": "ReferenceType",
+                        "name": "BindLetParent"
+                    }
+                }
+            },
+            "functionKind": "Normal",
+            "type": {
+                "$ast": "SharedPointerType",
+                "element": {
+                    "$ast": "ReferenceType",
+                    "name": "BindLetParent"
+                }
+            }
+        }],
+        "kind": "Class"
+    }, {
+        "$ast": "ClassDeclaration",
+        "attributes": [],
+        "name": "StableRoot",
+        "baseTypes": [],
+        "constructorType": "Undefined",
+        "declarations": [{
+            "$ast": "AutoPropertyDeclaration",
+            "attributes": [],
+            "name": "a",
+            "expandedDeclarations": [],
+            "configConst": "Writable",
+            "configObserve": "NotObservable",
+            "expression": {
+                "$ast": "NewClassExpression",
+                "arguments": [],
+                "type": {
+                    "$ast": "SharedPointerType",
+                    "element": {
+                        "$ast": "ReferenceType",
+                        "name": "BindLetParent"
+                    }
+                }
+            },
+            "functionKind": "Normal",
+            "type": {
+                "$ast": "SharedPointerType",
+                "element": {
+                    "$ast": "ReferenceType",
+                    "name": "BindLetParent"
+                }
+            }
+        }],
+        "kind": "Class"
+    }, {
+        "$ast": "ClassDeclaration",
+        "attributes": [],
+        "name": "BindLetDestination",
+        "baseTypes": [],
+        "constructorType": "Undefined",
+        "declarations": [{
+            "$ast": "AutoPropertyDeclaration",
+            "attributes": [],
+            "name": "Value",
+            "expandedDeclarations": [],
+            "configConst": "Writable",
+            "configObserve": "Observable",
+            "expression": {
+                "$ast": "IntegerExpression",
+                "value": "0"
+            },
+            "functionKind": "Normal",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            }
+        }, {
+            "$ast": "VariableDeclaration",
+            "attributes": [],
+            "name": "trace",
+            "expression": {
+                "$ast": "StringExpression",
+                "value": "",
+                "valueRaw": "\"\""
+            },
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "String"
+            }
+        }, {
+            "$ast": "FunctionDeclaration",
+            "attributes": [],
+            "name": "Check",
+            "anonymity": "Named",
+            "arguments": [{
+                "$ast": "FunctionArgument",
+                "attributes": [],
+                "name": "expected",
+                "type": {
+                    "$ast": "PredefinedType",
+                    "name": "Int"
+                }
+            }],
+            "functionKind": "Normal",
+            "returnType": {
+                "$ast": "PredefinedType",
+                "name": "Void"
+            },
+            "statement": {
+                "$ast": "BlockStatement",
+                "endLabel": "",
+                "statements": [{
+                    "$ast": "IfStatement",
+                    "expression": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "ReferenceExpression",
+                            "name": "Value"
+                        },
+                        "op": "NE",
+                        "second": {
+                            "$ast": "ReferenceExpression",
+                            "name": "expected"
+                        }
+                    },
+                    "falseBranch": null,
+                    "name": "",
+                    "trueBranch": {
+                        "$ast": "BlockStatement",
+                        "endLabel": "",
+                        "statements": [{
+                            "$ast": "RaiseExceptionStatement",
+                            "expression": {
+                                "$ast": "FormatExpression",
+                                "expandedExpression": null,
+                                "value": "Expected $(expected), got $(Value) after $(trace).",
+                                "valueRaw": "$\"Expected $(expected), got $(Value) after $(trace).\""
+                            }
+                        }]
+                    },
+                    "type": null
+                }]
+            }
+        }],
+        "kind": "Class"
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "F",
+        "anonymity": "Named",
+        "arguments": [{
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "n",
+            "type": {
+                "$ast": "PredefinedType",
+                "name": "Int"
+            }
+        }],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "Int"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "n"
+                    },
+                    "op": "Add",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "10"
+                    }
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "TraceBinding",
+        "anonymity": "Named",
+        "arguments": [{
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "parent",
+            "type": {
+                "$ast": "SharedPointerType",
+                "element": {
+                    "$ast": "ReferenceType",
+                    "name": "BindLetParent"
+                }
+            }
+        }, {
+            "$ast": "FunctionArgument",
+            "attributes": [],
+            "name": "subscription",
+            "type": {
+                "$ast": "SharedPointerType",
+                "element": {
+                    "$ast": "ReferenceType",
+                    "name": "Subscription"
+                }
+            }
+        }],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "String"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "first",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "BindLetLeaf"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "b",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "parent"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "ReferenceExpression",
+                        "name": "first"
+                    }
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "destination",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "BindLetDestination"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "AttachEventExpression",
+                    "event": {
+                        "$ast": "MemberExpression",
+                        "name": "ValueChanged",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "subscription"
+                        }
+                    },
+                    "function": {
+                        "$ast": "FunctionExpression",
+                        "function": {
+                            "$ast": "FunctionDeclaration",
+                            "attributes": [],
+                            "name": "",
+                            "anonymity": "Anonymous",
+                            "arguments": [{
+                                "$ast": "FunctionArgument",
+                                "attributes": [],
+                                "name": "value",
+                                "type": {
+                                    "$ast": "PredefinedType",
+                                    "name": "Object"
+                                }
+                            }],
+                            "functionKind": "Normal",
+                            "returnType": {
+                                "$ast": "PredefinedType",
+                                "name": "Void"
+                            },
+                            "statement": {
+                                "$ast": "BlockStatement",
+                                "endLabel": "",
+                                "statements": [{
+                                    "$ast": "VariableStatement",
+                                    "variable": {
+                                        "$ast": "VariableDeclaration",
+                                        "attributes": [],
+                                        "name": "n",
+                                        "expression": {
+                                            "$ast": "TypeCastingExpression",
+                                            "expression": {
+                                                "$ast": "ReferenceExpression",
+                                                "name": "value"
+                                            },
+                                            "strategy": "Strong",
+                                            "type": {
+                                                "$ast": "PredefinedType",
+                                                "name": "Int"
+                                            }
+                                        },
+                                        "type": null
+                                    }
+                                }, {
+                                    "$ast": "ExpressionStatement",
+                                    "expression": {
+                                        "$ast": "BinaryExpression",
+                                        "first": {
+                                            "$ast": "MemberExpression",
+                                            "name": "trace",
+                                            "parent": {
+                                                "$ast": "ReferenceExpression",
+                                                "name": "destination"
+                                            }
+                                        },
+                                        "op": "Assign",
+                                        "second": {
+                                            "$ast": "BinaryExpression",
+                                            "first": {
+                                                "$ast": "MemberExpression",
+                                                "name": "trace",
+                                                "parent": {
+                                                    "$ast": "ReferenceExpression",
+                                                    "name": "destination"
+                                                }
+                                            },
+                                            "op": "FlagAnd",
+                                            "second": {
+                                                "$ast": "FormatExpression",
+                                                "expandedExpression": null,
+                                                "value": "[$(n)]",
+                                                "valueRaw": "$\"[$(n)]\""
+                                            }
+                                        }
+                                    }
+                                }, {
+                                    "$ast": "IfStatement",
+                                    "expression": {
+                                        "$ast": "BinaryExpression",
+                                        "first": {
+                                            "$ast": "MemberExpression",
+                                            "name": "Value",
+                                            "parent": {
+                                                "$ast": "ReferenceExpression",
+                                                "name": "destination"
+                                            }
+                                        },
+                                        "op": "NE",
+                                        "second": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "n"
+                                        }
+                                    },
+                                    "falseBranch": null,
+                                    "name": "",
+                                    "trueBranch": {
+                                        "$ast": "BlockStatement",
+                                        "endLabel": "",
+                                        "statements": [{
+                                            "$ast": "ExpressionStatement",
+                                            "expression": {
+                                                "$ast": "BinaryExpression",
+                                                "first": {
+                                                    "$ast": "MemberExpression",
+                                                    "name": "Value",
+                                                    "parent": {
+                                                        "$ast": "ReferenceExpression",
+                                                        "name": "destination"
+                                                    }
+                                                },
+                                                "op": "Assign",
+                                                "second": {
+                                                    "$ast": "ReferenceExpression",
+                                                    "name": "n"
+                                                }
+                                            }
+                                        }]
+                                    },
+                                    "type": null
+                                }]
+                            }
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Open",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "subscription"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "0"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Update",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "subscription"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "11"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "c",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "first"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "2"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "12"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "second",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "BindLetLeaf"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "c",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "second"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "3"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "b",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "parent"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "ReferenceExpression",
+                        "name": "second"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "13"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "c",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "first"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "9"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "13"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "c",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "second"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "4"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "14"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Close",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "subscription"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "MemberExpression",
+                        "name": "c",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "second"
+                        }
+                    },
+                    "op": "Assign",
+                    "second": {
+                        "$ast": "IntegerExpression",
+                        "value": "5"
+                    }
+                }
+            }, {
+                "$ast": "ExpressionStatement",
+                "expression": {
+                    "$ast": "CallExpression",
+                    "arguments": [{
+                        "$ast": "IntegerExpression",
+                        "value": "14"
+                    }],
+                    "function": {
+                        "$ast": "MemberExpression",
+                        "name": "Check",
+                        "parent": {
+                            "$ast": "ReferenceExpression",
+                            "name": "destination"
+                        }
+                    }
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "MemberExpression",
+                    "name": "trace",
+                    "parent": {
+                        "$ast": "ReferenceExpression",
+                        "name": "destination"
+                    }
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "TraceObservable",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "String"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "Y",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "ObservableRoot"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "plain",
+                    "expression": {
+                        "$ast": "LetExpression",
+                        "expression": {
+                            "$ast": "CallExpression",
+                            "arguments": [{
+                                "$ast": "MemberExpression",
+                                "name": "c",
+                                "parent": {
+                                    "$ast": "MemberExpression",
+                                    "name": "b",
+                                    "parent": {
+                                        "$ast": "MemberExpression",
+                                        "name": "a",
+                                        "parent": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "X"
+                                        }
+                                    }
+                                }
+                            }],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "F"
+                            }
+                        },
+                        "variables": [{
+                            "$ast": "LetVariable",
+                            "name": "X",
+                            "value": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }]
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "direct",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "CallExpression",
+                                "arguments": [{
+                                    "$ast": "MemberExpression",
+                                    "name": "c",
+                                    "parent": {
+                                        "$ast": "MemberExpression",
+                                        "name": "b",
+                                        "parent": {
+                                            "$ast": "MemberExpression",
+                                            "name": "a",
+                                            "parent": {
+                                                "$ast": "ReferenceExpression",
+                                                "name": "Y"
+                                            }
+                                        }
+                                    }
+                                }],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "F"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "inner",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "CallExpression",
+                                "arguments": [{
+                                    "$ast": "MemberExpression",
+                                    "name": "c",
+                                    "parent": {
+                                        "$ast": "LetExpression",
+                                        "expression": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "X"
+                                        },
+                                        "variables": [{
+                                            "$ast": "LetVariable",
+                                            "name": "X",
+                                            "value": {
+                                                "$ast": "MemberExpression",
+                                                "name": "b",
+                                                "parent": {
+                                                    "$ast": "MemberExpression",
+                                                    "name": "a",
+                                                    "parent": {
+                                                        "$ast": "ReferenceExpression",
+                                                        "name": "Y"
+                                                    }
+                                                }
+                                            }
+                                        }]
+                                    }
+                                }],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "F"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "bare",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "LetExpression",
+                                "expression": {
+                                    "$ast": "CallExpression",
+                                    "arguments": [{
+                                        "$ast": "MemberExpression",
+                                        "name": "c",
+                                        "parent": {
+                                            "$ast": "MemberExpression",
+                                            "name": "b",
+                                            "parent": {
+                                                "$ast": "MemberExpression",
+                                                "name": "a",
+                                                "parent": {
+                                                    "$ast": "ReferenceExpression",
+                                                    "name": "X"
+                                                }
+                                            }
+                                        }
+                                    }],
+                                    "function": {
+                                        "$ast": "ReferenceExpression",
+                                        "name": "F"
+                                    }
+                                },
+                                "variables": [{
+                                    "$ast": "LetVariable",
+                                    "name": "X",
+                                    "value": {
+                                        "$ast": "ReferenceExpression",
+                                        "name": "Y"
+                                    }
+                                }]
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "property",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "InferExpression",
+                                "expression": {
+                                    "$ast": "LetExpression",
+                                    "expression": {
+                                        "$ast": "CallExpression",
+                                        "arguments": [{
+                                            "$ast": "MemberExpression",
+                                            "name": "c",
+                                            "parent": {
+                                                "$ast": "MemberExpression",
+                                                "name": "b",
+                                                "parent": {
+                                                    "$ast": "MemberExpression",
+                                                    "name": "a",
+                                                    "parent": {
+                                                        "$ast": "ReferenceExpression",
+                                                        "name": "X"
+                                                    }
+                                                }
+                                            }
+                                        }],
+                                        "function": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "F"
+                                        }
+                                    },
+                                    "variables": [{
+                                        "$ast": "LetVariable",
+                                        "name": "X",
+                                        "value": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "Y"
+                                        }
+                                    }]
+                                },
+                                "type": {
+                                    "$ast": "PredefinedType",
+                                    "name": "Int"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "FormatExpression",
+                    "expandedExpression": null,
+                    "value": "$(plain)\/$(direct)\/$(inner)\/$(bare)\/$(property)",
+                    "valueRaw": "$\"$(plain)\/$(direct)\/$(inner)\/$(bare)\/$(property)\""
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "TraceStable",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "String"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "Y",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "StableRoot"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "plain",
+                    "expression": {
+                        "$ast": "LetExpression",
+                        "expression": {
+                            "$ast": "CallExpression",
+                            "arguments": [{
+                                "$ast": "MemberExpression",
+                                "name": "c",
+                                "parent": {
+                                    "$ast": "MemberExpression",
+                                    "name": "b",
+                                    "parent": {
+                                        "$ast": "MemberExpression",
+                                        "name": "a",
+                                        "parent": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "X"
+                                        }
+                                    }
+                                }
+                            }],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "F"
+                            }
+                        },
+                        "variables": [{
+                            "$ast": "LetVariable",
+                            "name": "X",
+                            "value": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }]
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "direct",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "CallExpression",
+                                "arguments": [{
+                                    "$ast": "MemberExpression",
+                                    "name": "c",
+                                    "parent": {
+                                        "$ast": "MemberExpression",
+                                        "name": "b",
+                                        "parent": {
+                                            "$ast": "MemberExpression",
+                                            "name": "a",
+                                            "parent": {
+                                                "$ast": "ReferenceExpression",
+                                                "name": "Y"
+                                            }
+                                        }
+                                    }
+                                }],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "F"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "inner",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "CallExpression",
+                                "arguments": [{
+                                    "$ast": "MemberExpression",
+                                    "name": "c",
+                                    "parent": {
+                                        "$ast": "LetExpression",
+                                        "expression": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "X"
+                                        },
+                                        "variables": [{
+                                            "$ast": "LetVariable",
+                                            "name": "X",
+                                            "value": {
+                                                "$ast": "MemberExpression",
+                                                "name": "b",
+                                                "parent": {
+                                                    "$ast": "MemberExpression",
+                                                    "name": "a",
+                                                    "parent": {
+                                                        "$ast": "ReferenceExpression",
+                                                        "name": "Y"
+                                                    }
+                                                }
+                                            }
+                                        }]
+                                    }
+                                }],
+                                "function": {
+                                    "$ast": "ReferenceExpression",
+                                    "name": "F"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "bare",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "LetExpression",
+                                "expression": {
+                                    "$ast": "CallExpression",
+                                    "arguments": [{
+                                        "$ast": "MemberExpression",
+                                        "name": "c",
+                                        "parent": {
+                                            "$ast": "MemberExpression",
+                                            "name": "b",
+                                            "parent": {
+                                                "$ast": "MemberExpression",
+                                                "name": "a",
+                                                "parent": {
+                                                    "$ast": "ReferenceExpression",
+                                                    "name": "X"
+                                                }
+                                            }
+                                        }
+                                    }],
+                                    "function": {
+                                        "$ast": "ReferenceExpression",
+                                        "name": "F"
+                                    }
+                                },
+                                "variables": [{
+                                    "$ast": "LetVariable",
+                                    "name": "X",
+                                    "value": {
+                                        "$ast": "ReferenceExpression",
+                                        "name": "Y"
+                                    }
+                                }]
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "property",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "InferExpression",
+                                "expression": {
+                                    "$ast": "LetExpression",
+                                    "expression": {
+                                        "$ast": "CallExpression",
+                                        "arguments": [{
+                                            "$ast": "MemberExpression",
+                                            "name": "c",
+                                            "parent": {
+                                                "$ast": "MemberExpression",
+                                                "name": "b",
+                                                "parent": {
+                                                    "$ast": "MemberExpression",
+                                                    "name": "a",
+                                                    "parent": {
+                                                        "$ast": "ReferenceExpression",
+                                                        "name": "X"
+                                                    }
+                                                }
+                                            }
+                                        }],
+                                        "function": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "F"
+                                        }
+                                    },
+                                    "variables": [{
+                                        "$ast": "LetVariable",
+                                        "name": "X",
+                                        "value": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "Y"
+                                        }
+                                    }]
+                                },
+                                "type": {
+                                    "$ast": "PredefinedType",
+                                    "name": "Int"
+                                }
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "Z",
+                    "expression": {
+                        "$ast": "NewClassExpression",
+                        "arguments": [],
+                        "type": {
+                            "$ast": "SharedPointerType",
+                            "element": {
+                                "$ast": "ReferenceType",
+                                "name": "StableRoot"
+                            }
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "VariableStatement",
+                "variable": {
+                    "$ast": "VariableDeclaration",
+                    "attributes": [],
+                    "name": "nested",
+                    "expression": {
+                        "$ast": "CallExpression",
+                        "arguments": [{
+                            "$ast": "MemberExpression",
+                            "name": "a",
+                            "parent": {
+                                "$ast": "ReferenceExpression",
+                                "name": "Y"
+                            }
+                        }, {
+                            "$ast": "BindExpression",
+                            "expandedExpression": null,
+                            "expression": {
+                                "$ast": "LetExpression",
+                                "expression": {
+                                    "$ast": "LetExpression",
+                                    "expression": {
+                                        "$ast": "CallExpression",
+                                        "arguments": [{
+                                            "$ast": "MemberExpression",
+                                            "name": "c",
+                                            "parent": {
+                                                "$ast": "MemberExpression",
+                                                "name": "b",
+                                                "parent": {
+                                                    "$ast": "LetExpression",
+                                                    "expression": {
+                                                        "$ast": "MemberExpression",
+                                                        "name": "a",
+                                                        "parent": {
+                                                            "$ast": "ReferenceExpression",
+                                                            "name": "alias"
+                                                        }
+                                                    },
+                                                    "variables": [{
+                                                        "$ast": "LetVariable",
+                                                        "name": "Y",
+                                                        "value": {
+                                                            "$ast": "ReferenceExpression",
+                                                            "name": "Z"
+                                                        }
+                                                    }]
+                                                }
+                                            }
+                                        }],
+                                        "function": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "F"
+                                        }
+                                    },
+                                    "variables": [{
+                                        "$ast": "LetVariable",
+                                        "name": "alias",
+                                        "value": {
+                                            "$ast": "ReferenceExpression",
+                                            "name": "X"
+                                        }
+                                    }]
+                                },
+                                "variables": [{
+                                    "$ast": "LetVariable",
+                                    "name": "X",
+                                    "value": {
+                                        "$ast": "ReferenceExpression",
+                                        "name": "Y"
+                                    }
+                                }]
+                            }
+                        }],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceBinding"
+                        }
+                    },
+                    "type": null
+                }
+            }, {
+                "$ast": "IfStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "ReferenceExpression",
+                        "name": "nested"
+                    },
+                    "op": "NE",
+                    "second": {
+                        "$ast": "ReferenceExpression",
+                        "name": "property"
+                    }
+                },
+                "falseBranch": null,
+                "name": "",
+                "trueBranch": {
+                    "$ast": "BlockStatement",
+                    "endLabel": "",
+                    "statements": [{
+                        "$ast": "RaiseExceptionStatement",
+                        "expression": {
+                            "$ast": "StringExpression",
+                            "value": "The nested let changed the observed receiver.",
+                            "valueRaw": "\"The nested let changed the observed receiver.\""
+                        }
+                    }]
+                },
+                "type": null
+            }, {
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "FormatExpression",
+                    "expandedExpression": null,
+                    "value": "$(plain)\/$(direct)\/$(inner)\/$(bare)\/$(property)",
+                    "valueRaw": "$\"$(plain)\/$(direct)\/$(inner)\/$(bare)\/$(property)\""
+                }
+            }]
+        }
+    }, {
+        "$ast": "FunctionDeclaration",
+        "attributes": [],
+        "name": "main",
+        "anonymity": "Named",
+        "arguments": [],
+        "functionKind": "Normal",
+        "returnType": {
+            "$ast": "PredefinedType",
+            "name": "String"
+        },
+        "statement": {
+            "$ast": "BlockStatement",
+            "endLabel": "",
+            "statements": [{
+                "$ast": "ReturnStatement",
+                "expression": {
+                    "$ast": "BinaryExpression",
+                    "first": {
+                        "$ast": "BinaryExpression",
+                        "first": {
+                            "$ast": "CallExpression",
+                            "arguments": [],
+                            "function": {
+                                "$ast": "ReferenceExpression",
+                                "name": "TraceObservable"
+                            }
+                        },
+                        "op": "FlagAnd",
+                        "second": {
+                            "$ast": "StringExpression",
+                            "value": "\/",
+                            "valueRaw": "\"\/\""
+                        }
+                    },
+                    "op": "FlagAnd",
+                    "second": {
+                        "$ast": "CallExpression",
+                        "arguments": [],
+                        "function": {
+                            "$ast": "ReferenceExpression",
+                            "name": "TraceStable"
+                        }
+                    }
+                }
+            }]
+        }
+    }],
+    "moduleType": "Module",
+    "name": "test",
+    "paths": [{
+        "$ast": "ModuleUsingPath",
+        "items": [{
+            "$ast": "ModuleUsingItem",
+            "fragments": [{
+                "$ast": "ModuleUsingNameFragment",
+                "name": "system"
+            }]
+        }, {
+            "$ast": "ModuleUsingItem",
+            "fragments": [{
+                "$ast": "ModuleUsingWildCardFragment"
+            }]
+        }]
+    }]
+}

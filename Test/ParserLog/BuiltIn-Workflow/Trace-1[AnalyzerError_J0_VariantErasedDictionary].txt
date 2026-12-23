@@ -5,7 +5,7 @@
 
 +-----------------------+
 | [0]: <Start>          |
-| [787][_Module] BEGIN  |
+| [791][_Module] BEGIN  |
 | [AST-INSTRUCTIONS]:   |
 | [SUCCESORS 1-1]: [1]  |
 +-----------------------+
@@ -16,7 +16,7 @@
 [0]
 ++===========================================================================++
 || [1]: {KEYWORD_MODULE} module                                              ||
-|| [793][_Module]< "module" @ ( NAME ";" { _UsingPath } { _Declaration } ) > ||
+|| [797][_Module]< "module" @ ( NAME ";" { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + StackBegin()                                                          ||
 ||   + Token(0)                                                              ||
@@ -30,7 +30,7 @@
 [0]
 ++===========================================================================++
 || [2]: {NAME} test                                                          ||
-|| [792][_Module]< "module" ( NAME @ ";" { _UsingPath } { _Declaration } ) > ||
+|| [796][_Module]< "module" ( NAME @ ";" { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + Token(1)                                                              ||
 || [PREDECESSORS 1-1]: [1]                                                   ||
@@ -43,7 +43,7 @@
 [0]
 ++===========================================================================++
 || [3]: {SEMICOLON} ;                                                        ||
-|| [789][_Module]< "module" ( NAME ";" @ { _UsingPath } { _Declaration } ) > ||
+|| [793][_Module]< "module" ( NAME ";" @ { _UsingPath } { _Declaration } ) > ||
 || [AST-INSTRUCTIONS]:                                                       ||
 ||   + Token(2)                                                              ||
 || [PREDECESSORS 2-2]: [2]                                                   ||
@@ -56,12 +56,12 @@
 [0]
 ++========================================================================================================++
 || [5]: {KEYWORD_USING} using                                                                             ||
-|| [782][_UsingPath]< "using" @ _UsingItem { "::" _UsingItem } ";" >                                      ||
+|| [786][_UsingPath]< "using" @ _UsingItem { "::" _UsingItem } ";" >                                      ||
 || [AST-INSTRUCTIONS]:                                                                                    ||
 ||   + StackBegin()                                                                                       ||
 ||   + Token(0)                                                                                           ||
 || [RETURN STACK]:                                                                                        ||
-||   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
+||   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
 || [PREDECESSORS 3-3]: [3]                                                                                ||
 || [SUCCESORS 6-6]: [6]                                                                                   ||
 ++========================================================================================================++
@@ -72,14 +72,14 @@
 [0]
 ++========================================================================================================++
 || [6]: {NAME} system                                                                                     ||
-|| [775][_UsingFragment]< NAME @ >                                                                        ||
+|| [779][_UsingFragment]< NAME @ >                                                                        ||
 || [AST-INSTRUCTIONS]:                                                                                    ||
 ||   + StackBegin()                                                                                       ||
 ||   + Token(0)                                                                                           ||
 || [RETURN STACK]:                                                                                        ||
-||   [2][249][5]: _UsingFragment -> [778][_UsingItem]< _UsingFragment @ { _UsingFragment } >              ||
-||   [1][252][5]: _UsingItem -> [783][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >         ||
-||   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
+||   [2][249][5]: _UsingFragment -> [782][_UsingItem]< _UsingFragment @ { _UsingFragment } >              ||
+||   [1][252][5]: _UsingItem -> [787][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >         ||
+||   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
 || [PREDECESSORS 5-5]: [5]                                                                                ||
 || [SUCCESORS 7-7]: [7]                                                                                   ||
 ++========================================================================================================++
@@ -88,7 +88,7 @@
 |
 +--------------------------------------------------------------------------------------------------------+
 | [7]: <Ending>                                                                                          |
-| [778][_UsingItem]< _UsingFragment @ { _UsingFragment } >                                               |
+| [782][_UsingItem]< _UsingFragment @ { _UsingFragment } >                                               |
 | [AST-INSTRUCTIONS]:                                                                                    |
 |   + CreateObject(ModuleUsingNameFragment)                                                              |
 |   + Field(ModuleUsingNameFragment::name, 0)                                                            |
@@ -96,8 +96,8 @@
 |   > StackBegin()                                                                                       |
 |   > StackSlot(0)                                                                                       |
 | [RETURN STACK]:                                                                                        |
-|   [1][252][5]: _UsingItem -> [783][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >         |
-|   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
+|   [1][252][5]: _UsingItem -> [787][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >         |
+|   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
 | [PREDECESSORS 6-6]: [6]                                                                                |
 | [SUCCESORS 8-8]: [8]                                                                                   |
 +--------------------------------------------------------------------------------------------------------+
@@ -106,7 +106,7 @@
 |
 +--------------------------------------------------------------------------------------------------------+
 | [8]: <Ending>                                                                                          |
-| [783][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >                                      |
+| [787][_UsingPath]< "using" _UsingItem @ { "::" _UsingItem } ";" >                                      |
 | [AST-INSTRUCTIONS]:                                                                                    |
 |   + CreateObject(ModuleUsingItem)                                                                      |
 |   + Field(ModuleUsingItem::fragments, 0)                                                               |
@@ -114,7 +114,7 @@
 |   + StackEnd()                                                                                         |
 |   > StackSlot(1)                                                                                       |
 | [RETURN STACK]:                                                                                        |
-|   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
+|   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
 | [PREDECESSORS 7-7]: [7]                                                                                |
 | [SUCCESORS 9-9]: [9]                                                                                   |
 +--------------------------------------------------------------------------------------------------------+
@@ -125,11 +125,11 @@
 [0]
 ++========================================================================================================++
 || [9]: {SCOPE_DELIMITER} ::                                                                              ||
-|| [784][_UsingPath]< "using" _UsingItem { "::" @ _UsingItem } ";" >                                      ||
+|| [788][_UsingPath]< "using" _UsingItem { "::" @ _UsingItem } ";" >                                      ||
 || [AST-INSTRUCTIONS]:                                                                                    ||
 ||   + Token(2)                                                                                           ||
 || [RETURN STACK]:                                                                                        ||
-||   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
+||   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
 || [PREDECESSORS 8-8]: [8]                                                                                ||
 || [SUCCESORS 10-10]: [10]                                                                                ||
 ++========================================================================================================++
@@ -140,14 +140,14 @@
 [0]
 ++========================================================================================================++
 || [10]: {MUL} *                                                                                          ||
-|| [774][_UsingFragment]< "*" @ >                                                                         ||
+|| [778][_UsingFragment]< "*" @ >                                                                         ||
 || [AST-INSTRUCTIONS]:                                                                                    ||
 ||   + StackBegin()                                                                                       ||
 ||   + Token(0)                                                                                           ||
 || [RETURN STACK]:                                                                                        ||
-||   [4][249][9]: _UsingFragment -> [778][_UsingItem]< _UsingFragment @ { _UsingFragment } >              ||
-||   [3][253][9]: _UsingItem -> [785][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >         ||
-||   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
+||   [4][249][9]: _UsingFragment -> [782][_UsingItem]< _UsingFragment @ { _UsingFragment } >              ||
+||   [3][253][9]: _UsingItem -> [789][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >         ||
+||   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
 || [PREDECESSORS 9-9]: [9]                                                                                ||
 || [SUCCESORS 11-11]: [11]                                                                                ||
 ++========================================================================================================++
@@ -156,15 +156,15 @@
 |
 +--------------------------------------------------------------------------------------------------------+
 | [11]: <Ending>                                                                                         |
-| [778][_UsingItem]< _UsingFragment @ { _UsingFragment } >                                               |
+| [782][_UsingItem]< _UsingFragment @ { _UsingFragment } >                                               |
 | [AST-INSTRUCTIONS]:                                                                                    |
 |   + CreateObject(ModuleUsingWildCardFragment)                                                          |
 |   + StackEnd()                                                                                         |
 |   > StackBegin()                                                                                       |
 |   > StackSlot(0)                                                                                       |
 | [RETURN STACK]:                                                                                        |
-|   [3][253][9]: _UsingItem -> [785][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >         |
-|   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
+|   [3][253][9]: _UsingItem -> [789][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >         |
+|   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
 | [PREDECESSORS 10-10]: [10]                                                                             |
 | [SUCCESORS 12-12]: [12]                                                                                |
 +--------------------------------------------------------------------------------------------------------+
@@ -173,7 +173,7 @@
 |
 +--------------------------------------------------------------------------------------------------------+
 | [12]: <Ending>                                                                                         |
-| [785][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >                                      |
+| [789][_UsingPath]< "using" _UsingItem { "::" _UsingItem @ } ";" >                                      |
 | [AST-INSTRUCTIONS]:                                                                                    |
 |   + CreateObject(ModuleUsingItem)                                                                      |
 |   + Field(ModuleUsingItem::fragments, 0)                                                               |
@@ -181,7 +181,7 @@
 |   + StackEnd()                                                                                         |
 |   > StackSlot(3)                                                                                       |
 | [RETURN STACK]:                                                                                        |
-|   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
+|   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
 | [PREDECESSORS 11-11]: [11]                                                                             |
 | [SUCCESORS 13-13]: [13]                                                                                |
 +--------------------------------------------------------------------------------------------------------+
@@ -192,11 +192,11 @@
 [0]
 ++========================================================================================================++
 || [13]: {SEMICOLON} ;                                                                                    ||
-|| [786][_UsingPath]< "using" _UsingItem { "::" _UsingItem } ";" @ >                                      ||
+|| [790][_UsingPath]< "using" _UsingItem { "::" _UsingItem } ";" @ >                                      ||
 || [AST-INSTRUCTIONS]:                                                                                    ||
 ||   + Token(4)                                                                                           ||
 || [RETURN STACK]:                                                                                        ||
-||   [0][255][3]: _UsingPath -> [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
+||   [0][255][3]: _UsingPath -> [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > ||
 || [PREDECESSORS 12-12]: [12]                                                                             ||
 || [SUCCESORS 14-14]: [14]                                                                                ||
 ++========================================================================================================++
@@ -205,7 +205,7 @@
 |
 +---------------------------------------------------------------------------+
 | [14]: <Ending>                                                            |
-| [790][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
+| [794][_Module]< "module" ( NAME ";" { _UsingPath @ } { _Declaration } ) > |
 | [AST-INSTRUCTIONS]:                                                       |
 |   + CreateObject(ModuleUsingPath)                                         |
 |   + Field(ModuleUsingPath::items, 1)                                      |
@@ -227,9 +227,9 @@
 ||   + StackBegin()                                                                                                                                                                                                                                                                             ||
 ||   + Token(6)                                                                                                                                                                                                                                                                                 ||
 || [RETURN STACK]:                                                                                                                                                                                                                                                                              ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                                                                                                                  ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                                                                                                                   ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                                                                                                                    ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                                                                                                                  ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                                                                                                                   ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                                                                                                                    ||
 || [PREDECESSORS 14-14]: [14]                                                                                                                                                                                                                                                                   ||
 || [SUCCESORS 17-17]: [17]                                                                                                                                                                                                                                                                      ||
 ++==============================================================================================================================================================================================================================================================================================++
@@ -245,9 +245,9 @@
 ||   + EnumItem(2, 7)                                                                                                                                    ||
 ||   + Token(8)                                                                                                                                          ||
 || [RETURN STACK]:                                                                                                                                       ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
 || [PREDECESSORS 16-16]: [16]                                                                                                                            ||
 || [SUCCESORS 18-18]: [18]                                                                                                                               ||
 ++=======================================================================================================================================================++
@@ -262,9 +262,9 @@
 || [AST-INSTRUCTIONS]:                                                                                                                                   ||
 ||   + Token(9)                                                                                                                                          ||
 || [RETURN STACK]:                                                                                                                                       ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
 || [PREDECESSORS 17-17]: [17]                                                                                                                            ||
 || [SUCCESORS 19-19]: [19]                                                                                                                               ||
 ++=======================================================================================================================================================++
@@ -281,9 +281,9 @@
 ||   + Token(1)                                                                                                                                                                               ||
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 18-18]: [18]                                                                                                                                                                 ||
 || [SUCCESORS 20-20]: [20]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -299,9 +299,9 @@
 ||   + Token(2)                                                                                                                                                                               ||
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 19-19]: [19]                                                                                                                                                                 ||
 || [SUCCESORS 21-21]: [21]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -319,9 +319,9 @@
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 20-20]: [20]                                                                                                                                                                 ||
 || [SUCCESORS 22-22]: [22]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -338,9 +338,9 @@
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 21-21]: [21]                                                                                                                                                                 ||
 || [SUCCESORS 23-23]: [23]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -359,9 +359,9 @@
 ||   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 22-22]: [22]                                                                                                                                                                 ||
 || [SUCCESORS 24-24]: [24]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -382,9 +382,9 @@
 |   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 23-23]: [23]                                                                                                                                                                 |
 | [SUCCESORS 26-26]: [26]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -402,9 +402,9 @@
 ||   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 24-24]: [24]                                                                                                                                                                 ||
 || [SUCCESORS 27-27]: [27]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -424,9 +424,9 @@
 ||   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 26-26]: [26]                                                                                                                                                                 ||
 || [SUCCESORS 28-28]: [28]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -446,9 +446,9 @@
 |   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 27-27]: [27]                                                                                                                                                                 |
 | [SUCCESORS 29-29]: [29]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -466,9 +466,9 @@
 ||   [10][6][22]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 28-28]: [28]                                                                                                                                                                 ||
 || [SUCCESORS 30-30]: [30]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -489,9 +489,9 @@
 | [RETURN STACK]:                                                                                                                                                                            |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 29-29]: [29]                                                                                                                                                                 |
 | [SUCCESORS 31-31]: [31]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -508,9 +508,9 @@
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 30-30]: [30]                                                                                                                                                                 ||
 || [SUCCESORS 32-32]: [32]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -529,9 +529,9 @@
 ||   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 31-31]: [31]                                                                                                                                                                 ||
 || [SUCCESORS 33-33]: [33]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -552,9 +552,9 @@
 |   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 32-32]: [32]                                                                                                                                                                 |
 | [SUCCESORS 35-35]: [35]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -572,9 +572,9 @@
 ||   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 33-33]: [33]                                                                                                                                                                 ||
 || [SUCCESORS 36-36]: [36]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -594,9 +594,9 @@
 ||   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 35-35]: [35]                                                                                                                                                                 ||
 || [SUCCESORS 37-37]: [37]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -616,9 +616,9 @@
 |   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 36-36]: [36]                                                                                                                                                                 |
 | [SUCCESORS 38-38]: [38]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -636,9 +636,9 @@
 ||   [12][7][31]: _Type -> [32][_Type]< "variant" "<" { _Type @ ; "," } ">" >                                                                                                                 ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 37-37]: [37]                                                                                                                                                                 ||
 || [SUCCESORS 39-39]: [39]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -659,9 +659,9 @@
 | [RETURN STACK]:                                                                                                                                                                            |
 |   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 38-38]: [38]                                                                                                                                                                 |
 | [SUCCESORS 40-40]: [40]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -678,9 +678,9 @@
 || [RETURN STACK]:                                                                                                                                                                            ||
 ||   [9][180][20]: _Type -> [550][_FunctionArgument]< { _Attribute } NAME ":" _Type @ >                                                                                                       ||
 ||   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  ||
 || [PREDECESSORS 39-39]: [39]                                                                                                                                                                 ||
 || [SUCCESORS 41-41]: [41]                                                                                                                                                                    ||
 ++============================================================================================================================================================================================++
@@ -697,9 +697,9 @@
 |   > StackSlot(3)                                                                                                                                                                           |
 | [RETURN STACK]:                                                                                                                                                                            |
 |   [8][187][18]: _FunctionArgument -> [573][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument @ ; "," } ")" ":" _Type ( _FunctionStat | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                                |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                                 |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                                  |
 | [PREDECESSORS 40-40]: [40]                                                                                                                                                                 |
 | [SUCCESORS 42-42]: [42]                                                                                                                                                                    |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -717,9 +717,9 @@
 |   + StackEnd()                                                                                                                                        |
 |   > StackSlot(10)                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                       |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
 | [PREDECESSORS 41-41]: [41]                                                                                                                            |
 | [SUCCESORS 43-43]: [43]                                                                                                                               |
 +-------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -734,9 +734,9 @@
 || [AST-INSTRUCTIONS]:                                                                                                                                   ||
 ||   + Token(12)                                                                                                                                         ||
 || [RETURN STACK]:                                                                                                                                       ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
 || [PREDECESSORS 42-42]: [42]                                                                                                                            ||
 || [SUCCESORS 44-44]: [44]                                                                                                                               ||
 ++=======================================================================================================================================================++
@@ -751,9 +751,9 @@
 || [AST-INSTRUCTIONS]:                                                                                                                                   ||
 ||   + Token(13)                                                                                                                                         ||
 || [RETURN STACK]:                                                                                                                                       ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             ||
 || [PREDECESSORS 43-43]: [43]                                                                                                                            ||
 || [SUCCESORS 45-45]: [45]                                                                                                                               ||
 ++=======================================================================================================================================================++
@@ -770,9 +770,9 @@
 ||   + Token(0)                                                                                                                                                                    ||
 || [RETURN STACK]:                                                                                                                                                                 ||
 ||   [14][189][44]: _Type -> [571][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument ; "," } ")" ":" _Type @ ( _FunctionStat | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                     ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                      ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                       ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                     ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                      ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                       ||
 || [PREDECESSORS 44-44]: [44]                                                                                                                                                      ||
 || [SUCCESORS 47-47]: [47]                                                                                                                                                         ||
 ++=================================================================================================================================================================================++
@@ -789,9 +789,9 @@
 |   + StackEnd()                                                                                                                                        |
 |   > StackSlot(14)                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                       |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
 | [PREDECESSORS 45-45]: [45]                                                                                                                            |
 | [SUCCESORS 49-49]: [49]                                                                                                                               |
 +-------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -809,9 +809,9 @@
 || [RETURN STACK]:                                                                                                                                                                         ||
 ||   [16][181][47]: _Block -> [554][_FunctionStat]<! !_Block @ !>                                                                                                                          ||
 ||   [15][190][47]: _FunctionStat -> [569][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument ; "," } ")" ":" _Type ( _FunctionStat @ | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                             ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                             ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               ||
 || [PREDECESSORS 47-47]: [47]                                                                                                                                                              ||
 || [SUCCESORS 52-52]: [52]                                                                                                                                                                 ||
 ++=========================================================================================================================================================================================++
@@ -828,9 +828,9 @@
 || [RETURN STACK]:                                                                                                                                                                         ||
 ||   [16][181][47]: _Block -> [554][_FunctionStat]<! !_Block @ !>                                                                                                                          ||
 ||   [15][190][47]: _FunctionStat -> [569][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument ; "," } ")" ":" _Type ( _FunctionStat @ | ";" ) ) > ||
-||   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                             ||
-||   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              ||
-||   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               ||
+||   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                             ||
+||   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              ||
+||   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               ||
 || [PREDECESSORS 49-49]: [49]                                                                                                                                                              ||
 || [SUCCESORS 53-53]: [53]                                                                                                                                                                 ||
 ++=========================================================================================================================================================================================++
@@ -848,9 +848,9 @@
 |   > StackBegin()                                                                                                                                                                        |
 | [RETURN STACK]:                                                                                                                                                                         |
 |   [15][190][47]: _FunctionStat -> [569][_Function]< ( "static" "func" | "override" "func" | "func" ) NAME ( "(" { _FunctionArgument ; "," } ")" ":" _Type ( _FunctionStat @ | ";" ) ) > |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                                                             |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                                                             |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                                                              |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                                                               |
 | [PREDECESSORS 52-52]: [52]                                                                                                                                                              |
 | [SUCCESORS 54-54]: [54]                                                                                                                                                                 |
 +-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -864,9 +864,9 @@
 |   + StackEnd()                                                                                                                                        |
 |   > StackSlot(15)                                                                                                                                     |
 | [RETURN STACK]:                                                                                                                                       |
-|   [7][48][14]: _Function -> [762][_DeclarationCandidates]<! !_Function @ !>                                                                           |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
+|   [7][48][14]: _Function -> [766][_DeclarationCandidates]<! !_Function @ !>                                                                           |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                            |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >                                             |
 | [PREDECESSORS 53-53]: [53]                                                                                                                            |
 | [SUCCESORS 55-55]: [55]                                                                                                                               |
 +-------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -875,7 +875,7 @@
 |
 +------------------------------------------------------------------------------------------------------------+
 | [55]: <Ending>                                                                                             |
-| [762][_DeclarationCandidates]<! !_Function @ !>                                                            |
+| [766][_DeclarationCandidates]<! !_Function @ !>                                                            |
 | [AST-INSTRUCTIONS]:                                                                                        |
 |   + EnumItem(0, 17)                                                                                        |
 |   + CreateObject(FunctionDeclaration)                                                                      |
@@ -890,8 +890,8 @@
 |   + StackEnd()                                                                                             |
 |   > StackBegin()                                                                                           |
 | [RETURN STACK]:                                                                                            |
-|   [6][45][14]: _DeclarationCandidates -> [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
+|   [6][45][14]: _DeclarationCandidates -> [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !> |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) >  |
 | [PREDECESSORS 54-54]: [54]                                                                                 |
 | [SUCCESORS 56-56]: [56]                                                                                    |
 +------------------------------------------------------------------------------------------------------------+
@@ -900,12 +900,12 @@
 |
 +-----------------------------------------------------------------------------------------------------------+
 | [56]: <Ending>                                                                                            |
-| [771][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                         |
+| [775][_Declaration]<! { _Attribute } !_DeclarationCandidates @ !>                                         |
 | [AST-INSTRUCTIONS]:                                                                                       |
 |   + StackEnd()                                                                                            |
 |   > StackBegin()                                                                                          |
 | [RETURN STACK]:                                                                                           |
-|   [5][256][14]: _Declaration -> [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+|   [5][256][14]: _Declaration -> [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [PREDECESSORS 55-55]: [55]                                                                                |
 | [SUCCESORS 57-57]: [57]                                                                                   |
 +-----------------------------------------------------------------------------------------------------------+
@@ -914,7 +914,7 @@
 |
 +---------------------------------------------------------------------------+
 | [57]: <Ending>                                                            |
-| [791][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
+| [795][_Module]< "module" ( NAME ";" { _UsingPath } { _Declaration @ } ) > |
 | [AST-INSTRUCTIONS]:                                                       |
 |   + Field(Declaration::attributes, 0)                                     |
 |   + StackEnd()                                                            |
@@ -927,7 +927,7 @@
 |
 +------------------------------------+
 | [58]: <Ending>                     |
-| [788][_Module] END [ENDING]        |
+| [792][_Module] END [ENDING]        |
 | [AST-INSTRUCTIONS]:                |
 |   + EnumItem(0, 5)                 |
 |   + CreateObject(Module)           |
