@@ -298,9 +298,9 @@ Both [conversion visitors](Facts.md#escaped-fields) operate in place. The public
 
 For example, the API prepares JSON string values and keys with `JsonEscapeString` and double quotes. It prepares XML attribute values with `XmlEscapeValue` and double quotes, text with `XmlEscapeValue` alone and the two delimited bodies with `XmlEscapeCData` and `XmlEscapeComment`. The raw spelling can be a fragment containing several lexer tokens. Empty decoded data is valid.
 
-The [public wrappers](Specification.md#provide-both-public-writer-overloads) share one path. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates to the `ParsingWriter&` overload. The latter scopes the escape visitor around the generated call on the original nodes, including any replacement subtrees. A caller-supplied writer passes through unchanged. Child calls reuse the same prepared tree. The string-returning APIs collect the text through the plain overload.
+The [public wrappers](Specification.md#provide-both-public-writer-overloads) share one path. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates to the `ParsingWriter&` overload. The latter runs the escape visitor on the original nodes, including any replacement subtrees, before calling the generated entry. A caller-supplied writer passes through unchanged. Child calls reuse the same prepared tree. The string-returning APIs collect the text through the plain overload.
 
-Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Save and restore only `fieldRaw.value`, including on exceptional exit. Restoring a whole token would undo a range update. The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep each original child's markers within that run.
+Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Each print leaves the new `fieldRaw.value` on the node. Callers that need the input spelling can [print a copy](Specification.md#parse-edit-and-print). The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers. The XML wrapper can combine consecutive text children into one prepared run so that `Text("a")` followed by `Text("b")` emits `ab`. Keep each original child's markers within that run.
 
 ## Output and positions
 
@@ -326,7 +326,7 @@ The writer owns the following decisions.
 
 1. Track characters when `updateRanges` is true (the default) or a node recorder is present. Only the writer can skip range bookkeeping when both are absent. Always forward the text.
 2. Match each closing marker to its opening position. Use the final characters, inclusive ends and the writer's `codeIndex`. Notify the node recorder before replacing the node's previous range, so [`ParsingOriginalLocationRecorder`](Facts.md#positions) can read it. Token markers require no recorder callback.
-3. With updates enabled, assign the completed range to the node or token. With updates disabled, leave both untouched. Preserve token kind and input token index in either case. A shared node retains the last range written. A recorder can collect every occurrence.
+3. With updates enabled, assign the completed range to the node or token. With updates disabled, preserve the input ranges. The escape pass refreshes raw spellings in either mode. Preserve token kind and input token index in either case. A shared node retains the last range written. A recorder can collect every occurrence.
 
 Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `use`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
 

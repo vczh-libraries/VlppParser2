@@ -1,5 +1,4 @@
 #include "GlrJson.h"
-#include "Generated/JsonAst_Copy.h"
 #include "Generated/JsonAst_Traverse.h"
 
 namespace vl
@@ -51,7 +50,7 @@ JsonUnescapeVisitor
 JsonEscapeVisitor
 ***********************************************************************/
 
-			class JsonEscapeVisitor : public copy_visitor::AstVisitor
+			class JsonEscapeVisitor : public traverse_visitor::AstVisitor
 			{
 			protected:
 				WString Escape(const WString& text)
@@ -64,16 +63,14 @@ JsonEscapeVisitor
 					});
 				}
 
-				void Visit(JsonObjectField* node) override
+				void Traverse(JsonObjectField* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<JsonObjectField>()->nameRaw.value = Escape(node->name.value);
+					node->nameRaw.value = Escape(node->name.value);
 				}
 
-				void Visit(JsonString* node) override
+				void Traverse(JsonString* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<JsonString>()->contentRaw.value = Escape(node->content.value);
+					node->contentRaw.value = Escape(node->content.value);
 				}
 			};
 
@@ -304,9 +301,9 @@ API
 
 			void JsonPrint(Ptr<JsonNode> node, stream::TextWriter& writer, JsonFormatting formatting)
 			{
-				auto prepared = JsonEscapeVisitor().CopyNode(node.Obj());
+				JsonEscapeVisitor().InspectInto(node.Obj());
 				JsonPrintVisitor visitor(formatting, writer);
-				prepared->Accept(&visitor);
+				node->Accept(&visitor);
 			}
 
 			WString JsonToString(Ptr<JsonNode> node, JsonFormatting formatting)

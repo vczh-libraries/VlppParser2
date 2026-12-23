@@ -1,5 +1,4 @@
 #include "GlrXml.h"
-#include "Generated/XmlAst_Copy.h"
 #include "Generated/XmlAst_Traverse.h"
 
 namespace vl
@@ -111,31 +110,27 @@ XmlUnescapeVisitor
 XmlEscapeVisitor
 ***********************************************************************/
 
-			class XmlEscapeVisitor : public copy_visitor::AstVisitor
+			class XmlEscapeVisitor : public traverse_visitor::AstVisitor
 			{
 			protected:
-				void Visit(XmlAttribute* node) override
+				void Traverse(XmlAttribute* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<XmlAttribute>()->valueRaw.value = L"\"" + XmlEscapeValue(node->value.value) + L"\"";
+					node->valueRaw.value = L"\"" + XmlEscapeValue(node->value.value) + L"\"";
 				}
 
-				void Visit(XmlText* node) override
+				void Traverse(XmlText* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<XmlText>()->contentRaw.value = XmlEscapeValue(node->content.value);
+					node->contentRaw.value = XmlEscapeValue(node->content.value);
 				}
 
-				void Visit(XmlCData* node) override
+				void Traverse(XmlCData* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<XmlCData>()->contentRaw.value = XmlEscapeCData(node->content.value);
+					node->contentRaw.value = XmlEscapeCData(node->content.value);
 				}
 
-				void Visit(XmlComment* node) override
+				void Traverse(XmlComment* node) override
 				{
-					copy_visitor::AstVisitor::Visit(node);
-					result.Cast<XmlComment>()->contentRaw.value = XmlEscapeComment(node->content.value);
+					node->contentRaw.value = XmlEscapeComment(node->content.value);
 				}
 			};
 
@@ -340,16 +335,18 @@ Parsing and Printing
 
 			void XmlPrint(Ptr<XmlNode> node, stream::TextWriter& writer)
 			{
-				auto prepared = XmlEscapeVisitor().CopyNode(node.Obj());
+				XmlEscapeVisitor().InspectInto(node.Obj());
 				XmlPrintVisitor visitor(writer);
-				prepared->Accept(&visitor);
+				node->Accept(&visitor);
 			}
 
 			void XmlPrintContent(Ptr<XmlElement> element, stream::TextWriter& writer)
 			{
+				XmlEscapeVisitor().InspectInto(element.Obj());
+				XmlPrintVisitor visitor(writer);
 				for (auto node : element->subNodes)
 				{
-					XmlPrint(node, writer);
+					node->Accept(&visitor);
 				}
 			}
 

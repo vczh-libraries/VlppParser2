@@ -71,7 +71,7 @@ The generated `ParseJRoot`, `ParseXDocument` and `ParseXElement` methods fill on
 - `vl::glr::json::JsonParse(input, parser)` decodes `JsonString::content` and `JsonObjectField::name`, keeping the quoted spellings in `contentRaw` and `nameRaw`. `JsonNumber::content` is an ordinary token. See `<VlppParser2 repo>/Source/Json/GlrJson.cpp`.
 - `vl::glr::xml::XmlParseDocument(input, parser)` and `XmlParseElement(input, parser)` decode attribute values and merge adjacent text fragments before decoding entities in the combined text. For CDATA and comments they remove the delimiters and keep entity text literal. See `<VlppParser2 repo>/Source/Xml/GlrXml.cpp`.
 
-`JsonToString` and `XmlToString` print the current processed text and apply the escaping rules of the output language. For the example above, setting `attribute->value.value = L"";` makes `XmlToString` produce `<p a=""/>`. The original `valueRaw.value` still holds `'&amp;'`. Use [AST JSON](#ast-json-and-typescript) to preserve both strings.
+`JsonToString` and `XmlToString` refresh the raw spellings in place from the current processed text. For the example above, setting `attribute->value.value = L"";` makes `XmlToString` produce `<p a=""/>` and leaves two double quotes in `attribute->valueRaw.value`. To retain the original `'&amp;'` spelling, print a [copy](#building-visiting-and-copying-nodes) of the tree. The copy visitor copies both tokens.
 
 ## Building, visiting and copying nodes
 

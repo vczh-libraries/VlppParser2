@@ -66,8 +66,12 @@ TEST_FILE
 
 			auto savedAttribute = saved->attributes[0];
 			auto savedText = saved->subNodes[0].Cast<XmlText>();
+			auto savedCData = saved->subNodes[2].Cast<XmlCData>();
+			auto savedComment = saved->subNodes[3].Cast<XmlComment>();
 			AssertEscapingToken(savedAttribute->valueRaw, savedAttribute->value, L"'&amp;'", L"&", 5, 11, 4, XmlTokens::ATTVALUE);
 			AssertEscapingToken(savedText->contentRaw, savedText->content, L" A &amp; B ", L" A & B ", 14, 22, 6, XmlTokens::NAME);
+			AssertEscapingToken(savedCData->contentRaw, savedCData->content, L"<![CDATA[&amp;]]>", L"&amp;", 28, 44, 14, XmlTokens::CDATA);
+			AssertEscapingToken(savedComment->contentRaw, savedComment->content, L"<!--&amp;-->", L"&amp;", 45, 56, 15, XmlTokens::COMMENT);
 		}
 	});
 
@@ -88,6 +92,7 @@ TEST_FILE
 			XmlPrintContent(element, writer);
 		});
 		TEST_ASSERT(content == L" &lt; <![CDATA[&amp;]]><!--&amp;-->");
+		TEST_ASSERT(element->attributes[0]->valueRaw.value == L"\"&amp;\"");
 		TEST_ASSERT(element->subNodes[0].Cast<XmlText>()->contentRaw.value == L" &lt; ");
 		TEST_ASSERT(element->subNodes[1].Cast<XmlCData>()->contentRaw.value == L"<![CDATA[&amp;]]>");
 		TEST_ASSERT(element->subNodes[2].Cast<XmlComment>()->contentRaw.value == L"<!--&amp;-->");

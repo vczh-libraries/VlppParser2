@@ -10,7 +10,7 @@
 ## Background
 
 - This project is a GLR parser generator, this feature is about its reversing, turning AST back to code.
-- For `@escaping var field : token;`, the public API decodes `fieldRaw` into `field` after parsing and prepares `fieldRaw.value` from `field.value` before printing. Both handwritten visitors operate in place on the same AST.
+- For `@escaping var field : token;`, the public API decodes `fieldRaw` into `field` after parsing and prepares `fieldRaw.value` from `field.value` before printing. Both handwritten visitors operate in place. The new raw spellings remain on the tree. [Print a copy](Specification.md#parse-edit-and-print) to keep the input spellings.
 - Different rules and clauses could producr the same AST class, I expect the generated `ToString` to deal with such ambiguity automatically.
   - When it can't, an error should be generated during generating the `ToString` C++ algorithm unless users provide their implementation.
   - Implementation could be in DSL, that's how to help users express some complexity that can't simply inffered from syntax and AST/

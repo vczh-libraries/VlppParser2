@@ -156,9 +156,9 @@ XAttribute
 | Change `name.value` to `section` and print | `<section id="1">a &amp; <b/> c</section>` |
 | Print only the children | `a &amp; <b/> c` |
 
-Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload prepares the raw spellings on the original nodes and restores them after printing.
+Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload updates the raw spellings on the original nodes. After printing this example, the attribute's raw value is `"1"`.
 
-`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the children once and emits them under `XSubNode` in the same output session. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. The enclosing element gets no range. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
+`XmlPrint` uses the common `Write` entry. `XmlPrintContent` prepares the entire element once and emits only its children under `XSubNode` in the same output session. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. The enclosing element gets no range. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
 
 ## InstanceQuery
 

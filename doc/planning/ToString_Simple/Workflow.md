@@ -763,8 +763,7 @@ Keep both public overloads for each of the six node types in `<Workflow repo>/So
 ```cpp
 void WfPrint(Ptr<WfModule> node, const WString& indent, glr::ParsingWriter& writer)
 {
-    WorkflowEscapeVisitor escape;
-    escape.InspectInto(node.Obj());
+    WorkflowEscapeVisitor().InspectInto(node.Obj());
     printer::ApplicationPrinter visitor;
     visitor.Write_Module(node, writer, {}, indent);
 }
@@ -776,9 +775,9 @@ void WfPrint(Ptr<WfModule> node, const WString& indent, stream::TextWriter& outp
 }
 ```
 
-The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. The escape visitor stays alive until the entry flushes the final text and markers. It restores only the raw spellings. Generated recursion, layout overrides and the [standalone declaration adapter](#printing-declaration-lists) stay on the same writer and never repeat the escape pass.
+The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. The escape visitor overwrites `valueRaw.value` for ordinary and format strings. To keep the input spellings, print the result of `analyzer::CopyModule(node, false)`. Generated recursion, layout overrides and the [standalone declaration adapter](#printing-declaration-lists) stay on the same writer and never repeat the escape pass.
 
-The plain overload preserves input positions. A caller supplying a `ParsingWriter` gets [range updates by default](Specification.md#record-output-positions). In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, keep both debugger maps while preserving the original tree by passing `false` explicitly.
+The plain overload preserves input positions. A caller supplying a `ParsingWriter` gets [range updates by default](Specification.md#record-output-positions). In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, keep both debugger maps while preserving the input positions by passing `false` explicitly.
 
 ```cpp
 glr::ParsingWriter writer(streamWriter, recorderMultiple, index, false);
