@@ -4,7 +4,7 @@
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
-The input is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. Keep the lexer and AST files unchanged. This is a [design example](Generation.md) for ParserGen. The application implements the abstract members of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
+The starting point is `<Workflow repo>/Source/Parser/Syntax/Parser.xml` at `e973db3cc`. Its [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) match the copies in this repository. The listing keeps the lexer and AST files and applies the [membership change](#expressions) planned in `<Workflow repo>/TODO_TASK3.md`. The linked built-in parser retains its original grammar. This is a [design example](Generation.md) for ParserGen. The application implements the abstract members of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
 ## Printer.txt
 
@@ -19,7 +19,7 @@ class WfFormatting
     var printExpandedDeclarations : bool = true;
 }
 
-// Request extra parentheses in the legacy style, except for indexing.
+// Request extra parentheses for binary operations except indexing.
 predicate NeedParentheses;
 
 // Follow a non-null replacement in the same slot.
@@ -49,6 +49,8 @@ format Module;
 
     wrap class UnaryExpression(fullParentheses);
     wrap class BinaryExpression(NeedParentheses);
+    wrap class SetTestingExpression(fullParentheses);
+    wrap class IfExpression(fullParentheses);
     wrap class TypeCastingExpression(fullParentheses);
     wrap class ExpectedTypeCastExpression(fullParentheses);
 
@@ -84,7 +86,7 @@ printer _Exp1, _Exp2, _Exp3, _Exp4, _Exp5,
 
 `class WfFormatting` declares the shared options. Each `format` declaration requests an application override. The single top-level block sets up indentation, grouping and lexical formatting for every entry. `@public printer` exports six methods. The other `printer` declaration names ten [expression rules](#expressions) and adds no public methods.
 
-The two `@@" "` actions in the `local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The printer never needs to infer an operator from the shape of `BinaryExpression`.
+The two `@@" "` actions in the `local` rule request a space before and after the matched token independently. Only tokens emitted directly by the current invocation of a listed rule can match. The list omits `_Exp0` for unary operators and membership, `_Exp10` for the conditional expression and `_ExpPrimitive` for indexing. The global rules handle the words `in` and `not in` emitted by `_SetTestingOperator`. The printer never needs to infer an operator from the shape of `BinaryExpression`.
 
 Both the weak cast in `_ExpPrimitive` and the strong cast in `_Exp0` construct a `TypeCastingExpression`. A single `wrap class TypeCastingExpression(fullParentheses);` requests parentheses for both when the flag is on. For `BinaryExpression`, `NeedParentheses` tests `fullParentheses` and excludes `Index`. An operand that already needs parentheses gets just one pair. With `fullParentheses` off, the grammar still requires the inner pair in `a - (b - c)`.
 
@@ -118,7 +120,7 @@ With `fullParentheses` off, `a - -b` has two minus tokens. The first comes direc
 | `x : int`, `@meta:id`, `done:;` | Colons normally have spaces on both sides. The attribute and end label each mark both gaps with `@@!`. |
 | `new (Button)()` | The explicit `@@"("` becomes a visible token. The `"new"` rule sees it. Suppressing formatting beside every `@@` would give `new(Button)()`. |
 | `cast (T) (a + b)`, `new (T)()` | The same `)` and `(` meet in both. Only the strong cast requests a space after its type. |
-| `a ? b : c`, `T?` | Only the conditional expression adds spaces around `?`. |
+| `(a ? b : c)`, `T?` | Only the conditional expression adds spaces around `?`. |
 | `static func`, `else if` | The [lexer check](Generation.md#output-and-positions) separates words that would merge. |
 
 The six explicit spaces cover the constructor separator, the operand of a strong cast, both sides of the conditional `?`, inline parameter attributes and the configuration of an automatic property. The nine `@@!` hints keep punctuation tight in attributes, labels, switch cases and base constructor calls.
@@ -170,7 +172,9 @@ The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressi
 
 ## Expressions
 
-[Syntax/Expressions.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) keeps the precedence ladder intact. `@@"(" _Type:type @@")"` applies to a particular occurrence, so `new (Button)()` and `typeof(int)` can use the same `_Type` rule. The two `@escaping` fields use their prepared token spellings, including the dollar sign on `FORMATSTRING`.
+The [original grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) builds `SetTestingExpression` in `_ExpPrimitive` and accepts a full expression as its collection. Here `_Exp0` builds the test and **both operands use `_ExpPrimitive`**. The shared `_SetTestingOperator` still sets `test`. The [operand rules](Algorithm.md#membership-operands-in-workflow) now decide where parentheses are necessary for `in` and `not in`.
+
+`@@"(" _Type:type @@")"` applies to a particular occurrence, so `new (Button)()` and `typeof(int)` can use the same `_Type` rule. The two `@escaping` fields use their prepared token spellings, including the dollar sign on `FORMATSTRING`.
 
 ```text
 _CtorFragment
@@ -242,8 +246,6 @@ _ExpPrimitive
     ::= _ExpPrimitive:parent "." NAME:name as MemberExpression
     ::= _ExpPrimitive:parent "::" NAME:name as ChildExpression
     ::= _ExpPrimitive:first "[" _Expression:second "]" as BinaryExpression {op = Index}
-    ::= _ExpPrimitive:element _SetTestingOperator _Expression:collection
-        as SetTestingExpression
     ::= _ExpPrimitive:expression "of" @@"(" _Type:type @@")" as InferExpression
     ::= _ExpPrimitive:expression "is" @@"(" _Type:type @@")"
         as TypeTestingExpression {test = IsType}
@@ -264,6 +266,8 @@ _ExpPrimitive
 
 _Exp0
     ::= !_ExpPrimitive
+    ::= _ExpPrimitive:element _SetTestingOperator _ExpPrimitive:collection
+        as SetTestingExpression
     ::= "+" _Exp0:operand as UnaryExpression {op = Positive}
     ::= "-" _Exp0:operand as UnaryExpression {op = Negative}
     ::= "not" _Exp0:operand as UnaryExpression {op = Not}
@@ -750,6 +754,13 @@ class Counter : system::StateMachine
 | `Sub(a, Sub(b, c))` | `(a - (b - c))` | `a - (b - c)` |
 | `Index(a, Add(i, j))` | `a[(i + j)]` | `a[i + j]` |
 | `Not(a)` | `(not a)` | `not a` |
+| `And(In(a,b),c)` | `((a in b) and c)` | `a in b and c` |
+| `In(a,And(b,c))` | `(a in (b and c))` | `a in (b and c)` |
+| `NotIn(x,If(ok,xs,ys))` | `(x not in (ok ? xs : ys))` | `x not in (ok ? xs : ys)` |
+| `If(In(x,ys),a,b)` | `((x in ys) ? a : b)` | `x in ys ? a : b` |
+| `In(In(a,b),flags)` | `((a in b) in flags)` | `(a in b) in flags` |
+| `In(a,Call(f,b))` | `(a in f(b))` | `a in f(b)` |
+| `Call(In(a,f),b)` | `(a in f)(b)` | `(a in f)(b)` |
 | `a & $"hi $(name)"` with the [expansion](Examples.md#printing-an-expanded-expression) enabled and present | `(a & ("hi " & name))` | `a & ("hi " & name)` |
 | Same tree with `printExpandedExpression = false` | `(a & $"hi $(name)")` | `a & $"hi $(name)"` |
 | Strong cast of `x` to `int` | `(cast (int) x)` | `cast (int) x` |
@@ -759,7 +770,7 @@ class Counter : system::StateMachine
 
 The type parentheses in `cast (int) x` survive a change to `fullParentheses` because the [explicit output tokens](Generation.md#explicit-output-tokens) have no conditions. The outer pair on the cast comes from `wrap class TypeCastingExpression(fullParentheses);`.
 
-The right operand of `in` is a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). With extra parentheses disabled, print `(a in b) and c` for one tree and `a in (b and c)` for the other. Both `a in b and c` and `(a in b and c)` are ambiguous. A blanket `wrap class SetTestingExpression;` alone would leave the second tree ambiguous. The [selection algorithm](Algorithm.md#when-a-child-can-take-the-next-operator) derives both placements while leaving a standalone `a in b` alone.
+The default follows the planned handwritten `WfPrint` policy. Each membership test and each conditional supplies its own pair. Without the conditional's pair, `(x not in ok ? xs : ys)` would test membership in `ok` and use the result as the condition. With `fullParentheses` off, the collection still requires a primitive, so `x not in (ok ? xs : ys)` keeps the inner pair. The [same rule](Algorithm.md#membership-operands-in-workflow) protects a nested test or a test used as the receiver of a call. These examples check syntax independently of type checking.
 
 ### Printing declaration lists
 
@@ -857,6 +868,6 @@ Count a clause once if it contains any inline printer hint. The table counts the
 
 The earlier listing used 131 explicit spaces and 240 individual hints. Moving 125 spaces out of the grammar and adding nine suppressions leaves 124 output hints. The two `@prefer` markers bring the total to **126 annotations**. Both occur in clauses that already have output hints.
 
-`Printer.txt` has **50** lines of code, excluding comments and blank lines. Its global block contains 12 lexical rules including three suppressions. The ten expression rules share a single local lexical rule. Counting the two actions in each two-sided rule separately gives 13 global and two local gap actions.
+`Printer.txt` has **52** lines of code, excluding comments and blank lines. Its global block contains 12 lexical rules including three suppressions. The ten expression rules share a single local lexical rule. Counting the two actions in each two-sided rule separately gives 13 global and two local gap actions.
 
 `Printer.txt` declares five replacement fields and six abstract members (one predicate and five format overrides). Its six entries reach 73 rules and all 99 concrete AST classes. The unused partial rule `_FunctionArgumentList` accounts for the remaining rule. The counts exclude application code.

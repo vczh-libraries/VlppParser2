@@ -884,14 +884,16 @@ A repeatable output path that advances no field or cursor, such as `{","}`, cann
 
 ### Keep the caller's rule and the tokens that can follow
 
-A local fit is necessary but insufficient. Workflow has a membership expression whose collection accepts a full expression. The parser rejects `a in b and c` because the final operator could belong to the collection or to the caller.
+In the [Workflow sample](Workflow.md#expressions), `_Exp0` builds `SetTestingExpression`. Its element and collection each require `_ExpPrimitive`. Test the body against the rule at the call site. The same membership test fits as the left operand of `and` but needs parentheses as the element of another test.
 
-| Requested tree | Safe output |
-| --- | --- |
-| `And(In(a,b),c)` | `(a in b) and c` |
-| `In(a,And(b,c))` | `a in (b and c)` |
+| Requested tree | With optional grouping off | Reason |
+| --- | --- | --- |
+| `And(In(a,b),c)` | `a in b and c` | The left operand of `and` reaches `_Exp0`. |
+| `In(a,And(b,c))` | `a in (b and c)` | The collection cannot take a bare `and`. |
+| `In(In(a,b),c)` | `(a in b) in c` | A bare test cannot supply a primitive. |
+| `In(a,Call(f,b))` | `a in f(b)` | A call already supplies a primitive. |
 
-Enclosing the entire ambiguous string in parentheses preserves the ambiguity. The compiler keeps the information needed by the caller when choosing child plans. The [infix analysis](Algorithm.md#a-finite-algorithm-for-the-infix-fragment) distinguishes a shielded operand, an ordinary operator chain and a chain that ends in an exposed membership test.
+This [operand rule check](Algorithm.md#grouping-by-operand-rule) suffices for an isolated precedence ladder. The enclosing syntax still matters when the same token can serve as a delimiter, as in [`let ... in (...)`](Algorithm.md#beyond-that-fragment).
 
 A priority can also force **one wrong tree**. In the [preferred optional grammar](../../../Test/Source/IfElsePriority/Syntax/Syntax.txt), `+["else" Stat:elseBranch]` lets the inner `if` take the `else` in `if cond then if cond then do; else do;`. To attach it to the outer `if`, the inner statement must leave the suffix available. A grouping rule that returns the original statement can protect it. Braces that construct a `BlockStat` change a target that had no block.
 
@@ -903,20 +905,16 @@ First keep only legal plans for the same effective AST, formatting and context. 
 
 A clause such as `"(" !Expr ")"` returns the same object with no new fields or assignments. This is the evidence that the printer can use it for grouping. A clause that creates a parenthesis node, or modifies the reused object, does not have that property.
 
-For a fixed body and field mapping, satisfy required grouping, `wrap class` and explicit output first. One legal pair around the same occurrence can meet more than one requirement. The compiler then ranks the remaining plans in this order.
-
-1. Minimize the total number of additional transparent pairs.
-2. Minimize the sum of the sizes of the subtrees enclosed by those pairs, counting AST occurrences including each grouped root.
-3. At the first differing occurrence in preorder, leave it bare if possible.
+First account for explicit output and `wrap class`. For a [precedence ladder](Algorithm.md#grouping-by-operand-rule), follow bare reuse edges from the requested rule. Use a direct body if reachable and no group was requested. Otherwise, take one legal grouping path that admits the body inside. One pair satisfies both a style request and a grammatical need. Repeat with the operand rules of that body.
 
 | Tree with optional styling off | Output | Reason |
 | --- | --- | --- |
 | `Mul(Add(a,b),c)` | `(a + b) * c` | The sum needs protection in this operand. Extra pairs around `a` or `b` do nothing. |
 | `Sub(Sub(a,b),c)` | `a - b - c` | The left rule admits another subtraction. |
 | `Sub(a,Sub(b,c))` | `a - (b - c)` | The right rule requires grouping. |
-| `Add(Add(a,In(b,c)),d)` | `a + (b in c) + d` | This pair encloses three occurrences. `(a + b in c) + d` encloses five. |
+| `And(And(ready,In(x,xs)),enabled)` | `ready and x in xs and enabled` | Both occurrences of `and` admit their operands directly. |
 
-The cost never decides whether a colon, a semicolon or a missing token should be printed. Even an identity group can interact with its caller. Workflow's `{a (b)}` can be two arguments or a single call. `{a; b;}` keeps the boundary clear. [The grouping analysis](Algorithm.md#choosing-the-fewest-grouping-pairs) compares complete plans.
+Grouping an ancestor cannot change a child's operand rule. This is why the [local decision](Algorithm.md#choosing-the-fewest-grouping-pairs) minimizes the number of pairs in the ladder. Outside it, even an identity group can interact with its caller. Workflow's `{a (b)}` can be two arguments or a single call. `{a; b;}` keeps the boundary clear.
 
 ### Preserve a parser ambiguity when it belongs to the AST
 
@@ -997,7 +995,7 @@ ParserGen reports unresolved printer definitions during generation. The generate
 
 Consider a recursive family with two possible trailing preferred optionals. One takes `"else" Block` and the other takes `"else" Stat`. The first token is identical. If the following statement is `do;`, the inner block-only alternative can fail after consuming `else`. A test based only on the first token cannot prove which site wins. When the compiler cannot establish the relationship between the suffix languages, it reports `PrinterAnalysisIncomplete`. A bounded search finding no counterexample is insufficient.
 
-The same limit applies to arbitrary GLR continuations and unbounded relationships between lists. A check for a fixed set of infix operators does not automatically cover postfix calls. For example, `(a in b)(c)` and `a in (b(c))` need different protection. The compiler must prove the boundary, accept an explicit disambiguating form, or report the unresolved dependency. It never guesses a winner from rule order.
+The same limit applies to arbitrary GLR continuations and unbounded relationships between lists. In Workflow, [`func () : T*`](Algorithm.md#beyond-that-fragment) can attach the star to the result type or to the function type. The compiler must prove the boundary, accept an explicit disambiguating form, or report the unresolved dependency. It never guesses a winner from rule order.
 
 ### What can escape a generation-time check
 

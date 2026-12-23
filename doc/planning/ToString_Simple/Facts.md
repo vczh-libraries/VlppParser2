@@ -39,6 +39,8 @@ In `<Workflow repo>/Source/Parser/WfExpression.cpp`, the `TextWriter` overloads 
 
 `WfPrint` wraps unary expressions and every binary expression except indexing. Constructors put a semicolon after every argument, including the last. A block uses four spaces per level, prints an optional end label followed by `:;` and puts the closing brace on its own line. The virtual expression and statement visitors print their expansions when available.
 
+At Workflow `c2f4e179b` the handwritten visits for `WfSetTestingExpression` and `WfIfExpression` write their children directly with no enclosing pair. With the planned operand rules, dropping the parentheses in `x in (ok ? xs : ys)` would change the tree. The [Workflow sample](Workflow.md#output-examples) assumes the fixed grouping policy in `<Workflow repo>/TODO_TASK3.md` for its default output.
+
 Several cases distinguish exact legacy output from printing a string that parses back into the same AST.
 
 - **Unary negation is a printer bug.** The unary `Not` case writes `!`. The grammar and `<Workflow repo>/Source/Parser/Syntax/Lexer.txt` spell the operator `not`. The only operator starting with `!` is `!=`. In [`ParserBase::Tokenize`](../../../Source/SyntaxBase.h), an incomplete token triggers `UnrecognizedToken` and is skipped by default. A caller that ignores the error can read `(!a)` back as `a` and silently lose the negation. The [proposed printer](Examples.md#workflow) uses `not` in all styles.
@@ -93,16 +95,16 @@ At Workflow `f790fc551`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/`
 
 The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) introduce a repetition that can be empty. Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` also preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt) stores the two kinds of member in separate arrays.
 
-The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
+These expression probes use the [original membership clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) at `ef3b1dff`. The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
 
-Among the 5,865 strings with multiple trees in the [infix experiment](Algorithm.md#checking-infix-expressions), 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
+The [infix experiment](Algorithm.md#checking-infix-expressions) enumerated all derivable strings for three bounded sets of trees. An independent enumeration classified the original grammar's 35,344 distinct strings by their complete `_Expression` trees. The C++ parser returned the expected node kinds, operators, child order and names on all 29,479 strings with one tree. Of the 5,865 strings with multiple trees, 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
 
 | Input to `_Expression` | Internal diagnostic | Count with this diagnostic |
 | --- | --- | ---: |
 | `a in b * c + d * e` | `Execution range starts past its end.` | 16 |
 | `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 |
 
-These two examples reproduce unexpected parser failures. Their cause is open. The independent derivation count establishes that the inputs are ambiguous.
+The independent derivation count establishes the ambiguity. An internal exception alone would not establish it. Keep the built-in grammar for reproducing these failures in `<VlppParser2 repo>/TODO_TASK.md`. The [proposed Workflow grammar](Workflow.md#expressions) gives the first example a single infix tree and rejects the bare chain inside the second. Changing Workflow leaves the underlying parser issue open.
 
 ## Three grammars for dangling else
 

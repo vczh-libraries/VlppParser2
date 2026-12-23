@@ -22,7 +22,7 @@ Apply the same contract to [compiler-built Workflow trees](Workflow.md#printing-
 | A priority selected one interpretation | [Dangling `else`](#dangling-else-with-a-preferred-optional) | Preserve the winner. A discarded derivation cannot count as a candidate. |
 | The parser retained several interpretations | [`a++` in GenericAmbiguity](#printing-a-preserved-ambiguity) | Preserve the local `ToResolve` node when it is part of the target. |
 | The application already selected a candidate | `Increment(a)` extracted from `ExprToResolve` | Require the selected tree as the [actual parse result](#after-the-application-selects-a-candidate). |
-| The parser cannot return the ambiguity | [`a in b and c` in Workflow](#when-a-child-can-take-the-next-operator) | Find a spelling that selects the intended tree or report failure. |
+| The parser cannot return the ambiguity | [`func () : T*` in Workflow](#beyond-that-fragment) | Find a spelling that selects the intended tree or report failure. |
 
 If no complete input can produce the effective tree under the selected entry, the generated printer raises [`PrinterNoRepresentation` at runtime](Diagnostics.md#runtime-errors-for-unrepresentable-trees). Determine this from the grammar, parser priorities and AST assembly. A printer's formatting constraints can exclude otherwise valid spellings and require a separate diagnostic.
 
@@ -191,7 +191,7 @@ Two [Workflow cases](Facts.md#workflow-expansion-fields) illustrate different ef
 
 A caller explicitly asking for `_CoProvider` alone cannot print that block under the same rule. A convenience API that accepts any statement can select an entry from the effective node, using `_Statement` for the block. Preserve a caller's explicit entry choice.
 
-Use the effective subtree for operand states and grouping costs. Keep replaced nodes on the active path until the selected subtree is complete. A later sibling can reuse the same object. Cache decisions with the requested context and relevant option values. When emitting, open the original ranges from outermost to innermost, print the selected node once with its own markers, then close in reverse order. The original and replacement can share the same span including necessary parentheses. Skipped children emit no tokens or range events.
+Check the effective subtree against the requested operand rule before choosing grouping. Keep replaced nodes on the active path until the selected subtree is complete. A later sibling can reuse the same object. Cache decisions with the requested context and relevant option values. When emitting, open the original ranges from outermost to innermost, print the selected node once with its own markers, then close in reverse order. The original and replacement can share the same span including necessary parentheses. Skipped children emit no tokens or range events.
 
 ### Splicing an array into its parent
 
@@ -224,16 +224,16 @@ An AST class answers only part of the selection question. At each occurrence the
 | --- | --- | --- |
 | Left side of `*` | Must fit `_Exp2` | Is the addition body reachable directly? |
 | Right side of `-` | Must fit `_Exp2` even though the left side uses `_Exp3` | Can another subtraction appear there? |
-| Left side of `and` | The following `and` must stay outside the child | Can an exposed collection absorb it? |
+| Collection of `in` | Must fit `_ExpPrimitive` | Can the conditional appear without parentheses? |
 | `then` branch before `else` | The parent must retain this `else` | Can an inner preferred optional take it? |
 
 For each admissible body, request plans for its child occurrences. Each plan describes its output operations and just enough information about its boundaries to test enclosing choices. Use the same three steps in all four rows.
 
 1. Check whether the requested rule admits the body directly or through a grouping production. Preserve the rule requested inside a group.
 2. Combine child plans with the surrounding tokens. Check which derivations survive the parent's continuation and the parser's priorities. Retain the alternatives needed by the [round-trip contract](#what-counts-as-a-solution).
-3. Keep alternatives whose observable boundaries differ until the enclosing context can decide between them. A more expensive spelling of a child can make the parent printable. [Compare costs](#choosing-the-fewest-grouping-pairs) only between plans interchangeable in that context.
+3. Keep alternatives whose observable boundaries differ until the enclosing context can decide between them. A group can protect a child or [introduce a competing call](#adding-parentheses-can-introduce-ambiguity). Only omit it where the surrounding syntax permits.
 
-The grammar determines what information to retain. An ordinary precedence ladder needs the operand rule. A preferred optional in the statement example needs one additional bit. The [infix fragment](#a-finite-algorithm-for-the-infix-fragment) uses three states. These are separate derivations of the same selection procedure.
+The grammar determines what information to retain. The [expression ladder](#grouping-by-operand-rule) needs the requested operand rule. A preferred optional in the statement example needs one additional bit.
 
 ### Why parentheses can disappear
 
@@ -272,11 +272,13 @@ The existing parser rejects both middle rows as ambiguous. A space cannot stop t
 
 ### Deriving precedence from operand rules
 
-Here is the relevant part of the ladder. The rest of each rule is omitted.
+Here is part of the [Workflow sample](Workflow.md#expressions), including the change planned in `<Workflow repo>/TODO_TASK3.md`. The [built-in parser](Facts.md#workflow-ambiguity-probes) retains its original membership production.
 
 ```text
 _ExpPrimitive ::= "(" !_Expression ")"
 _Exp0         ::= !_ExpPrimitive
+              ::= _ExpPrimitive:element _SetTestingOperator _ExpPrimitive:collection
+                  as SetTestingExpression
 _Exp1         ::= !_Exp0
 _Exp2         ::= !_Exp1
               ::= _Exp2:first "*" _Exp1:second as BinaryExpression {op = Mul}
@@ -309,27 +311,23 @@ This proves that one pair is necessary and sufficient for this tree in the arith
 
 The same analysis gives `(/A + /B) * /C` and `/A + /B * /C` in [InstanceQuery](Examples.md#instancequery). Its grouping clause is `"(" !QueryRoot ")"` in `QPrimary`. The [BinaryOp test grammar](../../../Test/Source/BinaryOp/Syntax/Syntax.txt) uses `Exp6` for the inner rule. No rule name, operator spelling or numeric suffix needs a built-in precedence.
 
-### When a child can take the next operator
+### Membership operands in Workflow
 
-Direct reachability proves that the desired derivation exists. A GLR parser can still find **another** derivation of the same tokens. Workflow has this production in `_ExpPrimitive`.
+The two parts of the change solve different problems. Requiring `_ExpPrimitive` for `collection` keeps a following `and` outside the test. Defining the result in `_Exp0` prevents a bare test from being the element of another test or the receiver of a call. In `a in f(b)` the call therefore belongs to the collection. The partial rule `_SetTestingOperator` selects `In` or `NotIn` with identical operand requirements.
 
-```text
-    ::= _ExpPrimitive:element _SetTestingOperator _Expression:collection
-        as SetTestingExpression
-```
-
-The result fits every ordinary operand position. Its last child can also take a [full expression](../../../.github/KnowledgeBase/manual/workflow/lang/expr_precedences.md#1). For `a in b and c`, the two checks below both succeed.
-
-| Proposed root | Why the child fits directly | Safe output |
+| Target | Output with optional grouping off | Deciding fact |
 | --- | --- | --- |
-| `And(In(a,b),c)` | The left operand of `and` reaches `_ExpPrimitive`. | `(a in b) and c` |
-| `In(a,And(b,c))` | The collection reaches the body of `and`. | `a in (b and c)` |
+| `And(In(a,b),c)` | `a in b and c` | The left slot of `and` reaches `_Exp0`. |
+| `In(a,And(b,c))` | `a in (b and c)` | The collection needs a primitive. |
+| `And(In(a,And(b,c)),d)` | `a in (b and c) and d` | The inner group protects the collection. The final `and` belongs to the caller. |
+| `NotIn(x,If(ok,xs,ys))` | `x not in (ok ? xs : ys)` | Grouping reopens `_Expression` for the conditional. |
+| `In(In(a,b),c)` | `(a in b) in c` | The element needs a primitive too. |
+| `In(a,In(b,c))` | `a in (b in c)` | Neither operand admits a bare test. |
+| `Call(In(a,f),b)` | `(a in f)(b)` | The function position requires a primitive. |
 
-The existing parser rejects both `a in b and c` and `(a in b and c)` as ambiguous. Enclosing the collection in the second row prevents `and c` from escaping. Looking only for a token **after** the current subtree misses this case at end of input.
+These are syntax examples. In particular, `a in b in c` has no derivation, and the two explicit nestings need separate type checks. A prefix such as `not` takes `_Exp0`, so `not a in b` negates the test. Write `(not a) in b` to negate only the element.
 
-The effect can pass through an ancestor. In `a + b in c + d`, the middle membership can take the last addition even though the immediate left child of that addition is itself an addition in the intended tree. Both `a + (b in c) + d` and `(a + b in c) + d` recover `Add(Add(a,In(b,c)),d)`.
-
-There are also trees that need two independent decisions. For `And(In(a,And(b,c)),d)`, `(a in b and c) and d` is ambiguous inside the first pair. In `a in (b and c) and d`, the last operation can still enter the collection. Print **`(a in (b and c)) and d`**.
+For `ready and x in xs and enabled`, each child fits directly. The printer makes the same decision for `x in xs` regardless of the following `and`. The [grouping procedure](#grouping-by-operand-rule) needs no special case for either keyword.
 
 ### Dangling else with a preferred optional
 
@@ -468,75 +466,46 @@ Apply the following order to each occurrence.
 
 1. Satisfy the field constraints and all explicit output requirements. Enforce the [round-trip contract](#what-counts-as-a-solution) in context, including priority and requested ambiguity nodes. If the analysis cannot establish safety, report that limitation separately.
 2. Apply [local printer preferences and the optional default](#applying-printer-preferences) to the eligible paths. Merge plans with identical operations, including child requests, formatting scopes and range markers. If distinct non-grouping choices survive, ask for a policy.
-3. For one chosen body and field mapping, minimize the number of **additional transparent grouping pairs** in the complete plan. Break ties by minimizing the sum of the sizes of the subtrees they enclose. Count AST occurrences, including the grouped root. If still tied within this family, prefer leaving the first differing occurrence in preorder bare.
+3. For the chosen body and field mapping, use the direct form whenever it is safe and no group is requested. In a precedence ladder this gives the minimum number of additional pairs. Outside that fragment, establish the boundary conditions first. Report any remaining choice that needs an author decision.
 
-The second measure chooses `a + (b in c) + d` above. Both spellings use one pair. One encloses three nodes and the other five. The measure is independent of variable name length, whitespace and grammar source order. The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [empty base-list colon](#the-optional-colon) follows the optional default.
+The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [empty base-list colon](#the-optional-colon) follows the optional default. Neither decision depends on a count of parentheses.
 
 A `wrap class` directive selects occurrences by AST class. For example, `wrap class SetQuery;` applies to set operations built by either `Query1` or `Query2`. Each selected occurrence needs a legal grouping path in its incoming rule. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
 
-### A finite algorithm for the infix fragment
+### Grouping by operand rule
 
-Here is a case that requires an ordinary, unambiguous result and can generate small C++ tables. The fragment has atomic identifiers, grouping and infix operations. It allows both a conventional precedence ladder and the unusual membership production above. Extract the following facts from the grammar.
+Consider identifiers, transparent groups and infix operations. Verify these properties on the reachable grammar after composing partial rules and effect-free forwarding.
 
-- For each ordinary infix body, record its defining rule and its two operand rules. After forwarding, each tier extends a tighter tier by chaining on one consistent side. The distinct operator token sequences determine the tier. A tier with one side recursing into itself and the other side accepting only tighter forms determines associativity.
-- A second kind of infix body returns a primitive, takes a primitive on the left and a full expression on the right. In Workflow both `in` and `not in` have this shape. Recognize the shape through the partial operator rule. No list of special keywords belongs in the generator.
-- Check that the token sequences in this fragment have no competing uses in the same positions, the operands are uniquely delimited or atomic, and a grouped full expression acts as a primitive. Analyze the actual alternatives of the requested entry. Other constructs that could also consume these tokens need a separate check.
-- Start the proof at a full-expression boundary. The enclosing region must admit both consuming the remaining chain inside the collection and continuing it outside the membership. Apply the operand rules within that region. A restricted entry requires a separate check of which continuations can finish.
+- Each operator spelling identifies a single tier. Each tier extends the next tighter rule. The whole tier either recurses on the left, recurses on the right or takes the tighter rule for both operands. The last form makes the tier non-associative. The [Workflow membership tier](#membership-operands-in-workflow) takes primitives on both sides.
+- Each operand slot admits the forms of its rule and the tighter tiers it forwards to. A matched pair of parentheses isolates one full expression and returns it as a primitive.
+- The entry and its surrounding tokens introduce no competing use of these spellings. Check this condition separately for a larger grammar. A call, a token also used as a delimiter or a visible formatting token may change the answer.
 
-For example, the [Workflow expression entry](Workflow.md#printertxt) allows both `In(a, And(b,c))` and `And(In(a,b),c)` for `a in b and c`. If a printer instead requested [`_ExpPrimitive`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) as its entire entry, only the first tree could consume the complete input. The top-level `and` needs [`_Exp7`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L126). Applying the three-state pruning below to that restricted entry would add an unnecessary pair around `b and c`.
-
-Within one region between matching parentheses, temporarily reduce each already grouped subexpression to one atom. If a membership operator has another infix operator to its right in that region, there are at least two derivations. Its collection can end at the next atom, leaving the remaining chain outside, or take the entire suffix. In either case the membership result can occupy a primitive position. Conversely, if membership occurs only as the last operator, replace that last pair of atoms and the membership operator by a primitive. The ordinary ladder has a unique parse. Apply this argument recursively inside the groups.
-
-Keep the cheapest valid plan for each **occurrence, requested rule and state**. Three states suffice here.
-
-| State | What the enclosing region sees |
-| --- | --- |
-| `Atom` | A name or a grouped expression. No exposed operator. |
-| `Ordinary` | At least one exposed infix operator, all ordinary. |
-| `Membership` | The final exposed operator is membership. Appending an infix operator would create ambiguity. |
+At generation time, compute the set of directly reachable bodies for each rule and the inner rule of each available [identity group](#checking-a-child-in-context). Resolve competing delimiter spellings before using this procedure. Each occurrence has a requested rule and a selected body. The following decision uses lookup tables for a fixed grammar.
 
 ```text
-plans(node, requested):
-    body = selected body of node
-    for each combination of child plans under the operand rules of body:
-        if body is a name:
-            state = Atom
-        else:
-            if left.state == Membership: continue
-            if body is membership and right.state != Atom: continue
-
-            if body is membership or right.state == Membership:
-                state = Membership
-            else:
-                state = Ordinary
-
-        p = concatenate body and child plans
-        if direct(requested, body) and no wrap is required:
-            keepBest(state, p)
-        for inner in groupingTargets(requested):
-            if direct(inner, body):
-                keepBest(Atom, group(p))
-    return retained plans
+choose(requested, body, needsWrap):
+    if not needsWrap and direct(requested, body):
+        return use body directly
+    if requested admits a group with inner rule R and direct(R, body):
+        return use one group around the direct body under R
+    return no path for this body in this slot
 ```
 
-A leaf has one empty combination of children. A grouped option remains available even when the bare option fits. For example, the parent of `a + b in c` may need to append `+ d`. Losing the more expensive `Ordinary` plan `a + (b in c)` at the child would lose the narrower of the two optimal solutions. At a full-expression boundary choose the cheapest retained state. In an operand slot let the enclosing combination make that decision.
+Pass each child the operand rule written in the selected body. A grouping step consumes the request for this occurrence before printing the same body. A failed choice only eliminates this path. The caller can still try other eligible paths.
 
-**Why pruning works here.** The parent can observe only the requested slot and these three states. Replacing one plan by a cheaper plan in the same state preserves every legal enclosing combination. Pair counts and enclosed subtree sizes add. A second consecutive wrapper around the same occurrence leaves it an atom and costs more.
+**Why the local choice is minimal.** In a region between matched delimiters, the loosest operator determines the root. Choose the rightmost one for a left-recursive tier and the leftmost one for a right-recursive tier. A non-associative tier permits only one such operator in that region when it is the loosest. Applying this argument recursively gives the unique tree. If an operand rule cannot reach its child's body directly, a pair on that edge is necessary. Grouping an ancestor leaves the operand rule unchanged, and grouping a descendant leaves the child's root unchanged. One pair on each required edge is sufficient. The same reasoning applies to a restricted entry such as `_ExpPrimitive`, where even a root test requires a pair.
 
-There are at most nine child-state combinations per binary body and requested rule. Use backpointers for concatenation and compute subtree sizes once. To break a remaining tie in constant time, rank the retained plans at each occurrence by the triple `(grouped here, left preorder rank, right preorder rank)`, with bare first. For a fixed grammar this takes linear space and a linear number of table operations. Emit only the winning plan.
+For a fixed ladder, the grouping step makes one decision per occurrence and needs only the recursion stack. [The bounded check](#checking-infix-expressions) compares this rule with every permitted placement of pairs on the same trees.
 
 ### Beyond that fragment
 
-The three states are specific to the fragment. Test which surrounding tokens a child can absorb and which operators can move outside it. Two more examples from Workflow illustrate the missing distinctions.
+A grammar can use the same token as an operator and a delimiter. For example, consider `let x = a in (b) in (c)` in the [Workflow sample](Workflow.md#expressions). The initializer can end at `a` or include `a in (b)`. The corresponding readings are `(let x = a in (b)) in (c)` and `let x = (a in (b)) in (c)`. Checking the two operands of a test alone cannot settle which `in` belongs to `let`.
 
-| Ambiguous input | One target | The other target |
-| --- | --- | --- |
-| `a in b(c)` | `(a in b)(c)` calls the membership result. | `a in (b(c))` uses the call as the collection. |
-| `func () : T*` | `(func () : T)*` is a pointer to a function. | `func () : (T*)` is a function returning a pointer. |
+The type entry has a different conflict. For `func () : T*`, `(func () : T)*` is a pointer to a function and `func () : (T*)` is a function returning a pointer.
 
 The [type grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Types.txt) uses `_Type` for the function result and for the operand of `*`. Even `func () : (T)*` is ambiguous. A table with one numeric precedence per AST class would miss this distinction. The [Workflow sample](Workflow.md#types) explicitly delimits the function and its result for compatibility.
 
-A generator can handle another such family by proving a sufficient set of boundary states for its productions. Until then, an explicit group in the grammar, a restricted spelling or a custom printer can isolate the problematic occurrence. A local matching clause alone gives no guarantee for an arbitrary GLR grammar.
+For these cases, prove which surrounding tokens a child can consume, use an explicit disambiguating form or [report the missing analysis](Diagnostics.md#when-to-ask-for-a-choice). A local matching clause alone gives no guarantee for an arbitrary GLR grammar.
 
 ## Automatic separation
 
@@ -661,10 +630,10 @@ Generate a decision for a **family** of trees, with a concrete witness when a fa
 
 1. Follow only reachable rules from the declared entries. Propagate result classes through reuse to a fixed point, retaining distinct assignment paths and source locations. Collapse effect-free forwarding cycles. Keep productive edges that descend into a child or advance a list. Reject unexplained cycles that can repeatedly emit output on the same data.
 2. Partition paths by class, enum, presence and token tests. For a single cursor, intersect the alternatives' element-sequence tests. Two accepting paths over the same input with different output operations give a [candidate witness](Diagnostics.md#finding-a-witness). For independent cursors check whether two enabled steps can exchange order. Keep correlated tests together.
-3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [infix algorithm](#a-finite-algorithm-for-the-infix-fragment) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. Apply `@prefer` and the optional default only to eligible paths.
+3. For each remaining spelling, check its entry and boundary conditions, including visible `@@` tokens and parser priorities. Apply the [preferred optional test](#deriving-the-test-from-a-preferred-optional) or the [operand rule check](#grouping-by-operand-rule) when their conditions hold. Check for shared spellings at reachable `ToResolve` nodes. Distinguish a proven conflict from a situation the generator does not yet understand. Apply `@prefer` and the optional default only to eligible paths.
 4. Emit C++ tests and child calls for the resolved cases. Account for [lexical formatting](Generation.md#lexical-formatting) and [automatic separation](#automatic-separation) before committing a plan. Send the final text and all node and token markers to the same `ParsingWriter` in order. The writer's range policy never changes plan selection or marker placement. Rejected plans produce no writes or recorder callbacks.
 
-The infix proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
+The grouping proof assumes that formatting preserves the planned visible tokens. Discarded layout is safe under the lexer boundary checks. When proving the plan, account for visible insertions from [scoped lexical rules](Generation.md#lexical-formatting) and any `@@!` overrides. Keep the emitting rule invocation on each token until `local` matching is settled. Identical token spellings can acquire different spacing or even different visible insertions when they come from different calls. For example, enclosing an argument in parentheses can trigger the [constructor conflict](#adding-parentheses-can-introduce-ambiguity) even when all token boundaries are correct. If the proof cannot cover such a rule, report the affected rule and gap at generation time.
 
 The [printer validation pass](Diagnostics.md) reports each unresolved choice at its original source location before generating C++. For example, the [constructor arguments](Diagnostics.md#two-spellings-of-a-list) need a single decision at their alternative, while the [empty base list](Diagnostics.md#an-optional-with-no-evidence) needs none. Distinguish a genuine tie from [a missing representation or an incomplete analysis](Diagnostics.md#when-to-ask-for-a-choice).
 
@@ -699,31 +668,26 @@ Every string returned one AST. The rejected targets are different trees that wou
 
 ### Checking infix expressions
 
-A standalone model tested the infix algorithm against exhaustive enumeration and the existing [Workflow parser](../../../Test/Source/BuiltIn-Workflow) at `ef3b1dff`. This is a design experiment. The proposed printer generator has yet to be implemented.
+A standalone JavaScript model compared the [built-in Workflow grammar](Facts.md#workflow-ambiguity-probes) with the [planned membership production](Workflow.md#expressions). Only identifiers, parentheses and the 21 ordinary binary infix operators plus `in` and `not in` participate. Optional styling is off.
 
-1. Fix the leaves in order as `a`, `b`, `c` and so on. Enumerate every full binary shape with `n` operations and every labeling from the row's alphabet, allowing repetitions. The full alphabet is the 21 ordinary binary infix operators in [Expressions.txt](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt) plus `in` and `not in`.
-2. For each target, try a pair or no pair on each non-root operation. This gives `2^(n-1)` combinations. A pair around a name, the entire entry or an already grouped subtree cannot settle any of the remaining conflicts in this fragment. Separate operators and operands with spaces.
-3. Independently enumerate the derivations allowed by the operand rules and grouping clause, without the three-state pruning. Map each distinct string to **all** the trees that derive it. A string with exactly one tree is a candidate for that tree alone. Find each target's minimum pair count and enclosed size by exhaustive comparison.
-4. Parse each distinct string through the C++ `_Expression` entry. Compare node kinds, `op` or `test`, child order and identifier names. Record ambiguity and exceptional exits separately. For every target check both the dynamic program's cost against the exhaustive minimum and its chosen spelling against the parser.
+1. Fix the leaves in order as `a`, `b`, `c` and so on. Enumerate all full binary shapes and every labeling from the row's alphabet, allowing repetitions.
+2. For each grammar and tree, enumerate all placements of one pair or no pair on every non-root operation that satisfy the operand rules. Map each complete spelling to all its trees. Keep only spellings with one tree when finding each target's minimum number of pairs.
+3. For the planned grammar, reparse every enumerated spelling with an independent recursive parser for the ladder. Check the tree and complete input consumption. Print each target by [operand rule](#grouping-by-operand-rule) and compare the result with the exhaustive minimum.
 
-| Operations | Operator alphabet | Target trees | Distinct strings | One tree | Multiple trees |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 2 | All 23 | 1,058 | 1,587 | 1,541 | 46 |
-| 3 | `+` `-` `*` `^` `and` `=` `in` `not in` | 2,560 | 5,632 | 4,768 | 864 |
-| 4 | `+` `-` `*` `=` `in` | 8,750 | 28,125 | 23,170 | 4,955 |
-| **Total** | | **12,368** | **35,344** | **29,479** | **5,865** |
+| Operations | Alphabet | Trees | Original strings | Original ambiguous | Planned strings | Planned ambiguous | Trees needing fewer pairs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | All 23 | 1,058 | 1,587 | 46 | 1,583 | 0 | 42 |
+| 3 | `+` `-` `*` `^` `and` `=` `in` `not in` | 2,560 | 5,632 | 864 | 5,416 | 0 | 522 |
+| 4 | `+` `-` `*` `=` `in` | 8,750 | 28,125 | 4,955 | 27,118 | 0 | 2,348 |
+| **Total** | | **12,368** | **35,344** | **5,865** | **34,117** | **0** | **2,912** |
 
-In the first row the 46 ambiguous strings are exactly the ungrouped chains whose first operator is `in` or `not in`. There are two choices for that operator and 23 for the next one.
+All 12,368 local choices matched the unique minimum for the planned grammar. The total number of required pairs fell from 19,873 to 16,903. No target needed more pairs in this sample. Some formerly ambiguous strings now have one tree, such as `a in b and c`. Others, including `a in b in c`, disappear because they require explicit grouping.
 
-**All 12,368 selected spellings** parsed back to their target trees and matched both minimum costs. For 348 trees several spellings tied on the minimum number of pairs. The enclosed-size comparison settled all those ties in this sample.
-
-The last two columns come from derivation enumeration. The parser returned the expected tree on all 29,479 single-tree strings. Of the other 5,865 strings, 5,844 took an ambiguity error path and 21 raised an unexpected [`TraceException`](Facts.md#workflow-ambiguity-probes). An internal exception provides no evidence of ambiguity by itself. None of these strings was selected.
-
-These checks cover a bounded set of infix trees. Keep separate regressions for accidental token merging, explicit hints, postfix calls, type syntax, priority, lost fields and application-defined normalizations. The proof for the fragment depends on its grammar restrictions.
+The [C++ parser measurements](Facts.md#workflow-ambiguity-probes) apply only to the original grammar. The new counts describe the model. Calls, `let` delimiters, type syntax, lexical formatting and priorities need separate checks.
 
 ## Related work
 
 - [Rendel and Ostermann, *Invertible Syntax Descriptions*](https://www.informatik.uni-marburg.de/~rendel/unparse/) describe a relation between abstract and concrete syntax. Here the existing capture and assembly operations supply that relation. The optional colon shows why its inverse can have multiple answers.
 - [SDF3 pretty-printer generation](https://link.springer.com/chapter/10.1007/978-3-030-58768-0_1) uses grammar disambiguation information and designated bracket productions to insert parentheses. ParserGen can recognize an identity grouping candidate from the effect of `"(" !R ")"` and infer precedence from operand rules.
 - [Pottier, *Correct, Fast LR(1) Unparsing*](https://cambium.inria.fr/~fpottier/publis/pottier-unparsing-2024.pdf) retains concrete alternatives until parser context can select a viable one. That is useful here too. In a GLR grammar one viable derivation can coexist with another that builds a different tree.
-- [Lean's parenthesizer](https://lean-lang.org/doc/api/Lean/PrettyPrinter/Parenthesizer.html) accounts for a following parser that could be absorbed by a subexpression. Workflow's membership examples show why we also check whether part of the intended right operand can escape it.
+- [Lean's parenthesizer](https://lean-lang.org/doc/api/Lean/PrettyPrinter/Parenthesizer.html) accounts for a following parser that could be absorbed by a subexpression. Workflow's function result type illustrates why we also check whether a suffix can attach to the enclosing type.
