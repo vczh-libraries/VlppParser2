@@ -29,6 +29,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppClassDeclaration* node) {}
 	void AstVisitor::Traverse(CppClassInheritance* node) {}
 	void AstVisitor::Traverse(CppClassMemberPart* node) {}
+	void AstVisitor::Traverse(CppCoReturnStat* node) {}
 	void AstVisitor::Traverse(CppCompoundRequirement* node) {}
 	void AstVisitor::Traverse(CppConceptDeclaration* node) {}
 	void AstVisitor::Traverse(CppConstType* node) {}
@@ -144,6 +145,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Traverse(CppVariadicExpr* node) {}
 	void AstVisitor::Traverse(CppVolatileType* node) {}
 	void AstVisitor::Traverse(CppWhileStat* node) {}
+	void AstVisitor::Traverse(CppYieldExpr* node) {}
 	void AstVisitor::Traverse(Cpp__LeaveStat* node) {}
 	void AstVisitor::Traverse(Cpp__TryStat* node) {}
 
@@ -167,6 +169,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppClassDeclaration* node) {}
 	void AstVisitor::Finishing(CppClassInheritance* node) {}
 	void AstVisitor::Finishing(CppClassMemberPart* node) {}
+	void AstVisitor::Finishing(CppCoReturnStat* node) {}
 	void AstVisitor::Finishing(CppCompoundRequirement* node) {}
 	void AstVisitor::Finishing(CppConceptDeclaration* node) {}
 	void AstVisitor::Finishing(CppConstType* node) {}
@@ -282,6 +285,7 @@ namespace cpp_parser::traverse_visitor
 	void AstVisitor::Finishing(CppVariadicExpr* node) {}
 	void AstVisitor::Finishing(CppVolatileType* node) {}
 	void AstVisitor::Finishing(CppWhileStat* node) {}
+	void AstVisitor::Finishing(CppYieldExpr* node) {}
 	void AstVisitor::Finishing(Cpp__LeaveStat* node) {}
 	void AstVisitor::Finishing(Cpp__TryStat* node) {}
 
@@ -1256,6 +1260,22 @@ namespace cpp_parser::traverse_visitor
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}
 
+	void AstVisitor::Visit(CppYieldExpr* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppTypeOrExprOrOthers*>(node));
+		Traverse(static_cast<CppTypeOrExpr*>(node));
+		Traverse(static_cast<CppExprOnly*>(node));
+		Traverse(static_cast<CppYieldExpr*>(node));
+		InspectInto(node->argument.Obj());
+		Finishing(static_cast<CppYieldExpr*>(node));
+		Finishing(static_cast<CppExprOnly*>(node));
+		Finishing(static_cast<CppTypeOrExpr*>(node));
+		Finishing(static_cast<CppTypeOrExprOrOthers*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
 	void AstVisitor::Visit(CppVariadicExpr* node)
 	{
 		if (!node) return;
@@ -1499,6 +1519,18 @@ namespace cpp_parser::traverse_visitor
 		Traverse(static_cast<CppReturnStat*>(node));
 		InspectInto(node->expr.Obj());
 		Finishing(static_cast<CppReturnStat*>(node));
+		Finishing(static_cast<CppStatement*>(node));
+		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
+	}
+
+	void AstVisitor::Visit(CppCoReturnStat* node)
+	{
+		if (!node) return;
+		Traverse(static_cast<vl::glr::ParsingAstBase*>(node));
+		Traverse(static_cast<CppStatement*>(node));
+		Traverse(static_cast<CppCoReturnStat*>(node));
+		InspectInto(node->expr.Obj());
+		Finishing(static_cast<CppCoReturnStat*>(node));
 		Finishing(static_cast<CppStatement*>(node));
 		Finishing(static_cast<vl::glr::ParsingAstBase*>(node));
 	}

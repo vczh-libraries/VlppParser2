@@ -55,6 +55,7 @@ namespace cpp_parser
 			virtual void PrintFields(CppClassDeclaration* node);
 			virtual void PrintFields(CppClassInheritance* node);
 			virtual void PrintFields(CppClassMemberPart* node);
+			virtual void PrintFields(CppCoReturnStat* node);
 			virtual void PrintFields(CppCompoundRequirement* node);
 			virtual void PrintFields(CppConceptDeclaration* node);
 			virtual void PrintFields(CppConstType* node);
@@ -170,6 +171,7 @@ namespace cpp_parser
 			virtual void PrintFields(CppVariadicExpr* node);
 			virtual void PrintFields(CppVolatileType* node);
 			virtual void PrintFields(CppWhileStat* node);
+			virtual void PrintFields(CppYieldExpr* node);
 			virtual void PrintFields(Cpp__LeaveStat* node);
 			virtual void PrintFields(Cpp__TryStat* node);
 
@@ -228,6 +230,7 @@ namespace cpp_parser
 			void Visit(CppBinaryExpr* node) override;
 			void Visit(CppIfExpr* node) override;
 			void Visit(CppThrowExpr* node) override;
+			void Visit(CppYieldExpr* node) override;
 			void Visit(CppVariadicExpr* node) override;
 
 			void Visit(CppPrimitiveType* node) override;
@@ -246,6 +249,7 @@ namespace cpp_parser
 			void Visit(CppBreakStat* node) override;
 			void Visit(CppContinueStat* node) override;
 			void Visit(CppReturnStat* node) override;
+			void Visit(CppCoReturnStat* node) override;
 			void Visit(CppLabelStat* node) override;
 			void Visit(CppGotoStat* node) override;
 			void Visit(CppCaseStat* node) override;
@@ -392,6 +396,7 @@ namespace cpp_parser
 			virtual void FillFields(CppClassDeclaration* node);
 			virtual void FillFields(CppClassInheritance* node);
 			virtual void FillFields(CppClassMemberPart* node);
+			virtual void FillFields(CppCoReturnStat* node);
 			virtual void FillFields(CppCompoundRequirement* node);
 			virtual void FillFields(CppConceptDeclaration* node);
 			virtual void FillFields(CppConstType* node);
@@ -507,6 +512,7 @@ namespace cpp_parser
 			virtual void FillFields(CppVariadicExpr* node);
 			virtual void FillFields(CppVolatileType* node);
 			virtual void FillFields(CppWhileStat* node);
+			virtual void FillFields(CppYieldExpr* node);
 			virtual void FillFields(Cpp__LeaveStat* node);
 			virtual void FillFields(Cpp__TryStat* node);
 
@@ -565,6 +571,7 @@ namespace cpp_parser
 			void Visit(CppBinaryExpr* node) override;
 			void Visit(CppIfExpr* node) override;
 			void Visit(CppThrowExpr* node) override;
+			void Visit(CppYieldExpr* node) override;
 			void Visit(CppVariadicExpr* node) override;
 
 			void Visit(CppPrimitiveType* node) override;
@@ -583,6 +590,7 @@ namespace cpp_parser
 			void Visit(CppBreakStat* node) override;
 			void Visit(CppContinueStat* node) override;
 			void Visit(CppReturnStat* node) override;
+			void Visit(CppCoReturnStat* node) override;
 			void Visit(CppLabelStat* node) override;
 			void Visit(CppGotoStat* node) override;
 			void Visit(CppCaseStat* node) override;

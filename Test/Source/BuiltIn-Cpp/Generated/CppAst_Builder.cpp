@@ -402,6 +402,16 @@ MakeClassMemberPart
 	}
 
 /***********************************************************************
+MakeCoReturnStat
+***********************************************************************/
+
+	MakeCoReturnStat& MakeCoReturnStat::expr(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->expr = value;
+		return *this;
+	}
+
+/***********************************************************************
 MakeCompoundRequirement
 ***********************************************************************/
 
@@ -2266,6 +2276,16 @@ MakeWhileStat
 	MakeWhileStat& MakeWhileStat::stat(const vl::Ptr<CppStatement>& value)
 	{
 		node->stat = value;
+		return *this;
+	}
+
+/***********************************************************************
+MakeYieldExpr
+***********************************************************************/
+
+	MakeYieldExpr& MakeYieldExpr::argument(const vl::Ptr<CppTypeOrExpr>& value)
+	{
+		node->argument = value;
 		return *this;
 	}
 

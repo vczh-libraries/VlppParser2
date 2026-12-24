@@ -237,39 +237,39 @@ namespace memberpointerscope
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Name")
 				{
-					fieldFound = fieldFound || name == L"id";
-					fieldFound = fieldFound || name == L"parent";
-					fieldFound = fieldFound || name == L"root";
+					if (name == L"id") continue;
+					if (name == L"parent") continue;
+					if (name == L"root") continue;
 				}
-				else if (typeName == L"Base")
+				if (typeName == L"Base")
 				{
-					fieldFound = fieldFound || name == L"builtin";
-					fieldFound = fieldFound || name == L"leading";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"trailing";
+					if (name == L"builtin") continue;
+					if (name == L"leading") continue;
+					if (name == L"name") continue;
+					if (name == L"trailing") continue;
 				}
-				else if (typeName == L"Member")
+				if (typeName == L"Member")
 				{
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"Pointer")
+				if (typeName == L"Pointer")
 				{
 				}
-				else if (typeName == L"Declarator")
+				if (typeName == L"Declarator")
 				{
-					fieldFound = fieldFound || name == L"inner";
-					fieldFound = fieldFound || name == L"parameter";
-					fieldFound = fieldFound || name == L"prefix";
+					if (name == L"inner") continue;
+					if (name == L"parameter") continue;
+					if (name == L"prefix") continue;
 				}
-				else if (typeName == L"Type")
+				if (typeName == L"Type")
 				{
-					fieldFound = fieldFound || name == L"base";
-					fieldFound = fieldFound || name == L"declarator";
+					if (name == L"base") continue;
+					if (name == L"declarator") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

@@ -268,38 +268,38 @@ namespace prefixmerge9_pmloop
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"ItemToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"IntItem")
+				if (typeName == L"IntItem")
 				{
 				}
-				else if (typeName == L"IntCommaItem")
+				if (typeName == L"IntCommaItem")
 				{
 				}
-				else if (typeName == L"IntDotItem")
+				if (typeName == L"IntDotItem")
 				{
 				}
-				else if (typeName == L"IntQuestionItem")
+				if (typeName == L"IntQuestionItem")
 				{
 				}
-				else if (typeName == L"ClassItem")
+				if (typeName == L"ClassItem")
 				{
 				}
-				else if (typeName == L"ClassQuestionItem")
+				if (typeName == L"ClassQuestionItem")
 				{
 				}
-				else if (typeName == L"QuestionItem")
+				if (typeName == L"QuestionItem")
 				{
-					fieldFound = fieldFound || name == L"item";
+					if (name == L"item") continue;
 				}
-				else if (typeName == L"File")
+				if (typeName == L"File")
 				{
-					fieldFound = fieldFound || name == L"items";
+					if (name == L"items") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

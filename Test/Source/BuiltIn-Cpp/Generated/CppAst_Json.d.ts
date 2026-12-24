@@ -1,6 +1,6 @@
 export type NameKinds = "Normal" | "Enum" | "EnumClass" | "Class" | "Struct" | "Union" | "Dtor" | "UserDefinedLiteral";
 
-export type Operators = "New" | "NewArray" | "Delete" | "DeleteArray" | "Comma" | "RoundBracket" | "Parantheses" | "Bracket" | "PointerDeref" | "Pointer" | "MemberDeref" | "Member" | "Compare" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "Not" | "Revert" | "Xor" | "And" | "BitwiseAnd" | "Or" | "BitwiseOr" | "Mul" | "Div" | "Mod" | "Plus" | "Increase" | "Minus" | "Decrease" | "LeftShift" | "RightShift" | "Assign" | "RevertAssign" | "XorAssign" | "AndAssign" | "OrAssign" | "MulAssign" | "DivAssign" | "ModAssign" | "PlusAssign" | "MinusAssign" | "LeftShiftAssign" | "RightShiftAssign";
+export type Operators = "New" | "NewArray" | "Delete" | "DeleteArray" | "Comma" | "RoundBracket" | "Parantheses" | "Bracket" | "PointerDeref" | "Pointer" | "MemberDeref" | "Member" | "Compare" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "Not" | "Revert" | "Xor" | "And" | "BitwiseAnd" | "Or" | "BitwiseOr" | "Mul" | "Div" | "Mod" | "Plus" | "Increase" | "Minus" | "Decrease" | "LeftShift" | "RightShift" | "Assign" | "RevertAssign" | "XorAssign" | "AndAssign" | "OrAssign" | "MulAssign" | "DivAssign" | "ModAssign" | "PlusAssign" | "MinusAssign" | "LeftShiftAssign" | "RightShiftAssign" | "CoAwait";
 
 export type QualifiedNameKinds = "Root" | "Context" | "Auto" | "Decltype" | "Member";
 
@@ -30,19 +30,19 @@ export type ClassAccessor = "Default" | "Private" | "Protected" | "Public";
 
 export type EnumKind = "Enum" | "EnumClass";
 
-export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | StructuredBindingDeclaration | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | GenericArgument;
+export type TypeOrExprOrOthers = TypeOrExprOrOthersToResolve | DeclarationToResolve | StructuredBindingDeclaration | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration | TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | YieldExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType | OrdinaryGenericParameter | GenericArgument;
 
 export type Declaration = DeclarationToResolve | StructuredBindingDeclaration | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
 export type DeclarationCommon = StructuredBindingDeclaration | VariablesDeclaration | ClassDeclaration | EnumDeclaration | ExplicitInstantiationDeclaration | TemplateDeclaration | ConceptDeclaration | StaticAssertDeclaration | TypedefDeclaration | PragmaDeclaration | ExternDeclaration | NamespaceDeclaration | UsingNamespaceDeclaration | UsingValueDeclaration | UsingTypeDeclaration | FriendTypeDeclaration;
 
-export type TypeOrExpr = TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType;
+export type TypeOrExpr = TypeOrExprToResolve | PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | YieldExpr | VariadicExpr | PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType | QualifiedName | DeclaratorType;
 
-export type ExprOnly = PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | VariadicExpr;
+export type ExprOnly = PrimitiveExprLiteral | NumericExprLiteral | StringLiteral | LambdaExpr | RequiresExpr | FoldExpr | ParenthesisExpr | DesignatedInitializer | BraceExprToResolve | BraceExprCommon | CastExpr | TypeTraitExpr | SysFuncExpr | SizeofExpr | DeleteExpr | NewExpr | PrefixUnaryExpr | PostfixUnaryExpr | IndexExpr | CallExpr | BinaryExpr | IfExpr | ThrowExpr | YieldExpr | VariadicExpr;
 
 export type TypeOnly = PrimitiveType | ConstrainedPlaceholder | AttributedType | ConstType | UnalignedType | VolatileType;
 
-export type Statement = StatementToResolve | AttributedStat | EmptyStat | BlockStat | ExprStat | DeclStat | BreakStat | ContinueStat | ReturnStat | LabelStat | GotoStat | CaseStat | DefaultStat | __LeaveStat | WhileStat | DoWhileStat | IfElseStat | ForStat | SwitchStat | TryStat | __TryStat;
+export type Statement = StatementToResolve | AttributedStat | EmptyStat | BlockStat | ExprStat | DeclStat | BreakStat | ContinueStat | ReturnStat | CoReturnStat | LabelStat | GotoStat | CaseStat | DefaultStat | __LeaveStat | WhileStat | DoWhileStat | IfElseStat | ForStat | SwitchStat | TryStat | __TryStat;
 
 export type Identifier = NameIdentifier | OperatorIdentifier | DecltypeDtorIdentifier | OperatorTypeIdentifier;
 
@@ -368,6 +368,11 @@ export interface IfExpr {
 
 export interface ThrowExpr {
     $ast: "ThrowExpr";
+    argument: TypeOrExpr | null;
+}
+
+export interface YieldExpr {
+    $ast: "YieldExpr";
     argument: TypeOrExpr | null;
 }
 
@@ -720,6 +725,11 @@ export interface ContinueStat {
 
 export interface ReturnStat {
     $ast: "ReturnStat";
+    expr: TypeOrExpr | null;
+}
+
+export interface CoReturnStat {
+    $ast: "CoReturnStat";
     expr: TypeOrExpr | null;
 }
 

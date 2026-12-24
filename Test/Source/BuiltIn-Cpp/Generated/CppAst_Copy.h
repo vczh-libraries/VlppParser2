@@ -52,6 +52,7 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppClassDeclaration* from, CppClassDeclaration* to);
 		void CopyFields(CppClassInheritance* from, CppClassInheritance* to);
 		void CopyFields(CppClassMemberPart* from, CppClassMemberPart* to);
+		void CopyFields(CppCoReturnStat* from, CppCoReturnStat* to);
 		void CopyFields(CppCompoundRequirement* from, CppCompoundRequirement* to);
 		void CopyFields(CppConceptDeclaration* from, CppConceptDeclaration* to);
 		void CopyFields(CppConstType* from, CppConstType* to);
@@ -167,6 +168,7 @@ namespace cpp_parser::copy_visitor
 		void CopyFields(CppVariadicExpr* from, CppVariadicExpr* to);
 		void CopyFields(CppVolatileType* from, CppVolatileType* to);
 		void CopyFields(CppWhileStat* from, CppWhileStat* to);
+		void CopyFields(CppYieldExpr* from, CppYieldExpr* to);
 		void CopyFields(Cpp__LeaveStat* from, Cpp__LeaveStat* to);
 		void CopyFields(Cpp__TryStat* from, Cpp__TryStat* to);
 
@@ -248,6 +250,7 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppBinaryExpr* node) override;
 		void Visit(CppIfExpr* node) override;
 		void Visit(CppThrowExpr* node) override;
+		void Visit(CppYieldExpr* node) override;
 		void Visit(CppVariadicExpr* node) override;
 
 		void Visit(CppPrimitiveType* node) override;
@@ -266,6 +269,7 @@ namespace cpp_parser::copy_visitor
 		void Visit(CppBreakStat* node) override;
 		void Visit(CppContinueStat* node) override;
 		void Visit(CppReturnStat* node) override;
+		void Visit(CppCoReturnStat* node) override;
 		void Visit(CppLabelStat* node) override;
 		void Visit(CppGotoStat* node) override;
 		void Visit(CppCaseStat* node) override;
@@ -361,6 +365,7 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppCaseStat> CopyNode(CppCaseStat* node);
 		vl::Ptr<CppCastExpr> CopyNode(CppCastExpr* node);
 		vl::Ptr<CppClassDeclaration> CopyNode(CppClassDeclaration* node);
+		vl::Ptr<CppCoReturnStat> CopyNode(CppCoReturnStat* node);
 		vl::Ptr<CppCompoundRequirement> CopyNode(CppCompoundRequirement* node);
 		vl::Ptr<CppConceptDeclaration> CopyNode(CppConceptDeclaration* node);
 		vl::Ptr<CppConstType> CopyNode(CppConstType* node);
@@ -451,6 +456,7 @@ namespace cpp_parser::copy_visitor
 		vl::Ptr<CppVariadicExpr> CopyNode(CppVariadicExpr* node);
 		vl::Ptr<CppVolatileType> CopyNode(CppVolatileType* node);
 		vl::Ptr<CppWhileStat> CopyNode(CppWhileStat* node);
+		vl::Ptr<CppYieldExpr> CopyNode(CppYieldExpr* node);
 		vl::Ptr<Cpp__LeaveStat> CopyNode(Cpp__LeaveStat* node);
 		vl::Ptr<Cpp__TryStat> CopyNode(Cpp__TryStat* node);
 	};

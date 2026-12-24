@@ -472,75 +472,75 @@ namespace calculator
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"NumExpr")
 				{
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"StringExpr")
+				if (typeName == L"StringExpr")
 				{
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"Ref")
+				if (typeName == L"Ref")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"True")
-				{
-				}
-				else if (typeName == L"False")
+				if (typeName == L"True")
 				{
 				}
-				else if (typeName == L"Arg")
+				if (typeName == L"False")
 				{
-					fieldFound = fieldFound || name == L"name";
 				}
-				else if (typeName == L"Func")
+				if (typeName == L"Arg")
 				{
-					fieldFound = fieldFound || name == L"args";
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"Call")
+				if (typeName == L"Func")
 				{
-					fieldFound = fieldFound || name == L"func";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"args") continue;
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"LetExpr")
+				if (typeName == L"Call")
 				{
-					fieldFound = fieldFound || name == L"expanded";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"value";
-					fieldFound = fieldFound || name == L"result";
+					if (name == L"func") continue;
+					if (name == L"args") continue;
 				}
-				else if (typeName == L"Unary")
+				if (typeName == L"LetExpr")
 				{
-					fieldFound = fieldFound || name == L"expanded";
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"operand";
+					if (name == L"expanded") continue;
+					if (name == L"name") continue;
+					if (name == L"value") continue;
+					if (name == L"result") continue;
 				}
-				else if (typeName == L"Binary")
+				if (typeName == L"Unary")
 				{
-					fieldFound = fieldFound || name == L"expanded";
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"left";
-					fieldFound = fieldFound || name == L"right";
+					if (name == L"expanded") continue;
+					if (name == L"op") continue;
+					if (name == L"operand") continue;
 				}
-				else if (typeName == L"Import")
+				if (typeName == L"Binary")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"expanded") continue;
+					if (name == L"op") continue;
+					if (name == L"left") continue;
+					if (name == L"right") continue;
 				}
-				else if (typeName == L"Module")
+				if (typeName == L"Import")
 				{
-					fieldFound = fieldFound || name == L"imports";
-					fieldFound = fieldFound || name == L"exported";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"ValuePair")
+				if (typeName == L"Module")
 				{
-					fieldFound = fieldFound || name == L"field";
-					fieldFound = fieldFound || name == L"fieldRaw";
-					fieldFound = fieldFound || name == L"other";
+					if (name == L"imports") continue;
+					if (name == L"exported") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				if (typeName == L"ValuePair")
+				{
+					if (name == L"field") continue;
+					if (name == L"fieldRaw") continue;
+					if (name == L"other") continue;
+				}
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

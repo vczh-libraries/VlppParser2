@@ -179,24 +179,24 @@ namespace ifelseswitch
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"DoStat")
 				{
 				}
-				else if (typeName == L"IfStat")
+				if (typeName == L"IfStat")
 				{
-					fieldFound = fieldFound || name == L"thenBranch";
-					fieldFound = fieldFound || name == L"elseBranch";
+					if (name == L"thenBranch") continue;
+					if (name == L"elseBranch") continue;
 				}
-				else if (typeName == L"BlockStat")
+				if (typeName == L"BlockStat")
 				{
-					fieldFound = fieldFound || name == L"stats";
+					if (name == L"stats") continue;
 				}
-				else if (typeName == L"Module")
+				if (typeName == L"Module")
 				{
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"stat") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

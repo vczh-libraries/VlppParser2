@@ -30,6 +30,7 @@ namespace cpp_parser
 	class CppClassDeclaration;
 	class CppClassInheritance;
 	class CppClassMemberPart;
+	class CppCoReturnStat;
 	class CppCompoundRequirement;
 	class CppConceptDeclaration;
 	class CppConstType;
@@ -145,6 +146,7 @@ namespace cpp_parser
 	class CppVariadicExpr;
 	class CppVolatileType;
 	class CppWhileStat;
+	class CppYieldExpr;
 	class Cpp__LeaveStat;
 	class Cpp__TryStat;
 
@@ -211,6 +213,7 @@ namespace cpp_parser
 		MinusAssign = 44,
 		LeftShiftAssign = 45,
 		RightShiftAssign = 46,
+		CoAwait = 47,
 	};
 
 	enum class CppQualifiedNameKinds
@@ -497,6 +500,7 @@ namespace cpp_parser
 			virtual void Visit(CppBinaryExpr* node) = 0;
 			virtual void Visit(CppIfExpr* node) = 0;
 			virtual void Visit(CppThrowExpr* node) = 0;
+			virtual void Visit(CppYieldExpr* node) = 0;
 			virtual void Visit(CppVariadicExpr* node) = 0;
 		};
 
@@ -541,6 +545,7 @@ namespace cpp_parser
 			virtual void Visit(CppBreakStat* node) = 0;
 			virtual void Visit(CppContinueStat* node) = 0;
 			virtual void Visit(CppReturnStat* node) = 0;
+			virtual void Visit(CppCoReturnStat* node) = 0;
 			virtual void Visit(CppLabelStat* node) = 0;
 			virtual void Visit(CppGotoStat* node) = 0;
 			virtual void Visit(CppCaseStat* node) = 0;
@@ -994,6 +999,14 @@ namespace cpp_parser
 	};
 
 	class CppThrowExpr : public CppExprOnly, vl::reflection::Description<CppThrowExpr>
+	{
+	public:
+		vl::Ptr<CppTypeOrExpr> argument;
+
+		void Accept(CppExprOnly::IVisitor* visitor) override;
+	};
+
+	class CppYieldExpr : public CppExprOnly, vl::reflection::Description<CppYieldExpr>
 	{
 	public:
 		vl::Ptr<CppTypeOrExpr> argument;
@@ -1569,6 +1582,14 @@ namespace cpp_parser
 		void Accept(CppStatement::IVisitor* visitor) override;
 	};
 
+	class CppCoReturnStat : public CppStatement, vl::reflection::Description<CppCoReturnStat>
+	{
+	public:
+		vl::Ptr<CppTypeOrExpr> expr;
+
+		void Accept(CppStatement::IVisitor* visitor) override;
+	};
+
 	class CppLabelStat : public CppStatement, vl::reflection::Description<CppLabelStat>
 	{
 	public:
@@ -1802,6 +1823,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppBinaryExpr)
 	DECL_TYPE_INFO(cpp_parser::CppIfExpr)
 	DECL_TYPE_INFO(cpp_parser::CppThrowExpr)
+	DECL_TYPE_INFO(cpp_parser::CppYieldExpr)
 	DECL_TYPE_INFO(cpp_parser::CppVariadicExpr)
 	DECL_TYPE_INFO(cpp_parser::CppPrimitiveTypeKinds)
 	DECL_TYPE_INFO(cpp_parser::CppPrimitiveType)
@@ -1873,6 +1895,7 @@ namespace vl::reflection::description
 	DECL_TYPE_INFO(cpp_parser::CppBreakStat)
 	DECL_TYPE_INFO(cpp_parser::CppContinueStat)
 	DECL_TYPE_INFO(cpp_parser::CppReturnStat)
+	DECL_TYPE_INFO(cpp_parser::CppCoReturnStat)
 	DECL_TYPE_INFO(cpp_parser::CppLabelStat)
 	DECL_TYPE_INFO(cpp_parser::CppGotoStat)
 	DECL_TYPE_INFO(cpp_parser::CppCaseStat)
@@ -2156,6 +2179,11 @@ namespace vl::reflection::description
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}
 
+		void Visit(cpp_parser::CppYieldExpr* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
 		void Visit(cpp_parser::CppVariadicExpr* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
@@ -2238,6 +2266,11 @@ namespace vl::reflection::description
 		}
 
 		void Visit(cpp_parser::CppReturnStat* node) override
+		{
+			INVOKE_INTERFACE_PROXY(Visit, node);
+		}
+
+		void Visit(cpp_parser::CppCoReturnStat* node) override
 		{
 			INVOKE_INTERFACE_PROXY(Visit, node);
 		}

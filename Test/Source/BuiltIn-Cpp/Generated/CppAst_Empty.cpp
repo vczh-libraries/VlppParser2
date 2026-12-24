@@ -245,6 +245,10 @@ ExprOnlyVisitor
 	{
 	}
 
+	void ExprOnlyVisitor::Visit(CppYieldExpr* node)
+	{
+	}
+
 	void ExprOnlyVisitor::Visit(CppVariadicExpr* node)
 	{
 	}
@@ -318,6 +322,10 @@ StatementVisitor
 	}
 
 	void StatementVisitor::Visit(CppReturnStat* node)
+	{
+	}
+
+	void StatementVisitor::Visit(CppCoReturnStat* node)
 	{
 	}
 

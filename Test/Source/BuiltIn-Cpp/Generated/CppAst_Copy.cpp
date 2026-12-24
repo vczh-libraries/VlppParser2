@@ -196,6 +196,12 @@ namespace cpp_parser::copy_visitor
 		}
 	}
 
+	void AstVisitor::CopyFields(CppCoReturnStat* from, CppCoReturnStat* to)
+	{
+		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
+		to->expr = CopyNode(from->expr.Obj());
+	}
+
 	void AstVisitor::CopyFields(CppCompoundRequirement* from, CppCompoundRequirement* to)
 	{
 		CopyFields(static_cast<CppRequirement*>(from), static_cast<CppRequirement*>(to));
@@ -1103,6 +1109,12 @@ namespace cpp_parser::copy_visitor
 		to->stat = CopyNode(from->stat.Obj());
 	}
 
+	void AstVisitor::CopyFields(CppYieldExpr* from, CppYieldExpr* to)
+	{
+		CopyFields(static_cast<CppExprOnly*>(from), static_cast<CppExprOnly*>(to));
+		to->argument = CopyNode(from->argument.Obj());
+	}
+
 	void AstVisitor::CopyFields(Cpp__LeaveStat* from, Cpp__LeaveStat* to)
 	{
 		CopyFields(static_cast<CppStatement*>(from), static_cast<CppStatement*>(to));
@@ -1609,6 +1621,13 @@ namespace cpp_parser::copy_visitor
 		this->result = newNode;
 	}
 
+	void AstVisitor::Visit(CppYieldExpr* node)
+	{
+		auto newNode = vl::Ptr(new CppYieldExpr);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
 	void AstVisitor::Visit(CppVariadicExpr* node)
 	{
 		auto newNode = vl::Ptr(new CppVariadicExpr);
@@ -1717,6 +1736,13 @@ namespace cpp_parser::copy_visitor
 	void AstVisitor::Visit(CppReturnStat* node)
 	{
 		auto newNode = vl::Ptr(new CppReturnStat);
+		CopyFields(node, newNode.Obj());
+		this->result = newNode;
+	}
+
+	void AstVisitor::Visit(CppCoReturnStat* node)
+	{
+		auto newNode = vl::Ptr(new CppCoReturnStat);
 		CopyFields(node, newNode.Obj());
 		this->result = newNode;
 	}
@@ -2313,6 +2339,12 @@ namespace cpp_parser::copy_visitor
 		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppClassDeclaration>();
 	}
 
+	vl::Ptr<CppCoReturnStat> AstVisitor::CopyNode(CppCoReturnStat* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppCoReturnStat>();
+	}
+
 	vl::Ptr<CppCompoundRequirement> AstVisitor::CopyNode(CppCompoundRequirement* node)
 	{
 		if (!node) return nullptr;
@@ -2851,6 +2883,12 @@ namespace cpp_parser::copy_visitor
 	{
 		if (!node) return nullptr;
 		return CopyNode(static_cast<CppStatement*>(node)).Cast<CppWhileStat>();
+	}
+
+	vl::Ptr<CppYieldExpr> AstVisitor::CopyNode(CppYieldExpr* node)
+	{
+		if (!node) return nullptr;
+		return CopyNode(static_cast<CppTypeOrExprOrOthers*>(node)).Cast<CppYieldExpr>();
 	}
 
 	vl::Ptr<Cpp__LeaveStat> AstVisitor::CopyNode(Cpp__LeaveStat* node)

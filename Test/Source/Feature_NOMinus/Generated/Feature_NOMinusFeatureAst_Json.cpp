@@ -175,23 +175,23 @@ namespace feature_nominus
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Plus")
 				{
 				}
-				else if (typeName == L"FeatureToResolve")
+				if (typeName == L"FeatureToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"NestedOptionalFeature")
+				if (typeName == L"NestedOptionalFeature")
 				{
-					fieldFound = fieldFound || name == L"optional";
-					fieldFound = fieldFound || name == L"tail1";
-					fieldFound = fieldFound || name == L"tail2";
-					fieldFound = fieldFound || name == L"tail3";
-					fieldFound = fieldFound || name == L"tails";
+					if (name == L"optional") continue;
+					if (name == L"tail1") continue;
+					if (name == L"tail2") continue;
+					if (name == L"tail3") continue;
+					if (name == L"tails") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

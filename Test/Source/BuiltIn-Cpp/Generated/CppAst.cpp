@@ -242,6 +242,11 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
+	void CppYieldExpr::Accept(CppExprOnly::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
 	void CppVariadicExpr::Accept(CppExprOnly::IVisitor* visitor)
 	{
 		visitor->Visit(this);
@@ -462,6 +467,11 @@ Visitor Pattern Implementation
 		visitor->Visit(this);
 	}
 
+	void CppCoReturnStat::Accept(CppStatement::IVisitor* visitor)
+	{
+		visitor->Visit(this);
+	}
+
 	void CppLabelStat::Accept(CppStatement::IVisitor* visitor)
 	{
 		visitor->Visit(this);
@@ -617,6 +627,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBinaryExpr, cpp_parser::CppBinaryExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppIfExpr, cpp_parser::CppIfExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppThrowExpr, cpp_parser::CppThrowExpr)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppYieldExpr, cpp_parser::CppYieldExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppVariadicExpr, cpp_parser::CppVariadicExpr)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppPrimitiveTypeKinds, cpp_parser::CppPrimitiveTypeKinds)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppPrimitiveType, cpp_parser::CppPrimitiveType)
@@ -688,6 +699,7 @@ namespace vl::reflection::description
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppBreakStat, cpp_parser::CppBreakStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppContinueStat, cpp_parser::CppContinueStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppReturnStat, cpp_parser::CppReturnStat)
+	IMPL_TYPE_INFO_RENAME(cpp_parser::CppCoReturnStat, cpp_parser::CppCoReturnStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppLabelStat, cpp_parser::CppLabelStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppGotoStat, cpp_parser::CppGotoStat)
 	IMPL_TYPE_INFO_RENAME(cpp_parser::CppCaseStat, cpp_parser::CppCaseStat)
@@ -913,6 +925,7 @@ namespace vl::reflection::description
 		ENUM_NAMESPACE_ITEM(MinusAssign)
 		ENUM_NAMESPACE_ITEM(LeftShiftAssign)
 		ENUM_NAMESPACE_ITEM(RightShiftAssign)
+		ENUM_NAMESPACE_ITEM(CoAwait)
 	END_ENUM_ITEM(cpp_parser::CppOperators)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppOperatorIdentifier)
@@ -1340,6 +1353,14 @@ namespace vl::reflection::description
 
 		CLASS_MEMBER_FIELD(argument)
 	END_CLASS_MEMBER(cpp_parser::CppThrowExpr)
+
+	BEGIN_CLASS_MEMBER(cpp_parser::CppYieldExpr)
+		CLASS_MEMBER_BASE(cpp_parser::CppExprOnly)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppYieldExpr>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(argument)
+	END_CLASS_MEMBER(cpp_parser::CppYieldExpr)
 
 	BEGIN_CLASS_MEMBER(cpp_parser::CppVariadicExpr)
 		CLASS_MEMBER_BASE(cpp_parser::CppExprOnly)
@@ -1927,6 +1948,14 @@ namespace vl::reflection::description
 		CLASS_MEMBER_FIELD(expr)
 	END_CLASS_MEMBER(cpp_parser::CppReturnStat)
 
+	BEGIN_CLASS_MEMBER(cpp_parser::CppCoReturnStat)
+		CLASS_MEMBER_BASE(cpp_parser::CppStatement)
+
+		CLASS_MEMBER_CONSTRUCTOR(vl::Ptr<cpp_parser::CppCoReturnStat>(), NO_PARAMETER)
+
+		CLASS_MEMBER_FIELD(expr)
+	END_CLASS_MEMBER(cpp_parser::CppCoReturnStat)
+
 	BEGIN_CLASS_MEMBER(cpp_parser::CppLabelStat)
 		CLASS_MEMBER_BASE(cpp_parser::CppStatement)
 
@@ -2132,6 +2161,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppBinaryExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppIfExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppThrowExpr* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppYieldExpr* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppExprOnly::IVisitor::*)(cpp_parser::CppVariadicExpr* node))
 	END_INTERFACE_MEMBER(cpp_parser::CppExprOnly)
 
@@ -2154,6 +2184,7 @@ namespace vl::reflection::description
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppBreakStat* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppContinueStat* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppReturnStat* node))
+		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppCoReturnStat* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppLabelStat* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppGotoStat* node))
 		CLASS_MEMBER_METHOD_OVERLOAD(Visit, {L"node"}, void(cpp_parser::CppStatement::IVisitor::*)(cpp_parser::CppCaseStat* node))
@@ -2313,6 +2344,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppBinaryExpr)
 			ADD_TYPE_INFO(cpp_parser::CppIfExpr)
 			ADD_TYPE_INFO(cpp_parser::CppThrowExpr)
+			ADD_TYPE_INFO(cpp_parser::CppYieldExpr)
 			ADD_TYPE_INFO(cpp_parser::CppVariadicExpr)
 			ADD_TYPE_INFO(cpp_parser::CppPrimitiveTypeKinds)
 			ADD_TYPE_INFO(cpp_parser::CppPrimitiveType)
@@ -2384,6 +2416,7 @@ namespace vl::reflection::description
 			ADD_TYPE_INFO(cpp_parser::CppBreakStat)
 			ADD_TYPE_INFO(cpp_parser::CppContinueStat)
 			ADD_TYPE_INFO(cpp_parser::CppReturnStat)
+			ADD_TYPE_INFO(cpp_parser::CppCoReturnStat)
 			ADD_TYPE_INFO(cpp_parser::CppLabelStat)
 			ADD_TYPE_INFO(cpp_parser::CppGotoStat)
 			ADD_TYPE_INFO(cpp_parser::CppCaseStat)

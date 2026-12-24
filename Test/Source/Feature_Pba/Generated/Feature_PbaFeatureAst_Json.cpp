@@ -221,29 +221,29 @@ namespace feature_pba
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Plus")
 				{
 				}
-				else if (typeName == L"Lt")
+				if (typeName == L"Lt")
 				{
 				}
-				else if (typeName == L"Gt")
+				if (typeName == L"Gt")
 				{
 				}
-				else if (typeName == L"FeatureToResolve")
+				if (typeName == L"FeatureToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"PbaFeature")
+				if (typeName == L"PbaFeature")
 				{
-					fieldFound = fieldFound || name == L"lts";
-					fieldFound = fieldFound || name == L"gts";
-					fieldFound = fieldFound || name == L"optional";
-					fieldFound = fieldFound || name == L"tail";
-					fieldFound = fieldFound || name == L"tails";
+					if (name == L"lts") continue;
+					if (name == L"gts") continue;
+					if (name == L"optional") continue;
+					if (name == L"tail") continue;
+					if (name == L"tails") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

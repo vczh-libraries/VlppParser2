@@ -457,68 +457,68 @@ namespace prefixmerge8_pmvariadic
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"TypeOrExprOrOthersToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"VariadicArgument")
+				if (typeName == L"VariadicArgument")
 				{
-					fieldFound = fieldFound || name == L"operand";
+					if (name == L"operand") continue;
 				}
-				else if (typeName == L"TypeOrExprToResolve")
+				if (typeName == L"TypeOrExprToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"Name")
+				if (typeName == L"Name")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"MemberName")
+				if (typeName == L"MemberName")
 				{
-					fieldFound = fieldFound || name == L"parent";
-					fieldFound = fieldFound || name == L"member";
+					if (name == L"parent") continue;
+					if (name == L"member") continue;
 				}
-				else if (typeName == L"GenericName")
+				if (typeName == L"GenericName")
 				{
-					fieldFound = fieldFound || name == L"args";
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"args") continue;
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"GenericMemberName")
+				if (typeName == L"GenericMemberName")
 				{
-					fieldFound = fieldFound || name == L"args";
-					fieldFound = fieldFound || name == L"parent";
-					fieldFound = fieldFound || name == L"member";
+					if (name == L"args") continue;
+					if (name == L"parent") continue;
+					if (name == L"member") continue;
 				}
-				else if (typeName == L"CallExpr")
+				if (typeName == L"CallExpr")
 				{
-					fieldFound = fieldFound || name == L"func";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"func") continue;
+					if (name == L"args") continue;
 				}
-				else if (typeName == L"CtorExpr")
+				if (typeName == L"CtorExpr")
 				{
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"type") continue;
+					if (name == L"args") continue;
 				}
-				else if (typeName == L"MulExpr")
+				if (typeName == L"MulExpr")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"second";
+					if (name == L"first") continue;
+					if (name == L"second") continue;
 				}
-				else if (typeName == L"ConstType")
+				if (typeName == L"ConstType")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"PointerType")
+				if (typeName == L"PointerType")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"FunctionType")
+				if (typeName == L"FunctionType")
 				{
-					fieldFound = fieldFound || name == L"returnType";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"returnType") continue;
+					if (name == L"args") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

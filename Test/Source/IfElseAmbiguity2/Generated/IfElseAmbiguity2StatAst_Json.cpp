@@ -239,32 +239,32 @@ namespace ifelseambiguity2
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"DoStat")
 				{
 				}
-				else if (typeName == L"IfContentToResolve")
+				if (typeName == L"IfContentToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"IfContentCandidate")
+				if (typeName == L"IfContentCandidate")
 				{
-					fieldFound = fieldFound || name == L"thenBranch";
-					fieldFound = fieldFound || name == L"elseBranch";
+					if (name == L"thenBranch") continue;
+					if (name == L"elseBranch") continue;
 				}
-				else if (typeName == L"IfStat")
+				if (typeName == L"IfStat")
 				{
-					fieldFound = fieldFound || name == L"content";
+					if (name == L"content") continue;
 				}
-				else if (typeName == L"BlockStat")
+				if (typeName == L"BlockStat")
 				{
-					fieldFound = fieldFound || name == L"stats";
+					if (name == L"stats") continue;
 				}
-				else if (typeName == L"Module")
+				if (typeName == L"Module")
 				{
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"stat") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

@@ -311,45 +311,45 @@ namespace genericambiguity
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"ExprToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"RefExpr")
+				if (typeName == L"RefExpr")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"GenericExpr")
+				if (typeName == L"GenericExpr")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"name") continue;
+					if (name == L"args") continue;
 				}
-				else if (typeName == L"CallExpr")
+				if (typeName == L"CallExpr")
 				{
-					fieldFound = fieldFound || name == L"func";
-					fieldFound = fieldFound || name == L"args";
+					if (name == L"func") continue;
+					if (name == L"args") continue;
 				}
-				else if (typeName == L"PostfixExpr")
+				if (typeName == L"PostfixExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"op") continue;
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"DecrementExpr")
+				if (typeName == L"DecrementExpr")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"BinaryExpr")
+				if (typeName == L"BinaryExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"left";
-					fieldFound = fieldFound || name == L"right";
+					if (name == L"op") continue;
+					if (name == L"left") continue;
+					if (name == L"right") continue;
 				}
-				else if (typeName == L"Module")
+				if (typeName == L"Module")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"expr") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

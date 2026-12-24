@@ -177,6 +177,9 @@ namespace cpp_parser
 			case cpp_parser::CppOperators::Bracket:
 				WriteString(vl::WString::Unmanaged(L"Bracket"));
 				break;
+			case cpp_parser::CppOperators::CoAwait:
+				WriteString(vl::WString::Unmanaged(L"CoAwait"));
+				break;
 			case cpp_parser::CppOperators::Comma:
 				WriteString(vl::WString::Unmanaged(L"Comma"));
 				break;
@@ -564,6 +567,12 @@ namespace cpp_parser
 				EndArrayItem();
 			}
 			EndArray();
+			EndField();
+		}
+		void AstVisitor::PrintFields(CppCoReturnStat* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"expr"));
+			Print(node->expr.Obj());
 			EndField();
 		}
 		void AstVisitor::PrintFields(CppCompoundRequirement* node)
@@ -1108,6 +1117,9 @@ namespace cpp_parser
 				break;
 			case cpp_parser::CppOperators::Bracket:
 				WriteString(vl::WString::Unmanaged(L"Bracket"));
+				break;
+			case cpp_parser::CppOperators::CoAwait:
+				WriteString(vl::WString::Unmanaged(L"CoAwait"));
 				break;
 			case cpp_parser::CppOperators::Comma:
 				WriteString(vl::WString::Unmanaged(L"Comma"));
@@ -1656,6 +1668,9 @@ namespace cpp_parser
 			case cpp_parser::CppOperators::Bracket:
 				WriteString(vl::WString::Unmanaged(L"Bracket"));
 				break;
+			case cpp_parser::CppOperators::CoAwait:
+				WriteString(vl::WString::Unmanaged(L"CoAwait"));
+				break;
 			case cpp_parser::CppOperators::Comma:
 				WriteString(vl::WString::Unmanaged(L"Comma"));
 				break;
@@ -1837,6 +1852,9 @@ namespace cpp_parser
 			case cpp_parser::CppOperators::Bracket:
 				WriteString(vl::WString::Unmanaged(L"Bracket"));
 				break;
+			case cpp_parser::CppOperators::CoAwait:
+				WriteString(vl::WString::Unmanaged(L"CoAwait"));
+				break;
 			case cpp_parser::CppOperators::Comma:
 				WriteString(vl::WString::Unmanaged(L"Comma"));
 				break;
@@ -1996,6 +2014,9 @@ namespace cpp_parser
 				break;
 			case cpp_parser::CppOperators::Bracket:
 				WriteString(vl::WString::Unmanaged(L"Bracket"));
+				break;
+			case cpp_parser::CppOperators::CoAwait:
+				WriteString(vl::WString::Unmanaged(L"CoAwait"));
 				break;
 			case cpp_parser::CppOperators::Comma:
 				WriteString(vl::WString::Unmanaged(L"Comma"));
@@ -2646,6 +2667,12 @@ namespace cpp_parser
 			EndField();
 			BeginField(vl::WString::Unmanaged(L"stat"));
 			Print(node->stat.Obj());
+			EndField();
+		}
+		void AstVisitor::PrintFields(CppYieldExpr* node)
+		{
+			BeginField(vl::WString::Unmanaged(L"argument"));
+			Print(node->argument.Obj());
 			EndField();
 		}
 		void AstVisitor::PrintFields(Cpp__LeaveStat* node)
@@ -3391,6 +3418,22 @@ namespace cpp_parser
 			EndObject();
 		}
 
+		void AstVisitor::Visit(CppYieldExpr* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"YieldExpr"), node);
+			PrintFields(static_cast<CppTypeOrExprOrOthers*>(node));
+			PrintFields(static_cast<CppTypeOrExpr*>(node));
+			PrintFields(static_cast<CppExprOnly*>(node));
+			PrintFields(static_cast<CppYieldExpr*>(node));
+			EndObject();
+		}
+
 		void AstVisitor::Visit(CppVariadicExpr* node)
 		{
 			if (!node)
@@ -3626,6 +3669,20 @@ namespace cpp_parser
 			WriteType(vl::WString::Unmanaged(L"ReturnStat"), node);
 			PrintFields(static_cast<CppStatement*>(node));
 			PrintFields(static_cast<CppReturnStat*>(node));
+			EndObject();
+		}
+
+		void AstVisitor::Visit(CppCoReturnStat* node)
+		{
+			if (!node)
+			{
+				WriteNull();
+				return;
+			}
+			BeginObject();
+			WriteType(vl::WString::Unmanaged(L"CoReturnStat"), node);
+			PrintFields(static_cast<CppStatement*>(node));
+			PrintFields(static_cast<CppCoReturnStat*>(node));
 			EndObject();
 		}
 
@@ -4615,667 +4672,675 @@ namespace cpp_parser
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"BalancedToken")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"children";
-					fieldFound = fieldFound || name == L"last";
+					if (name == L"first") continue;
+					if (name == L"children") continue;
+					if (name == L"last") continue;
 				}
-				else if (typeName == L"Attribute")
+				if (typeName == L"Attribute")
 				{
-					fieldFound = fieldFound || name == L"qualifier";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"payload";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"qualifier") continue;
+					if (name == L"name") continue;
+					if (name == L"payload") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"AttributeSpecifier")
+				if (typeName == L"AttributeSpecifier")
 				{
-					fieldFound = fieldFound || name == L"usingNamespace";
-					fieldFound = fieldFound || name == L"items";
-					fieldFound = fieldFound || name == L"alignment";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"usingNamespace") continue;
+					if (name == L"items") continue;
+					if (name == L"alignment") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"TypeOrExprOrOthersToResolve")
+				if (typeName == L"TypeOrExprOrOthersToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"DeclarationToResolve")
+				if (typeName == L"DeclarationToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"TypeOrExprToResolve")
+				if (typeName == L"TypeOrExprToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"StatementToResolve")
+				if (typeName == L"StatementToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"OrdinaryGenericParameter")
+				if (typeName == L"OrdinaryGenericParameter")
 				{
-					fieldFound = fieldFound || name == L"genericHeader";
-					fieldFound = fieldFound || name == L"typenameToken";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"id";
-					fieldFound = fieldFound || name == L"init";
+					if (name == L"genericHeader") continue;
+					if (name == L"typenameToken") continue;
+					if (name == L"variadic") continue;
+					if (name == L"id") continue;
+					if (name == L"init") continue;
 				}
-				else if (typeName == L"GenericHeader")
+				if (typeName == L"GenericHeader")
 				{
-					fieldFound = fieldFound || name == L"parameters";
-					fieldFound = fieldFound || name == L"constraint";
+					if (name == L"parameters") continue;
+					if (name == L"constraint") continue;
 				}
-				else if (typeName == L"File")
+				if (typeName == L"File")
 				{
-					fieldFound = fieldFound || name == L"decls";
+					if (name == L"decls") continue;
 				}
-				else if (typeName == L"NameIdentifier")
+				if (typeName == L"NameIdentifier")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"kind") continue;
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"OperatorIdentifier")
+				if (typeName == L"OperatorIdentifier")
 				{
-					fieldFound = fieldFound || name == L"op";
+					if (name == L"op") continue;
 				}
-				else if (typeName == L"DecltypeDtorIdentifier")
+				if (typeName == L"DecltypeDtorIdentifier")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"OperatorTypeIdentifier")
+				if (typeName == L"OperatorTypeIdentifier")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"GenericArgument")
+				if (typeName == L"GenericArgument")
 				{
-					fieldFound = fieldFound || name == L"argument";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"argument") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"GenericArgumentsToResolve")
+				if (typeName == L"GenericArgumentsToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"GenericArgumentsCommon")
+				if (typeName == L"GenericArgumentsCommon")
 				{
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"QualifiedName")
+				if (typeName == L"QualifiedName")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"expr";
-					fieldFound = fieldFound || name == L"parent";
-					fieldFound = fieldFound || name == L"templateKeyword";
-					fieldFound = fieldFound || name == L"id";
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"kind") continue;
+					if (name == L"expr") continue;
+					if (name == L"parent") continue;
+					if (name == L"templateKeyword") continue;
+					if (name == L"id") continue;
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"PrimitiveExprLiteral")
+				if (typeName == L"PrimitiveExprLiteral")
 				{
-					fieldFound = fieldFound || name == L"kind";
+					if (name == L"kind") continue;
 				}
-				else if (typeName == L"NumericExprLiteral")
+				if (typeName == L"NumericExprLiteral")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"literal";
-					fieldFound = fieldFound || name == L"suffix";
+					if (name == L"kind") continue;
+					if (name == L"literal") continue;
+					if (name == L"suffix") continue;
 				}
-				else if (typeName == L"StringLiteralFragment")
+				if (typeName == L"StringLiteralFragment")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"literal";
-					fieldFound = fieldFound || name == L"suffix";
+					if (name == L"kind") continue;
+					if (name == L"literal") continue;
+					if (name == L"suffix") continue;
 				}
-				else if (typeName == L"StringLiteral")
+				if (typeName == L"StringLiteral")
 				{
-					fieldFound = fieldFound || name == L"fragments";
+					if (name == L"fragments") continue;
 				}
-				else if (typeName == L"LambdaCapture")
+				if (typeName == L"LambdaCapture")
 				{
-					fieldFound = fieldFound || name == L"objKind";
-					fieldFound = fieldFound || name == L"refKind";
-					fieldFound = fieldFound || name == L"id";
-					fieldFound = fieldFound || name == L"init";
+					if (name == L"objKind") continue;
+					if (name == L"refKind") continue;
+					if (name == L"id") continue;
+					if (name == L"init") continue;
 				}
-				else if (typeName == L"LambdaExpr")
+				if (typeName == L"LambdaExpr")
 				{
-					fieldFound = fieldFound || name == L"captures";
-					fieldFound = fieldFound || name == L"genericHeader";
-					fieldFound = fieldFound || name == L"functionHeader";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"captures") continue;
+					if (name == L"genericHeader") continue;
+					if (name == L"functionHeader") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"SimpleRequirement")
+				if (typeName == L"SimpleRequirement")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"TypeRequirement")
+				if (typeName == L"TypeRequirement")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"CompoundRequirement")
+				if (typeName == L"CompoundRequirement")
 				{
-					fieldFound = fieldFound || name == L"expr";
-					fieldFound = fieldFound || name == L"noexceptKeyword";
-					fieldFound = fieldFound || name == L"constraint";
+					if (name == L"expr") continue;
+					if (name == L"noexceptKeyword") continue;
+					if (name == L"constraint") continue;
 				}
-				else if (typeName == L"NestedRequirement")
+				if (typeName == L"NestedRequirement")
 				{
-					fieldFound = fieldFound || name == L"constraint";
+					if (name == L"constraint") continue;
 				}
-				else if (typeName == L"RequiresExpr")
+				if (typeName == L"RequiresExpr")
 				{
-					fieldFound = fieldFound || name == L"open";
-					fieldFound = fieldFound || name == L"parameters";
-					fieldFound = fieldFound || name == L"requirements";
+					if (name == L"open") continue;
+					if (name == L"parameters") continue;
+					if (name == L"requirements") continue;
 				}
-				else if (typeName == L"FoldOperator")
+				if (typeName == L"FoldOperator")
 				{
-					fieldFound = fieldFound || name == L"op";
+					if (name == L"op") continue;
 				}
-				else if (typeName == L"FoldExpr")
+				if (typeName == L"FoldExpr")
 				{
-					fieldFound = fieldFound || name == L"left";
-					fieldFound = fieldFound || name == L"leftOp";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"rightOp";
-					fieldFound = fieldFound || name == L"right";
+					if (name == L"left") continue;
+					if (name == L"leftOp") continue;
+					if (name == L"variadic") continue;
+					if (name == L"rightOp") continue;
+					if (name == L"right") continue;
 				}
-				else if (typeName == L"ParenthesisExpr")
+				if (typeName == L"ParenthesisExpr")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"DesignatedInitializer")
+				if (typeName == L"DesignatedInitializer")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"assign";
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"name") continue;
+					if (name == L"assign") continue;
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"BraceExprToResolve")
+				if (typeName == L"BraceExprToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"BraceExprCommon")
+				if (typeName == L"BraceExprCommon")
 				{
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"CastExpr")
+				if (typeName == L"CastExpr")
 				{
-					fieldFound = fieldFound || name == L"keyword";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"keyword") continue;
+					if (name == L"type") continue;
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"TypeTraitExpr")
+				if (typeName == L"TypeTraitExpr")
 				{
-					fieldFound = fieldFound || name == L"keyword";
-					fieldFound = fieldFound || name == L"types";
+					if (name == L"keyword") continue;
+					if (name == L"types") continue;
 				}
-				else if (typeName == L"SysFuncExpr")
+				if (typeName == L"SysFuncExpr")
 				{
-					fieldFound = fieldFound || name == L"keyword";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"keyword") continue;
+					if (name == L"variadic") continue;
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"SizeofExpr")
+				if (typeName == L"SizeofExpr")
 				{
-					fieldFound = fieldFound || name == L"argument";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"argument") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"DeleteExpr")
+				if (typeName == L"DeleteExpr")
 				{
-					fieldFound = fieldFound || name == L"scope";
-					fieldFound = fieldFound || name == L"array";
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"scope") continue;
+					if (name == L"array") continue;
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"NewExpr")
+				if (typeName == L"NewExpr")
 				{
-					fieldFound = fieldFound || name == L"scope";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"placementArguments";
-					fieldFound = fieldFound || name == L"typeOpen";
-					fieldFound = fieldFound || name == L"init";
+					if (name == L"scope") continue;
+					if (name == L"type") continue;
+					if (name == L"placementArguments") continue;
+					if (name == L"typeOpen") continue;
+					if (name == L"init") continue;
 				}
-				else if (typeName == L"PrefixUnaryExpr")
+				if (typeName == L"PrefixUnaryExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"operand";
+					if (name == L"op") continue;
+					if (name == L"operand") continue;
 				}
-				else if (typeName == L"PostfixUnaryExpr")
+				if (typeName == L"PostfixUnaryExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"operand";
+					if (name == L"op") continue;
+					if (name == L"operand") continue;
 				}
-				else if (typeName == L"IndexExpr")
+				if (typeName == L"IndexExpr")
 				{
-					fieldFound = fieldFound || name == L"operand";
-					fieldFound = fieldFound || name == L"index";
+					if (name == L"operand") continue;
+					if (name == L"index") continue;
 				}
-				else if (typeName == L"CallExpr")
+				if (typeName == L"CallExpr")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"braces";
-					fieldFound = fieldFound || name == L"operand";
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"kind") continue;
+					if (name == L"braces") continue;
+					if (name == L"operand") continue;
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"BinaryExpr")
+				if (typeName == L"BinaryExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"left";
-					fieldFound = fieldFound || name == L"right";
+					if (name == L"op") continue;
+					if (name == L"left") continue;
+					if (name == L"right") continue;
 				}
-				else if (typeName == L"IfExpr")
+				if (typeName == L"IfExpr")
 				{
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"trueBranch";
-					fieldFound = fieldFound || name == L"falseBranch";
+					if (name == L"condition") continue;
+					if (name == L"trueBranch") continue;
+					if (name == L"falseBranch") continue;
 				}
-				else if (typeName == L"ThrowExpr")
+				if (typeName == L"ThrowExpr")
 				{
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"VariadicExpr")
+				if (typeName == L"YieldExpr")
 				{
-					fieldFound = fieldFound || name == L"operand";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"PrimitiveType")
+				if (typeName == L"VariadicExpr")
 				{
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"literal1";
-					fieldFound = fieldFound || name == L"literal2";
+					if (name == L"operand") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"ConstrainedPlaceholder")
+				if (typeName == L"PrimitiveType")
 				{
-					fieldFound = fieldFound || name == L"constraint";
-					fieldFound = fieldFound || name == L"placeholder";
+					if (name == L"kind") continue;
+					if (name == L"literal1") continue;
+					if (name == L"literal2") continue;
 				}
-				else if (typeName == L"AttributedType")
+				if (typeName == L"ConstrainedPlaceholder")
 				{
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"attribute";
+					if (name == L"constraint") continue;
+					if (name == L"placeholder") continue;
 				}
-				else if (typeName == L"ConstType")
+				if (typeName == L"AttributedType")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
+					if (name == L"attribute") continue;
 				}
-				else if (typeName == L"UnalignedType")
+				if (typeName == L"ConstType")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"VolatileType")
+				if (typeName == L"UnalignedType")
 				{
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"AdvancedType")
+				if (typeName == L"VolatileType")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"DeclaratorKeyword")
+				if (typeName == L"AdvancedType")
 				{
-					fieldFound = fieldFound || name == L"keyword";
-					fieldFound = fieldFound || name == L"payload";
-					fieldFound = fieldFound || name == L"explicitCondition";
+					if (name == L"attributes") continue;
+					if (name == L"kind") continue;
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"FunctionKeyword")
+				if (typeName == L"DeclaratorKeyword")
 				{
-					fieldFound = fieldFound || name == L"keyword";
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"keyword") continue;
+					if (name == L"payload") continue;
+					if (name == L"explicitCondition") continue;
 				}
-				else if (typeName == L"DeclaratorFunctionPartToResolve")
+				if (typeName == L"FunctionKeyword")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"keyword") continue;
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"DeclaratorFunctionPartCommon")
+				if (typeName == L"DeclaratorFunctionPartToResolve")
 				{
-					fieldFound = fieldFound || name == L"parameters";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"deferredType";
-					fieldFound = fieldFound || name == L"constraint";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"DeclaratorArrayPart")
+				if (typeName == L"DeclaratorFunctionPartCommon")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"argument";
+					if (name == L"parameters") continue;
+					if (name == L"variadic") continue;
+					if (name == L"keywords") continue;
+					if (name == L"attributes") continue;
+					if (name == L"deferredType") continue;
+					if (name == L"constraint") continue;
 				}
-				else if (typeName == L"DeclaratorToResolve")
+				if (typeName == L"DeclaratorArrayPart")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"attributes") continue;
+					if (name == L"argument") continue;
 				}
-				else if (typeName == L"DeclaratorCommon")
+				if (typeName == L"DeclaratorToResolve")
 				{
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"advancedTypes";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"id";
-					fieldFound = fieldFound || name == L"nameAttributes";
-					fieldFound = fieldFound || name == L"arguments";
-					fieldFound = fieldFound || name == L"bitfield";
-					fieldFound = fieldFound || name == L"innerDeclarator";
-					fieldFound = fieldFound || name == L"funcPart";
-					fieldFound = fieldFound || name == L"arrayParts";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"DeclaratorType")
+				if (typeName == L"DeclaratorCommon")
 				{
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"declarator";
+					if (name == L"keywords") continue;
+					if (name == L"advancedTypes") continue;
+					if (name == L"variadic") continue;
+					if (name == L"id") continue;
+					if (name == L"nameAttributes") continue;
+					if (name == L"arguments") continue;
+					if (name == L"bitfield") continue;
+					if (name == L"innerDeclarator") continue;
+					if (name == L"funcPart") continue;
+					if (name == L"arrayParts") continue;
 				}
-				else if (typeName == L"VarValueInit")
+				if (typeName == L"DeclaratorType")
 				{
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"keywords") continue;
+					if (name == L"type") continue;
+					if (name == L"declarator") continue;
 				}
-				else if (typeName == L"VarParanthesisInitToResolve")
+				if (typeName == L"VarValueInit")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"VarParanthesisInitCommon")
+				if (typeName == L"VarParanthesisInitToResolve")
 				{
-					fieldFound = fieldFound || name == L"arguments";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"VarBraceInit")
+				if (typeName == L"VarParanthesisInitCommon")
 				{
-					fieldFound = fieldFound || name == L"braces";
+					if (name == L"arguments") continue;
 				}
-				else if (typeName == L"VarStatInitItem")
+				if (typeName == L"VarBraceInit")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"init";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"braces") continue;
 				}
-				else if (typeName == L"VarStatInit")
+				if (typeName == L"VarStatInitItem")
 				{
-					fieldFound = fieldFound || name == L"initItems";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"name") continue;
+					if (name == L"init") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"DeclaratorVariablePartToResolve")
+				if (typeName == L"VarStatInit")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"initItems") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"DeclaratorVariablePartCommon")
+				if (typeName == L"DeclaratorVariablePartToResolve")
 				{
-					fieldFound = fieldFound || name == L"declarator";
-					fieldFound = fieldFound || name == L"init";
-					fieldFound = fieldFound || name == L"nextVarPart";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"StructuredBindingDeclaration")
+				if (typeName == L"DeclaratorVariablePartCommon")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"reference";
-					fieldFound = fieldFound || name == L"bindings";
-					fieldFound = fieldFound || name == L"init";
+					if (name == L"declarator") continue;
+					if (name == L"init") continue;
+					if (name == L"nextVarPart") continue;
 				}
-				else if (typeName == L"VariablesDeclaration")
+				if (typeName == L"StructuredBindingDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"firstVarPart";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"type") continue;
+					if (name == L"reference") continue;
+					if (name == L"bindings") continue;
+					if (name == L"init") continue;
 				}
-				else if (typeName == L"ClassInheritance")
+				if (typeName == L"VariablesDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"accessor";
-					fieldFound = fieldFound || name == L"virtualKeyword";
-					fieldFound = fieldFound || name == L"variadic";
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"type") continue;
+					if (name == L"firstVarPart") continue;
 				}
-				else if (typeName == L"ClassMemberPart")
+				if (typeName == L"ClassInheritance")
 				{
-					fieldFound = fieldFound || name == L"accessor";
-					fieldFound = fieldFound || name == L"decls";
+					if (name == L"attributes") continue;
+					if (name == L"accessor") continue;
+					if (name == L"virtualKeyword") continue;
+					if (name == L"variadic") continue;
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"ClassBody")
+				if (typeName == L"ClassMemberPart")
 				{
-					fieldFound = fieldFound || name == L"inheritances";
-					fieldFound = fieldFound || name == L"memberParts";
-					fieldFound = fieldFound || name == L"firstVarPart";
+					if (name == L"accessor") continue;
+					if (name == L"decls") continue;
 				}
-				else if (typeName == L"ClassDeclaration")
+				if (typeName == L"ClassBody")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"headAttributes";
-					fieldFound = fieldFound || name == L"headKeywords";
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"finalKeyword";
-					fieldFound = fieldFound || name == L"abstractKeyword";
-					fieldFound = fieldFound || name == L"body";
+					if (name == L"inheritances") continue;
+					if (name == L"memberParts") continue;
+					if (name == L"firstVarPart") continue;
 				}
-				else if (typeName == L"EnumItem")
+				if (typeName == L"ClassDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"expr";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"headAttributes") continue;
+					if (name == L"headKeywords") continue;
+					if (name == L"kind") continue;
+					if (name == L"name") continue;
+					if (name == L"finalKeyword") continue;
+					if (name == L"abstractKeyword") continue;
+					if (name == L"body") continue;
 				}
-				else if (typeName == L"EnumBody")
+				if (typeName == L"EnumItem")
 				{
-					fieldFound = fieldFound || name == L"items";
-					fieldFound = fieldFound || name == L"firstVarPart";
+					if (name == L"attributes") continue;
+					if (name == L"name") continue;
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"EnumDeclaration")
+				if (typeName == L"EnumBody")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"headAttributes";
-					fieldFound = fieldFound || name == L"kind";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"body";
+					if (name == L"items") continue;
+					if (name == L"firstVarPart") continue;
 				}
-				else if (typeName == L"ExplicitInstantiationDeclaration")
+				if (typeName == L"EnumDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"externKeyword";
-					fieldFound = fieldFound || name == L"decl";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"headAttributes") continue;
+					if (name == L"kind") continue;
+					if (name == L"name") continue;
+					if (name == L"type") continue;
+					if (name == L"body") continue;
 				}
-				else if (typeName == L"TemplateDeclaration")
+				if (typeName == L"ExplicitInstantiationDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"genericHeader";
-					fieldFound = fieldFound || name == L"decl";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"externKeyword") continue;
+					if (name == L"decl") continue;
 				}
-				else if (typeName == L"ConceptDeclaration")
+				if (typeName == L"TemplateDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"constraint";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"genericHeader") continue;
+					if (name == L"decl") continue;
 				}
-				else if (typeName == L"StaticAssertDeclaration")
+				if (typeName == L"ConceptDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"expr";
-					fieldFound = fieldFound || name == L"message";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"name") continue;
+					if (name == L"constraint") continue;
 				}
-				else if (typeName == L"TypedefDeclaration")
+				if (typeName == L"StaticAssertDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"decl";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"expr") continue;
+					if (name == L"message") continue;
 				}
-				else if (typeName == L"PragmaDeclaration")
+				if (typeName == L"TypedefDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"payload";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"decl") continue;
 				}
-				else if (typeName == L"ExternDeclaration")
+				if (typeName == L"PragmaDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"language";
-					fieldFound = fieldFound || name == L"openBrace";
-					fieldFound = fieldFound || name == L"decls";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"payload") continue;
 				}
-				else if (typeName == L"NamespaceName")
+				if (typeName == L"ExternDeclaration")
 				{
-					fieldFound = fieldFound || name == L"inlineKeyword";
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"language") continue;
+					if (name == L"openBrace") continue;
+					if (name == L"decls") continue;
 				}
-				else if (typeName == L"NamespaceDeclaration")
+				if (typeName == L"NamespaceName")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"headAttributes";
-					fieldFound = fieldFound || name == L"inlineKeyword";
-					fieldFound = fieldFound || name == L"names";
-					fieldFound = fieldFound || name == L"decls";
+					if (name == L"inlineKeyword") continue;
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"UsingNamespaceDeclaration")
+				if (typeName == L"NamespaceDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"names";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"headAttributes") continue;
+					if (name == L"inlineKeyword") continue;
+					if (name == L"names") continue;
+					if (name == L"decls") continue;
 				}
-				else if (typeName == L"UsingDeclarator")
+				if (typeName == L"UsingNamespaceDeclaration")
 				{
-					fieldFound = fieldFound || name == L"typenameKeyword";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"variadic";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"names") continue;
 				}
-				else if (typeName == L"UsingValueDeclaration")
+				if (typeName == L"UsingDeclarator")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"items";
+					if (name == L"typenameKeyword") continue;
+					if (name == L"name") continue;
+					if (name == L"variadic") continue;
 				}
-				else if (typeName == L"UsingTypeDeclaration")
+				if (typeName == L"UsingValueDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"nameAttributes";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"items") continue;
 				}
-				else if (typeName == L"FriendTypeDeclaration")
+				if (typeName == L"UsingTypeDeclaration")
 				{
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"keywords";
-					fieldFound = fieldFound || name == L"type";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"nameAttributes") continue;
+					if (name == L"name") continue;
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"AttributedStat")
+				if (typeName == L"FriendTypeDeclaration")
 				{
-					fieldFound = fieldFound || name == L"pragmas";
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"attributes") continue;
+					if (name == L"keywords") continue;
+					if (name == L"type") continue;
 				}
-				else if (typeName == L"EmptyStat")
+				if (typeName == L"AttributedStat")
 				{
+					if (name == L"pragmas") continue;
+					if (name == L"attributes") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"BlockStat")
+				if (typeName == L"EmptyStat")
 				{
-					fieldFound = fieldFound || name == L"statements";
-					fieldFound = fieldFound || name == L"trailingPragmas";
 				}
-				else if (typeName == L"StatementPragma")
+				if (typeName == L"BlockStat")
 				{
-					fieldFound = fieldFound || name == L"payload";
+					if (name == L"statements") continue;
+					if (name == L"trailingPragmas") continue;
 				}
-				else if (typeName == L"ExprStat")
+				if (typeName == L"StatementPragma")
 				{
-					fieldFound = fieldFound || name == L"expr";
-					fieldFound = fieldFound || name == L"trailingPragmas";
+					if (name == L"payload") continue;
 				}
-				else if (typeName == L"DeclStat")
+				if (typeName == L"ExprStat")
 				{
-					fieldFound = fieldFound || name == L"decl";
-					fieldFound = fieldFound || name == L"trailingPragmas";
+					if (name == L"expr") continue;
+					if (name == L"trailingPragmas") continue;
 				}
-				else if (typeName == L"BreakStat")
+				if (typeName == L"DeclStat")
 				{
+					if (name == L"decl") continue;
+					if (name == L"trailingPragmas") continue;
 				}
-				else if (typeName == L"ContinueStat")
+				if (typeName == L"BreakStat")
 				{
 				}
-				else if (typeName == L"ReturnStat")
+				if (typeName == L"ContinueStat")
 				{
-					fieldFound = fieldFound || name == L"expr";
 				}
-				else if (typeName == L"LabelStat")
+				if (typeName == L"ReturnStat")
 				{
-					fieldFound = fieldFound || name == L"label";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"GotoStat")
+				if (typeName == L"CoReturnStat")
 				{
-					fieldFound = fieldFound || name == L"label";
+					if (name == L"expr") continue;
 				}
-				else if (typeName == L"CaseStat")
+				if (typeName == L"LabelStat")
 				{
-					fieldFound = fieldFound || name == L"expr";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"label") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"DefaultStat")
+				if (typeName == L"GotoStat")
 				{
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"label") continue;
 				}
-				else if (typeName == L"__LeaveStat")
+				if (typeName == L"CaseStat")
 				{
+					if (name == L"expr") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"WhileStat")
+				if (typeName == L"DefaultStat")
 				{
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"DoWhileStat")
+				if (typeName == L"__LeaveStat")
 				{
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"stat";
 				}
-				else if (typeName == L"IfElseStat")
+				if (typeName == L"WhileStat")
 				{
-					fieldFound = fieldFound || name == L"constexprKeyword";
-					fieldFound = fieldFound || name == L"varsDecl";
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"trueStat";
-					fieldFound = fieldFound || name == L"falseStat";
+					if (name == L"condition") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"ForStatLoopCondition")
+				if (typeName == L"DoWhileStat")
 				{
-					fieldFound = fieldFound || name == L"varsDecl";
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"sideEffect";
+					if (name == L"condition") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"ForStatIterateCondition")
+				if (typeName == L"IfElseStat")
 				{
-					fieldFound = fieldFound || name == L"decl";
-					fieldFound = fieldFound || name == L"collection";
+					if (name == L"constexprKeyword") continue;
+					if (name == L"varsDecl") continue;
+					if (name == L"condition") continue;
+					if (name == L"trueStat") continue;
+					if (name == L"falseStat") continue;
 				}
-				else if (typeName == L"ForStat")
+				if (typeName == L"ForStatLoopCondition")
 				{
-					fieldFound = fieldFound || name == L"conditionPart";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"varsDecl") continue;
+					if (name == L"condition") continue;
+					if (name == L"sideEffect") continue;
 				}
-				else if (typeName == L"SwitchStat")
+				if (typeName == L"ForStatIterateCondition")
 				{
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"decl") continue;
+					if (name == L"collection") continue;
 				}
-				else if (typeName == L"TryStatCatchPart")
+				if (typeName == L"ForStat")
 				{
-					fieldFound = fieldFound || name == L"decl";
-					fieldFound = fieldFound || name == L"stat";
+					if (name == L"conditionPart") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"TryStat")
+				if (typeName == L"SwitchStat")
 				{
-					fieldFound = fieldFound || name == L"tryStat";
-					fieldFound = fieldFound || name == L"catchParts";
+					if (name == L"condition") continue;
+					if (name == L"stat") continue;
 				}
-				else if (typeName == L"__TryStat")
+				if (typeName == L"TryStatCatchPart")
 				{
-					fieldFound = fieldFound || name == L"tryStat";
-					fieldFound = fieldFound || name == L"exceptStat";
-					fieldFound = fieldFound || name == L"finallyStat";
-					fieldFound = fieldFound || name == L"filter";
+					if (name == L"decl") continue;
+					if (name == L"stat") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				if (typeName == L"TryStat")
+				{
+					if (name == L"tryStat") continue;
+					if (name == L"catchParts") continue;
+				}
+				if (typeName == L"__TryStat")
+				{
+					if (name == L"tryStat") continue;
+					if (name == L"exceptStat") continue;
+					if (name == L"finallyStat") continue;
+					if (name == L"filter") continue;
+				}
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 
@@ -5621,6 +5686,7 @@ namespace cpp_parser
 				else if (jsonString->content.value == L"MinusAssign") node->op = CppOperators::MinusAssign;
 				else if (jsonString->content.value == L"LeftShiftAssign") node->op = CppOperators::LeftShiftAssign;
 				else if (jsonString->content.value == L"RightShiftAssign") node->op = CppOperators::RightShiftAssign;
+				else if (jsonString->content.value == L"CoAwait") node->op = CppOperators::CoAwait;
 				else throw vl::Exception(L"AST JSON field \"op\" contains an unknown enum item.");
 			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"left")))
@@ -6127,6 +6193,25 @@ namespace cpp_parser
 					}
 					else throw vl::Exception(L"AST JSON field \"decls\" contains a non-object, non-null item.");
 				}
+			}
+		}
+
+		void AstVisitor::FillFields(CppCoReturnStat* node)
+		{
+			FillFields(static_cast<CppStatement*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"expr")))
+			{
+				if (IsNull(value))
+				{
+					node->expr = nullptr;
+				}
+				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
+				{
+					auto ast = ReadJson(jsonObject).Cast<CppTypeOrExpr>();
+					if (!ast) throw vl::Exception(L"AST JSON field \"expr\" contains an incompatible AST type.");
+					node->expr = ast;
+				}
+				else throw vl::Exception(L"AST JSON field \"expr\" must be an object or null.");
 			}
 		}
 
@@ -7419,6 +7504,7 @@ namespace cpp_parser
 				else if (jsonString->content.value == L"MinusAssign") node->op = CppOperators::MinusAssign;
 				else if (jsonString->content.value == L"LeftShiftAssign") node->op = CppOperators::LeftShiftAssign;
 				else if (jsonString->content.value == L"RightShiftAssign") node->op = CppOperators::RightShiftAssign;
+				else if (jsonString->content.value == L"CoAwait") node->op = CppOperators::CoAwait;
 				else throw vl::Exception(L"AST JSON field \"op\" contains an unknown enum item.");
 			}
 		}
@@ -8302,6 +8388,7 @@ namespace cpp_parser
 				else if (jsonString->content.value == L"MinusAssign") node->op = CppOperators::MinusAssign;
 				else if (jsonString->content.value == L"LeftShiftAssign") node->op = CppOperators::LeftShiftAssign;
 				else if (jsonString->content.value == L"RightShiftAssign") node->op = CppOperators::RightShiftAssign;
+				else if (jsonString->content.value == L"CoAwait") node->op = CppOperators::CoAwait;
 				else throw vl::Exception(L"AST JSON field \"op\" contains an unknown enum item.");
 			}
 		}
@@ -8458,6 +8545,7 @@ namespace cpp_parser
 				else if (jsonString->content.value == L"MinusAssign") node->op = CppOperators::MinusAssign;
 				else if (jsonString->content.value == L"LeftShiftAssign") node->op = CppOperators::LeftShiftAssign;
 				else if (jsonString->content.value == L"RightShiftAssign") node->op = CppOperators::RightShiftAssign;
+				else if (jsonString->content.value == L"CoAwait") node->op = CppOperators::CoAwait;
 				else throw vl::Exception(L"AST JSON field \"op\" contains an unknown enum item.");
 			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"operand")))
@@ -8550,6 +8638,7 @@ namespace cpp_parser
 				else if (jsonString->content.value == L"MinusAssign") node->op = CppOperators::MinusAssign;
 				else if (jsonString->content.value == L"LeftShiftAssign") node->op = CppOperators::LeftShiftAssign;
 				else if (jsonString->content.value == L"RightShiftAssign") node->op = CppOperators::RightShiftAssign;
+				else if (jsonString->content.value == L"CoAwait") node->op = CppOperators::CoAwait;
 				else throw vl::Exception(L"AST JSON field \"op\" contains an unknown enum item.");
 			}
 			if (auto value = FindField(vl::WString::Unmanaged(L"operand")))
@@ -9739,6 +9828,25 @@ namespace cpp_parser
 			}
 		}
 
+		void AstVisitor::FillFields(CppYieldExpr* node)
+		{
+			FillFields(static_cast<CppExprOnly*>(node));
+			if (auto value = FindField(vl::WString::Unmanaged(L"argument")))
+			{
+				if (IsNull(value))
+				{
+					node->argument = nullptr;
+				}
+				else if (auto jsonObject = dynamic_cast<vl::glr::json::JsonObject*>(value))
+				{
+					auto ast = ReadJson(jsonObject).Cast<CppTypeOrExpr>();
+					if (!ast) throw vl::Exception(L"AST JSON field \"argument\" contains an incompatible AST type.");
+					node->argument = ast;
+				}
+				else throw vl::Exception(L"AST JSON field \"argument\" must be an object or null.");
+			}
+		}
+
 		void AstVisitor::FillFields(Cpp__LeaveStat* node)
 		{
 			FillFields(static_cast<CppStatement*>(node));
@@ -10055,6 +10163,11 @@ namespace cpp_parser
 			FillFields(node);
 		}
 
+		void AstVisitor::Visit(CppYieldExpr* node)
+		{
+			FillFields(node);
+		}
+
 		void AstVisitor::Visit(CppVariadicExpr* node)
 		{
 			FillFields(node);
@@ -10131,6 +10244,11 @@ namespace cpp_parser
 		}
 
 		void AstVisitor::Visit(CppReturnStat* node)
+		{
+			FillFields(node);
+		}
+
+		void AstVisitor::Visit(CppCoReturnStat* node)
 		{
 			FillFields(node);
 		}
@@ -10712,6 +10830,14 @@ namespace cpp_parser
 				ValidateFields(json, typeName);
 				return node;
 			}
+			if (typeName == L"YieldExpr")
+			{
+				auto node = vl::Ptr(new CppYieldExpr);
+				JsonObjectScope scope(jsonObjects, json);
+				static_cast<CppTypeOrExprOrOthers*>(node.Obj())->Accept(static_cast<CppTypeOrExprOrOthers::IVisitor*>(this));
+				ValidateFields(json, typeName);
+				return node;
+			}
 			if (typeName == L"VariadicExpr")
 			{
 				auto node = vl::Ptr(new CppVariadicExpr);
@@ -11155,6 +11281,14 @@ namespace cpp_parser
 			if (typeName == L"ReturnStat")
 			{
 				auto node = vl::Ptr(new CppReturnStat);
+				JsonObjectScope scope(jsonObjects, json);
+				static_cast<CppStatement*>(node.Obj())->Accept(static_cast<CppStatement::IVisitor*>(this));
+				ValidateFields(json, typeName);
+				return node;
+			}
+			if (typeName == L"CoReturnStat")
+			{
+				auto node = vl::Ptr(new CppCoReturnStat);
 				JsonObjectScope scope(jsonObjects, json);
 				static_cast<CppStatement*>(node.Obj())->Accept(static_cast<CppStatement::IVisitor*>(this));
 				ValidateFields(json, typeName);

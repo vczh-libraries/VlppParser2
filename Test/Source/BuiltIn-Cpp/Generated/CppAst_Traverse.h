@@ -54,6 +54,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppClassDeclaration* node);
 		virtual void Traverse(CppClassInheritance* node);
 		virtual void Traverse(CppClassMemberPart* node);
+		virtual void Traverse(CppCoReturnStat* node);
 		virtual void Traverse(CppCompoundRequirement* node);
 		virtual void Traverse(CppConceptDeclaration* node);
 		virtual void Traverse(CppConstType* node);
@@ -169,6 +170,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Traverse(CppVariadicExpr* node);
 		virtual void Traverse(CppVolatileType* node);
 		virtual void Traverse(CppWhileStat* node);
+		virtual void Traverse(CppYieldExpr* node);
 		virtual void Traverse(Cpp__LeaveStat* node);
 		virtual void Traverse(Cpp__TryStat* node);
 
@@ -193,6 +195,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppClassDeclaration* node);
 		virtual void Finishing(CppClassInheritance* node);
 		virtual void Finishing(CppClassMemberPart* node);
+		virtual void Finishing(CppCoReturnStat* node);
 		virtual void Finishing(CppCompoundRequirement* node);
 		virtual void Finishing(CppConceptDeclaration* node);
 		virtual void Finishing(CppConstType* node);
@@ -308,6 +311,7 @@ namespace cpp_parser::traverse_visitor
 		virtual void Finishing(CppVariadicExpr* node);
 		virtual void Finishing(CppVolatileType* node);
 		virtual void Finishing(CppWhileStat* node);
+		virtual void Finishing(CppYieldExpr* node);
 		virtual void Finishing(Cpp__LeaveStat* node);
 		virtual void Finishing(Cpp__TryStat* node);
 
@@ -366,6 +370,7 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppBinaryExpr* node) override;
 		void Visit(CppIfExpr* node) override;
 		void Visit(CppThrowExpr* node) override;
+		void Visit(CppYieldExpr* node) override;
 		void Visit(CppVariadicExpr* node) override;
 
 		void Visit(CppPrimitiveType* node) override;
@@ -384,6 +389,7 @@ namespace cpp_parser::traverse_visitor
 		void Visit(CppBreakStat* node) override;
 		void Visit(CppContinueStat* node) override;
 		void Visit(CppReturnStat* node) override;
+		void Visit(CppCoReturnStat* node) override;
 		void Visit(CppLabelStat* node) override;
 		void Visit(CppGotoStat* node) override;
 		void Visit(CppCaseStat* node) override;

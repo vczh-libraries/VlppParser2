@@ -115,6 +115,7 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppBinaryExpr* node) override;
 		void Visit(CppIfExpr* node) override;
 		void Visit(CppThrowExpr* node) override;
+		void Visit(CppYieldExpr* node) override;
 		void Visit(CppVariadicExpr* node) override;
 	};
 
@@ -151,6 +152,7 @@ namespace cpp_parser::empty_visitor
 		void Visit(CppBreakStat* node) override;
 		void Visit(CppContinueStat* node) override;
 		void Visit(CppReturnStat* node) override;
+		void Visit(CppCoReturnStat* node) override;
 		void Visit(CppLabelStat* node) override;
 		void Visit(CppGotoStat* node) override;
 		void Visit(CppCaseStat* node) override;

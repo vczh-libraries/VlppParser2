@@ -202,25 +202,25 @@ namespace feature_pwl
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Plus")
 				{
 				}
-				else if (typeName == L"Lt")
+				if (typeName == L"Lt")
 				{
 				}
-				else if (typeName == L"FeatureToResolve")
+				if (typeName == L"FeatureToResolve")
 				{
-					fieldFound = fieldFound || name == L"candidates";
+					if (name == L"candidates") continue;
 				}
-				else if (typeName == L"PwlFeature")
+				if (typeName == L"PwlFeature")
 				{
-					fieldFound = fieldFound || name == L"prefix";
-					fieldFound = fieldFound || name == L"one";
-					fieldFound = fieldFound || name == L"two";
-					fieldFound = fieldFound || name == L"prev";
+					if (name == L"prefix") continue;
+					if (name == L"one") continue;
+					if (name == L"two") continue;
+					if (name == L"prev") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

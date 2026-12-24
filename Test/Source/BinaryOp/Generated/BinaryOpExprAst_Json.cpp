@@ -161,18 +161,18 @@ namespace binaryop
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"RefExpr")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"BinaryExpr")
+				if (typeName == L"BinaryExpr")
 				{
-					fieldFound = fieldFound || name == L"op";
-					fieldFound = fieldFound || name == L"left";
-					fieldFound = fieldFound || name == L"right";
+					if (name == L"op") continue;
+					if (name == L"left") continue;
+					if (name == L"right") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

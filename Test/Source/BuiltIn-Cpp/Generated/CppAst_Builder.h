@@ -150,6 +150,12 @@ namespace cpp_parser::builder
 		MakeClassMemberPart& decls(const vl::Ptr<CppDeclaration>& value);
 	};
 
+	class MakeCoReturnStat : public vl::glr::ParsingAstBuilder<CppCoReturnStat>
+	{
+	public:
+		MakeCoReturnStat& expr(const vl::Ptr<CppTypeOrExpr>& value);
+	};
+
 	class MakeCompoundRequirement : public vl::glr::ParsingAstBuilder<CppCompoundRequirement>
 	{
 	public:
@@ -884,6 +890,12 @@ namespace cpp_parser::builder
 	public:
 		MakeWhileStat& condition(const vl::Ptr<CppTypeOrExprOrOthers>& value);
 		MakeWhileStat& stat(const vl::Ptr<CppStatement>& value);
+	};
+
+	class MakeYieldExpr : public vl::glr::ParsingAstBuilder<CppYieldExpr>
+	{
+	public:
+		MakeYieldExpr& argument(const vl::Ptr<CppTypeOrExpr>& value);
 	};
 
 	class Make__TryStat : public vl::glr::ParsingAstBuilder<Cpp__TryStat>
