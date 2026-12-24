@@ -22,7 +22,7 @@ For shorter examples, expose three Workflow rules directly with no preferences, 
 
 ### An optional with no evidence
 
-Both versions of the [base list](Algorithm.md#the-optional-colon) produce **no diagnostic**, for different reasons. In the [built-in fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96), an empty `baseTypes` list permits either path. Taking the optional writes no additional fields and advances no cursors. The default omits it unless `@prefer` requests its presence.
+Both versions of the [base list](Algorithm.md#the-optional-colon) produce **no diagnostic**, for different reasons. In the [earlier grammar](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96), an empty `baseTypes` list permits either path. Taking the optional writes no additional fields and advances no cursors. The default omits it unless `@prefer` requests its presence.
 
 | Syntax | Empty list | One base |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Both versions of the [base list](Algorithm.md#the-optional-colon) produce **no d
 | `[@prefer ":" {_Type:baseTypes ; ","}]` | `class C : {}` | `class C : B {}` |
 | `[":" _Type:baseTypes {"," _Type:baseTypes}]` | `class C {}` | `class C : B {}` |
 
-Workflow uses the third form. A missing first base rules out the colon immediately. A nonempty list rules out skipping in all three rows. The same distinction applies to [constructor initializers](Workflow.md#declarations). The [built-in rule](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) allows `new () : {}`. Workflow rejects it during parsing.
+The [current grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) uses the third form. A missing first base rules out the colon immediately. A nonempty list rules out skipping in all three rows. The same distinction applies to [constructor initializers](Workflow.md#declarations). The current `_Constructor` rejects `new () : {}` at parse time.
 
 ### Two spellings of a list
 

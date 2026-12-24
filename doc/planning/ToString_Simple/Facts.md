@@ -43,7 +43,7 @@ Since Workflow `08572c78e`, `WfPrint` encloses every `WfSetTestingExpression` an
 
 `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` checks both writer overloads, reparses the text, compares the tree and prints it again. The two inputs `x in (ok ? xs : ys)` and `x in ok ? xs : ys` produce `(x in (ok ? xs : ys))` and `((x in ok) ? xs : ys)` respectively. The recorder includes the parentheses in the collection's range `(ok ? xs : ys)` and in the callee's range `(a in f)` for `(a in f)(b)`.
 
-For `WfUnaryOperator::Not`, `WfPrint` writes `not` followed by a space. The [default output](Workflow.md#output-examples) matches both overloads. `not a` prints as `(not a)`, and the recorded operand covers just `a`. The same tests distinguish `not a in b`, printed as `(not (a in b))`, from `a not in b`, printed as `(a not in b)`. The `Printed` sections of `<Workflow repo>/Test/Generated/Workflow32/Parsing.Expression.Not.txt` and its `Workflow64` counterpart both contain `(not a)`.
+Since Workflow `34f978595`, `WfPrint` writes `not` followed by a space for `WfUnaryOperator::Not`. The [default output](Workflow.md#output-examples) matches both overloads. `not a` prints as `(not a)`, and the recorded operand covers just `a`. The same tests distinguish `not a in b`, printed as `(not (a in b))`, from `a not in b`, printed as `(a not in b)`. The `Printed` sections of `<Workflow repo>/Test/Generated/Workflow32/Parsing.Expression.Not.txt` and its `Workflow64` counterpart both contain `(not a)`.
 
 Several cases still distinguish exact handwritten output from printing a string that parses back into the same AST.
 
@@ -106,30 +106,32 @@ At Workflow `8ef106195`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/`
 
 ## Workflow ambiguity probes
 
-The built-in Workflow parser at `ef3b1dff` accepts both `class C {}` and `class C : {}` with identical declaration fields. The same holds for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) in the [built-in declarations](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) introduce a repetition that can be empty.
+The original probes used VlppParser2 `ef3b1dff`. In `45e851ee` the built-in parser adopted Workflow's non-associative membership tests and nonempty base and initializer lists after a colon. The current lexer, AST definitions and five syntax files match Workflow `94ecc60dc`.
 
-In `<Workflow repo>/Source/Parser/Syntax/Syntax/Decls.txt`, Workflow requires a first `_Type` after the colon in `_ClassBody` and a first `_BaseConstructorCall` after the colon in `_Constructor`. An empty list has just one spelling in either rule. The [printer](Workflow.md#declarations) can decide from the list length alone.
+The [earlier declarations](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) accepted `class C {}` and `class C : {}` with identical fields. The same held for `new () {}` and `new () : {}`. Both [optional colons](Algorithm.md#the-optional-colon) introduced a repetition that could be empty.
+
+The [current declarations](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) require a first `_Type` after the colon in `_ClassBody` and a first `_BaseConstructorCall` after the colon in `_Constructor`. An empty list has just one spelling in either rule. The [printer](Workflow.md#declarations) can decide from the list length alone.
 
 The base-list cases in `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` exercise both `ParseDeclaration` and `ParseModule`. For `class A`, `interface A` and `interface A*` the items are types such as `B` and `C`. For `new ()` and `new* ()` they are calls such as `B()` and `C()`. Zero, one and two items round-trip in order. A bare colon, a leading, trailing or doubled comma, and a semicolon between items all produce syntax errors.
 
 Inside a class's `$state_machine`, swapping `$state_input Tick();` and `$state default() {}` preserves every field. The [declaration grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L13) stores the two kinds of member in separate arrays.
 
-These expression probes use the [original membership clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) at `ef3b1dff`. The expression entry rejects `a in b and c` and `(a in b and c)` as ambiguous. It accepts `(a in b) and c` and `a in (b and c)` with different trees. The type entry behaves similarly for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
+With the [earlier membership clause](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63), the expression entry rejected `a in b and c` and `(a in b and c)` as ambiguous. It accepted `(a in b) and c` and `a in (b and c)` with different trees. The type entry showed a similar distinction for `func () : T*`, `(func () : T)*` and `func () : (T*)`.
 
 The [infix experiment](Algorithm.md#checking-infix-expressions) enumerated all derivable strings for three bounded sets of trees. An independent enumeration classified the original grammar's 35,344 distinct strings by their complete `_Expression` trees. The C++ parser returned the expected node kinds, operators, child order and names on all 29,479 strings with one tree. Of the 5,865 strings with multiple trees, 4,404 raised `UnableToResolveAmbiguityException` and 1,440 reported `UnsupportedAmbiguityType` during assembly. The remaining 21 raised `TraceException` in [`ResolveAmbiguity/BuildExecutionOrder`](../../../Source/TraceManager/TmRa_BuildExecutionOrder.cpp).
 
-| Input to `_Expression` | Internal diagnostic | Count with this diagnostic |
-| --- | --- | ---: |
-| `a in b * c + d * e` | `Execution range starts past its end.` | 16 |
-| `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 |
+| Input to `_Expression` | Earlier internal diagnostic | Earlier cases with this diagnostic | Current result |
+| --- | --- | ---: | --- |
+| `a in b * c + d * e` | `Execution range starts past its end.` | 16 | `Add(Mul(In(a,b),c),Mul(d,e))` |
+| `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 | Syntax error at the ungrouped membership chain |
 
-The independent derivation count establishes the ambiguity. An internal exception alone would not establish it. The built-in grammar still exercises the two failures in `TraceManager::BuildExecutionOrder`. They remain a separate VlppParser2 issue.
+Workflow `08572c78e` moved the test to [`_Exp0`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L78-L84) and restricted both operands to `_ExpPrimitive`. With [these rules](Algorithm.md#membership-operands-in-workflow), `a in b and c` has the single tree `And(In(a,b),c)`. The tests in `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` check the current results through both `ParseExpression` and `ParseModule`.
 
-Workflow `08572c78e` moved the test to `_Exp0` and restricted both operands to `_ExpPrimitive`. With [these rules](Algorithm.md#membership-operands-in-workflow), `a in b and c` has the single tree `And(In(a,b),c)`. For both `ParseExpression` and `ParseModule`, `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp` checks that the first input in the table produces `Add(Mul(In(a,b),c),Mul(d,e))` and the second reports a syntax error for the ungrouped chain. These cases no longer exercise the ambiguous paths in Workflow.
+The independent derivation count establishes the earlier ambiguity. An internal exception alone would not establish it. Neither input now reaches the conflicting traces in either parser. Testing `TraceManager::BuildExecutionOrder` still requires a grammar that preserves the competing interpretations.
 
 ### Empty lists and missing clauses
 
-In the five built-in Workflow syntax files, only `_ClassBody` and `_Constructor` allow an optional list to leave its introductory punctuation behind when empty. Workflow now rules out both cases. The two [`observe` clauses](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L57-L58) also require a first expression after `on`.
+In the [current grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97), an empty list of bases or initializers leaves no colon behind. The two [`observe` clauses](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L57-L58) follow the same pattern. Once `on` appears, a first event expression is mandatory.
 
 Other empty lists and missing clauses can be legal syntax and still fail analysis. Each of these trees records exactly what was omitted. The tests in `<Workflow repo>/Test/Resources/IndexAnalyzerError.txt` cover the additional requirements.
 

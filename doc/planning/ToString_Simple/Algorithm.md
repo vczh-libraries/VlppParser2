@@ -110,7 +110,7 @@ Only after composing the complete object can we check that every grammar-owned f
 
 ### The optional colon
 
-The [built-in Workflow fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) still provides a useful example of two spellings for one tree. Its `_ClassBody` starts with the following optional.
+The [earlier Workflow grammar](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96) illustrates how an empty list can have two spellings. Its `_ClassBody` began with this optional.
 
 ```text
 [":" {_Type:baseTypes ; ","}]
@@ -122,7 +122,7 @@ The [built-in Workflow fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syn
 | `[B]` | Reject, leaves `B` unused | `class C : B {}` |
 | `[B, D]` | Reject, leaves two items unused | `class C : B, D {}` |
 
-Only the empty list permits both paths. Taking the optional writes no fields and advances no cursors in this case. The AST has no presence bit for `:`. **Omit the optional by default**, giving `class C {}` without a diagnostic. With one or more bases the skip path fails and the printer must emit the colon. The [built-in constructor rule](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) has the same tie between `new () {}` and `new () : {}`.
+Only the empty list permits both paths. Taking the optional writes no fields and advances no cursors in this case. The AST has no presence bit for `:`. **Omit the optional by default**, giving `class C {}` without a diagnostic. With one or more bases the skip path fails and the printer must emit the colon. The [earlier constructor rule](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L87) had the same tie between `new () {}` and `new () : {}`.
 
 To request the bare colon for an empty list, mark the optional in `Syntax.txt`.
 
@@ -132,7 +132,7 @@ To request the bare colon for an empty list, mark the optional in `Syntax.txt`.
 
 Both versions accept exactly the same inputs. The marker changes only which spelling the printer emits when both survive. The test depends on the actual list at this occurrence, even though the optional contains a field capture.
 
-Workflow requires the first item inside each optional. Removing layout hints from the [declaration rules](Workflow.md#declarations) gives these two fragments.
+The [current grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) requires a first item inside each optional. Removing layout hints from the [printer sample](Workflow.md#declarations) gives these two fragments.
 
 ```text
 [":" _Type:baseTypes {"," _Type:baseTypes}]
@@ -275,7 +275,7 @@ The existing parser rejects both middle rows as ambiguous. A space cannot stop t
 
 ### Deriving precedence from operand rules
 
-This excerpt from the [Workflow sample](Workflow.md#expressions) uses the non-associative membership production in `<Workflow repo>/Source/Parser/Syntax/Syntax/Expressions.txt`. The [built-in parser](Facts.md#workflow-ambiguity-probes) retains the original production.
+The [Workflow sample](Workflow.md#expressions) and the [built-in parser](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L78-L84) use the same non-associative membership production.
 
 ```text
 _ExpPrimitive ::= "(" !_Expression ")"
@@ -481,7 +481,7 @@ Apply the following order to each occurrence.
 2. Apply [local printer preferences and the optional default](#applying-printer-preferences) to the eligible paths. Merge plans with identical operations, including child requests, formatting scopes and range markers. If distinct non-grouping choices survive, ask for a policy.
 3. For the chosen body and field mapping, use the direct form whenever it is safe and no group is requested. In a precedence ladder this gives the minimum number of additional pairs. Outside that fragment, establish the boundary conditions first. Report any remaining choice that needs an author decision.
 
-The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [optional colon in the built-in fixture](#the-optional-colon) follows the optional default. Neither decision depends on a count of parentheses.
+The choice between `{a b}` and `{a; b;}` belongs to the local alternative, and the [optional colon in the earlier grammar](#the-optional-colon) follows the optional default. Neither decision depends on a count of parentheses.
 
 A `wrap class` directive selects occurrences by AST class. For example, `wrap class SetQuery;` applies to set operations built by either `Query1` or `Query2`. Each selected occurrence needs a legal grouping path in its incoming rule. One pair satisfies both a style request and a grammatical need. Consume the request before descending through the grouping edge. Explicit visible `@@` tokens remain in the plan. If they already provide a valid group around exactly this occurrence, account for that protection before adding another pair. A call's argument delimiters do not group its receiver.
 
@@ -685,26 +685,26 @@ Every string returned one AST. The rejected targets are different trees that wou
 
 ### Checking infix expressions
 
-A standalone JavaScript model compared the [built-in Workflow grammar](Facts.md#workflow-ambiguity-probes) with the [production now used by Workflow](Workflow.md#expressions). Only identifiers, parentheses and the 21 ordinary binary infix operators plus `in` and `not in` participate. Optional styling is off.
+A standalone JavaScript model compared the [earlier membership production](Facts.md#workflow-ambiguity-probes) with the [current production](Workflow.md#expressions). In the earlier grammar, `_ExpPrimitive` built the test and the collection could be any `_Expression`. In the current grammar, `_Exp0` builds the test and both operands must be primitives. The model uses only identifiers, parentheses, the 21 ordinary binary infix operators, `in` and `not in`. Optional styling is off.
 
 1. Fix the leaves in order as `a`, `b`, `c` and so on. Enumerate all full binary shapes and every labeling from the row's alphabet, allowing repetitions.
 2. For each grammar and tree, enumerate all placements of one pair or no pair on every non-root operation that satisfy the operand rules. Map each complete spelling to all its trees. Keep only spellings with one tree when finding each target's minimum number of pairs.
-3. For the Workflow grammar, reparse every enumerated spelling with an independent recursive parser for the ladder. Check the tree and complete input consumption. Print each target by [operand rule](#grouping-by-operand-rule) and compare the result with the exhaustive minimum.
+3. For the current grammar, reparse every enumerated spelling with an independent recursive parser for the ladder. Check the tree and complete input consumption. Print each target by [operand rule](#grouping-by-operand-rule) and compare the result with the exhaustive minimum.
 
-| Operations | Alphabet | Trees | Built-in strings | Built-in ambiguous | Workflow strings | Workflow ambiguous | Trees needing fewer pairs |
+| Operations | Alphabet | Trees | Strings (earlier) | Ambiguous (earlier) | Strings (current) | Ambiguous (current) | Trees needing fewer pairs |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 | All 23 | 1,058 | 1,587 | 46 | 1,583 | 0 | 42 |
 | 3 | `+` `-` `*` `^` `and` `=` `in` `not in` | 2,560 | 5,632 | 864 | 5,416 | 0 | 522 |
 | 4 | `+` `-` `*` `=` `in` | 8,750 | 28,125 | 4,955 | 27,118 | 0 | 2,348 |
 | **Total** | | **12,368** | **35,344** | **5,865** | **34,117** | **0** | **2,912** |
 
-All 12,368 local choices matched the unique minimum in the model of the Workflow grammar. The total number of required pairs fell from 19,873 to 16,903. No target needed more pairs in this sample. Some formerly ambiguous strings now have one tree, such as `a in b and c`. Others, including `a in b in c`, disappear because they require explicit grouping.
+All 12,368 local choices matched the unique minimum in the model of the current grammar. The total number of required pairs fell from 19,873 to 16,903. No target needed more pairs in this sample. Some formerly ambiguous strings now have one tree, such as `a in b and c`. Others, including `a in b in c`, disappear because they require explicit grouping.
 
 The [C++ parser measurements](Facts.md#workflow-ambiguity-probes) apply only to the original grammar. The new counts describe the model. Calls, `let` delimiters, type syntax, lexical formatting and priorities need separate checks.
 
 ## Related work
 
-- [Rendel and Ostermann, *Invertible Syntax Descriptions*](https://www.informatik.uni-marburg.de/~rendel/unparse/) describe a relation between abstract and concrete syntax. Here the existing capture and assembly operations supply that relation. The [optional colon in the built-in fixture](#the-optional-colon) shows why its inverse can have multiple answers.
+- [Rendel and Ostermann, *Invertible Syntax Descriptions*](https://www.informatik.uni-marburg.de/~rendel/unparse/) describe a relation between abstract and concrete syntax. Here the existing capture and assembly operations supply that relation. The [optional colon in the earlier grammar](#the-optional-colon) shows why its inverse can have multiple answers.
 - [SDF3 pretty-printer generation](https://link.springer.com/chapter/10.1007/978-3-030-58768-0_1) uses grammar disambiguation information and designated bracket productions to insert parentheses. ParserGen can recognize an identity grouping candidate from the effect of `"(" !R ")"` and infer precedence from operand rules.
 - [Pottier, *Correct, Fast LR(1) Unparsing*](https://cambium.inria.fr/~fpottier/publis/pottier-unparsing-2024.pdf) retains concrete alternatives until parser context can select a viable one. That is useful here too. In a GLR grammar one viable derivation can coexist with another that builds a different tree.
 - [Lean's parenthesizer](https://lean-lang.org/doc/api/Lean/PrettyPrinter/Parenthesizer.html) accounts for a following parser that could be absorbed by a subexpression. Workflow's function result type illustrates why we also check whether a suffix can attach to the enclosing type.

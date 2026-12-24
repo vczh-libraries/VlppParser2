@@ -1010,7 +1010,7 @@ For `[S]`, **omit the optional by default** when both paths are safe and taking 
 | `[@prefer ":" {_Type:baseTypes ; ","}]` | `class C : {}` | `class C : B {}` |
 | `[":" _Type:baseTypes {"," _Type:baseTypes}]` | `class C {}` | `class C : B {}` |
 
-The first two rows use the [built-in Workflow fixture](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L96). They accept the same inputs. The third row is Workflow's `_ClassBody`. Workflow also requires a first call after the colon in [`_Constructor`](Workflow.md#declarations). Both `class C : {}` and `new () : {}` fail during parsing. Adding `@prefer` cannot bring back either spelling. See [why neither grammar needs a printer diagnostic](Diagnostics.md#an-optional-with-no-evidence).
+The first two rows illustrate the [earlier Workflow grammar](Algorithm.md#the-optional-colon) with and without a printer preference. They accept the same inputs. The third row is the [current `_ClassBody`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L95-L97). Workflow also requires a first call after the colon in [`_Constructor`](Workflow.md#declarations). Both `class C : {}` and `new () : {}` fail during parsing. Adding `@prefer` cannot bring back either spelling. See [why neither grammar needs a printer diagnostic](Diagnostics.md#an-optional-with-no-evidence).
 
 `[@prefer (";" | ",")]` prefers presence and leaves the punctuation choice open. Write `[@prefer (";" | @prefer ",")]` to prefer both presence and the comma. In `[(";" | @prefer ",")]` the inner marker alone cannot force the outer optional to appear. The parser's `+[]` and `-[]` still rank competing parses. They supply no printing preference.
 

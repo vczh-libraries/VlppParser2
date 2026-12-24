@@ -4,7 +4,7 @@
 
 [Spacing](#spacing) · [Constructor separators](#constructor-separators) · [Types](#types) · [Expressions](#expressions) · [Statements](#statements) · [Declarations](#declarations) · [Module](#module) · [Output examples](#output-examples) · [WfPrint overloads](#wfprint-overloads) · [What still needs the application](#what-still-needs-the-application) · [Size](#size)
 
-The sample follows `<Workflow repo>/Source/Parser/Syntax/Parser.xml`. The [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) and [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) match the built-in copies. Two of the [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax) differ between repositories. Workflow uses [non-associative membership tests](#expressions) in `Expressions.txt` and [requires a first item after the colon](#declarations) in both base lists and constructor initializers in `Decls.txt`. The built-in parser retains the [earlier productions](Facts.md#workflow-ambiguity-probes).
+The sample follows `<Workflow repo>/Source/Parser/Syntax/Parser.xml`. Workflow and VlppParser2 share the same [lexer](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt), [AST definitions](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast) and [five syntax files](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax). Both use [non-associative membership tests](#expressions) and require a [first item after the colon](#declarations) in base lists and constructor initializers. The [ambiguity probes](Facts.md#workflow-ambiguity-probes) document how earlier versions differed.
 
 This [printer design](Generation.md) adds formatting to the Workflow grammar and [factors the class member list](#printing-declaration-lists) without changing the accepted member sequences. The application implements the single predicate of the [generated printer visitor](Generation.md#the-generated-printer-visitor).
 
@@ -180,7 +180,7 @@ The [source clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressi
 
 ## Expressions
 
-Workflow builds `SetTestingExpression` in `_Exp0`. **Both operands use `_ExpPrimitive`**. The shared `_SetTestingOperator` sets `test` for `in` and `not in`. The [operand rules](Algorithm.md#membership-operands-in-workflow) require parentheses for either nesting of `a in b in c`. The [built-in copy](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) still builds the test in `_ExpPrimitive` and accepts a full expression as its collection.
+[`_Exp0`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L78-L84) builds `SetTestingExpression`. **Both operands use `_ExpPrimitive`**. The shared `_SetTestingOperator` sets `test` for `in` and `not in`. The [operand rules](Algorithm.md#membership-operands-in-workflow) require parentheses for either nesting of `a in b in c`.
 
 `@@"(" _Type:type @@")"` applies to a particular occurrence, so `new (Button)()` and `typeof(int)` can use the same `_Type` rule. The two `@escaping` fields use their prepared token spellings, including the dollar sign on `FORMATSTRING`.
 
@@ -469,7 +469,7 @@ The two arrays in `_StateMachine` preserve order within each kind of entry but l
 
 For `class A`, `interface A` and `interface A*`, the colon in `_ClassBody` requires a first `_Type`. In `class A : B, C {}`, the first capture consumes `B` and the repetition continues at `C` in the same `baseTypes` array. With no bases, all three forms omit the colon.
 
-In `_Constructor`, both `new ()` and `new* ()` require a first `_BaseConstructorCall` after the colon. For `new () : B(), C() {}`, the initializers print on separate indented lines, starting with `:B()` and `,C()`. With no calls, the printer skips the entire optional including the indentation scope. Only the [built-in grammar](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L97) permits a bare colon in these two rules and needs a [default for the empty list](Algorithm.md#the-optional-colon).
+In [`_Constructor`](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L84-L89), both `new ()` and `new* ()` require a first `_BaseConstructorCall` after the colon. For `new () : B(), C() {}`, the initializers print on separate indented lines, starting with `:B()` and `,C()`. With no calls, the printer skips the entire optional including the indentation scope. The [earlier grammar](Algorithm.md#the-optional-colon) illustrates when a printer needs a default for an empty list.
 
 ```text
 _StateInput

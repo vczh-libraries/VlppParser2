@@ -1,19 +1,32 @@
 # Preserve all candidates when building the ambiguity execution order
 
-Fix two internal failures in `vl::glr::automaton::TraceManager` during `ResolveAmbiguity/BuildExecutionOrder`. An ambiguity-enabled parser must be able to assemble every surviving interpretation of both inputs. Keep the regression independent of future changes to Workflow's expression grammar.
+Fix two internal failures in `vl::glr::automaton::TraceManager` during `ResolveAmbiguity/BuildExecutionOrder`. An ambiguity-enabled parser must assemble every surviving interpretation of both inputs. Keep the permanent regression independent of Workflow's expression grammar.
 
 ## 1. Reproduce the two failures
 
-The original inputs come from the [Workflow ambiguity probes](doc/planning/ToString_Simple/Facts.md#workflow-ambiguity-probes). Of 5,865 ambiguous strings in that experiment, 21 raised `TraceException`. The other strings reached type resolution or AST assembly and were rejected because the Workflow AST has no ambiguity wrapper.
+The [Workflow ambiguity probes](doc/planning/ToString_Simple/Facts.md#workflow-ambiguity-probes) used VlppParser2 `ef3b1dff`. Of 5,865 ambiguous strings, 21 raised `TraceException`. The rest reached type resolution or AST assembly and were rejected because the Workflow AST has no ambiguity wrapper. The release update in `45e851ee` removed the ambiguity from the built-in grammar. The table records the earlier behavior.
 
 | Input | Internal failure | Cases with this failure |
 | --- | --- | ---: |
 | `a in b * c + d * e` | `Execution range starts past its end.` | 16 |
 | `a in (b in c in d) * e` | `Missing ambiguity branches.` | 5 |
 
-- [ ] Reproduce both inputs using the original production in `<VlppParser2 repo>/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt`. Use the built-in Workflow parser as a read-only reproducer. Keep the regression grammar and its fixtures separate from `BuiltIn-Workflow`. Record the failing trace and instruction boundaries for each. At Workflow `e973db3cc` both Debug and Release x64 also reproduced the exceptions with a fresh parser through `vl::workflow::ParseExpression` and `vl::workflow::ParseModule` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. The module form is `module M; var x = ...;`. With `vl::glr::InstallDefaultErrorMessageGenerator` attached, the internal exception escaped before `OnError` received a diagnostic.
-- [ ] Keep a small grammar in VlppParser2 that permits ambiguous expressions. Use the fixture below as a starting point. Confirm that the unmodified runtime exposes each failure. Simplifying the grammar can change the trace graph. If a failure disappears, restore the relevant original structure, including the partial `_SetTestingOperator` rule and forwarding layers, until the fixture exercises the failing path.
-- [ ] Keep Workflow language changes and a possible new `OnError` diagnostic out of scope. The generic runtime must also work for grammars that intentionally preserve conflicting interpretations. Do not suppress `TraceException` or give a preferred parse to these inputs.
+- [ ] Start with the [independent fixture](#2-build-an-ambiguity-enabled-fixture) and the unmodified runtime. Record the failing trace and instruction boundaries for each input. Simplifying the grammar can change the trace graph. If a failure disappears, bring the relevant structure back into the fixture, including the partial `_SetTestingOperator` rule and forwarding layers as needed.
+- [ ] Keep the existing invariant checks. Do not suppress `TraceException`, introduce a preferred parse or change how Workflow reports errors through `OnError`.
+
+### Optional comparison with the earlier parser
+
+If the fixture misses a failure or you need the original trace, temporarily restore the [earlier membership clause](https://github.com/vczh-libraries/VlppParser2/blob/ef3b1dfff727bf0dd1a1fbaa3c84164649c8e4d4/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L63) in `<VlppParser2 repo>/Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt`. Save the current contents first. Move the clause from `_Exp0` back to `_ExpPrimitive` and let `collection` take a full `_Expression` again. Leave `Decls.txt` and the Workflow repository untouched.
+
+```text
+    ::= _ExpPrimitive : element _SetTestingOperator _Expression : collection as SetTestingExpression
+```
+
+Run `BuiltInTest_Compiler` and rebuild `BuiltInTest_Workflow` following [Project.md](Project.md#projects-for-verification). Use a fresh [`vl::glr::workflow::Parser`](Test/Source/BuiltIn-Workflow/Generated/WorkflowParser.h#L98-L119) for each probe. Call `Parse_Expression` on each input and `Parse_Module` on `module M; var x = ...;`. Compare the failing traces with the fixture and adjust it until it exercises both failures.
+
+For reference, Workflow `e973db3cc` reproduced both failures in Debug and Release x64 through `vl::workflow::ParseExpression` and `vl::workflow::ParseModule` in `<Workflow repo>/Source/Parser/WfExpression.cpp`. With `vl::glr::InstallDefaultErrorMessageGenerator` attached, the exception escaped before `OnError` received a diagnostic.
+
+Restore the saved grammar after the comparison, even if a probe fails. Run `BuiltInTest_Compiler` again and rebuild with the current grammar before the full suite. Check the diff for temporary probes, generated tables and trace logs from the earlier grammar. Exclude them from the commit.
 
 ## 2. Build an ambiguity-enabled fixture
 
@@ -94,6 +107,7 @@ Read [Ambiguity and AST execution](doc/AmbiguityAndAstExecution.md#nested-ambigu
 
 ## Acceptance
 
-1. Pass the regression cases above and the ordered Debug x64 tests and required rebuilds in `<VlppParser2 repo>/Project.md` using the repository wrappers. Verify that neither internal exception occurs on the original inputs wherever the grammar still admits the ambiguity. A grammar without `@ambiguous` can reject the ambiguity through its existing type or assembly checks.
-2. Run `<VlppParser2 repo>/Test/TypeScript/prepare.ps1` followed by `npm run build` in `<VlppParser2 repo>/Test/TypeScript`. Review generated parser changes, AST baselines and trace logs. Repeat the focused cases to verify stable output.
-3. Then pass `<Tools repo>/Tools/Build.ps1 -Project VlppParser2` without `-Fast`. Invoke the script with `&` and its resolved absolute path. Record the two root causes or their shared cause, the regression results and the full build result.
+1. Verify all four interpretations of each input in the independent fixture without either internal exception. A grammar without `@ambiguous` can still reject ambiguity during type resolution or assembly.
+2. Check the [current built-in Workflow grammar](Test/Source/BuiltIn-Workflow/Syntax/Syntax/Expressions.txt#L78-L84) through both expression and module entries. `a in b * c + d * e` must parse as `((a in b) * c) + (d * e)`. `a in (b in c in d) * e` must report a syntax error for the bare chain. Pass the ordered Debug x64 tests and required rebuilds in `<VlppParser2 repo>/Project.md` using the repository wrappers.
+3. Run `<VlppParser2 repo>/Test/TypeScript/prepare.ps1` followed by `npm run build` in `<VlppParser2 repo>/Test/TypeScript`. Review generated parser changes, AST baselines and trace logs. Repeat the focused cases to verify stable output.
+4. Then pass `<Tools repo>/Tools/Build.ps1 -Project VlppParser2` without `-Fast`. Invoke the script with `&` and its resolved absolute path. Record the two root causes or their shared cause, the regression results and the full build result.

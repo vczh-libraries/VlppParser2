@@ -73,7 +73,7 @@
 
 - [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
 - [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
-- [Ambiguity probes on the built-in Workflow parser](Facts.md#workflow-ambiguity-probes), [empty lists and missing clauses](Facts.md#empty-lists-and-missing-clauses) and [exhaustive comparison of both membership grammars](Algorithm.md#checking-infix-expressions)
+- [Workflow ambiguity probes by grammar revision](Facts.md#workflow-ambiguity-probes), [empty lists and missing clauses](Facts.md#empty-lists-and-missing-clauses) and [exhaustive comparison of the earlier and current membership rules](Algorithm.md#checking-infix-expressions)
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
 - [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)
 - [Workflow expansion fields](Facts.md#workflow-expansion-fields), [implicit constructors](Facts.md#implicit-constructors), [compiler-generated spellings](Facts.md#compiler-generated-spellings) and [RPC wrapper output](Facts.md#compiler-generated-statements)
