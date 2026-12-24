@@ -685,111 +685,111 @@ namespace vl::glr::parsergen
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"RefCondition")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"NotCondition")
+				if (typeName == L"NotCondition")
 				{
-					fieldFound = fieldFound || name == L"condition";
+					if (name == L"condition") continue;
 				}
-				else if (typeName == L"AndCondition")
+				if (typeName == L"AndCondition")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"second";
+					if (name == L"first") continue;
+					if (name == L"second") continue;
 				}
-				else if (typeName == L"OrCondition")
+				if (typeName == L"OrCondition")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"second";
+					if (name == L"first") continue;
+					if (name == L"second") continue;
 				}
-				else if (typeName == L"SwitchItem")
+				if (typeName == L"SwitchItem")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"name") continue;
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"RefSyntax")
+				if (typeName == L"RefSyntax")
 				{
-					fieldFound = fieldFound || name == L"refType";
-					fieldFound = fieldFound || name == L"literal";
-					fieldFound = fieldFound || name == L"field";
+					if (name == L"refType") continue;
+					if (name == L"literal") continue;
+					if (name == L"field") continue;
 				}
-				else if (typeName == L"UseSyntax")
+				if (typeName == L"UseSyntax")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"LoopSyntax")
+				if (typeName == L"LoopSyntax")
 				{
-					fieldFound = fieldFound || name == L"syntax";
-					fieldFound = fieldFound || name == L"delimiter";
+					if (name == L"syntax") continue;
+					if (name == L"delimiter") continue;
 				}
-				else if (typeName == L"OptionalSyntax")
+				if (typeName == L"OptionalSyntax")
 				{
-					fieldFound = fieldFound || name == L"priority";
-					fieldFound = fieldFound || name == L"syntax";
+					if (name == L"priority") continue;
+					if (name == L"syntax") continue;
 				}
-				else if (typeName == L"SequenceSyntax")
+				if (typeName == L"SequenceSyntax")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"second";
+					if (name == L"first") continue;
+					if (name == L"second") continue;
 				}
-				else if (typeName == L"AlternativeSyntax")
+				if (typeName == L"AlternativeSyntax")
 				{
-					fieldFound = fieldFound || name == L"first";
-					fieldFound = fieldFound || name == L"second";
+					if (name == L"first") continue;
+					if (name == L"second") continue;
 				}
-				else if (typeName == L"PushConditionSyntax")
+				if (typeName == L"PushConditionSyntax")
 				{
-					fieldFound = fieldFound || name == L"switches";
-					fieldFound = fieldFound || name == L"syntax";
+					if (name == L"switches") continue;
+					if (name == L"syntax") continue;
 				}
-				else if (typeName == L"TestConditionBranch")
+				if (typeName == L"TestConditionBranch")
 				{
-					fieldFound = fieldFound || name == L"condition";
-					fieldFound = fieldFound || name == L"syntax";
+					if (name == L"condition") continue;
+					if (name == L"syntax") continue;
 				}
-				else if (typeName == L"TestConditionSyntax")
+				if (typeName == L"TestConditionSyntax")
 				{
-					fieldFound = fieldFound || name == L"branches";
+					if (name == L"branches") continue;
 				}
-				else if (typeName == L"Assignment")
+				if (typeName == L"Assignment")
 				{
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"field";
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"type") continue;
+					if (name == L"field") continue;
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"CreateClause")
+				if (typeName == L"CreateClause")
 				{
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"syntax";
-					fieldFound = fieldFound || name == L"assignments";
+					if (name == L"type") continue;
+					if (name == L"syntax") continue;
+					if (name == L"assignments") continue;
 				}
-				else if (typeName == L"PartialClause")
+				if (typeName == L"PartialClause")
 				{
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"syntax";
-					fieldFound = fieldFound || name == L"assignments";
+					if (name == L"type") continue;
+					if (name == L"syntax") continue;
+					if (name == L"assignments") continue;
 				}
-				else if (typeName == L"ReuseClause")
+				if (typeName == L"ReuseClause")
 				{
-					fieldFound = fieldFound || name == L"syntax";
-					fieldFound = fieldFound || name == L"assignments";
+					if (name == L"syntax") continue;
+					if (name == L"assignments") continue;
 				}
-				else if (typeName == L"Rule")
+				if (typeName == L"Rule")
 				{
-					fieldFound = fieldFound || name == L"attPublic";
-					fieldFound = fieldFound || name == L"attParser";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"type";
-					fieldFound = fieldFound || name == L"clauses";
+					if (name == L"attPublic") continue;
+					if (name == L"attParser") continue;
+					if (name == L"name") continue;
+					if (name == L"type") continue;
+					if (name == L"clauses") continue;
 				}
-				else if (typeName == L"SyntaxFile")
+				if (typeName == L"SyntaxFile")
 				{
-					fieldFound = fieldFound || name == L"switches";
-					fieldFound = fieldFound || name == L"rules";
+					if (name == L"switches") continue;
+					if (name == L"rules") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

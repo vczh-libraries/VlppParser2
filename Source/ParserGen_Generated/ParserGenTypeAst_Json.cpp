@@ -248,38 +248,38 @@ namespace vl::glr::parsergen
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"EnumItem")
 				{
-					fieldFound = fieldFound || name == L"name";
+					if (name == L"name") continue;
 				}
-				else if (typeName == L"Enum")
+				if (typeName == L"Enum")
 				{
-					fieldFound = fieldFound || name == L"attPublic";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"items";
+					if (name == L"attPublic") continue;
+					if (name == L"name") continue;
+					if (name == L"items") continue;
 				}
-				else if (typeName == L"ClassProp")
+				if (typeName == L"ClassProp")
 				{
-					fieldFound = fieldFound || name == L"attEscaping";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"propType";
-					fieldFound = fieldFound || name == L"propTypeName";
+					if (name == L"attEscaping") continue;
+					if (name == L"name") continue;
+					if (name == L"propType") continue;
+					if (name == L"propTypeName") continue;
 				}
-				else if (typeName == L"Class")
+				if (typeName == L"Class")
 				{
-					fieldFound = fieldFound || name == L"attPublic";
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"attSealed";
-					fieldFound = fieldFound || name == L"attAmbiguous";
-					fieldFound = fieldFound || name == L"baseClass";
-					fieldFound = fieldFound || name == L"props";
+					if (name == L"attPublic") continue;
+					if (name == L"name") continue;
+					if (name == L"attSealed") continue;
+					if (name == L"attAmbiguous") continue;
+					if (name == L"baseClass") continue;
+					if (name == L"props") continue;
 				}
-				else if (typeName == L"AstFile")
+				if (typeName == L"AstFile")
 				{
-					fieldFound = fieldFound || name == L"types";
+					if (name == L"types") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

@@ -290,46 +290,46 @@ namespace vl::glr::xml
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Text")
 				{
-					fieldFound = fieldFound || name == L"content";
-					fieldFound = fieldFound || name == L"contentRaw";
+					if (name == L"content") continue;
+					if (name == L"contentRaw") continue;
 				}
-				else if (typeName == L"CData")
+				if (typeName == L"CData")
 				{
-					fieldFound = fieldFound || name == L"content";
-					fieldFound = fieldFound || name == L"contentRaw";
+					if (name == L"content") continue;
+					if (name == L"contentRaw") continue;
 				}
-				else if (typeName == L"Attribute")
+				if (typeName == L"Attribute")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"value";
-					fieldFound = fieldFound || name == L"valueRaw";
+					if (name == L"name") continue;
+					if (name == L"value") continue;
+					if (name == L"valueRaw") continue;
 				}
-				else if (typeName == L"Comment")
+				if (typeName == L"Comment")
 				{
-					fieldFound = fieldFound || name == L"content";
-					fieldFound = fieldFound || name == L"contentRaw";
+					if (name == L"content") continue;
+					if (name == L"contentRaw") continue;
 				}
-				else if (typeName == L"Element")
+				if (typeName == L"Element")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"closingName";
-					fieldFound = fieldFound || name == L"attributes";
-					fieldFound = fieldFound || name == L"subNodes";
+					if (name == L"name") continue;
+					if (name == L"closingName") continue;
+					if (name == L"attributes") continue;
+					if (name == L"subNodes") continue;
 				}
-				else if (typeName == L"Instruction")
+				if (typeName == L"Instruction")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"attributes";
+					if (name == L"name") continue;
+					if (name == L"attributes") continue;
 				}
-				else if (typeName == L"Document")
+				if (typeName == L"Document")
 				{
-					fieldFound = fieldFound || name == L"prologs";
-					fieldFound = fieldFound || name == L"rootElement";
+					if (name == L"prologs") continue;
+					if (name == L"rootElement") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 

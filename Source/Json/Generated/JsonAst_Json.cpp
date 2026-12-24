@@ -248,35 +248,35 @@ namespace vl::glr::json
 				auto name = field->name.value;
 				if (fieldNames.Contains(name)) throw vl::Exception(L"AST JSON object contains duplicate field \"" + name + L"\".");
 				fieldNames.Add(name);
-				bool fieldFound = name == L"$ast";
+				if (name == L"$ast") continue;
 				if (typeName == L"Literal")
 				{
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"String")
+				if (typeName == L"String")
 				{
-					fieldFound = fieldFound || name == L"content";
-					fieldFound = fieldFound || name == L"contentRaw";
+					if (name == L"content") continue;
+					if (name == L"contentRaw") continue;
 				}
-				else if (typeName == L"Number")
+				if (typeName == L"Number")
 				{
-					fieldFound = fieldFound || name == L"content";
+					if (name == L"content") continue;
 				}
-				else if (typeName == L"Array")
+				if (typeName == L"Array")
 				{
-					fieldFound = fieldFound || name == L"items";
+					if (name == L"items") continue;
 				}
-				else if (typeName == L"ObjectField")
+				if (typeName == L"ObjectField")
 				{
-					fieldFound = fieldFound || name == L"name";
-					fieldFound = fieldFound || name == L"nameRaw";
-					fieldFound = fieldFound || name == L"value";
+					if (name == L"name") continue;
+					if (name == L"nameRaw") continue;
+					if (name == L"value") continue;
 				}
-				else if (typeName == L"Object")
+				if (typeName == L"Object")
 				{
-					fieldFound = fieldFound || name == L"fields";
+					if (name == L"fields") continue;
 				}
-				if (!fieldFound) throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
+				throw vl::Exception(L"AST JSON object contains unknown field \"" + name + L"\" for type \"" + typeName + L"\".");
 			}
 		}
 
