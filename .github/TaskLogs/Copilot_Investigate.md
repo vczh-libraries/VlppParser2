@@ -378,3 +378,15 @@ Reproduce the first member access failure on the recorded Release x64 input. Com
 The four concatenated diffs passed `git apply --cached --check --whitespace=error -` on the original index. The unmodified Release x64 solution built cleanly. `Experiment_Cpp` returned 1 at `->` on line 36003, column 19. Removing only that yield keyword in a copy exposed `.` at 39763, column 19, then `->` at 39782, column 21 after the next removal. Omitting the third yield keyword let the same file parse with exit 0. The 16 remaining yields and six bare returns still used ordinary identifiers. The original and the restored copy matched the requested SHA-256.
 
 The original `BuiltInTest_Cpp` passed 1,201 tests. I captured 210 recognition measurements and all 19,630 headers from the 203 first-phase trace logs. The header sequences matched the checked-in versions, including the five specified maxima.
+
+# PROPOSALS
+
+- No.1 Recognize the three coroutine keywords at their existing precedence and statement positions
+
+## No.1 Recognize the three coroutine keywords at their existing precedence and statement positions
+
+The current identifier path can consume `co_yield state` as a declaration prefix, which leaves no valid continuation at `->`. A dereference such as `co_yield *item;` can look like a declaration or multiplication. A bare `co_return;` looks like an expression statement. Reserving these words rules out those paths while retaining the spellings inside balanced token payloads.
+
+Let the shared prefix rule consume the operand of `co_await` and use the same operator value in an operator name. Give `co_yield` a required comma-free operand at assignment precedence, and let `co_return` own its optional full expression and semicolon. Both operand rules already admit braces. Test that the call and cast in the await share one operand range, and that the two possible comma owners in the yielded template call produce complete alternative expressions.
+
+### CODE CHANGE
