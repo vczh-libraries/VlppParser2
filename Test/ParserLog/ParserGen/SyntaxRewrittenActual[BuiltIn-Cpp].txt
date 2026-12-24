@@ -37,6 +37,7 @@ _OperatorIdentifierDeleteArray
   ::= "new" +[_OperatorIdentifierNewArray] as OperatorIdentifier {op ?= New}
   ::= "delete" +[_OperatorIdentifierDeleteArray] as OperatorIdentifier {op ?= Delete}
   ::= '""' _NameToken as NameIdentifier {kind = UserDefinedLiteral}
+  ::= "co_await" as OperatorIdentifier {op = CoAwait}
   ::= "," as OperatorIdentifier {op = Comma}
   ::= "(" ")" as OperatorIdentifier {op = Parantheses}
   ::= "[" "]" as OperatorIdentifier {op = Bracket}
@@ -359,6 +360,7 @@ _AllPrefixUnaryExpr_NoCStyleCast
   ::= "+" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Plus}
   ::= "&" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = BitwiseAnd}
   ::= "*" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Mul}
+  ::= "co_await" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = CoAwait}
   ::= !_NewExpr
   ::= !_DeleteExpr
   ::= !_SizeofExpr
@@ -521,6 +523,7 @@ _BExpr_NoComma_SWITCH_COMBINED : TypeOrExpr
 _AssignmentExpr_SWITCH_0allow_GT : TypeOrExpr
   ::= !_BExpr11_SWITCH_0allow_GT
   ::= !_ThrowExpr_SWITCH_0allow_GT
+  ::= "co_yield" _BExpr_NoComma_SWITCH_0allow_GT:argument as YieldExpr
   ::= _BExpr11_SWITCH_0allow_GT:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_0allow_GT:falseBranch as IfExpr
   ::= _BExpr11_SWITCH_0allow_GT:left "=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = Assign}
   ::= _BExpr11_SWITCH_0allow_GT:left "*=" _BExpr_NoComma_SWITCH_0allow_GT:right as BinaryExpr {op = MulAssign}
@@ -538,6 +541,7 @@ _AssignmentExpr_SWITCH_0allow_GT : TypeOrExpr
 _AssignmentExpr_SWITCH_1allow_GT : TypeOrExpr
   ::= !_BExpr11_SWITCH_1allow_GT
   ::= !_ThrowExpr_SWITCH_1allow_GT
+  ::= "co_yield" _BExpr_NoComma_SWITCH_1allow_GT:argument as YieldExpr
   ::= _BExpr11_SWITCH_1allow_GT:condition "?" _Expr:trueBranch ":" _BExpr_NoComma_SWITCH_1allow_GT:falseBranch as IfExpr
   ::= _BExpr11_SWITCH_1allow_GT:left "=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = Assign}
   ::= _BExpr11_SWITCH_1allow_GT:left "*=" _BExpr_NoComma_SWITCH_1allow_GT:right as BinaryExpr {op = MulAssign}
@@ -768,6 +772,7 @@ _OtherStats
   ::= "break" ";" as BreakStat
   ::= "continue" ";" as ContinueStat
   ::= "return" [_Expr:expr] ";" as ReturnStat
+  ::= "co_return" [_Expr:expr] ";" as CoReturnStat
   ::= (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ":" _Stat:stat as LabelStat
   ::= "goto" (ID:label | DECL_FINAL:label | OVERRIDE:label | DECL_ABSTRACT:label) ";" as GotoStat
   ::= "case" _Expr:expr ":" _Stat:stat as CaseStat
@@ -1556,7 +1561,7 @@ _ClassHead
   ;
 
 _WordToken
-  ::= ID:first | ALIGNAS:first | __PTR32:first | __PTR64:first | OPERATOR:first | NEW:first | DELETE:first | CONSTEXPR:first | CONCEPT:first | REQUIRES:first | CONSTEVAL:first | CONST:first | VOLATILE:first | _MSVC_UNALIGNED:first | OVERRIDE:first | NOEXCEPT:first | THROW:first | DECLTYPE:first | __CDECL:first | __CLRCALL:first | __STDCALL:first | __FASTCALL:first | __THISCALL:first | __VECTORCALL:first | TYPE_AUTO:first | TYPE_VOID:first | TYPE_BOOL:first | TYPE_CHAR:first | TYPE_WCHAR_T:first | TYPE_CHAR8_T:first | TYPE_CHAR16_T:first | TYPE_CHAR32_T:first | TYPE_SHORT:first | TYPE_INT:first | TYPE___INT8:first | TYPE___INT16:first | TYPE___INT32:first | TYPE___INT64:first | TYPE_LONG:first | TYPE_FLOAT:first | TYPE_DOUBLE:first | SIGNED:first | UNSIGNED:first | STATIC:first | VIRTUAL:first | EXPLICIT:first | INLINE:first | __INLINE:first | __FORCEINLINE:first | REGISTER:first | MUTABLE:first | THREAD_LOCAL:first | DECL_ABSTRACT:first | DECL_FINAL:first | DECL_CLASS:first | DECL_STRUCT:first | DECL_ENUM:first | DECL_UNION:first | DECL_NAMESPACE:first | DECL_TYPEDEF:first | DECL_USING:first | DECL_FRIEND:first | DECL_EXTERN:first | DECL_TEMPLATE:first | STAT_ASM:first | STAT_RETURN:first | STAT_BREAK:first | STAT_CONTINUE:first | STAT_GOTO:first | STAT_IF:first | STAT_ELSE:first | STAT_WHILE:first | STAT_DO:first | STAT_FOR:first | STAT_SWITCH:first | STAT_CASE:first | STAT_DEFAULT:first | STAT_TRY:first | STAT_CATCH:first | STAT___TRY:first | STAT___EXCEPT:first | STAT___FINALLY:first | STAT___LEAVE:first | STAT___IF_EXISTS:first | STAT___IF_NOT_EXISTS:first | EXPR_TRUE:first | EXPR_FALSE:first | EXPR_THIS:first | EXPR_NULLPTR:first | EXPR___NULLPTR:first | EXPR_TYPEID:first | EXPR_ALIGNOF:first | EXPR___ALIGNOF:first | EXPR___UUIDOF:first | _MSVC_TYPE_TRAIT:first | EXPR_SIZEOF:first | EXPR_DYNAMIC_CAST:first | EXPR_STATIC_CAST:first | EXPR_CONST_CAST:first | EXPR_REINTERPRET_CAST:first | EXPR_SAFE_CAST:first | TYPENAME:first | PUBLIC:first | PROTECTED:first | PRIVATE:first | __PRAGMA:first | __DECLSPEC:first | STATIC_ASSERT:first as BalancedToken
+  ::= ID:first | ALIGNAS:first | __PTR32:first | __PTR64:first | OPERATOR:first | NEW:first | DELETE:first | CONSTEXPR:first | CONCEPT:first | REQUIRES:first | CONSTEVAL:first | CONST:first | VOLATILE:first | _MSVC_UNALIGNED:first | OVERRIDE:first | NOEXCEPT:first | THROW:first | DECLTYPE:first | __CDECL:first | __CLRCALL:first | __STDCALL:first | __FASTCALL:first | __THISCALL:first | __VECTORCALL:first | TYPE_AUTO:first | TYPE_VOID:first | TYPE_BOOL:first | TYPE_CHAR:first | TYPE_WCHAR_T:first | TYPE_CHAR8_T:first | TYPE_CHAR16_T:first | TYPE_CHAR32_T:first | TYPE_SHORT:first | TYPE_INT:first | TYPE___INT8:first | TYPE___INT16:first | TYPE___INT32:first | TYPE___INT64:first | TYPE_LONG:first | TYPE_FLOAT:first | TYPE_DOUBLE:first | SIGNED:first | UNSIGNED:first | STATIC:first | VIRTUAL:first | EXPLICIT:first | INLINE:first | __INLINE:first | __FORCEINLINE:first | REGISTER:first | MUTABLE:first | THREAD_LOCAL:first | DECL_ABSTRACT:first | DECL_FINAL:first | DECL_CLASS:first | DECL_STRUCT:first | DECL_ENUM:first | DECL_UNION:first | DECL_NAMESPACE:first | DECL_TYPEDEF:first | DECL_USING:first | DECL_FRIEND:first | DECL_EXTERN:first | DECL_TEMPLATE:first | STAT_ASM:first | STAT_RETURN:first | STAT_BREAK:first | STAT_CONTINUE:first | STAT_GOTO:first | STAT_CO_RETURN:first | EXPR_CO_AWAIT:first | EXPR_CO_YIELD:first | STAT_IF:first | STAT_ELSE:first | STAT_WHILE:first | STAT_DO:first | STAT_FOR:first | STAT_SWITCH:first | STAT_CASE:first | STAT_DEFAULT:first | STAT_TRY:first | STAT_CATCH:first | STAT___TRY:first | STAT___EXCEPT:first | STAT___FINALLY:first | STAT___LEAVE:first | STAT___IF_EXISTS:first | STAT___IF_NOT_EXISTS:first | EXPR_TRUE:first | EXPR_FALSE:first | EXPR_THIS:first | EXPR_NULLPTR:first | EXPR___NULLPTR:first | EXPR_TYPEID:first | EXPR_ALIGNOF:first | EXPR___ALIGNOF:first | EXPR___UUIDOF:first | _MSVC_TYPE_TRAIT:first | EXPR_SIZEOF:first | EXPR_DYNAMIC_CAST:first | EXPR_STATIC_CAST:first | EXPR_CONST_CAST:first | EXPR_REINTERPRET_CAST:first | EXPR_SAFE_CAST:first | TYPENAME:first | PUBLIC:first | PROTECTED:first | PRIVATE:first | __PRAGMA:first | __DECLSPEC:first | STATIC_ASSERT:first as BalancedToken
   ;
 
 @public _ParenthesizedTokens

@@ -162,6 +162,7 @@ class NameIdentifier : Identifier
   MinusAssign,
   LeftShiftAssign,
   RightShiftAssign,
+  CoAwait,
 }
 
 class OperatorIdentifier : Identifier
@@ -472,6 +473,11 @@ class IfExpr : ExprOnly
 }
 
 class ThrowExpr : ExprOnly
+{
+  var argument : TypeOrExpr;
+}
+
+class YieldExpr : ExprOnly
 {
   var argument : TypeOrExpr;
 }
@@ -885,6 +891,11 @@ class ContinueStat : Statement
 }
 
 class ReturnStat : Statement
+{
+  var expr : TypeOrExpr;
+}
+
+class CoReturnStat : Statement
 {
   var expr : TypeOrExpr;
 }
