@@ -381,7 +381,7 @@ The original `BuiltInTest_Cpp` passed 1,201 tests. I captured 210 recognition me
 
 # PROPOSALS
 
-- No.1 Recognize the three coroutine keywords at their existing precedence and statement positions
+- No.1 Recognize the three coroutine keywords at their existing precedence and statement positions [CONFIRMED]
 
 ## No.1 Recognize the three coroutine keywords at their existing precedence and statement positions
 
@@ -390,3 +390,30 @@ The current identifier path can consume `co_yield state` as a declaration prefix
 Let the shared prefix rule consume the operand of `co_await` and use the same operator value in an operator name. Give `co_yield` a required comma-free operand at assignment precedence, and let `co_return` own its optional full expression and semicolon. Both operand rules already admit braces. Test that the call and cast in the await share one operand range, and that the two possible comma owners in the yielded template call produce complete alternative expressions.
 
 ### CODE CHANGE
+
+The [lexer](../../Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt) reserves the three keywords. The balanced word rule still accepts them inside attributes. The [name rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) and [expression rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Expressions.txt) share `Operators::CoAwait`. The assignment ladder builds `YieldExpr` with one required `_BExpr_NoComma` argument, preserving the caller's `allow_GT`. The [statement rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Statements.txt) build `CoReturnStat` with an optional full expression.
+
+The [coroutine fixture](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Decls/Coroutines.txt) exercises the operator, token payload, previously misclassified statements and the failing calls. The tests check token boundaries, missing operands and terminators, source ranges, both alternatives in the final statement and ten traced JSON round trips. [Recognition probes](../../Test/UnitTest/BuiltInTest_Cpp/TestTypeExpr.cpp) compare the same member call after `return`, `throw` and `co_yield`, with and without an initial empty statement.
+
+The initial regeneration succeeded, but MSVC rejected the generated C++ reader with C1061 at line 5337 in both C++ consumers. The generated `ValidateFields` grew from 119 to 121 nested class branches. [The JSON generator](../../Source/Ast/AstCppGen_JsonVisitor.cpp) now emits independent type checks. After duplicate detection a known name continues the field loop. All other names reach the unknown-field exception. The [Calculator regression](../../Test/UnitTest/ParserTest_LexerAndParser_Generated/TestSyntax.cpp) rejects a valid `NumExpr.value` followed by `name`, a field of `Ref`.
+
+### CONFIRMED
+
+The Release x64 solution built with zero warnings and errors at all rebuild points. All 3,230 cases in 12 projects passed, including 1,222 BuiltIn-Cpp cases and 430 external AST baseline comparisons. The 36 regenerated readers retained the original 434 concrete classes and 877 field entries. The two new classes each add one field. The strict TypeScript build checked 114 JSON, 14 XML and 870 Workflow inputs. A separate strict check assigned the five new file trees to `File` and the five expression trees to `TypeOrExpr` in [the C++ schema](../../Test/Source/BuiltIn-Cpp/Generated/CppAst_Json.d.ts).
+
+In the [trace logs](../../Test/ParserLog/BuiltIn-Cpp), the await resolves the call and cast on `(T)(a)` before creating the enclosing prefix node. The yielded template call starts the choice before the keyword. One branch yields the whole call and the other joins a yield of `Pair<T` to `U>(*x, *y)` with the comma operator. The braced control creates a single call. JSON preserved the same choices.
+
+| File input | Peak live paths | Allocated traces | Return stacks |
+| --- | ---: | ---: | ---: |
+| `File_YieldMemberControl` | 21 | 144 | 101 |
+| `File_YieldMember` | 47 | 242 | 172 |
+| `File_CoReturnControl` | 25 | 112 | 88 |
+| `File_CoReturnList` | 25 | 112 | 88 |
+
+The [declarator grammar](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationVariable.txt) can start either a block or a braced initializer at `task f() {`. A yield or throw can start an initializer element. A return cannot. Adding an empty statement first ruled out the initializer and reduced the yield to 23 peak paths, 151 traces and 106 stacks, close to 21, 148 and 104 for return. Throw fell from 42, 234 and 163 to 21, 144 and 99. From 8 to 16 repetitions each additional yield cost 99 traces and 71 stacks, compared with 96 and 69 for return. The peaks stayed fixed. The first-statement cost does not compound, so the shared expression rule stays in place.
+
+All 210 previous recognition measurements and all 19,630 header IDs across 203 existing first-phase logs matched. The five requested maxima remained 51, 78, 97, 136 and 410. Existing JSON trees were unchanged. The only changes to existing instruction logs were three extra `BalancedToken::first` slots per affected word. Repeating the suite produced byte-identical results across the 680 generated files and 761 BuiltIn-Cpp log files checked.
+
+The original and freshly preprocessed `Vlpp.i` each contained 44,398 lines and matched the recorded SHA-256 before and after a successful Release x64 parse. CDB counted six coroutine returns and 21 yield nodes. Inspecting the yield ranges confirmed all 19 source sites. Lines 39799 and 39845 each had a full call and a shorter yield ending before the template comma.
+
+All 26 [experiment inputs](../Jobs/job.experiment-cpp.prompt.md#files-for-experimentation) passed in checklist order with identical hashes before and after each parse. The combined `FullOrg.i` contained 1,339,650 lines and returned 0. No further syntax gap or generator crash surfaced. The [syntax guide](../../doc/cpp/SyntaxDesign.md#coroutines) now documents the operator, expression and statement rules. The gap lists retain the other cases and the historical keyword table.
