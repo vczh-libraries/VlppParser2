@@ -46,7 +46,7 @@ LazyList<FilePath> SearchFiles(
 		})
 		.Concat(
 			LazyList<Folder>(folders)
-			.SelectMany([&](const Folder& folder)
+			.SelectMany([extension, &exceptions](const Folder& folder)
 			{
 				return SearchFiles(folder.GetFilePath(), extension, exceptions);
 			})
