@@ -46,40 +46,40 @@ Parse the whole file, return the first error, or exit with 0 for succeeding.
 
 ## Files for Experimentation
 
-- [x] **Vlpp** Project
-  - [x] Vlpp.i
-  - [x] Vlpp.Linux.i
-  - [x] Vlpp.Windows.i
-- [x] **VlppOS** Project
-  - [x] VlppOS.i
-  - [x] VlppOS.Linux.i
-  - [x] VlppOS.Windows.i
-- [x] **VlppRegex** Project
-  - [x] VlppRegex.i
-- [x] **VlppReflection** Project
-  - [x] VlppReflection.i
-- [x] **VlppParser2** Project
-  - [x] VlppGlrParser.i
-  - [x] VlppGlrParserCompiler.i
-- [x] **Workflow** Project
-  - [x] VlppWorkflowCompiler.i
-  - [x] VlppWorkflowLibrary.i
-  - [x] VlppWorkflowRuntime.i
-- [x] **GacUI** Project
-  - [x] GacUI.i
-  - [x] DarkSkin.i
-  - [x] DarkSkinReflection.i
-  - [x] GacUI.UnitTest.i
-  - [x] GacUI.UnitTest.UI.i
-  - [x] GacUI.UnitTest.UIReflection.i
-  - [x] GacUI.Windows.i
-  - [x] GacUICompiler.i
-  - [x] GacUIReflection.i
-  - [x] Test.RemotingHelpers.i
-  - [x] TuiSkin.i
-  - [x] TuiSkinReflection.i
-- [x] **FullOrg** Project
-  - [x] FullOrg.i
+- [ ] **Vlpp** Project
+  - [ ] Vlpp.i
+  - [ ] Vlpp.Linux.i
+  - [ ] Vlpp.Windows.i
+- [ ] **VlppOS** Project
+  - [ ] VlppOS.i
+  - [ ] VlppOS.Linux.i
+  - [ ] VlppOS.Windows.i
+- [ ] **VlppRegex** Project
+  - [ ] VlppRegex.i
+- [ ] **VlppReflection** Project
+  - [ ] VlppReflection.i
+- [ ] **VlppParser2** Project
+  - [ ] VlppGlrParser.i
+  - [ ] VlppGlrParserCompiler.i
+- [ ] **Workflow** Project
+  - [ ] VlppWorkflowCompiler.i
+  - [ ] VlppWorkflowLibrary.i
+  - [ ] VlppWorkflowRuntime.i
+- [ ] **GacUI** Project
+  - [ ] GacUI.i
+  - [ ] DarkSkin.i
+  - [ ] DarkSkinReflection.i
+  - [ ] GacUI.UnitTest.i
+  - [ ] GacUI.UnitTest.UI.i
+  - [ ] GacUI.UnitTest.UIReflection.i
+  - [ ] GacUI.Windows.i
+  - [ ] GacUICompiler.i
+  - [ ] GacUIReflection.i
+  - [ ] Test.RemotingHelpers.i
+  - [ ] TuiSkin.i
+  - [ ] TuiSkinReflection.i
+- [ ] **FullOrg** Project
+  - [ ] FullOrg.i
 
 ## Pick the first File
 
@@ -153,4 +153,18 @@ Removing only the first `__declspec(selectany)` moved the failure to line 447221
 
 The [leading qualifier rules](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) now keep the specifier and its balanced payload inside the qualified type. Release x64 `Experiment_Cpp` returned 0 on all 594,375 original lines with both specifiers in place. The SHA-256 matched the restored input before and after parsing.
 
-## Current Progress:
+## Current Progress: Vlpp.i
+
+### Coroutines
+
+Described in [`<VlppParser2 repo>/doc/cpp/Cases_20.md`](../../doc/cpp/Cases_20.md#coroutines), case No.2. The [lexer](../../doc/cpp/Cases_Tokenizer.md#missing-standard-keywords) treats `co_yield` and `co_return` as identifiers. The grammar has no yield-expression rule.
+
+Release x64 `Experiment_Cpp` stopped at the first member access in each of these statements. Removing only `co_yield` at each stop exposed the next one.
+
+- Line 36003, column 19 (`->`) in `co_yield state->values.Get(index++)->Value();`
+- Line 39763, column 19 (`.`) in `co_yield view.array->Get(j);`
+- Line 39782, column 21 (`->`) in `co_yield snapshot->Get(i - 1);`
+
+With those three keywords removed, all 44,398 lines parsed with the other 16 `co_yield` and six `co_return` spellings still present. Removing all 19 `co_yield` and six `co_return` keywords also gave exit code 0.
+
+The original `Vlpp.i` reproduced the first failure with exit code 1. Its SHA-256 remained `1336EA5D3608EE9C32FFEF78DADFE3ACFE4C5BCCB65E107D85895DAB55072618`.
