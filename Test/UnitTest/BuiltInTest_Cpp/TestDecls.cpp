@@ -153,6 +153,55 @@ TEST_FILE
 		}
 	});
 
+	TEST_DECL_PARSER(L"Decls", L"Coroutines.txt")
+	{
+		auto file = parser.Parse_File(lines);
+		TEST_ASSERT(file->decls.Count() == 3);
+		auto body = RequireCppNode<CppClassDeclaration>(file->decls[0])->body;
+		auto member = RequireCppNode<CppVariablesDeclaration>(body->memberParts[0]->decls[0]);
+		auto decl = AssertPrefix(FunctionPart(member)->declarator, {});
+		auto id = RequireCppNode<CppOperatorIdentifier>(decl->id);
+		TEST_ASSERT(id->op == CppOperators::CoAwait);
+		AssertSource(lines, id, L"operator co_await");
+
+		auto block = [&](vint index)
+		{
+			auto part = FirstPart(RequireCppNode<CppVariablesDeclaration>(file->decls[index]));
+			return RequireCppNode<CppVarStatInit>(part->init)->stat;
+		};
+		auto simple = block(1);
+		TEST_ASSERT(simple->statements.Count() == 3);
+		auto wait = RequireCppNode<CppPrefixUnaryExpr>(RequireCppNode<CppExprStat>(simple->statements[0])->expr);
+		TEST_ASSERT(wait->op == CppOperators::CoAwait);
+		AssertSource(lines, wait->operand, L"ready");
+		auto number = RequireCppNode<CppYieldExpr>(RequireCppNode<CppExprStat>(simple->statements[1])->expr);
+		AssertSource(lines, number->argument, L"42");
+		TEST_ASSERT(!RequireCppNode<CppCoReturnStat>(simple->statements[2])->expr);
+
+		auto replay = block(2);
+		TEST_ASSERT(replay->statements.Count() == 6);
+		const wchar_t* calls[] = { L"state->values.Get(index++)->Value()", L"view.array->Get(j)", L"snapshot->Get(i - 1)" };
+		for (vint i = 0; i < 3; i++)
+		{
+			auto expr = RequireCppNode<CppExprStat>(replay->statements[i])->expr;
+			auto call = RequireCppNode<CppCallExpr>(RequireCppNode<CppYieldExpr>(expr)->argument);
+			AssertSource(lines, call, calls[i]);
+			TEST_ASSERT(RequireCppNode<CppBinaryExpr>(call->operand)->op == CppOperators::Pointer);
+		}
+		auto branch = RequireCppNode<CppIfElseStat>(replay->statements[3]);
+		TEST_ASSERT(!RequireCppNode<CppCoReturnStat>(branch->trueStat)->expr);
+		auto item = RequireCppNode<CppExprStat>(replay->statements[4])->expr;
+		auto ptr = RequireCppNode<CppPrefixUnaryExpr>(RequireCppNode<CppYieldExpr>(item)->argument);
+		TEST_ASSERT(ptr->op == CppOperators::Mul);
+		AssertSource(lines, ptr, L"*item");
+		auto last = RequireCppNode<CppExprStat>(replay->statements[5]);
+		AssertSource(lines, last, L"co_yield Pair<T, U>(*x, *y);");
+		auto pair = RequireCppNode<CppTypeOrExprToResolve>(last->expr);
+		TEST_ASSERT(pair->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppYieldExpr, CppBinaryExpr>::AssertCandidates(pair->candidates);
+		for (auto candidate : pair->candidates) AssertSource(lines, candidate, L"co_yield Pair<T, U>(*x, *y)");
+	});
+
 	TEST_DECL_PARSER(L"Members_Decls", L"Comparison.txt")
 	{
 		auto file = parser.Parse_File(lines);

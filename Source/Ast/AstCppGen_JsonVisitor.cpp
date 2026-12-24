@@ -341,7 +341,7 @@ WriteJsonVisitorCppFile
 				}
 				for (auto&& field : GetJsonFields(classSymbol, classSymbol->PropOrder()))
 				{
-					writer.WriteLine(prefix + L"\t\t\tfieldFound = fieldFound || name == L\"" + field.key + L"\";");
+					writer.WriteLine(prefix + L"\t\t\tif (name == L\"" + field.key + L"\") continue;");
 				}
 			}
 
@@ -507,19 +507,18 @@ WriteJsonVisitorCppFile
 				writer.WriteLine(prefix + L"\t\tauto name = field->name.value;");
 				writer.WriteLine(prefix + L"\t\tif (fieldNames.Contains(name)) throw vl::Exception(L\"AST JSON object contains duplicate field \\\"\" + name + L\"\\\".\");");
 				writer.WriteLine(prefix + L"\t\tfieldNames.Add(name);");
-				writer.WriteLine(prefix + L"\t\tbool fieldFound = name == L\"$ast\";");
-				bool firstClass = true;
+				writer.WriteLine(prefix + L"\t\tif (name == L\"$ast\") continue;");
+				// A long else-if chain exceeds MSVC's nesting limit on large AST groups.
 				for (auto typeName : group->SymbolOrder())
 				{
 					auto classSymbol = dynamic_cast<AstClassSymbol*>(group->Symbols()[typeName]);
 					if (!classSymbol || classSymbol->derivedClasses.Count() > 0) continue;
-					writer.WriteLine(prefix + (firstClass ? L"\t\tif" : L"\t\telse if") + L" (typeName == L\"" + classSymbol->Name() + L"\")");
+					writer.WriteLine(prefix + L"\t\tif (typeName == L\"" + classSymbol->Name() + L"\")");
 					writer.WriteLine(prefix + L"\t\t{");
 					WriteJsonReaderKnownFields(classSymbol, prefix, writer);
 					writer.WriteLine(prefix + L"\t\t}");
-					firstClass = false;
 				}
-				writer.WriteLine(prefix + L"\t\tif (!fieldFound) throw vl::Exception(L\"AST JSON object contains unknown field \\\"\" + name + L\"\\\" for type \\\"\" + typeName + L\"\\\".\");");
+				writer.WriteLine(prefix + L"\t\tthrow vl::Exception(L\"AST JSON object contains unknown field \\\"\" + name + L\"\\\" for type \\\"\" + typeName + L\"\\\".\");");
 				writer.WriteLine(prefix + L"\t}");
 				writer.WriteLine(prefix + L"}");
 				writer.WriteLine(L"");

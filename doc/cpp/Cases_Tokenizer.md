@@ -5,7 +5,6 @@
 - Missing Standard Keywords
   - Case No.1
   - Case No.2
-  - Case No.3
   - Case No.4
 - Union-of-Versions Keyword Policy
   - Case No.1
@@ -73,7 +72,7 @@ The following unconditional keywords have no token declaration:
 | First standard | Missing spellings |
 | --- | --- |
 | C++98 | `asm`, `export` |
-| C++20 | `constinit`, `co_await`, `co_return`, `co_yield` |
+| C++20 | `constinit` |
 | C++26 | `contract_assert` |
 
 `__asm` is an implementation extension and is not a substitute for standard `asm`.
@@ -93,17 +92,6 @@ struct LegacyExportedTemplate;
 constinit int initialized = 0;
 ```
 
-### Case No.3
-
-```C++
-task coroutine()
-{
-    co_await ready;
-    co_yield 42;
-    co_return;
-}
-```
-
 ### Case No.4
 
 ```C++
@@ -113,7 +101,7 @@ void check(int value)
 }
 ```
 
-**Implementation suggestion — Structural:** Add one lexer token for each missing spelling, as `Lexer.txt` already does for other reserved words. Put `asm` in `Ast/Decls.txt` and `DeclarationOthers.txt::_AsmDecl` so block scope reaches it through declaration-statement routing; put `export` in template/module routing, `constinit` in the shared declaration-specifier family, `co_await` in unary expressions and `QualifiedName.txt::_OperatorName`, `co_yield` at the assignment-expression layer, `co_return` in statements, and `contract_assert` in statements. Historical name use should reuse these same token kinds through the shared identifier rule when that does not introduce a competing modern parse; do not create edition-specific token streams.
+**Implementation suggestion — Structural:** Add one lexer token for each missing spelling, as `Lexer.txt` already does for other reserved words. Put `asm` in `Ast/Decls.txt` and `DeclarationOthers.txt::_AsmDecl` so block scope reaches it through declaration-statement routing; put `export` in template/module routing, `constinit` in the shared declaration-specifier family, and `contract_assert` in statements. Historical name use should reuse these same token kinds through the shared identifier rule when that does not introduce a competing modern parse; do not create edition-specific token streams.
 
 ## Union-of-Versions Keyword Policy
 

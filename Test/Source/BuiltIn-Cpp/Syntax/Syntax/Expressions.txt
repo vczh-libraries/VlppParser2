@@ -198,6 +198,7 @@ _AllPrefixUnaryExpr_NoCStyleCast
   ::= "+" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Plus}
   ::= "&" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = BitwiseAnd}
   ::= "*" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = Mul}
+  ::= "co_await" _PrefixUnaryExpr:operand as PrefixUnaryExpr {op = CoAwait}
   ::= !_NewExpr
   ::= !_DeleteExpr
   ::= !_SizeofExpr
@@ -299,6 +300,7 @@ _ThrowExpr
 _AssignmentExpr
   ::= !_BExpr11
   ::= !_ThrowExpr
+  ::= "co_yield" _BExpr_NoComma:argument as YieldExpr
   ::= _BExpr11:condition "?" _Expr:trueBranch ":" _BExpr_NoComma:falseBranch as IfExpr
   ::= _BExpr11:left "=" _BExpr_NoComma:right as BinaryExpr {op = Assign}
   ::= _BExpr11:left "*=" _BExpr_NoComma:right as BinaryExpr {op = MulAssign}

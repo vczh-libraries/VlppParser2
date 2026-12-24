@@ -185,6 +185,8 @@ Each additional AST group adds its own 13-file AST family. The assembler, lexer,
 | `{P}{A}_Json.h/.cpp` | Provides `json_visitor::{A}Visitor`, a `vl::glr::JsonVisitorBase`-based serializer for concrete type tags, optional ranges, tokens, enums, nested nodes, arrays, and nulls; and sibling `json_reader::{A}Visitor`, whose `ReadJson(JsonObject*)` reconstructs ASTs from the compact range-free form using generated type/field/enum dispatch. The reader accepts missing ordinary fields with deterministic defaults and throws `vl::Exception` for malformed tags, properties, kinds, enum values, or incompatible nested types. Only this optional header imports the JSON DOM declaration configured by `ParserSymbolManager::jsonIncludes`; the core AST header does not. Compile it for AST JSON import/export, or block `Json` to omit writer, reader, and schema together. |
 | `{P}{A}_Json.d.ts` | Describes the compact JSON representation in TypeScript: enum string unions, concrete `$ast` discriminants, abstract unions, nullable child objects, and arrays. Consume it in TypeScript packages that read JSON emitted by the matching C++ JSON visitor. It is not a C++ input. |
 
+The JSON reader checks each property against the concrete class selected by `$ast`, including inherited fields and raw token spellings. The generated checks use a fixed nesting depth so large AST groups compile within MSVC's block nesting limit.
+
 ## Shared parser artifacts
 
 | Generated file | Purpose and usage |

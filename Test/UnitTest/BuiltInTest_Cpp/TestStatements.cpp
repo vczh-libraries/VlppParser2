@@ -31,6 +31,28 @@ TEST_FILE
 		}
 	});
 
+	TEST_CASE(L"Coroutine operands and statement terminators")
+	{
+		auto& parser = GetCppParser();
+		auto ret = [&](const WString& input)
+		{
+			auto node = RequireCppNode<CppCoReturnStat>(parser.Parse_Stat(input));
+			AssertSource(input, node, input);
+			return node->expr;
+		};
+		TEST_ASSERT(!ret(L"co_return;"));
+		AssertName(ret(L"co_return value;"), CppQualifiedNameKinds::Context, { L"value" });
+		auto pair = RequireCppNode<CppBraceExprCommon>(ret(L"co_return {first, second};"));
+		TEST_ASSERT(pair->arguments.Count() == 2);
+		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(ret(L"co_return first, second;"))->op == CppOperators::Comma);
+		RequireCppNode<CppReturnStat>(parser.Parse_Stat(L"return value;"));
+		for (auto input : { L"co_yield;", L"co_await;", L"co_return value" })
+		{
+			CheckRecognition(parser, false, [&]() { return parser.Parse_Stat(input); });
+		}
+		CheckRecognition(parser, false, [&]() { return parser.Parse_Expr(L"co_return value"); });
+	});
+
 	TEST_CASE(L"Block semicolons are statements")
 	{
 		auto& parser = GetCppParser();

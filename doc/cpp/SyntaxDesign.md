@@ -591,7 +591,7 @@ The private `_File` entry accepts a nonempty sequence of [declarations and separ
 | `_ElaboratedClassName` | Relative or globally qualified class-key name with optional template arguments and member components. |
 | `_OtherElaboratedClassName` | The same forms except bare `class T`, which belongs to the type-parameter rule. |
 | `_DtorIdentifier` | Destructor identifier beginning with `~`. |
-| `_OperatorName` | Operator spelling after the caller consumes `operator`, including `<=>`, allocation, deallocation and literal operators. |
+| `_OperatorName` | Operator spelling after the caller consumes `operator`, including `<=>`, `co_await`, allocation, deallocation and literal operators. |
 | `_AccessName` | Member-access target, including a terminal conversion or destructor name. |
 | `_BareTemplateArgument` | Dependent template name without an applied argument list, restricted to template arguments. |
 | `_TypeConstraint` | Optionally qualified constraint ending in an ordinary name with optional arguments. |
@@ -610,7 +610,7 @@ The private `_File` entry accepts a nonempty sequence of [declarations and separ
 | --- | --- |
 | `_PrimitiveExpr` | Literals, folds, named casts, system queries, requirements and lambdas. |
 | `_BracedInitList` | Positional or designated elements, optional trailing comma and both braces. |
-| `_BExpr_NoComma` | Expression ladder through logical-or, throw, conditional, and assignment, excluding comma. |
+| `_BExpr_NoComma` | Braced list or assignment expression, including conditional, throw and yield expressions. An ungrouped comma ends the operand. |
 | `_BExpr` | Adds the comma operator to the shared assignment ladder and gates a leading braced list with `allow_brace`. |
 | `_ConstraintExpr` | Primary expressions joined by conjunction and disjunction. Parentheses reopen ordinary expressions. |
 | `_Expr_NoComma_Raw` | Comma-free expression endpoint that inherits the caller's switch values. |
@@ -636,6 +636,14 @@ The top-level postfix operand excludes a lone group. Each postfix operation acce
 
 Each precedence level reuses the tighter level and uses direct left recursion for its left-associative operators. Add an operator at the level matching its binding and associativity instead of creating a special consumer rule.
 
+#### Coroutines
+
+The [lexer](../../Test/Source/BuiltIn-Cpp/Syntax/Lexer.txt) reserves `co_await`, `co_yield` and `co_return`. [`_WordToken`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/DeclarationOthers.txt) accepts them in balanced payloads. Keeping them out of [`_NameToken`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/QualifiedName.txt) gives `co_yield *item;` one reading, a yield of a dereference.
+
+`co_await` takes a required `_PrefixUnaryExpr` operand, including casts and postfix calls. In `co_await task.ready() + 1`, the call belongs to the await and the addition surrounds it. In `co_await (T)(a)`, only `(T)(a)` has call and cast candidates. The [`PrefixUnaryExpr`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Expressions.txt) and the [`OperatorIdentifier`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/QualifiedName.txt) for `operator co_await` both record `Operators::CoAwait`.
+
+`_AssignmentExpr` builds `YieldExpr` with a required `_BExpr_NoComma` argument. It inherits `allow_GT` and accepts a braced list through the same rule. In `co_yield x = y, z` the yield owns the assignment and the surrounding expression owns the comma. In `co_yield Pair<T, U>(*x, *y)`, the comma can separate template arguments or join `co_yield Pair < T` and `U > (*x, *y)`. A `TypeOrExprToResolve` spans both complete readings. With `{*x, *y}` in place of the parentheses, only the template construction survives because a bare list cannot follow the comparison operator.
+
 ### `Types.txt`
 
 [`Types.txt`](../../Test/Source/BuiltIn-Cpp/Syntax/Syntax/Types.txt) owns base-type spelling and the boundary before declarators.
@@ -660,6 +668,8 @@ Each precedence level reuses the tighter level and uses direct left recursion fo
 | `_BlockStat` | Compound statement; exported for lambdas, function bodies, constructors, and other declaration files. |
 
 The private `_Stat` rule is a generated parser entry. Statement internals remain private because other files need blocks, not arbitrary fragments of the statement router.
+
+`_ExprStat` consumes the semicolon after a [yield or await expression](#coroutines). In `_OtherStats`, `co_return` owns its semicolon and takes the same optional full `_Expr` as `return`. The [`CoReturnStat`](../../Test/Source/BuiltIn-Cpp/Syntax/Ast/Statements.txt) node keeps `expr` null for `co_return;`, a `BraceExpr` for `co_return {a, b};` and a comma expression for `co_return a, b;`.
 
 ### `Generic.txt`
 

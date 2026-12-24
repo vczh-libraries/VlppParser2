@@ -73,6 +73,7 @@ using namespace cpp_parser;
 	F(DECL_TEMPLATE,			template)				\
 	F(STAT_ASM,					__asm)					\
 	F(STAT_RETURN,				return)					\
+	F(STAT_CO_RETURN,			co_return)				\
 	F(STAT_BREAK,				break)					\
 	F(STAT_CONTINUE,			continue)				\
 	F(STAT_GOTO,				goto)					\
@@ -92,6 +93,8 @@ using namespace cpp_parser;
 	F(STAT___LEAVE,				__leave)				\
 	F(STAT___IF_EXISTS,			__if_exists)			\
 	F(STAT___IF_NOT_EXISTS,		__if_not_exists)		\
+	F(EXPR_CO_AWAIT,			co_await)				\
+	F(EXPR_CO_YIELD,			co_yield)				\
 	F(EXPR_TRUE,				true)					\
 	F(EXPR_FALSE,				false)					\
 	F(EXPR_THIS,				this)					\
@@ -410,6 +413,9 @@ TEST_FILE
 #define CHECK_KEYWORD(NAME, KEYWORD) check(CppTokens::NAME, L#KEYWORD);
 		CPP_KEYWORD_TOKENS(CHECK_KEYWORD)
 #undef CHECK_KEYWORD
+		check(CppTokens::ID, L"co_await_ready");
+		check(CppTokens::ID, L"co_yield_value");
+		check(CppTokens::ID, L"co_return_code");
 		check(CppTokens::ID, L"requires_more");
 		check(CppTokens::ID, L"\\u0061");
 		check(CppTokens::ID, L"prefix\\u0061_2");

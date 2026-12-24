@@ -20,7 +20,7 @@ For grammar maintenance, begin with [C++ Syntax Implementation Philosophy](Philo
 ## Phase-7 syntax and AST gaps
 
 - [C++17 and Earlier](Cases_17.md) covers missing C++17-or-earlier syntax, including formerly valid standard features retained for indexing historical code.
-- [C++20](Cases_20.md) separates remaining module, coroutine and declaration gaps from implemented concepts, requirements and lambda constraints.
+- [C++20](Cases_20.md) tracks the remaining module, declaration and range-for gaps. [Coroutine expressions and statements](SyntaxDesign.md#coroutines) are covered in the syntax guide.
 - [C++23](Cases_23.md) covers C++23 additions and AST-fidelity gaps such as explicit object parameters and multidimensional subscripts.
 - [C++26](Cases_26.md) uses N5046 as a fixed baseline for reflection, contracts, pack indexing, structured-binding extensions and expansion statements.
 

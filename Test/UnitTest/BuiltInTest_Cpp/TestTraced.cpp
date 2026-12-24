@@ -932,6 +932,61 @@ TEST_FILE
 		traceFile(L"ReturnConstrainedDefault", L"auto operator=(T) -> S& requires C<T> = default;");
 	});
 
+	TEST_CASE(L"Coroutine operand boundaries")
+	{
+		traceFile(L"YieldMemberControl", L"task f() { return state->values.Get(index++)->Value(); }");
+		traceFile(L"YieldMember", L"task f() { co_yield state->values.Get(index++)->Value(); }");
+		traceFile(L"CoReturnControl", L"task f() { return {first, second}; }");
+		traceFile(L"CoReturnList", L"task f() { co_return {first, second}; }");
+		traceFile(L"AwaitOperator", L"struct Awaitable { int operator co_await(); };");
+
+		WString code = L"co_yield x = co_await task.ready() + 1, tail";
+		auto comma = RequireCppNode<CppBinaryExpr>(traceExpr(L"YieldAssign", code));
+		TEST_ASSERT(comma->op == CppOperators::Comma);
+		AssertSource(code, comma->right, L"tail");
+		auto yield = RequireCppNode<CppYieldExpr>(comma->left);
+		AssertSource(code, yield, L"co_yield x = co_await task.ready() + 1");
+		auto assign = RequireCppNode<CppBinaryExpr>(yield->argument);
+		TEST_ASSERT(assign->op == CppOperators::Assign);
+		auto sum = RequireCppNode<CppBinaryExpr>(assign->right);
+		TEST_ASSERT(sum->op == CppOperators::Plus);
+		auto wait = RequireCppNode<CppPrefixUnaryExpr>(sum->left);
+		TEST_ASSERT(wait->op == CppOperators::CoAwait);
+		AssertSource(code, RequireCppNode<CppCallExpr>(wait->operand), L"task.ready()");
+
+		auto list = RequireCppNode<CppYieldExpr>(traceExpr(L"YieldList", L"co_yield {first, second}"));
+		TEST_ASSERT(RequireCppNode<CppBraceExprCommon>(list->argument)->arguments.Count() == 2);
+		auto prefix = RequireCppNode<CppPrefixUnaryExpr>(traceExpr(L"AwaitCallOrCast", L"co_await (T)(a)"));
+		TEST_ASSERT(prefix->op == CppOperators::CoAwait);
+		auto choice = RequireCppNode<CppTypeOrExprToResolve>(prefix->operand);
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppCallExpr, CppCastExpr>::AssertCandidates(choice->candidates);
+		for (auto candidate : choice->candidates) AssertSource(L"co_await (T)(a)", candidate, L"(T)(a)");
+	});
+
+	TEST_CASE(L"Preserve both readings of the comma in a yielded template call")
+	{
+		auto control = RequireCppNode<CppYieldExpr>(traceExpr(L"YieldPairBraces", L"co_yield Pair<T, U>{*x, *y}"));
+		TEST_ASSERT(RequireCppNode<CppCallExpr>(control->argument)->kind == CppCallKinds::Brace);
+		WString code = L"co_yield Pair<T, U>(*x, *y)";
+		auto choice = RequireCppNode<CppTypeOrExprToResolve>(traceExpr(L"YieldPair", code));
+		TEST_ASSERT(choice->candidates.Count() == 2);
+		AssertAmbiguousBranches<CppYieldExpr, CppBinaryExpr>::AssertCandidates(choice->candidates);
+		for (auto candidate : choice->candidates) AssertSource(code, candidate, code);
+		auto yield = From(choice->candidates).FindType<CppYieldExpr>().First();
+		auto call = RequireCppNode<CppCallExpr>(yield->argument);
+		TEST_ASSERT(call->arguments.Count() == 2);
+		auto name = AssertName(call->operand, CppQualifiedNameKinds::Context, { L"Pair" });
+		TEST_ASSERT(RequireArgumentList(name->arguments).Count() == 2);
+		auto comma = From(choice->candidates).FindType<CppBinaryExpr>().First();
+		TEST_ASSERT(comma->op == CppOperators::Comma);
+		auto less = RequireCppNode<CppBinaryExpr>(RequireCppNode<CppYieldExpr>(comma->left)->argument);
+		TEST_ASSERT(less->op == CppOperators::LT);
+		AssertSource(code, less, L"Pair<T");
+		TEST_ASSERT(RequireCppNode<CppBinaryExpr>(comma->right)->op == CppOperators::GT);
+		AssertSource(code, comma->right, L"U>(*x, *y)");
+	});
+
 	TEST_CASE(L"Commas in brace lists")
 	{
 		traceExpr(L"PointPlain", L"Point{1, 2}");

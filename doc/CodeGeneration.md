@@ -174,6 +174,8 @@ The same `_Json.h/.cpp` pair also emits a sibling `json_reader::{AstGroup}Visito
 
 An `@escaping` token contributes both `field` and `fieldRaw` to the writer, reader and TypeScript interface. The compact representation stores two independent strings. Reading an older object without `fieldRaw` leaves its spelling empty. The reader never tries to reconstruct a spelling from the processed text.
 
+[`WriteJsonReaderCppBody`](../Source/Ast/AstCppGen_JsonVisitor.cpp) emits an independent check for each concrete class in `ValidateFields`. This keeps the nesting depth constant as the AST grows. After checking for duplicates, the reader advances to the next property on `$ast` or a field declared by the selected class or its ancestors. Any other name reaches the unknown-field exception.
+
 Missing ordinary fields are accepted: tokens stay empty, objects stay null, arrays stay empty, and enums are initialized to their first declared item (or remain `UNDEFINED_ENUM_ITEM_VALUE` when the enum is empty). Malformed type tags, unknown or duplicate properties, wrong JSON kinds, unknown enum items, and incompatible nested types throw `vl::Exception`. Reader input deliberately excludes range-enabled output and output written with `printAstType = false`; source ranges and token metadata keep their normal constructed defaults.
 
 Only the optional `_Json.h` utility imports the generated JSON DOM declarations needed by the reader. The core AST header remains independent of this dependency, and blocking `Json` removes the writer, reader, and TypeScript schema together.

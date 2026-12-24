@@ -456,6 +456,7 @@ export abs((sin(x) + cos(y))) * R"tag(value)tag"
 				LR"({"$ast":"Unknown"})",
 				LR"({"$ast":"Expr"})",
 				LR"({"$ast":"NumExpr","unknown":1})",
+				LR"({"$ast":"NumExpr","value":"1","name":"x"})",
 				LR"({"$ast":"NumExpr","value":"1","value":"2"})",
 				LR"({"$ast":"NumExpr","value":1})",
 				LR"({"$ast":"Unary","op":1})",

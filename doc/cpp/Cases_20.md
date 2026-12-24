@@ -15,14 +15,6 @@
 - Lambda Constraints [Implemented]
   - Case No.1
   - Case No.2
-- Coroutines
-  - Case No.1
-  - Case No.2
-  - Case No.3
-  - Case No.4
-  - Case No.5
-  - Case No.6
-  - Case No.7
 - Array-Bound Deduction in New Expressions [Implemented]
   - Case No.1
 - Range-For Init-Statements
@@ -43,7 +35,7 @@
 
 This file contains phase-7 syntax and AST gaps introduced by C++20. It assumes the input has already passed through a C++ scanner and preprocessor; missing keyword tokens, header-name recognition, and preprocessing are recorded in [Tokenizer and Preprocessor Gaps](Cases_Tokenizer.md).
 
-Modules, coroutines, `constinit`, range-for initializers and parts of `using enum` remain open. [Concepts and requires-expressions](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/Concepts.txt) cover constrained placeholders, abbreviated parameters and all four requirement kinds. Entries marked **[Implemented]** serve as controls. An **AST fidelity gap** means the tokens parse but the tree still needs classification.
+Modules, `constinit`, range-for initializers and parts of `using enum` remain open. [Concepts and requires-expressions](../../Test/Source/BuiltIn-Cpp/Input/Declarations/Generic_Decls/Concepts.txt) cover constrained placeholders, abbreviated parameters and all four requirement kinds. Entries marked **[Implemented]** serve as controls. An **AST fidelity gap** means the tokens parse but the tree still needs classification.
 
 Implementation categories used below:
 
@@ -158,57 +150,6 @@ auto noFunctionParameters = []<typename T> requires Any<T>
 ```
 
 In Case No.1 the parameter list separates the two constraints. In Case No.2 the grammar also accepts the lone clause as a parameterless function tail. Both `LambdaExpr` candidates survive inside [`TypeOrExprToResolve`](Ambiguity.md#typeorexpr). The template-head reading is available even without `()`.
-
-## Coroutines
-
-There are no await-expression, yield-expression, coroutine-return-statement, or `operator co_await` productions. The operand categories and braced alternatives should remain distinct in the AST.
-
-### Case No.1
-
-```C++
-co_await task
-```
-
-### Case No.2
-
-```C++
-co_yield value
-```
-
-### Case No.3
-
-```C++
-co_yield {first, second}
-```
-
-### Case No.4
-
-```C++
-co_return;
-```
-
-### Case No.5
-
-```C++
-co_return value;
-```
-
-### Case No.6
-
-```C++
-co_return {first, second};
-```
-
-### Case No.7
-
-```C++
-struct Awaitable
-{
-    int operator co_await();
-};
-```
-
-**Implementation suggestion — Additive:** Add await/yield nodes in `Syntax/Ast/Expressions.txt`, a coroutine-return node in `Syntax/Ast/Statements.txt`, and `CoAwait` in `Syntax/Ast/QualifiedName.txt::Operators`. Own their grammar respectively in `Syntax/Syntax/Expressions.txt` at the unary/assignment-expression families, `Statements.txt` at the jump-statement family, and `QualifiedName.txt::_OperatorName`.
 
 ## Array-Bound Deduction in New Expressions
 

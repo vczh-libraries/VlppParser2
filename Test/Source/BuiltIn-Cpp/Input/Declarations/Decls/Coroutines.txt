@@ -1,0 +1,22 @@
+struct Awaitable
+{
+    int operator co_await();
+};
+
+task coroutine()
+{
+    co_await ready;
+    co_yield 42;
+    co_return;
+}
+
+[[probe(co_await, co_yield, co_return)]]
+task replay()
+{
+    co_yield state->values.Get(index++)->Value();
+    co_yield view.array->Get(j);
+    co_yield snapshot->Get(i - 1);
+    if (!item) co_return;
+    co_yield *item;
+    co_yield Pair<T, U>(*x, *y);
+}

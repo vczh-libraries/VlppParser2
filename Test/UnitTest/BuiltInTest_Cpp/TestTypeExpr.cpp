@@ -76,6 +76,24 @@ TEST_FILE
 		}
 	});
 
+	TEST_CASE(L"Recognition cost of a yield at the start of a function body")
+	{
+		auto& parser = GetCppParser();
+		for (WString keyword : { L"return", L"throw", L"co_yield" })
+		{
+			auto statement = keyword + L" state->values.Get(index++)->Value(); ";
+			for (vint count : { 1, 8, 16 })
+			{
+				WString body;
+				for (vint i = 0; i < count; i++) body += statement;
+				auto label = keyword + L" x " + itow(count);
+				TEST_ASSERT(parser.MeasureRecognition(ParserStates::_File, L"task f() { " + body + L"}", label));
+				// The first semicolon rules out a braced initializer after the declarator.
+				TEST_ASSERT(parser.MeasureRecognition(ParserStates::_File, L"task f() { ; " + body + L"}", label + L" after ;"));
+			}
+		}
+	});
+
 	TEST_CASE(L"Recognition cost of declaration semicolons")
 	{
 		auto& parser = GetCppParser();
