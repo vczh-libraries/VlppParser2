@@ -14,37 +14,47 @@
 
 ## Goal of the Feature
 
-- Different rules and clauses could producr the same AST class, I expect the generated `ToString` to deal with such ambiguity automatically.
-  - Some rule could be designed to pick the best option from ambiguous candidates, but it should be intuitive.
-  - When it can't, an error should be generated during generating the `ToString` C++ algorithm unless users provide their implementation.
-  - Implementation could be in DSL, that's how to help users express some complexity that can't simply inffered from syntax and AST.
-  - Implementation could be in C++, we should generate code that directly call them instead of implementing any kind of runtime binding.
-  - Report a runtime error if no input can produce the target. The [compiler-built spellings](Workflow.md#printing-compiler-built-trees) below have a separate contract for inspection output.
-- We will keep the DSL only serving `ToString`:
-  - Support formatting.
-  - Generated visitors always send node and token markers to `vl::glr::ParsingWriter`. The writer updates ranges by default. Plain `TextWriter` overloads delegate with updates disabled.
-  - Reserve the ability to implement another switch feature but not in this plan yet: mark which AST should regenerate, formmatting only applies here, the rest will be copied from a user provided code and keep them exactly unchanged. This would help implementing editor features.
-- Adding new features to ParserGen syntax is acceptable.
-- It should be able to replace formatting and printers for current JSON/XML/Workflow/InstanceQuery implementation accurately, that is the output string should not change, considering allowing formatting for Workflow.
-  - The printer visitor is able to optionally produce simplified code, e.g., reducing unnecessary paranthesis, such inaccuratecy to existing implementation is expected.
-  - The existing printer visitor might miss something, due to syntax involving while forget to fix the print visitor, such fixing is reasonable.
-- [Insert a discarded separator](Algorithm.md#automatic-separation) only where the target lexer needs it. A later insertion can change an earlier match. Verify the repaired output before committing text or ranges.
-- ParserGen generates a C++ visitor. Public string-returning functions collect its output through the plain writer overload.
+- Generate a C++ visitor that chooses syntax from an AST and supports formatting. Resolve choices from the grammar and fields whenever possible. If a decision still belongs to the author, report it during generation and accept a DSL policy or a typed C++ override.
+- The [tokenization check](Algorithm.md#automatic-separation) can only add discarded separators to the chosen output. If separation fails, emit the original plan unchanged. Never reconsider a clause, change a field or rerun user code.
+- Send node and token markers to `vl::glr::ParsingWriter`. It updates ranges by default. Plain `TextWriter` overloads delegate with updates disabled. String-returning functions collect their output through the plain overload.
+
+## Acceptance
+
+The first version targets **ParserGen itself, JSON, XML, InstanceQuery and Workflow**. Start from a tree and produce the simplest input that expresses it under the requested rule and formatting. Preserve the existing printers' output where appropriate, correcting stale spellings and removing redundant grouping. In particular, derive the parentheses of binary expressions from the grammar.
+
+| Target | Examples to cover |
+| --- | --- |
+| ParserGen | Cover [all three definition printers](Specification.md#print-parsergens-own-definitions) together. Test `TypeAstToCode` for `Ast.txt`, `SyntaxAstToCode` for `Syntax.txt` including printer annotations, and `PrinterAstToCode` for `Printer.txt` including its own printer definition. |
+| JSON | Exercise scalar and container entries, escaping, empty lists and nested layout settings. |
+| XML | Exercise short and long elements, local closing-name redirection and adjacent text. |
+| InstanceQuery | Distinguish the wildcard from intersection. Check cascades and set-operation grouping with and without forced parentheses. |
+| Workflow | Exercise all public entries, operator precedence and associativity, types, declaration lists and expansions. |
+
+Use ordinary parser-shaped trees. Each node has one occurrence. Assume no cycles or shared subtrees, including in expansions. Neither escaping nor printing needs a graph check. Reject printer generation if **any** input AST definition declares an `@ambiguous class`. None of the five targets needs `ToResolve`. ParserGen can still print an AST definition *describing* such a class. The definition parser's own node types determine eligibility.
+
+Enumerate many inputs for each entry and exercise the generated printer with the real parser. Fix the formatting options for each test. Hardcode the expected strings in the unit tests, including predictable simplifications.
+
+| Input | Expected output | Assertion |
+| --- | --- | --- |
+| `a - (b - c)` | `a - (b - c)` | `input == print(parse(input))` |
+| `(((a) + b)) * c` | `(a + b) * c` | `simplified == print(parse(input))` |
+| `(a - b) - c` | `a - b - c` | `simplified == print(parse(input))` |
+
+These examples turn optional wrapping off. Also reparse ordinary output and compare the [effective tree](Algorithm.md#what-counts-as-a-solution) so an unambiguous but different interpretation fails the test. Vary nesting, operator pairs, optional parts, list lengths and surrounding syntax. Minimize each failure, keep it as a regression and fix the grammar, policy or selection algorithm. Coverage of these five printers is the goal. We do not require a proof for every GLR grammar.
+
+Report impossible **structure** at print time, for example a bare `return` in a `try` slot that requires a block. For stored text outside the source grammar, test the expected spelling and ranges directly. [Workflow literals and synthetic names](Workflow.md#printing-compiler-built-trees) such as `-7`, `2` in a floating node and `<prop>Name` need no special declaration or provenance test. Likewise `XmlPrint(Text("a b"))` writes `a b` even though [`XText`](../../../Source/Xml/Syntax/Syntax.txt#L5) accepts one token. Neither case promises a source round trip.
 
 ## Known Issue
 
-- **Compiler-built Workflow spellings**. Let the [generated printer](Generation.md#printing-a-stored-spelling) keep the original text of a selected field even when the lexer reads it differently. The same mechanism covers numeric literals and synthetic identifiers. The declaration and the way to recognize compiler-generated occurrences remain open.
-  - Accept `WfFloatingExpression("2")` from GacUI, `WfFloatingExpression("0")` from `CreateDefaultValue` and `WfIntegerExpression("-7")` from RPC `CreateInt`. Keep the [existing producers](Facts.md#compiler-generated-spellings). A producer need not add a decimal point or split off a unary operator.
-  - [Print the stored spelling](Workflow.md#printing-compiler-built-trees) as one field. Preserve its range and check the boundaries with surrounding tokens. A reparse can yield a different literal class, a unary expression, or no source tree for a synthetic name.
-  - Expansion can introduce `<prop>Name` and `<state>stateMachineObject`. Disabling expansion still leaves names built directly into the input tree.
-  - Before `Rebuild`, `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_GenerateRpc.cpp` creates `Value<Cached>` and `Value<Available>` for a cached property `Value`.
-  - GacUI builds `<this>` and `<…>Initialize` in `<GacUI repo>/Source/Compiler/WorkflowCodegen/GuiInstanceLoader_WorkflowModule.cpp`. Even a module name can be synthetic. `<GacUI repo>/Source/Compiler/GuiInstanceLoader_PredefinedTypeResolvers.cpp` prefixes class names with `<constructor>`.
-  - Keep the exception local to the selected occurrence. Angle brackets alone cannot identify an internal name. Ordinary user tokens, missing operands and invalid statement shapes still require their usual checks.
-- Still need to design how to print AST with `ToResolve` node appeared.
-- **Missing fragment entries**. A `format` override runs inside a print session started by an entry rule. It can join [adjacent XML text](Examples.md#adjacent-xml-text) in `format Element.subNodes;`. A protected helper alone cannot start a session with the right grammar context, supply the writer and formatting, and finish the lexer and pending ranges at EOF.
-  - **Standalone XML text**. `XmlPrint(Text("a b"))` emits two `NAME` tokens. Empty or whitespace-only text emits none. [`XText`](../../../Source/Xml/Syntax/Syntax.txt#L5) consumes exactly one token. There is no enclosing element to collect and decode a run of children.
-  - **XML content**. `XmlPrintContent(element)` must print just the children, including an empty list, with no tags, attributes or range for the element. The ordinary element entry owns all of those.
-  - **Standalone Workflow declarations**. [`WfPrint(Ptr<WfDeclaration>, ...)`](Workflow.md#printing-declaration-lists) needs a member list at the caller's indentation. One input can expand to several siblings or remain a raw final state machine. A scalar entry cannot consume the siblings, and printing a class would add a header, braces and an owner range.
+Two public APIs still need a way to start and finish a print session for a list. A `format` override only operates inside an existing session.
+
+- **XML content.** `XmlPrintContent(element)` must print just the children, including an empty list, with no tags, attributes or range for the element.
+- **Standalone Workflow declarations.** [`WfPrint(Ptr<WfDeclaration>, ...)`](Workflow.md#printing-declaration-lists) needs a member list at the caller's indentation. One declaration can expand to several siblings or remain a raw final state machine. A scalar entry cannot consume the siblings, and printing a class would add a header, braces and an owner range.
+
+## Future Versions
+
+- **Preserved ambiguity (`ToResolve`).** The first version temporarily rejects AST definitions with `@ambiguous class`. Revisit whether to ask the application to supply a policy or to generate a [shared spelling for all candidates](Algorithm.md#printing-a-preserved-ambiguity). Keep the [crossing range example](Facts.md#crossing-ranges-in-ambiguity-candidates) for the writer design.
+- **Selective regeneration for editors.** Let the caller mark the subtrees to regenerate. Format those subtrees and copy untouched source slices verbatim, preserving comments and whitespace. Leave a decision point before [emitting each node](Generation.md#output-and-positions).
 
 ## Spec
 
@@ -59,13 +69,13 @@
 5. [Generating a printer from syntax](Generation.md), including [clause selection](Generation.md#choosing-an-output), [parentheses](Generation.md#parentheses), [custom printing](Generation.md#custom-printing) and [output positions](Generation.md#output-and-positions)
 6. [Global defaults](Specification.md#share-defaults-across-entries), [lexical formatting](Generation.md#lexical-formatting), [rule-local patterns](Specification.md#restrict-a-pattern-to-one-rule-invocation), [syntax overrides](Generation.md#local-overrides), [explicit output tokens](Generation.md#explicit-output-tokens) and [printer-only separators](Generation.md#printer-only-separators), plus [operator spacing and grouping](Specification.md#space-operators-and-request-parentheses)
 7. [Complete Workflow printer](Workflow.md) with [spacing rules](Workflow.md#spacing), [constructor separators](Workflow.md#constructor-separators), [all five syntax files](Workflow.md#types), [the application predicate](Workflow.md#what-still-needs-the-application) and [annotation counts](Workflow.md#size)
-8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [preserved ambiguities](Algorithm.md#printing-a-preserved-ambiguity), [optional punctuation](Algorithm.md#the-optional-colon), [local printing preferences](Algorithm.md#applying-printer-preferences) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
+8. [Choosing syntax from an AST](Algorithm.md), including the [round-trip contract](Algorithm.md#what-counts-as-a-solution), [optional punctuation](Algorithm.md#the-optional-colon), [local printing preferences](Algorithm.md#applying-printer-preferences) and [cases that need the author](Algorithm.md#where-the-author-must-decide)
 9. [Checking a child in context](Algorithm.md#checking-a-child-in-context), [deriving precedence](Algorithm.md#deriving-precedence-from-operand-rules), [dangling `else` with `+[]`](Algorithm.md#dangling-else-with-a-preferred-optional) and [grouping by operand rule](Algorithm.md#grouping-by-operand-rule)
 10. [Diagnosing printer choices](Diagnostics.md), including [generation diagnostics](Diagnostics.md#what-the-author-sees), [runtime errors for unrepresentable trees](Diagnostics.md#runtime-errors-for-unrepresentable-trees), [finding a witness](Diagnostics.md#finding-a-witness) and [reporting each decision once](Diagnostics.md#reporting-each-decision-once)
 11. [Desugaring](Generation.md#desugaring), [selecting syntax after replacement](Algorithm.md#selecting-after-desugaring), [the generated printer visitor](Generation.md#the-generated-printer-visitor) and [overriding one JSON repetition](Examples.md#a-layout-decision-that-requires-c)
 12. [Splicing an expansion into its parent](Algorithm.md#splicing-an-array-into-its-parent), [checking array destinations](Diagnostics.md#checking-array-replacements), [placing a distinct final item](Algorithm.md#a-list-with-a-distinct-final-item) and [an implicit constructor after a state machine](Workflow.md#an-implicit-constructor-after-a-state-machine)
 13. [Automatic separation](Algorithm.md#automatic-separation), [separation checks](Algorithm.md#checking-automatic-separation), [buffering and marker replay](Generation.md#automatic-separation), [specifying the separator](Specification.md#choose-a-discarded-separator) and [adjacent XML text](Examples.md#adjacent-xml-text)
-14. [Checking a common spelling for `ToResolve`](Algorithm.md#checking-a-common-spelling) and [recording ranges in shared text](Generation.md#markers-for-shared-text)
+14. [Errors in printer definitions](Specification.md#errors-in-printer-definitions) and [binding source rules through switch specialization](Specification.md#bind-rules-before-switch-specialization)
 15. [InstanceQuery cascade grouping](Examples.md#cascade-grouping), [compiler-built Workflow trees](Workflow.md#printing-compiler-built-trees) and [Workflow membership and grouping](Algorithm.md#membership-operands-in-workflow)
 16. [Printing a stored spelling](Generation.md#printing-a-stored-spelling), [signed literals and synthetic identifiers](Workflow.md#printing-compiler-built-trees) and [the limits of round-trip checking](Specification.md#print-compiler-built-spellings)
 
@@ -77,5 +87,5 @@
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
 - [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)
 - [Workflow expansion fields](Facts.md#workflow-expansion-fields), [implicit constructors](Facts.md#implicit-constructors), [compiler-generated spellings](Facts.md#compiler-generated-spellings) and [RPC wrapper output](Facts.md#compiler-generated-statements)
-- [Crossing ranges in ambiguity candidates](Facts.md#crossing-ranges-in-ambiguity-candidates)
+- [Why preserved ambiguity needs crossing ranges](Facts.md#crossing-ranges-in-ambiguity-candidates) (outside the first version)
 - [Workflow AST construction inventory in Workflow and GacUI](Facts.md#workflow-ast-construction-inventory)

@@ -128,7 +128,7 @@ The [two `JsonPrint` overloads](Specification.md#provide-both-public-writer-over
 
 ## XML
 
-These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together reach every concrete `XmlNode` class accepted by `XmlPrint`. The attribute rule is reached through both elements and processing instructions. The [fragment cases](README.md#known-issue) still need separate entries.
+These three [rules](../../../Source/Xml/Syntax/Syntax.txt) together reach every concrete `XmlNode` class accepted by `XmlPrint`, including standalone text. The attribute rule is reached through both elements and processing instructions. [`XmlPrintContent`](README.md#known-issue) still needs a way to print just the children.
 
 ```text
 @public printer XDocument, XInstruction, XSubNode;
@@ -137,7 +137,7 @@ format Element.subNodes;
 
 printer XElement
 {
-    Element.closingName <- Element.name;
+    local Element.closingName <- Element.name;
 }
 ```
 
@@ -154,7 +154,7 @@ XAttribute
     ;
 ```
 
-The arrow in `Printer.txt` tells the printer to read `name` wherever the grammar requests `closingName`. It leaves the AST untouched. A stale or missing `closingName` no longer distinguishes the branches. For an empty element, `@prefer` selects `<p/>` over `<p></p>`. With children, only the long form can consume them. The parser still accepts both spellings of an empty element.
+The `local` arrow in the common block of `XElement` makes its direct `NAME:closingName` capture read this element's `name`. It leaves the field value untouched. The setting ends at the rule boundary. A nested `XElement` runs its own common block and uses its own opening name. A stale or missing `closingName` no longer distinguishes the branches. For an empty element, `@prefer` selects `<p/>` over `<p></p>`. With children, only the long form can consume them. The parser still accepts both spellings of an empty element.
 
 | Operation | Text |
 | --- | --- |
@@ -165,11 +165,13 @@ The arrow in `Printer.txt` tells the printer to read `name` wherever the grammar
 
 Both `XmlPrint` and `XmlPrintContent` accept a [`ParsingWriter&` or a `TextWriter&`](Specification.md#provide-both-public-writer-overloads). The plain overload wraps the output with `ParsingWriter(output, false)` once. `XmlToString` uses that path. The `ParsingWriter&` overload updates the raw spellings on the original nodes. After printing this example, the attribute's raw value is `"1"`.
 
-For a complete element, `XmlPrint` uses the common `Write` entry. `XmlPrintContent` needs to prepare the entire element once and run the same child-list override without the enclosing tags or element range. For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
+For a complete element, `XmlPrint` uses the common `Write` entry. The target behavior for `XmlPrintContent` is to prepare the entire element once and run the same child-list override without the enclosing tags or element range. How to start this list session remains [open](README.md#known-issue). For `a &amp; <b/> c` the child element starts at index 8 on a fresh writer. No layout operation runs between text and child elements. A processing instruction such as `<?p x='1' y='2'?>` prints as `<?p x="1" y="2"?>`.
 
 ### Adjacent XML text
 
-`FormatElementSubNodes` submits each maximal run of `XmlText` children as one [prepared fragment](Generation.md#preparing-the-ast). Concatenate their `contentRaw.value` strings without adding characters. Keep the markers of each original child and both of its token fields at the corresponding offsets. A non-text child ends the run and prints through `XSubNode`. A standalone `XmlText` has no enclosing `Element.subNodes` occurrence to trigger this override. Its spelling may contain zero or several retained tokens.
+For standalone `XmlText`, the ordinary `XSubNode` entry reaches `XText`. Its four clauses all print `contentRaw.value` once. The printer [merges these clauses](Generation.md#choosing-an-output) and retains `NAME`, `EQUAL`, `ATTVALUE` and `TEXT` as acceptable kinds. `XmlPrint(Text("a b"))` writes `a b` even though the lexer sees two names. The [separator check](Generation.md#automatic-separation) cannot change the inside of a field. On a fresh writer the node and both token fields cover indices 0–2. `Text(" ")` writes one space and `Text("")` writes nothing and receives no new range.
+
+Inside an element, `FormatElementSubNodes` submits each maximal run of `XmlText` children as one [prepared fragment](Generation.md#preparing-the-ast). Concatenate their `contentRaw.value` strings without adding characters. Keep the markers of each original child and both of its token fields at the corresponding offsets. A non-text child ends the run and prints through `XSubNode`.
 
 | Children of `p` | `XmlPrint` | `XmlPrintContent` | Children after parsing the element |
 | --- | --- | --- | --- |

@@ -86,22 +86,24 @@ The two range delimiters use `beginBoundary` and `endBoundary` independently. Th
 
 ### Printing compiler-built trees
 
-Workflow and GacUI can construct an AST directly. A token field then contains the spelling the producer wants to see, even when the Workflow lexer would split it or classify it differently. Let the [generated printer](Generation.md#printing-a-stored-spelling) handle the following cases without changing the producers or requiring a handwritten visitor for each literal. The examples use shorthand for the existing nodes.
+Workflow and GacUI can construct an AST directly. A token field then contains the spelling the producer wants to see, even when the Workflow lexer would split it or classify it differently. The [generated printer](Generation.md#printing-a-stored-spelling) writes every captured spelling intact. It needs no declaration or predicate to identify compiler-generated occurrences. The examples use shorthand for the existing nodes.
 
 | Stored field | Output in context | What happens on reparse |
 | --- | --- | --- |
 | `WfFloatingExpression("2")` in GacUI's `Percentage` assignment | `2 of (::system::Double)` | `2` becomes an integer node. The annotation still supplies `Double`. |
 | `WfFloatingExpression("0")` from `CreateDefaultValue` | `0 of (::system::Single)` | The same rule applies to the default value. |
 | `WfIntegerExpression("-7")` from RPC `CreateInt` | `return -7;` | The parser builds unary minus over `7`. |
-| `WfIntegerExpression("-7")` under an `Int8` annotation | `(-7) of (::system::Int8)` | The type applies to the signed value. |
-| `WfFloatingExpression("-2")` as the element of a membership test | `(-2) in xs` | Grouping keeps the minus on the element. |
+| `WfIntegerExpression("-7")` under an `Int8` annotation | `-7 of (::system::Int8)` | The parser applies the annotation to `7` before negating it. |
+| `WfFloatingExpression("-2")` as the element of a membership test | `-2 in xs` | The parser can read the minus as applying to the whole test. |
 | A synthetic `NAME` such as `<prop>Name` | `<prop>Name` | The spelling can be useful in a diagnostic even when it cannot be parsed as a name. |
 
-The stored text belongs to one field. When grouping a signed literal, use the binding of the corresponding prefix expression in `_Exp0`. The operand of `of` and the element of `in` require `_ExpPrimitive`, so group the complete spelling in those slots. A return accepts `_Expression` directly. Keep the sign inside the token range and any surrounding parentheses inside the node range. There is no additional `WfUnaryExpression` to visit or record. A real unary node still follows its own clause and `wrap class` policy.
+The examples turn optional wrapping off. An integer or floating-point node fits `_ExpPrimitive` directly. A leading minus inside the field stays inside its token range. There is no additional `WfUnaryExpression` to visit or record. For a real unary node the grammar uses `_Exp0`. The operand of `of` and the element of `in` require `_ExpPrimitive`, so those slots group an actual unary node even with `fullParentheses = false`.
 
-These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. Check the output and ranges of the original objects with both writer overloads. For numeric examples, compare the intended binding and value where the text is valid source. An unannotated `2` alone cannot promise a floating-point type. Keep the [ordinary round-trip check](Algorithm.md#what-counts-as-a-solution) for source trees.
+These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. In `return -7;`, the lexical rule for `return` supplies the space. The lexer reads the integer field as two tokens. Inserting discarded separators cannot turn them into one integer, so [automatic separation](Generation.md#automatic-separation) leaves the entire plan unchanged. The field still covers indices 7–8. No layout rule inserts a space inside the sign and digits. Likewise, the binary operator rules cannot split `<prop>Name`.
 
-Workflow now checks a direct negative literal against its expected signed or floating-point type. Both `(-7) of Int8` and `-7 of Int8` evaluate to the same `Int8` value. The difference matters at the lower bound. `(-128) of Int8` succeeds, but `-128 of Int8` parses as `-(128 of Int8)` and `128` is out of range for `Int8`. Keep the pair even with `fullParentheses = false`. The [analyzer tests](Facts.md#compiler-generated-spellings) cover the parsed unary expression. Apply the same grouping when the sign is part of a stored field.
+Check the output and ranges of the original objects with both writer overloads. For numeric examples, compare the intended binding and value where the text is valid source. An unannotated `2` alone cannot promise a floating-point type. Keep the [ordinary round-trip check](Algorithm.md#what-counts-as-a-solution) for source trees.
+
+Workflow checks a direct negative literal against its expected signed or floating-point type. Both `(-7) of Int8` and `-7 of Int8` evaluate to the same `Int8` value. The difference matters at the lower bound. `(-128) of Int8` succeeds, but `-128 of Int8` parses as `-(128 of Int8)` and `128` is out of range for `Int8`. The [analyzer tests](Facts.md#compiler-generated-spellings) cover the parsed unary expression. A stored `"-128"` alone carries no such grouping information. Printing it preserves the spelling and can yield code that fails analysis.
 
 ### RPC wrapper output
 
@@ -112,7 +114,7 @@ The [RPC generators](Facts.md#compiler-generated-statements) now supply ordinary
 | A local variable named `jsonObject` | Print the declaration and all references as `NAME`. Keep `object` in type positions and preserve JSON keys. |
 | An `if` branch, switch case, default or protected `try` body in a `_Block` slot | Print the existing `WfBlockStatement` and record its range. Preserve a direct `else if`. |
 
-Print both wrapper trees before `Rebuild` and after analysis. The printer should reject a bare statement in a required block slot even when stored spellings are enabled. A wrapper can still contain signed type IDs or synthetic names. Check those fields separately and verify that the [emitter](#wfprint-overloads) retains input positions with both debugger maps.
+Print both wrapper trees before `Rebuild` and after analysis. A bare `return` in a `try` slot requiring a block causes a structural error before tokenization. A wrapper can still contain signed type IDs or synthetic names. Check those fields separately and verify that the [emitter](#wfprint-overloads) retains input positions with both debugger maps.
 
 ## Spacing
 

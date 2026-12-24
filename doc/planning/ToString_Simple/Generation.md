@@ -6,6 +6,10 @@ Start with the [printer definitions](Examples.md). The generator follows the gra
 
 `@public printer JValue;` requests a public `WriteJValue` method and implementations of the rules reachable from `JValue`. Printing and parsing have independent roots. JSON parses from `JRoot` and prints from `JValue` so the printer can accept a scalar. A parser with no printer definition keeps its current API.
 
+The first version targets [ParserGen's three definition printers](Specification.md#print-parsergens-own-definitions) (`TypeAstToCode`, `SyntaxAstToCode` and `PrinterAstToCode`), JSON, XML, InstanceQuery and Workflow. Reject printer generation for an AST definition containing an `@ambiguous class`, even when the entry does not reach that class. This restriction leaves ordinary parser generation unchanged. See [errors in printer definitions](Specification.md#errors-in-printer-definitions).
+
+Bind printer rule names to the source grammar before rewriting it. Start each public printer entry with the declared switch defaults, including entries that are internal rules of the parser. Carry printer hints, preference sites and source locations through each grammar transformation. During switch specialization record which generated rules came from each source rule. Rewrite rule references in the parsed `Printer.txt` AST using this map. A layout on a rule applies to each surviving specialization. Calls use the specialization selected by their switch context. Only the default entry gets the public method under the original name. No generated rule names appear in the user's files.
+
 Generate `WriteR(node, writer, formatter, baseIndentation, indentFirstLine)` for each entry `R`. The writer is always a caller-owned `vl::glr::ParsingWriter&`. Formatting and base indentation have defaults. The optional final argument initializes [pending indentation](#layout-in-syntax). It defaults to `false` so a print can start in the middle of a line. The [Workflow module wrapper](Workflow.md#wfprint-overloads) passes `true` to prefix the header without a leading line break. For disjoint entry results, also generate `Write` over their shared base. The XML wrapper can pass any `XmlNode` to it. If the same class can start at two different roots, the caller can choose a rule explicitly. Use the core AST visitor interfaces so the printer works when optional utilities are disabled, as in [InstanceQuery](Facts.md#instancequery).
 
 ## Rule layouts
@@ -23,9 +27,11 @@ Write an unconditional common block, a sequence of guarded blocks, or both. An o
 | `"," @@" ";` | Request a space after a comma in this scope and its descendants. |
 | `local @@" " ("+" \| "-") @@" ";` | Request spaces around these tokens only when the current rule emits them directly. |
 | `wrap class SetQuery;` | Request a legal grouping pair around each occurrence of this class. |
-| `Element.closingName <- Element.name;` | Read the right field whenever syntax asks for the left. Ignore the left field as evidence for choosing a branch. Both must be compatible tokens or members of the same enum type. |
+| `local Element.closingName <- Element.name;` | Use the opening name for a closing name captured directly by this rule. Ignore the old closing name as evidence for choosing a branch. |
 
-Bind field redirections statically in the global block or a rule's common block. Reject a redirection in a guarded block or the `*` fallback. Reject `local` in the global block because it has no producing rule. A branch can replace common settings for its invocation. Include the active [lexical actions and grouping requests](Specification.md#space-operators-and-request-parentheses) when checking visible tokens. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
+Field redirection requires `local` and belongs only in a rule's common block. Apply it only to direct captures by that source rule. Require compatible token fields or fields of the same enum type on the current node. Read the original right-hand value. Reject repeated targets and chained redirections, including cycles. Calls to child, partial or reused rules inherit no redirection, even when they operate on the same node. A recursive call runs its own common block.
+
+Lexical rules can still use `local` in common and guarded blocks or the `*` fallback. Reject `local` in the global block because it has no producing rule. A branch can replace common settings for its invocation. Bind [`@prefer`](Algorithm.md#applying-printer-preferences) to its original choice in `Syntax.txt` before transforming the grammar.
 
 ## Declared predicates
 
@@ -135,7 +141,7 @@ Resolve a position by looking at what the selected syntax emits there. Two adjac
 
 For example, `"new" @@"(" _Type:type @@")" "(" ")"` prints `new (Button)()` for the type `Button`. Disabling the formatter on both sides of every explicit token would lose the space after `new`. To request tight spacing on the left alone, write `"new" @@! @@"("`. For `@meta:id`, use `"@" NAME:category @@! ":" @@! NAME:name` to override both colon defaults.
 
-Keep multiple explicit hints in execution order. The [lexer safety check](#output-and-positions) always runs last. Even `"var" @@! NAME:name` needs a separator if joining the spellings would produce one identifier.
+Keep multiple explicit hints in execution order. [Automatic separation](#automatic-separation) runs last. Even `"var" @@! NAME:name` can receive a discarded separator if joining the spellings would produce one identifier.
 
 ## Layout in syntax
 
@@ -193,7 +199,7 @@ Execute the separator only between successive items, exactly once per gap. Empty
 
 `@@NAME` requires a token with one fixed, nonempty spelling. `@@"text"` supplies a nonempty spelling that the lexer must recognize as one complete token. This works for discarded whitespace and for visible tokens such as parentheses. With [Workflow's](../../../Test/Source/BuiltIn-Workflow/Syntax/Lexer.txt) `discard SPACE:/s+`, write `@@" "`. Validate line endings and nonempty indentation units as discarded whitespace. Preserve whitespace inside tokens and prepared fragments.
 
-Visible tokens participate in lexical boundary checks and output positions. Include them in the [choice of a safe spelling](Algorithm.md#what-the-generator-should-report), even when they come from a lexical rule. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a `wrap class` directive. A false condition leaves [required grouping](#parentheses) intact.
+Visible tokens participate in lexical boundary checks and output positions. The author is responsible for choosing insertions that preserve the intended syntax, including insertions from lexical rules. In [Workflow](Workflow.md#types), `"(" !_Type ")"` already accepts a grouped type. The author can therefore force parentheses on a particular field without changing the input grammar or adding a `wrap class` directive. A false condition leaves [required grouping](#parentheses) intact.
 
 ### Checking indentation balance
 
@@ -222,7 +228,7 @@ The optional argument names a boolean formatting field. Omit it to enable the de
 | AST pointer | Null keeps the original node. | Use the replacement in the [same slot](Algorithm.md#selecting-after-desugaring). |
 | Array of AST nodes | An empty array keeps the original node. | [Splice the elements](Algorithm.md#splicing-an-array-into-its-parent) in order at the original index of the parent's array. |
 
-The application prepares the expansion. ParserGen follows the links recursively without changing the input AST. The enclosing list supplies the grammar, separators and indentation for all resulting elements. In particular, the empty array convention preserves unexpanded Workflow declarations. It cannot express deletion.
+The application prepares the expansion. ParserGen follows the links recursively without changing the input AST. Supply an ordinary tree, including the expansions used for printing. The printer assumes distinct nodes and performs no cycle or sharing checks. The enclosing list supplies the grammar, separators and indentation for all resulting elements. In particular, the empty array convention preserves unexpanded Workflow declarations. It cannot express deletion.
 
 Resolve the field and condition at generation time. Reject conflicting selectors for the same concrete class, unknown fields, non-boolean flags and token or enum targets. For an array, [prove that the owner can occur only as a list element](Diagnostics.md#checking-array-replacements) and that every destination accepts the replacement element type. Check the resulting sequence against the parent's grammar.
 
@@ -234,19 +240,17 @@ Start with **the requested rule and the node selected by desugaring**. Retain [t
 
 1. Filter by concrete class and enum assignments, including assignments in partial rules. A bare `!Rule` forwards the current node. A reference `Rule:field` passes the child to that particular rule.
 2. Require each path to account for its captured data. Check optional children for presence and consume list fields in their planned order after expansion and [placement of a distinct suffix](Algorithm.md#a-list-with-a-distinct-final-item). An optional `NAME` capture is absent when its spelling is empty because the lexer requires at least one character. For escaped fields, test the prepared spelling. In a heterogeneous list such as `Document.prologs`, select the branch for the current element after desugaring. A branch cannot drop nonempty children. Exclude compiler caches from the grammar's field writes, including the links already consulted by `desugar`.
-3. Reconstruct fixed literals, ordinary token spellings and prepared escaped fields. For [approved compiler-built fields](#printing-a-stored-spelling), plan the stored spelling before grouping and lexical formatting. Check the [round-trip contract](Algorithm.md#what-counts-as-a-solution) in context after competing parses and priorities have been accounted for. Keep the decisions made at each source choice until its preferences have been applied.
+3. Reconstruct fixed literals and read each [stored spelling](#printing-a-stored-spelling), including prepared escaped fields. Apply the supported context checks for grouping and parser priorities. Keep the decisions made at each source choice until its preferences have been applied. A tokenization mismatch cannot disqualify a structural choice.
 4. Among safe completions of each choice, apply [`@prefer` and the optional default](Algorithm.md#applying-printer-preferences) from the outside in. A marked clause wins when available. One arm marker can select a [subset of a connected alternative](Specification.md#mark-the-choice-in-syntaxtxt). Keep all safe completions in the subset if any survive. Otherwise consider the remaining arms. An unmarked optional disappears when both paths are safe and their effective fields and list positions agree at the exit. `[@prefer ...]` requests presence. Parser priorities `+[]` and `-[]` still govern parsing.
-5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Within each surviving form, [choose grouping from the requested rules](Algorithm.md#choosing-the-fewest-grouping-pairs).
+5. Collapse equivalent output plans, including their layout, field origins and range markers. Four clauses emitting the same prepared `Text.contentRaw` need only one body. Keep their token kinds as a set for the final lexer check. Within each surviving form, [choose grouping from the requested rules](Algorithm.md#choosing-the-fewest-grouping-pairs).
 
-The [selection algorithm](Algorithm.md) details how to combine field writes, partition lists and establish safety for supported grammar fragments. The generated printer can choose between proven plans without running the parser at print time.
+The [selection algorithm](Algorithm.md) combines field writes, partitions lists and handles the grammar patterns needed by the target printers. Its checks cover those patterns. They do not establish round trips for arbitrary GLR grammars. The generated printer never runs the parser to choose a plan.
 
 A lost token spelling or two ways to split one list across consecutive repetitions can still require an author decision. Fail generation for that reachable case unless the author resolves it or supplies a [custom printer](#custom-printing). Include the entry, requested rule, AST shape and competing source locations. Grammar order and GLR parsing priorities give no general answer to this question.
 
-In [XML](Examples.md#xml), `Element.closingName <- Element.name;` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) points to the redirection and both alternatives. Write `(@prefer "/>" | ...)` at the choice in `XElement`. The long form remains mandatory when it has children to consume.
+In [XML](Examples.md#xml), `local Element.closingName <- Element.name;` leaves two eligible forms of an empty element. The [diagnostic](Diagnostics.md#a-printer-directive-can-create-the-tie) points to the redirection and both alternatives. Write `(@prefer "/>" | ...)` at the choice in `XElement`. The long form remains mandatory when it has children to consume.
 
-A [`ToResolve` node](Algorithm.md#printing-a-preserved-ambiguity) can be an ordinary parser result. Print one spelling that reproduces its full candidate list. A candidate requested on its own needs a spelling that returns that candidate on its own.
-
-Under the default round-trip contract, generate a [runtime error branch](Diagnostics.md#runtime-errors-for-unrepresentable-trees) for an effective AST that no input can produce under the requested entry. A missing required child, an invalid enum value or an edited ambiguity node with incompatible candidates can reach that branch. Let the parent try all eligible alternatives before rejecting the complete request. Keep generating the successful paths for other inputs.
+Generate a [runtime error branch](Diagnostics.md#runtime-errors-for-unrepresentable-trees) when no structural match exists for the effective AST under the requested entry. A missing required child, an invalid enum value or a bare return statement in a required block slot can reach that branch. Resolve structural alternatives before emitting any tokens. [Automatic separation](#automatic-separation) cannot reopen that decision.
 
 ### Parentheses
 
@@ -340,7 +344,7 @@ The owner pointer still refers to the original AST. Use a protected list helper 
 
 Generate a protected `Format…Default` helper whenever the corresponding body has a valid generated plan. It bypasses only the current override, reusing the current scope and open range. Child calls dispatch normally, even to another occurrence of the same override. Calling the public entry on the current node would re-enter the override. Where a decision such as an unknown split between two repetitions of one field blocks the default, expose the usable child printers and let the override supply the missing decision.
 
-Select a plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Predicates may guide planning and must be free of output and side effects. An enabled `desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
+Select a structural plan before calling output overrides. Treat their declared scope as application-owned and require their output to respect the caller's syntax and boundaries. Each selected override contributes its output once. The final lexer check never calls it again. Predicates may guide planning and must be free of output and side effects. An enabled `desugar` link requires no application method. Printers with no predicates or format overrides are concrete. Otherwise C++ checks for missing implementations when the application instantiates its subclass.
 
 Keep the existing AST `Accept` and `Visit` signatures. The printer can hold the owning pointer while dispatching through those interfaces. A standalone class such as [`WfModule`](../../../Test/Source/BuiltIn-Workflow/Generated/WorkflowAst.h#L1419) needs only the generated entry to reach `FormatModule`.
 
@@ -358,32 +362,29 @@ The [XML list override](Examples.md#adjacent-xml-text) submits a prepared fragme
 
 ### Printing a stored spelling
 
-A compiler can put `"2"` in a floating-point node, `"-7"` in an integer node or `"<prop>Name"` in a name field. Support these [Workflow examples](Workflow.md#printing-compiler-built-trees) in the generated printer. Reuse the prepared fragment mechanism. The application need not rewrite its tree, escape the spelling or override every visitor that can print a name.
+For each captured token use its stored spelling, or the prepared raw spelling for an escaped field. Keep the entire spelling together. Layout and automatic separation can act only at its outer gaps. Preserve the expected token kind or set of kinds from the selected syntax. A field always follows this rule, regardless of who constructed the node.
 
-1. Select the grammar clause from the actual node, assignments and captures. Allow the exception only for a designated field occurrence. Keep its declared role in the grammar. A floating node still uses `FLOAT:value`. Do not retry failed matches with token checking disabled.
-2. Read the stored field once. Lex the complete nonempty text to get its actual spans. For Workflow, `2` yields `INTEGER`, `-7` yields `SUB INTEGER` and `<prop>Name` yields `LT KEYWORD_PROP GT NAME`. Require the agreed form for that field. For example, accepting a minus followed by digits in an integer field cannot authorize `7 + 8` in that field. Reject unrecognized or incomplete text. The ordinary one-token check still applies everywhere else.
-3. Keep the fragment intact. Place any required [grouping](Workflow.md#printing-compiler-built-trees) around it. Expose only its outer gaps to lexical formatting. Prevent a local binary operator rule from inserting spaces inside the sign or a synthetic name. Use the actual spans for [automatic separation](#automatic-separation) through EOF.
-4. Emit one pair of token markers around the complete stored text. Preserve the node pointer, field value, token kind and input index. For `return -7;`, the integer node and its token both cover offsets 7–8. The two lexer tokens introduce no extra callbacks.
+A compiler can put `"2"` in a floating-point node, `"-7"` in an integer node or `"<prop>Name"` in a name field. The [Workflow examples](Workflow.md#printing-compiler-built-trees) use the ordinary grammar clauses. For example, the floating node selects `FLOAT:value` even though the lexer reads `2` as `INTEGER`. No declaration, predicate or origin check is needed. Keep any required grouping outside the stored spelling. A mismatch reaches the same best-effort check as [standalone XML text](Examples.md#adjacent-xml-text).
 
-The [open design question](README.md#known-issue) is how a printer definition identifies eligible occurrences and specifies any binding needed for grouping. Numeric fields can be identified by their owner, field and spelling. A synthetic identifier can share a field with user names and needs evidence of its origin. A general fallback for any failed token would hide spelling errors.
+Emit one pair of token markers around the complete stored text. Preserve the node pointer, field value, token kind and input index. For `return -7;`, the integer node and its token both cover offsets 7–8. The two lexer tokens introduce no extra callbacks.
 
 ## Output and positions
 
-Use one output session per print. Every generated call and C++ override appends to it. Resolve [pending indentation](#layout-in-syntax) in the plan, before [automatic separation](Algorithm.md#automatic-separation). Place the prefix before the opening markers of the token and any child starting at that token. Keep already open enclosing ranges intact. After [lexical formatting](#lexical-formatting), keep the planned text, intended token spans and markers together until the lexer has verified the output through EOF. Never regenerate indentation during writer replay.
+Use one output session per print. Every generated call and C++ override appends to it. Resolve [pending indentation](#layout-in-syntax) in the plan, before [automatic separation](Algorithm.md#automatic-separation). Place the prefix before the opening markers of the token and any child starting at that token. Keep already open enclosing ranges intact. After [lexical formatting](#lexical-formatting), freeze the planned text, intended token spans and markers together. Never regenerate indentation during writer replay.
 
 ### Automatic separation
 
 Use the specified spelling for automatic separation. Validate it with the target lexer before generation. It must produce one complete, nonempty discarded token in isolation. In the examples a single space satisfies `discard SPACE:/s+`. A token name alone cannot specify the width of that match.
 
-1. Check the original text with the target lexer, including discarded matches. Preserve every retained span's kind, spelling and exact extent. Keep [prepared fragments](#preparing-the-ast) intact.
+1. Check the frozen text with the target lexer, including discarded matches. A successful check preserves each retained span's spelling and exact extent and accepts its kind. Keep [prepared fragments](#preparing-the-ast) intact.
 2. If necessary, [search the editable gaps](Algorithm.md#search-all-insertion-counts-with-finite-state) for the fewest copies of the separator. A repair can revisit an earlier gap or use several copies at one gap. `IsClosedToken` alone cannot justify releasing a prefix.
-3. Verify the chosen text through EOF before sending any text or markers to the writer. Replay only the final operations. If all plans fail, distinguish a conflicting formatting requirement from an [unrepresentable tree](Diagnostics.md#runtime-errors-for-unrepresentable-trees).
+3. Use the insertions only if the full result verifies through EOF. Otherwise drop all tentative insertions and write the original plan, including its layout and markers. This is a best-effort check. It never selects another clause, changes grouping, retries formatting, calls application code again or reports a structural error. Replay the final operations to the writer once.
 
 For Workflow `1.2;`, the semicolon closes a `FLOAT`. If the plan requested `INTEGER DOT INTEGER` followed by the semicolon, a space after the first digit gives `1 .2;`. If the plan requested `FLOAT`, preserve `1.2;`.
 
-### Markers for shared text
+### Nested range markers
 
-Each occurrence has one opening and one closing event. The [two interpretations of a call](Facts.md#crossing-ranges-in-ambiguity-candidates) require closing one range while a later range remains open. Pair these events by occurrence, independently of nesting and object identity. For example, pass an occurrence ID to both writer calls and retain each start until its matching close. The ordinary nested calls can keep the existing signatures. Run the same checks with a recorder, with range updates, with both and with neither.
+On an ordinary tree, pair each opening event with its closing event in stack order. The first version has no `ToResolve` output. [Spliced list items](Algorithm.md#a-list-with-a-distinct-final-item) need one additional rule. Record the original node from its first replacement to its last in final output order, including intervening siblings. If these origin intervals cross, pair their markers by the original node pointer. Each node occurs only once. Run the same checks with a recorder, with range updates, with both and with neither.
 
 Queue range markers alongside pending text. A later space belongs **between** tokens. When the characters are final, replay every marker as a call on the supplied `ParsingWriter`. Extend the node overloads `BeforePrint(ParsingAstBase*)` and `AfterPrint(ParsingAstBase*)` with corresponding `ParsingToken&` overloads. For example, the committed operations for a JSON string are the same in every [writer mode](Specification.md#record-output-positions).
 
@@ -403,9 +404,9 @@ The writer owns the following decisions.
 
 1. Track characters when `updateRanges` is true (the default) or a node recorder is present. Only the writer can skip range bookkeeping when both are absent. Always forward the text.
 2. Match each closing marker to its opening position. Use the final characters, inclusive ends and the writer's `codeIndex`. Notify the node recorder before replacing the node's previous range, so [`ParsingOriginalLocationRecorder`](Facts.md#positions) can read it. Token markers require no recorder callback.
-3. With updates enabled, assign the completed range to the node or token. With updates disabled, preserve the input ranges. The escape pass refreshes raw spellings in either mode. Preserve token kind and input token index in either case. A shared node retains the last range written. A recorder can collect every occurrence.
+3. With updates enabled, assign the completed range to the node or token. With updates disabled, preserve the input ranges. The escape pass refreshes raw spellings in either mode. Preserve token kind and input token index in either case. An empty spelling has no inclusive range. Consume its markers without updating a range or notifying a recorder.
 
-Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `Element.closingName <- Element.name;`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
+Mark a node once across reuse and grouping, including its parentheses. For `@escaping`, map both members to the full encoded spelling. For XML's `local Element.closingName <- Element.name;`, record the opening occurrence on `name` and the closing occurrence on `closingName`. A field with no output occurrence has no new range.
 
 For example, printing `{"k": 1}` puts the key at indices 1–3 and the number at 6. Turning off the colon space moves the number to 5. Toggling range updates alone must leave the text identical. Preserve the existing [Workflow node recorder](Facts.md#positions) even when the caller chooses to keep original AST ranges.
 

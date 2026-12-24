@@ -86,7 +86,7 @@ For example, `<GacUI repo>/Test/Resources/App/FullControlTest/EasyLayoutTabPage.
 
 The C++ backend has its own spelling rules. In `<Workflow repo>/Source/Cpp/WfCpp_Expression.cpp`, the floating visitor appends `f` when the resolved type is `Single`. For a stored `2` this would give `2f` instead of a valid C++ floating literal such as `2.0f`. Printing Workflow source cannot fix that independent backend issue.
 
-RPC `CreateInt` stores the sign directly for negative type IDs. See `rpcwrapper_IsInterfaceTypeId` in `<Workflow repo>/Test/Generated/RpcMetadata64/Wrapper_Collection_Default.txt`. The parser builds a `WfUnaryExpression` over a positive magnitude for the same characters. Handwritten `WfPrint` wraps the unary node but writes an integer field verbatim. The [generated printer](Workflow.md#printing-compiler-built-trees) needs the same grouping for both representations when the surrounding syntax requires it.
+RPC `CreateInt` stores the sign directly for negative type IDs. See `rpcwrapper_IsInterfaceTypeId` in `<Workflow repo>/Test/Generated/RpcMetadata64/Wrapper_Collection_Default.txt`. The parser builds a `WfUnaryExpression` over a positive magnitude for the same characters. Handwritten `WfPrint` wraps the unary node but writes an integer field verbatim. The [generated printer](Workflow.md#printing-compiler-built-trees) derives grouping from the node. A minus inside a stored token does not create a unary node or supply its binding.
 
 Since Workflow `e23a1a3b8`, the analyzer checks a direct negative literal in its expected signed or floating-point type. `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestAnalyzer.cpp` checks the two trees for `(-7) of Int8` and `-7 of Int8`. `<Workflow repo>/Test/Resources/Codegen/OpNegativeLiteral.txt` checks their values, the signed minima and conversion to `Single`. In `<Workflow repo>/Test/Resources/AnalyzerError/`, `A13_NegativeTypedOperand.txt` rejects `-128 of Int8` because `128` exceeds the positive limit. `A12_NegativeWeakCast.txt` still rejects `-7 as Int8`. The `as` operator requests a weak cast.
 
@@ -198,6 +198,8 @@ In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, the emitter calls `W
 The [JSON](../../../Source/Json/GlrJson.h) and [XML](../../../Source/Xml/GlrXml.h) headers currently expose only `TextWriter&` for printing. Passing a derived writer through that interface alone provides no node or token markers. The [new overloads](Specification.md#provide-both-public-writer-overloads) and [Workflow adapter](Workflow.md#wfprint-overloads) describe the migration to writer-controlled range updates.
 
 ### Crossing ranges in ambiguity candidates
+
+The first printer version [rejects AST definitions containing an `@ambiguous class`](Specification.md#errors-in-printer-definitions). The following parser behavior explains the additional work that supporting `ToResolve` would require. Delegating the choice to the application is a possible future direction.
 
 The [actual AST](../../../Test/Source/GenericAmbiguity/Output/Ambiguity_CallWithComparison.json#L4) for `Func(a < b, c > (d))` contains one `ExprToResolve` with two `CallExpr` candidates. Both candidates cover the entire call. Their descendants have different boundaries, counted here from zero with inclusive ends.
 

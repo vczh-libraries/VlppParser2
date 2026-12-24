@@ -11,6 +11,7 @@ Start with a grammar that already parses the text you want to produce. ParserGen
 7. [Resolve choices that need an author](#resolve-choices-that-need-an-author)
 8. [Understand the limits of checking](#understand-the-limits-of-checking)
 9. [Use the generated C++ interface](#use-the-generated-c-interface)
+10. [Errors in printer definitions](#errors-in-printer-definitions)
 
 ## Print a JSON value
 
@@ -50,7 +51,7 @@ The generated visitor always takes a `vl::glr::ParsingWriter&`. Here `writer(out
 
 `JRoot` parses objects and arrays. `JValue` also admits a single number, string or literal. You can expose it for printing without adding `@parser`. The grammar supplies both brackets and the comma. `Number.content` retains the spelling `1.00`. The enum value `True` supplies `true`. The input spaces were discarded.
 
-If you omit the printer definition, ParserGen generates the usual parser API alone.
+If you omit the printer definition, ParserGen generates the usual parser API alone. A printer requires an AST without `@ambiguous class` declarations. The [acceptance suite](README.md#acceptance) covers ParserGen itself, JSON, XML, InstanceQuery and Workflow.
 
 ### Unescape keys and strings after parsing
 
@@ -214,7 +215,7 @@ Place output hints at the point where text belongs, including inside a separator
 | `(@prefer (A \| B) \| C)` | Prefer the subset containing `A` and `B` when either can complete safely. | [Preferred subsets](#mark-the-choice-in-syntaxtxt) |
 | `[@prefer A]`, `[@prefer (A \| B)]` | Prefer presence when omission would preserve the AST. | [Optionals](#choose-whether-to-print-an-optional) |
 
-Parsing erases the printer annotations. A printer-only separator also loses its introducing `;`. All ordinary [syntax validation](../../SyntaxValidation.md) still applies. A hint cannot make an empty clause or loop legal, consume input or win a parser priority competition.
+Parsing erases the printer annotations. A printer-only separator also loses its introducing `;`. All ordinary [syntax validation](../../SyntaxValidation.md) still applies. A hint cannot make an empty clause or loop legal, consume input or win a parser priority competition. Check for [empty arms and bodies](#check-the-syntax-before-erasing-hints) on the annotated source so the diagnostic can point at the offending hint.
 
 ### Printer.txt
 
@@ -244,7 +245,7 @@ In `Printer.txt`, keep `@public` on exported entries and use `@@` and `@@!` for 
 | `local @@" " ("+" \| "-") @@" ";` | Match only tokens emitted directly by the current rule invocation. | [Local matching](#restrict-a-pattern-to-one-rule-invocation) |
 | `(local) "," @@" ";` | Match a token named `local` followed by a comma. | [Token names](#restrict-a-pattern-to-one-rule-invocation) |
 | `wrap class SetQuery;`, `wrap class BinaryExpression(NeedParentheses);` | Request one legal grouping pair around a node of the named AST class, optionally by flag or predicate. | [Grouping](#request-grouping-with-wrap-class) |
-| `Element.closingName <- Element.name;` | Read a different field for the requested spelling. | [Field redirection](#redirect-a-field-and-prefer-a-spelling) |
+| `local Element.closingName <- Element.name;` | Read another field for this rule's own capture. | [Field redirection](#redirect-a-field-and-prefer-a-spelling) |
 | `"," @@" ";`, `("return" \| "raise") @@! ";";` | Match token context and insert or suppress output. Child calls inherit these rules. | [Patterns and actions](#set-lexical-defaults-and-override-one-gap) |
 | `@@" " "=" @@" ";` | Request separate actions before and after a pattern. | [Two actions](#write-a-pattern-once-for-both-sides) |
 
@@ -350,7 +351,7 @@ The shared lexer reserves `class`, `enum`, `var`, `switch`, `token`, `as` and `p
 
 The string token uses the definition language's doubled quote convention. For example, `"a""b"` denotes `a"b`. Decode `\r`, `\n`, `\t` and `\\` in printer string **values** such as `newline "\r\n";`. Quoted token spellings in patterns and actions use the same literal decoding as the syntax file.
 
-The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `discard`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
+The lexer returns `ID` for `printer`, `internal`, `predicate`, `format`, `desugar`, `discard`, `newline`, `indent`, `wrap` and `local`. The [grammar below](#syntax-for-printertxt) uses [conditional literals](../../SyntaxValidation.md#literal-tokens) such as `'printer'` to test the spelling of an `ID` where a keyword is expected. The single quotes belong to the grammar. Write `printer wrap { local use.for <- use.if; }` in `Printer.txt` to refer to a rule called `wrap` and fields called `for` and `if`. A bare `*` introduces a fallback and leaves `else` available as a guard name. A quoted `"*"` in a pattern matches the target language's asterisk token.
 
 ### AST for Printer.txt
 
@@ -384,18 +385,18 @@ class Layout : Decl
     var branches : Branch[];
     var fallback : Block;
 }
-class Branch { var test : Condition; var body : Block; }
+class Branch { var test : GuardCondition; var body : Block; }
 class Block { var items : BlockItem[]; }
 
-class Condition {}
-class Test : Condition { var name : token; }
-class Compare : Condition { var name : token; var item : token; }
-class Negate : Condition { var operand : Condition; }
-class Both : Condition { var first : Condition; var second : Condition; }
-class Either : Condition { var first : Condition; var second : Condition; }
+class GuardCondition {}
+class Test : GuardCondition { var name : token; }
+class Compare : GuardCondition { var name : token; var item : token; }
+class Negate : GuardCondition { var operand : GuardCondition; }
+class Both : GuardCondition { var first : GuardCondition; var second : GuardCondition; }
+class Either : GuardCondition { var first : GuardCondition; var second : GuardCondition; }
 
 class BlockItem {}
-class Assignment : BlockItem { var name : token; var value : token; }
+class SettingAssignment : BlockItem { var name : token; var value : token; }
 class Newline : BlockItem { var text : token; }
 class Indent : BlockItem { var unit : token; var flag : token; }
 class Wrap : BlockItem { var owner : token; var test : token; }
@@ -472,11 +473,11 @@ Guard
 Member ::= ID:owner "." ID:field as FieldRef ;
 
 Item
-    ::= ID:name "=" (ID:value | STRING:value) ";" as Assignment
+    ::= ID:name "=" (ID:value | STRING:value) ";" as SettingAssignment
     ::= 'newline' STRING:text ";" as Newline
     ::= 'indent' (ID:unit | STRING:unit) ["(" ID:flag ")"] ";" as Indent
     ::= 'wrap' "class" ID:owner ["(" ID:test ")"] ";" as Wrap
-    ::= Member:target "<-" Member:source ";" as Redirect
+    ::= 'local' Member:target "<-" Member:source ";" as Redirect
     ::= +['local':local] {Context:left} Insert:action {Context:right} ";" as Gap
     ::= +['local':local] Insert:action Context:right {Context:right} Insert:trailing ";" as Gap
     ;
@@ -498,7 +499,32 @@ All three printer clauses build a `Layout`. The first exports a rule without add
 
 A standalone `Body` builds a `Global`. The same `Item` rule accepts assignments, directives and lexical rules at file scope and in every layout block. For `"return" @@! ";";`, `left` contains one word, `action.spelling` is absent and `right` contains one word. For `"," @@" ";` the right list is empty. For `local @@" " "+" @@" ";`, `local` is present, `right` holds the operator, and `action` and `trailing` describe the two insertions. A lexical action never takes a flag. Parentheses after it describe token context.
 
-The grammar accepts `class`, `enum`, standalone blocks and `printer` declarations in any order, including repetitions. Binding collects the declarations before resolving references. It checks for duplicate definitions, a second formatter class or global block, unknown rule names, incompatible types and unreachable targets. Workflow defines an AST class named `BinaryExpression` but no rule of that name. Binding accepts `wrap class BinaryExpression;` inside a block and rejects `printer BinaryExpression {}`. It also rejects `@@!;` on its own because the pattern lacks context. The [scope rules](#share-defaults-across-entries) also require binding.
+The grammar accepts `class`, `enum`, standalone blocks and `printer` declarations in any order, including repetitions. Binding collects the declarations before resolving references. It checks for duplicate definitions, a second formatter class or global block, unknown rule names, incompatible types and unreachable targets. Workflow defines an AST class named `BinaryExpression` but no rule of that name. Binding accepts `wrap class BinaryExpression;` inside a block and rejects `printer BinaryExpression {}`. It also rejects `@@!;` on its own because the pattern lacks context. The [scope rules](#share-defaults-across-entries) also require binding. See [errors in printer definitions](#errors-in-printer-definitions) for the checks after parsing.
+
+### Print ParserGen's own definitions
+
+The [bootstrap](../../Bootstrapping.md) gains a third definition parser. Register its AST alongside the [type and rule ASTs](../../../Test/UnitTest/ParserTest_LexerAndParser/TestCreateParserGenSyntax.cpp#L26-L41) and include it in the shared assembler, build and parser tests. All three use the definition lexer. The AST groups share the `Glr` prefix. Use `GuardCondition` and `SettingAssignment` in the printer group because the [rule AST](../../../Source/ParserGen_Generated/ParserGenRuleAst.h#L16-L18) already defines `GlrCondition` and `GlrAssignment`.
+
+| Definition | Parser and root | Printing API | Round-trip examples |
+| --- | --- | --- | --- |
+| `Ast.txt` | `TypeParser`, `GlrAstFile` | `TypeAstToCode` | Attributes, enums, inheritance and field types |
+| `Syntax.txt` | `RuleParser`, `GlrSyntaxFile` | `SyntaxAstToCode` | Switches, grouping, `@prefer`, hints and printer-only separators |
+| `Printer.txt` | `PrinterParser`, `GlrPrinterFile` | `PrinterAstToCode` | Ordered declarations, guards, fallback, local redirections and lexical actions |
+
+Keep a separate syntax manager and printer definition for each `File` root. The [manual syntax factories](../../../Source/Syntax/SyntaxSymbol_CreateParserGenRuleSyntax.cpp) build automata directly. Bootstrap the parsers first, then parse equivalent annotated grammars for the three languages to supply the source trees needed for reverse analysis. Check that erasing annotations preserves the parser behavior of the manual definitions. The bootstrap must run without first calling any generated printer.
+
+Scope generated files and visitor internals by definition parser. For example, generate `ParserGenTypeParser_Printer.cpp` with its visitor in `vl::glr::parsergen::type_parser::printer` and use corresponding `RuleParser` and `PrinterParser` names for the other two outputs. The three visitors can then each use `WriteFile`. Add `PrinterAstToCode` alongside the [existing two functions](../../../Source/ParserGen_Printer/AstToCode.h) in `vl::glr::parsergen`.
+
+Print the author's trees when checking source round trips. `SyntaxAstToCode` must retain the placement of preferences even when that requires parentheses. `PrinterAstToCode` must retain the author's rule names. Pass the rewritten trees explicitly when printing compiler transformations. For each language check parsing, printing and reparsing, including the printer definition used to print `Printer.txt` itself.
+
+For instance, `Context` builds the same one-item `Pattern` from `NAME` and `(NAME)`. In the annotated grammar prefer the bare clause with `::= @prefer MatchWord:choices as Pattern`. Test these two cases with a target lexer that defines tokens named `NAME` and `local`.
+
+| Input fragment | Expected spelling | Reason |
+| --- | --- | --- |
+| `(NAME) @@" ";` | `NAME @@" ";` | The parenthesized and bare patterns have the same meaning. |
+| `(local) @@" ";` | `(local) @@" ";` | A bare leading `local` becomes the modifier and removes the only context word. |
+
+Run these fragments inside a rule layout. The second case tests [parser priority](#restrict-a-pattern-to-one-rule-invocation) during selection. The tokenization check cannot repair a lost context word.
 
 ## Use each construct
 
@@ -544,6 +570,24 @@ multiline
 
 The first block runs on every array. **Guards see the values just assigned by this block.** When `expandArrays` is false, both guards fail without calling `IsEmpty`. When it is true, an empty array takes the first branch and stays on one line. A nonempty array takes the second branch and drops the space after each comma because a line break follows.
 
+#### Bind rules before switch specialization
+
+Bind names in the parsed `Printer.txt` to **source rules** before [switch rewriting](../../SyntaxValidation.md#discovering-switch-dependence). Treat each public printer entry as an additional root for printer analysis. A direct entry uses the declared switch defaults. Calls inside a rule use the values at the call site. Leave the parser's own roots and API unchanged.
+
+Consider the [switch regression](../../../Test/UnitTest/ParserTest_ParserGen/TestRewrite_Condition.cpp#L54-L69) with `@public printer Choice;`.
+
+```text
+switch s;
+Choice ::= ?(s: "a":id | !s: "b":id) as IdNode;
+Root ::= !(!s; !Choice);
+```
+
+The parser needs only `Choice_SWITCH_0s` through `Root`. The printer also needs `Choice_SWITCH_1s` for `WriteChoice`. Under the default `s` that entry accepts the `"a"` capture. Printing through `Root` still requests the `"b"` capture.
+
+1. During each grammar transformation, record which rules and call sites each source rule produced, including the switch values. Carry source spans, preferences, hint positions, separator boundaries and the original emitting rule along with them.
+2. Rewrite the **parsed printer AST** using that mapping. Expand a layout's rule references to the corresponding implementations. Preserve one public method per exported source rule and route it to the default specialization. An internal forwarding rule must not apply the same layout twice.
+3. Keep the source invocation boundary for `local` actions even after partial expansion or inlining. Report errors against the author's names and locations. This transformation is separate from following `desugar` fields on a user's tree at print time.
+
 Change only `JArray` in `Syntax.txt`.
 
 ```text
@@ -571,7 +615,7 @@ The empty child temporarily sets `multiline` to false. Its caller recovers `mult
 
 ### Share defaults across entries
 
-A bare block in `Printer.txt` supplies defaults to all public entries. A block with only lexical rules sets token spacing for the entire printer. It can also hold indentation settings, assignments to private fields, `wrap class` and field redirections. Here the same settings apply to both a complete Workflow expression and a standalone statement.
+A bare block in `Printer.txt` supplies defaults to all public entries. A block with only lexical rules sets token spacing for the entire printer. It can also hold indentation settings, assignments to private fields and `wrap class`. Here the same settings apply to both a complete Workflow expression and a standalone statement.
 
 ```text
 @public printer _Expression, _Statement;
@@ -589,7 +633,7 @@ The semicolon ends the entry declaration. The following braces form a separate d
 
 ### Run the common block before testing guards
 
-A layout can have a common block alone, guarded blocks alone or both. End every assignment, directive and lexical rule with `;`. Each block can mix [assignments](#assign-a-local-field), lexical rules, `newline`, `indent` and `wrap class`. Put [field redirections](#redirect-a-field-and-prefer-a-spelling) in the global block or a rule's common block so the compiler can determine the field mapping without evaluating guards.
+A layout can have a common block alone, guarded blocks alone or both. End every assignment, directive and lexical rule with `;`. Each block can mix [assignments](#assign-a-local-field), lexical rules, `newline`, `indent` and `wrap class`. Put [field redirections](#redirect-a-field-and-prefer-a-spelling) only in a rule's common block so the compiler can determine the field mapping without evaluating guards.
 
 1. Inherit the caller's formatting. At the root use the settings prepared by the global block.
 2. Execute the common block in source order if present.
@@ -650,7 +694,7 @@ Each `var` has a type and a default. Use `bool`, `string` or a declared enum. Th
 
 In the [array printer](#export-entries-and-select-a-layout), `multiline = expandArrays;` copies a public option into a private field and `multiline = false;` overrides it for an empty array. The left side must be a field declared with `internal var`. The right side is a compatible field or a literal of the declared type. Each assignment reads the current values and takes effect immediately. The next assignment or guard sees the change. The caller recovers its own values on return.
 
-A [field redirection](#redirect-a-field-and-prefer-a-spelling) such as `Element.closingName <- Element.name;` controls which AST value supplies a spelling. It never assigns to the node.
+A [field redirection](#redirect-a-field-and-prefer-a-spelling) such as `local Element.closingName <- Element.name;` controls which AST value supplies a spelling. It never assigns to the node.
 
 ### Place line breaks and indentation
 
@@ -750,7 +794,7 @@ In [Workflow](Workflow.md#spacing), `_Exp3` writes a binary minus and `_Exp0` wr
 | `a[-b]` | Neither indexing nor unary negation writes a binary minus. |
 | `a[b - c]` | The nested `_Exp3` applies its own local rule. |
 
-Use `local` only on lexical rules inside a rule layout. The compiler rejects `local` in the global block because it has no rule invocation of its own to supply tokens. The [full Workflow declaration](Workflow.md#printertxt) lists the ten relevant rules together and the 21 operator spellings once.
+Use `local` for lexical rules in a rule layout and for [field redirections](#redirect-a-field-and-prefer-a-spelling) in its common block. The compiler rejects `local` in the global block because it has no rule invocation of its own to supply tokens. The [full Workflow declaration](Workflow.md#printertxt) lists the ten relevant rules together and the 21 operator spellings once.
 
 At the beginning of a lexical rule, `+['local':local]` prefers the modifier when both readings parse. To match a token named `local` in that position, write `(local)`. The `Context` production allows zero repetitions of `{"|" MatchWord:choices}`, so `(NAME)` and `NAME` both build a `Pattern` with one choice. Compare these two alternatives for a rule layout.
 
@@ -779,7 +823,9 @@ Local operations take precedence at the gap where they execute.
 
 The proposed file-level declaration `discard " ";` selects the spelling used for [automatic separation](Generation.md#automatic-separation) across every entry. A concrete spelling works even for `SPACE:/s+`. Reject a second declaration or a value that fails to lex as one complete, nonempty discarded token. When omitted, use a single space if it passes the same test. Otherwise no automatic separator is available.
 
-The final lexer check runs even after `@@!`. For example, joining `var` and `x` would create one identifier. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. The printer [checks the entire plan](Algorithm.md#automatic-separation) and uses the fewest additional copies of the separator. It can insert several at one gap. Earlier gaps win ties, giving `1 .2` here. If no plan preserves the required boundaries, printing fails. Separation cannot repair a syntactically ambiguous sequence of otherwise correct tokens.
+The final [tokenization check](Algorithm.md#automatic-separation) runs even after `@@!`. Joining `var` and `x` would create one identifier. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. Try to preserve token boundaries with the fewest additional copies of the separator. Earlier gaps win ties, giving `1 .2` here.
+
+Once the syntax, formatting and C++ output have supplied their tokens, the plan is fixed. Only discarded separators may be added. If the check cannot find and verify a repair, emit the original plan with its explicit layout and markers. For example, with `FUSED:a/s*b` and a space separator, even `a b` fuses. A plan requesting `a` followed immediately by `b` still prints `ab`. Never retry a different arm, re-evaluate `@prefer` or invoke an override again.
 
 ### Space operators and request parentheses
 
@@ -816,18 +862,20 @@ Use `wrap class UnaryExpression(fullParentheses);` for a boolean field or `wrap 
 
 ### Redirect a field and prefer a spelling
 
-In `Printer.txt`, map the destination on the left to its source on the right.
+Use `local` and put the destination on the left. The redirect belongs to the common block of a named rule.
 
 ```text
 @public printer XDocument, XInstruction, XSubNode;
 
 printer XElement
 {
-    Element.closingName <- Element.name;
+    local Element.closingName <- Element.name;
 }
 ```
 
-Read `name` whenever the selected clause asks for `closingName`. Ignore the saved closing spelling as evidence for choosing a clause. Both fields must be compatible tokens or members of the same enum on the current node. Put this mapping in the global block or a rule's common block. Renaming `p` to `section` now prints `<section>x</section>` even if `closingName` still contains `p`.
+Read the original `name` for a direct `closingName` capture in this invocation of `XElement`. Ignore the saved closing spelling as evidence for choosing a clause. Both fields must be compatible tokens or members of the same enum on the current node. Renaming `p` to `section` now prints `<section>x</section>` even if `closingName` still contains `p`.
+
+The mapping ends at the source rule boundary. A child, partial or reused rule has its own settings. A recursive `XElement` applies its own declaration to its own node. A short arm need not capture `closingName` at all. The `local` prefix is mandatory. Global and conditional redirections, repeated targets and chains such as `local N.a <- N.b; local N.b <- N.c;` are [errors](#check-local-field-redirection).
 
 After redirection both empty forms are possible. Put `@prefer` directly on the short arm in `Syntax.txt`.
 
@@ -857,7 +905,7 @@ desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 
 The compiler checks every possible destination of the **owner** of an array expansion, including derived instances, printer roots and chained replacements. Every destination must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal. Printing a declaration on its own still needs a [list fragment entry](Workflow.md#printing-declaration-lists).
 
-No expansion mutates the input tree. A cycle on the active path is invalid. A shared sibling is a new occurrence. If an enabled replacement does not fit, the printer tries the other legal parent plans. It cannot silently use the original node. The [container diagnostic](Diagnostics.md#checking-array-replacements) and [selection examples](Algorithm.md#selecting-after-desugaring) cover both cases.
+No expansion mutates the input tree. Supply a tree with distinct nodes, including its expansion subtrees. The visitor assumes this precondition and performs no graph validation. If an enabled replacement does not fit, consider the legal parent forms before committing to one. Never silently use the original node. The [container diagnostic](Diagnostics.md#checking-array-replacements) and [selection examples](Algorithm.md#selecting-after-desugaring) cover both cases.
 
 ### Delegate output to C++
 
@@ -872,7 +920,7 @@ format NamespaceDeclaration.declarations;
 
 ## Select syntax from the shape of the AST
 
-Work from the selected entry. By default a successful print must parse under that entry to the [effective target](Algorithm.md#what-counts-as-a-solution) after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Account for declared `<-` redirections, `desugar` transformations and any uniquely determined list suffix. Compiler caches have no grammar spelling of their own.
+Work from the selected entry. For ordinary parser-produced trees, test that printing and parsing under that entry recovers the [effective target](Algorithm.md#what-counts-as-a-solution) after lexing, parser priorities, AST assembly and public decoding. Compare concrete classes, enum and token values, absent fields, children and ordered lists. Ignore object identity, input positions and discarded layout. Account for declared `<-` redirections, `desugar` transformations and any uniquely determined list suffix. Compiler caches have no grammar spelling of their own.
 
 ### Read a production backwards
 
@@ -893,7 +941,7 @@ For a `Number`, read the stored token. For a `Literal`, inspect `value`. The two
 | `as C` | Match the concrete class. Include enum assignments, even those supplied by a partial rule. |
 | `as partial C` and `!R` | Combine all writes to this object in assembler order. Reuse retains surrounding tokens and captures. `?=` fills only an unset enum. |
 | `"true"` or a conditional literal such as `'a'` | Recover the known spelling without a field. |
-| `NAME:f` | Read a spelling admissible in that position. For `@escaping` read the prepared raw member. A selected [compiler-built spelling](#print-compiler-built-spellings) can span several tokens. |
+| `NAME:f` | Emit the stored spelling. For `@escaping` read the prepared raw member. Keep the entire [field](#print-compiler-built-spellings) intact even if it spans several tokens. |
 | `R:f` | Match the child under `R` at this call site. The same child type can have different legal spellings under another rule. |
 | `[S]` or alternatives | Test complete paths. A skipped path must explain every remaining field, including defaults. |
 | `{A ; B}` | Consume each list in order. Match separators and later captures against the same cursors. Require every list to be exhausted. |
@@ -908,9 +956,11 @@ A repeatable output path that advances no field or cursor, such as `{","}`, cann
 
 A compiler can construct `WfFloatingExpression("2")` directly. Keep `2 of (::system::Double)` when printing GacUI's typed value. The parser will read `2` as an integer literal, and `of` supplies its expected type. Likewise, `WfIntegerExpression("-7")` can print as `return -7;` even though the source grammar gives the sign its own operator.
 
-Use the [stored spelling](Generation.md#printing-a-stored-spelling) for these fields and for selected internal names such as `<prop>Name`. The printer keeps the spelling intact, checks its boundaries and records the original field once. It still checks the grammar around the field. For example, print [`(-128) of Int8`](Workflow.md#printing-compiler-built-trees) even with optional parentheses off. Removing the pair would apply `of Int8` to `128`, which exceeds the positive limit.
+Emit the [stored spelling](Generation.md#printing-a-stored-spelling) as one field, including names such as `<prop>Name`. No opt-in, origin test or special declaration is needed. Choose grouping from the AST. For example, a [unary minus](Workflow.md#printing-compiler-built-trees) under `of` needs parentheses. A sign stored inside an integer token does not create a unary node. Tokenization cannot supply the missing parentheses or correct the resulting binding.
 
-Test this output against the requested text and ranges. Reparsing a numeric spelling can change the tree. A synthetic name can prevent parsing altogether. The usual source round-trip guarantee continues to apply when printing ordinary source trees.
+The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt#L5) differ only in the token kind of the same field. Merge their identical output actions. `XmlPrint(Text("a b"))` writes `a b` once, even though the lexer reads two names. Empty and whitespace-only text also pass through unchanged. No enclosing element or fragment entry is required.
+
+Test the requested spelling and ranges for these cases. Reparsing a number can change its AST class and a synthetic name can prevent parsing altogether. A lexer mismatch never licenses a different syntax plan.
 
 ### Keep the caller's rule and the tokens that can follow
 
@@ -946,17 +996,11 @@ First account for explicit output and `wrap class`. For a [precedence ladder](Al
 
 Grouping an ancestor cannot change a child's operand rule. This is why the [local decision](Algorithm.md#choosing-the-fewest-grouping-pairs) minimizes the number of pairs in the ladder. Outside it, even an identity group can interact with its caller. Workflow's `{a (b)}` can be two arguments or a single call. `{a; b;}` keeps the boundary clear.
 
-### Preserve a parser ambiguity when it belongs to the AST
+### Recognize the supported AST domain
 
-In [GenericAmbiguity](../../../Test/Source/GenericAmbiguity/Syntax/Syntax.txt), the lexer reads two plus tokens. A postfix `+` can occur twice and `++` can also denote increment. The parser can return an [ambiguity node](Algorithm.md#printing-a-preserved-ambiguity).
+The [first version](README.md#future-versions) rejects printer generation for any input AST containing an `@ambiguous class`, even one unreachable from the chosen entry. For example, [GenericAmbiguity](../../../Test/Source/GenericAmbiguity/Syntax/Ast.txt) can return an `ExprToResolve` for `a++`. This check happens at generation time. No candidate is chosen or printed.
 
-| Target | Result |
-| --- | --- |
-| `ExprToResolve([Increment(a), Add(Add(a))])` | Print `a++` once. Reparsing must recover exactly this candidate list. |
-| `Add(Add(a))` | Print `(a+)+` to keep only this interpretation. |
-| `Increment(a)` alone | Raise `PrinterNoRepresentation` at print time. Every spelling with adjacent postfix plus tokens also allows two additions. |
-
-The printer must find [one common token sequence](Algorithm.md#checking-a-common-spelling) for a preserved ambiguity. It emits the sequence once, with markers for the wrapper and every candidate, including [overlapping descendants](Facts.md#crossing-ranges-in-ambiguity-candidates). A candidate appearing inside a returned wrapper does not make it a valid standalone result. A derivation eliminated by parser priority is never a returned candidate.
+Several clauses can still construct the same ordinary class. Use the choices below to decide which spelling to emit. A grammar without ambiguity nodes can also accept competing interpretations of a proposed spelling. Exercise those cases in the [acceptance tests](README.md#acceptance).
 
 ## Resolve choices that need an author
 
@@ -1032,21 +1076,21 @@ ParserGen reports unresolved printer definitions during generation. The generate
 | --- | --- | --- |
 | `PrinterChoiceRequired` | Generation | A reachable target still has two distinct equally eligible plans. Resolve the choice with a preference, grammar edit or override. |
 | `PrinterAnalysisIncomplete` | Generation | The compiler cannot establish a required automatic decision. Isolate the construct or provide an override. |
-| `PrinterNoRepresentation` | Runtime | Under the ordinary round-trip contract, no complete input under the requested entry can produce the effective target. Report the failing occurrence and its context. |
+| `PrinterNoRepresentation` | Runtime | The supplied fields and children cannot fit the requested grammar position. Report the occurrence and its context. |
 
 ### Where static analysis stops
 
 Consider a recursive family with two possible trailing preferred optionals. One takes `"else" Block` and the other takes `"else" Stat`. The first token is identical. If the following statement is `do;`, the inner block-only alternative can fail after consuming `else`. A test based only on the first token cannot prove which site wins. When the compiler cannot establish the relationship between the suffix languages, it reports `PrinterAnalysisIncomplete`. A bounded search finding no counterexample is insufficient.
 
-The same limit applies to arbitrary GLR continuations and unbounded relationships between lists. In Workflow, [`func () : T*`](Algorithm.md#beyond-that-fragment) can attach the star to the result type or to the function type. The compiler must prove the boundary, accept an explicit disambiguating form, or report the unresolved dependency. It never guesses a winner from rule order.
+The analysis covers supported structural decisions. For example, in Workflow, [`func () : T*`](Algorithm.md#beyond-that-fragment) can attach the star to the result type or to the function type. Use explicit disambiguating forms in the [type grammar](Workflow.md#types) and test both results. Generation does not certify every GLR continuation. Keep minimized counterexamples from the five target printers as regression tests.
 
 ### What can escape a generation-time check
 
 Suppose a C++ override prints two Workflow constructor arguments as `{a (b)}`. Every token is valid, but the parser can also read `a (b)` as one call. ParserGen can reject that spelling in a generated plan. It cannot see the same mistake inside the override. Test the override with this input and check that `{a; b;}` returns two arguments.
 
 - The compiler cannot inspect a C++ predicate, override, encoder or resolver. It can generate both safe outcomes of a predicate. If safety depends on proving what the predicate returns, it cannot assume that result. An override owns its declared scope. Generated children and exposed default implementations still undergo validation.
-- A program can construct a missing operand, an invalid enum, a cyclic expansion or an edited ambiguity node with incompatible candidates. These can fall outside the entry's promised input domain. Printing fails on invalid input even when the grammar passed validation.
-- Actual spellings can interact at runtime. Boundary checks use the final tokens. They cannot verify the meaning of arbitrary C++ output or restore a forgotten source choice.
+- A missing operand, an invalid enum or a bare `return` where `try` requires a block can trigger `PrinterNoRepresentation` at runtime. Cycles and shared nodes violate the input precondition. Neither the escape pass nor the printer checks for them.
+- Actual spellings can interact at runtime. Tokenization can add discarded separators to a fixed plan. An unrepairable spelling is written as requested, even when it cannot be parsed again.
 
 Test custom code by printing a complete example, parsing it under the same entry and comparing the effective tree after decoding. Also compare text when layout matters. Exercise both outcomes of each predicate, empty and singleton lists, nested overrides and the boundary between a custom child and its next sibling. There is no runtime search that repeatedly calls the parser to try different outputs.
 
@@ -1054,7 +1098,7 @@ Test custom code by printing a complete example, parsing it under the same entry
 
 ### Include the visitor and choose an entry
 
-For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer.h`. The files use the parser-wide name. Every parser generates the same class name, `printer::PrinterVisitor`, inside its configured C++ namespace.
+For `<Parser name="Json">`, compile `Json_Printer.cpp` and include `Json_Printer.h`. The files use the parser-wide name. Every parser generates the same class name, `printer::PrinterVisitor`, inside its configured C++ namespace. The [three bootstrap printers](#print-parsergens-own-definitions) each have their own output scope.
 
 | Parser | Generated visitor |
 | --- | --- |
@@ -1205,7 +1249,7 @@ namespace vl::glr::xml
 2. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates with the same node and formatting. The escape pass runs only in the delegated call. The [Workflow overloads](Workflow.md#wfprint-overloads) follow the same pattern and forward the caller's base indentation.
 3. `JsonToString` and `XmlToString` collect the text through the `TextWriter&` overload, for example with `vl::stream::GenerateToStream`. The generated visitor has a single writer interface.
 
-`XmlPrintContent` needs a [fragment entry](README.md#known-issue) that prepares the entire element once and runs the same [child-list override](Examples.md#adjacent-xml-text) as `XmlPrint` on that writer. Only the children get ranges. The enclosing element, its tags and its attributes have no output occurrence here.
+The `XmlPrintContent` signatures above are migration targets. How to start a session for just the children remains [open](README.md#known-issue), as does printing one Workflow declaration that expands to several. Only the children get ranges for `XmlPrintContent`. The enclosing element, its tags and its attributes have no output occurrence here.
 
 ### Record output positions
 
@@ -1235,7 +1279,125 @@ Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured
 Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement in final output order. Its range includes separators and any [intervening siblings](Algorithm.md#a-list-with-a-distinct-final-item) after a required move.
-- Candidates of a preserved `ToResolve` share the wrapper's text. Track each descendant's actual extent. [Pair markers by occurrence](Generation.md#markers-for-shared-text) so a range in one branch can close while a range in another remains open.
 - A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder. A [stored spelling](#print-compiler-built-spellings) such as `-7` has one field range covering both characters.
 - For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
-- A shared node can be printed several times. With updates enabled its single `codeRange` retains the last occurrence. Use a recorder that accepts repeated nodes to keep every occurrence. The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly.
+- The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly. Each node in the input tree occurs once.
+
+## Errors in printer definitions
+
+A file can parse and still be an invalid printer. Check each rule at the earliest stage that has enough information. Report the original file, span and error name. For conflicts, point to the earlier declaration too. Give a [witness](Diagnostics.md#finding-a-witness) when a particular tree exposes the problem. A malformed declaration needs no witness.
+
+### Check the syntax before erasing hints
+
+Use the grammar itself for restrictions that need no lookup. Report a syntax error at the unexpected token for `printer R;` without `@public`, a fallback without a guard (`printer R {} * {}`), a second fallback, a nested formatter class, `wrap C;` without `class`, or `C.a <- C.b;` without `local`. A condition on a lexical action is not part of the notation. In a pattern, `@@COMMA(flag)` instead matches the context token named `flag` after the insertion.
+
+Walk the annotated `Syntax.txt` tree before rewriting. Mark a hint as having no parser syntax, look through `PreferredArm` and combine the surviving parts of each sequence. A sequence of consecutive hints may disappear inside a larger sequence. Check the enclosing **required position** before collapsing its children. This preserves the location of a disappearing arm.
+
+| Diagnostic | Reject | Example |
+| --- | --- | --- |
+| `PrinterEmptyAfterErasure` | Erasing hints empties a whole clause, an alternative arm, an optional body (including `+[]` and `-[]`), a loop body, a switch push body or an explicitly supplied switch branch body. | `("x" \| @@!)`, `[@indent]`, `{@@! ; ","}` |
+| `PrinterInvalidPreference` | An arm marker has no competing arm or covers the whole choice. A clause marker has no competing clause. A marker on a lone loop body cannot determine a count. | `(@prefer (A \| B))`, `{@prefer A}` |
+| `PrinterDuplicatePreference` | Two preferred clauses in a rule or two arm markers in a [connected alternative](#bind-a-preference-to-its-choice), even across parentheses. | `((A \| @prefer B) \| @prefer C)` |
+| `PrinterUnbalancedIndent` | A pop has no matching push in the same path, or a push escapes a clause, arm, optional, loop body or separator. | `{@indent_push A:items} @indent_pop` |
+| `PrinterIndentConditionMismatch` | The paired conditions differ after resolving the active defaults. Check each possible layout when binding is complete. | `@indent_push(x) A @indent_pop(y)` with distinct flags |
+
+Allow a **whole separator consisting of a sequence of hints**. For `{A:items ; @indent @indent}` the parser sees `{A:items}`. Remove the introducing semicolon too. A separator containing an alternative still needs parser syntax in every arm. Reject `{A:items ; ("," | @@!)}`. An explicitly empty switch branch such as `?(s: ;)` remains legal wherever the original grammar allows it.
+
+Keep erasure distinct from matching the empty string. A surviving `{A:items}` can match zero items and still supplies parser syntax in an arm. When specializing switches, repeat the check before collapsing a retained branch that has lost its last parser symbol but still contains hints. Skip disabled branches. Run [ordinary syntax validation](../../SyntaxValidation.md) on the erased grammar, including after switch specialization. For example, a trailing hint cannot hide `NegativeOptionalEndsAClause` in `A -[B] @indent`. Keep the existing errors for clauses, optionals and loops that can expand to an empty sequence.
+
+### Bind declarations and entries
+
+Collect declarations before checking uses. A parser-only build checks hint erasure and the resulting syntax. It can omit printer binding, layout checks and reverse analysis.
+
+| Diagnostic | Reject |
+| --- | --- |
+| `PrinterAmbiguousClass` | Any class marked `@ambiguous` in the input AST definitions, including unused groups and classes covered by `format`. See [future versions](README.md#future-versions). |
+| `PrinterMissingEntry` | A supplied printer definition has no `@public printer` entry. Tutorial snippets that show only a layout need an entry in the complete file. |
+| `PrinterDuplicateDeclaration` | A second formatter class, global block or `discard` declaration. Also reject repeated type names, enum items within one enum, formatter fields, predicates, or the same source rule twice in one list or across declarations. Combine export and layout as `@public printer R { ... }`. |
+| `PrinterUnknownRule` | A `printer` name is not a source syntax rule. An AST class name by itself or a generated specialization name does not identify one. |
+| `PrinterInvalidEntry` | An exported rule is partial, produces no node or has no usable default specialization. Internal calls can still use partial rules. |
+| `PrinterUnreachableTarget` | No entry can reach the named layout or application hook after [mapping source rules](#bind-rules-before-switch-specialization). Check all specializations, enabled replacements and generated child calls before reporting it. |
+| `PrinterUnknownMember` | An AST selector names a missing class or field. Resolve inherited fields and use the declared grammar field name for `@escaping`. |
+| `PrinterNameConflict` | A use has more than one meaning, a user type redefines `bool` or `string`, or generated C++ declarations would collide or be invalid. For example, a predicate and a boolean field cannot both supply the same guard name. |
+
+Scope keywords by the [definition grammar](#lexer-for-printertxt). `printer wrap { ... }` can name the rule `wrap`, and `(local)` can name a token. A match against several declarations of different roles is an error only if the use cannot distinguish them.
+
+### Check settings and guards
+
+| Diagnostic | Reject |
+| --- | --- |
+| `PrinterInvalidFieldType` | A formatter field type other than `bool`, `string` or a declared enum. |
+| `PrinterInvalidDefault` | A missing enum item, a non-boolean default for `bool`, a non-string for `string` or an invalid escape in a string value. Defaults are literals. |
+| `PrinterUnknownName` | An unknown option, internal field, predicate or enum item at its use site. |
+| `PrinterReadOnlyField` | An assignment to a public option. Only `internal var` is writable. |
+| `PrinterInvalidAssignment` | The source is neither a compatible field nor a literal of the target type. Predicates are tests. They cannot be copied into a field. |
+| `PrinterInvalidGuard` | A bare non-boolean test, a comparison other than an enum field with one of its items, or a non-boolean operand of `!`, `&&` or `\|\|`. |
+| `PrinterInvalidFlag` | A condition on a syntax hint, `indent` or `desugar` fails to name a boolean field. A `wrap class` test can also name a declared predicate. |
+| `PrinterInvalidPredicate` | A predicate has no node at its use site, has no uses from which to infer its parameter, or its uses have no common AST base. |
+
+For example, with `enum Mode { Auto, Inline }` and a field `var Auto : Mode = Inline;`, the assignment `mode = Auto;` to an internal `Mode` field is ambiguous. Report `PrinterNameConflict` and suggest renaming the field. In `mode == Auto` the right side is always an enum item.
+
+Assignments run in order. A guard that sees a value set in the common block is legal even when its result is predictable. An empty matching branch can deliberately stop later branches. A branch can override common settings.
+
+### Check local field redirection
+
+For each source rule, collect all `local C.target <- C.source;` statements together before examining either end. Apply them only to direct uses in that invocation. A helper inlined by the compiler still owns its own captures.
+
+| Diagnostic | Reject |
+| --- | --- |
+| `PrinterInvalidRedirectScope` | A redirection in the global block, a guarded branch or a fallback. Only a named rule's common block supplies a fixed local mapping. |
+| `PrinterInvalidRedirectField` | The two fields cannot belong to the same current node, their token roles are incompatible, they are different enum types, or either is a node or array. |
+| `PrinterUnusedRedirect` | The rule never directly uses the target on an applicable class. A child or a reused rule reading the field does not count. A single direct use in one arm is enough. |
+| `PrinterDuplicateRedirect` | Two declarations target the same field of the same node, even if the sources agree. |
+| `PrinterRedirectChain` | A field is both a source and a target in the same mapping. This includes self-redirection, chains and cycles, independent of declaration order. |
+
+```text
+printer R
+{
+    local N.a <- N.b;
+    local N.b <- N.c;
+}
+```
+
+Report `PrinterRedirectChain` at the second line mentioning `N.b` and point to its first use. To read `c` for both fields, write `local N.a <- N.c;` and `local N.b <- N.c;`. Sharing a source is legal. The [XML example](#redirect-a-field-and-prefer-a-spelling) can combine a redirect for `closingName` with `format Element.subNodes;` because they act on different fields.
+
+### Check layout and token rules
+
+Check literal spellings against the **target** lexer during generation. This validation covers declarations written by the printer author. The final [tokenization check](#choose-a-discarded-separator) has a different job and never rejects a tree because of field text.
+
+| Diagnostic | Reject |
+| --- | --- |
+| `PrinterInvalidDiscard` | The explicit `discard` spelling is empty or fails to match exactly one complete discarded token. If no declaration is present and a space is unsuitable, simply disable automatic insertion. |
+| `PrinterInvalidWhitespace` | `newline` lacks a line break, `indent` names a non-string field, or a constant line ending or nonempty indentation unit is not entirely discarded whitespace. Check caller-supplied units when used. An empty indentation unit is legal. |
+| `PrinterConflictingDirective` | Two `newline` settings, two `indent` settings or duplicate `wrap class` requests for the same class in one block. A nested layout or a selected branch can override its defaults. |
+| `PrinterUnknownToken` | A token name in a hint, action or pattern is absent from the target lexer. |
+| `PrinterInvalidEmission` | A named output token has no unique fixed nonempty spelling, or a quoted insertion does not lex as one whole nonempty token. Use `@@" "` for variable-width whitespace. |
+| `PrinterInvalidPattern` | A context refers to discarded tokens or a quoted word fails to match exactly one visible token. An action without context, such as `@@!;`, cannot select a gap. |
+| `PrinterInvalidLocalRule` | A `local` lexical pattern occurs in the global block. There is no producing rule to restrict it to. |
+| `PrinterDuplicatePattern` | Two actions in the same block have identical context, side and locality after expanding two-sided actions. The second action can never win. |
+| `PrinterInvalidWrap` | The named class has no legal identity grouping in a required position. Report the requesting directive and operand rule. |
+| `PrinterInvalidInsertion` | A visible insertion is known to contradict the selected grammar, for example an extra unmatched closing delimiter on the only path. |
+
+Ordered overlaps serve a purpose. Place `"return" @@! ";";` before `"return" @@" ";` to suppress just one case. A shared `local` operator list can mention operators emitted by different rules. No single rule has to emit the whole list. A disabled hint, two `@indent` operations requesting a blank line and an explicit `@@!` followed by automatic separation all have defined behavior.
+
+### Check expansions, overrides and selection
+
+| Diagnostic | Reject |
+| --- | --- |
+| `PrinterInvalidDesugar` | The selected field is neither a node nor an array of nodes, or multiple replacement declarations can apply to one concrete owner, including through inheritance. |
+| `InvalidDesugarContainer` | An array replacement can occur at a scalar root or field, or its destination array cannot hold its elements. Show the [path to the owner](Diagnostics.md#checking-array-replacements). |
+| `PrinterInvalidOverride` | A field override cannot identify one repetition, for example a scalar field or a list split between two loops. Delegate the containing node if the decision spans several loops. |
+| `PrinterConflictingOverride` | Multiple declarations claim the same node or repetition on the same concrete class. Check derived classes and generated method names too. |
+| `PrinterMissingSpelling` | A reachable, uncaptured token such as `NAME` has no fixed spelling and no override supplies it. A conditional literal such as `'printer'` supplies its own spelling. |
+| `PrinterNoProgress` | An output loop can repeat without consuming any AST data, or a recursive emission can repeat on the same data without satisfying a grouping request. For example, `{","}` stores no count. |
+| `PrinterChoiceRequired` | Distinct output plans remain tied for one reachable tree and context after applying preferences. Show the [competing outputs](Diagnostics.md#what-the-author-sees). |
+| `PrinterAnalysisIncomplete` | The generator cannot establish a structural decision it needs, such as the split of correlated lists. Identify the unsupported dependency and the smallest scope that can take a `format` override. |
+
+Check remaining generated children and any exposed default body even when an override owns a decision. C++ checks whether the application implements its abstract methods.
+
+### Distinguish bad definitions from bad input
+
+- **Generation.** A contradiction in the definition fails generation even if the sample tree never exercises it. Report missing decisions only for reachable generated code.
+- **Printing.** A valid definition can receive a structurally impossible tree. Report `PrinterNoRepresentation` with the entry and field path, for example a bare `return` where the protected body of `try` requires a block. An error in one tree does not invalidate the definition.
+- **Tokenization.** If separators cannot preserve the requested token sequence, write the committed plan unchanged. This includes [stored spellings](#print-compiler-built-spellings) and standalone XML text. No syntax retry or spelling diagnostic follows.
+- **Caller precondition.** Pass a tree without cycles or shared nodes. Escaping and printing can assume this directly.

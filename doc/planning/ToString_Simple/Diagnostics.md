@@ -8,9 +8,9 @@ Start with a single declaration.
 
 Before generating C++, ParserGen should list the decisions that the grammar and the current printer definition leave to the author. Show where each decision belongs, a small AST that needs it, and the effect of choosing each alternative. Run the same check again after the author edits the grammar or supplies a policy. Each resolved choice should disappear from the report.
 
-An unresolved decision blocks generation of the affected printer. Skip decisions delegated to a [`format` override](Generation.md#custom-printing) within its declared scope. Still validate generated child calls and any default implementation the generator exposes. Grammars without printer entries need no such validation.
+A real unresolved choice blocks generation of the affected printer. Skip decisions delegated to a [`format` override](Generation.md#custom-printing) within its declared scope. Still check generated child calls and any exposed default implementation. A parser built without a printer needs no printer validation.
 
-This is a proposed validation pass for the [selection algorithm](Algorithm.md#what-the-generator-should-report). An impossible input shape has a defined outcome. Generate a [runtime error branch](#runtime-errors-for-unrepresentable-trees) for it and continue generating the printer.
+The [definition error catalog](Specification.md#errors-in-printer-definitions) covers invalid declarations and syntax annotations. Check them first, including `PrinterAmbiguousClass` for **every** `@ambiguous` class in the input AST definitions, even if no entry reaches it. The choice analysis below runs on the reachable part of a valid definition. An impossible input shape gets a [runtime error branch](#runtime-errors-for-unrepresentable-trees) alongside the successful cases.
 
 ## What the author sees
 
@@ -72,14 +72,14 @@ The [two arrays](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Decls.txt#L
 
 ### A printer directive can create the tie
 
-The [XML grammar](../../../Source/Xml/Syntax/Syntax.txt#L21) records `closingName` only for the long form. Redirecting that field in `Printer.txt` removes this evidence. A diagnostic should point to the redirection as well as to both alternatives.
+The [XML grammar](../../../Source/Xml/Syntax/Syntax.txt#L21) records `closingName` only for the long form. In the common block of `printer XElement`, redirecting the direct closing capture removes this evidence. The directive stays in this rule invocation. It cannot be chained or inherited by called rules. Point to the directive as well as to both alternatives.
 
 ```text
 Syntax.txt(21,46) PrinterChoiceRequired
 Entry      XSubNode -> XElement
 Condition  Element.subNodes.Count() == 0
 Related    Syntax.txt(21,53) opens the long form
-Related    Printer.txt  Element.closingName <- Element.name;
+Related    Printer.txt  local Element.closingName <- Element.name;
 
     <p/>
     <p></p>
@@ -112,44 +112,45 @@ For the [two sequential repetitions sharing one field](Algorithm.md#several-safe
 
 ## When to ask for a choice
 
-Fix one public entry, a target AST, the formatting values and the surrounding syntax. Count the **distinct surviving plans** for this same input. Separate a choice between outputs from the parser's choice between interpretations of one string.
+Fix one public entry, a target AST, the formatting values and the surrounding syntax. Count the **distinct surviving structural plans** for this same input. Separate a choice between outputs from the parser's choice between interpretations of one string. Decide this before automatic separation. A lexer mismatch cannot eliminate an alternative or create a new choice.
 
 Follow the [formatting scope](Generation.md#formatting-scope) when building a witness. Run the common block before testing the guards. Plans from mutually exclusive layout branches cannot tie on one invocation. If the common block sets `multiline = false;`, that invocation cannot reach a `multiline` branch even if the caller was printing multiple lines.
 
 | Generation diagnostic | Evidence required | What can help |
 | --- | --- | --- |
 | `PrinterChoiceRequired` | Two distinct, equally eligible plans for one reachable input. Show both outputs or the differing observable operations. | A preference, a narrower grammar or a custom printer. |
-| `PrinterAnalysisIncomplete` | A reachable decision for which the analysis cannot establish the answer. Name the unsupported test or dependency. | Restrict the form, supply a custom implementation or extend the analysis. |
+| `PrinterAnalysisIncomplete` | A particular structural decision that the generator cannot implement with the supported tests. Identify the missing test. | Simplify the affected rule, supply an override or extend the analysis. |
 
-One surviving plan needs no author decision. Several equivalent plans share one emitter. A failed search up to some depth proves neither uniqueness nor impossibility.
+One surviving plan needs no author decision. Merge equivalent operations, including [equivalent captures of XML text](Algorithm.md#accumulate-the-whole-objects-writes). A failed search up to some depth proves neither uniqueness nor impossibility.
+
+For example, a supported single-list split can produce two concrete spellings and a `PrinterChoiceRequired` witness. A decision that depends on an unsupported correlation between lists needs a different explanation.
 
 ```text
 PrinterAnalysisIncomplete
-Site     A +[] parser priority inside a recursive statement
-Reason   The inner and outer suffixes start with the same token.
-         The analysis cannot prove that the inner suffix can finish
-         whenever the outer one can finish.
+Site     A repetition consuming two lists in the same object
+Reason   Deciding the split requires tracking the relative positions
+         of both cursors across the following repetitions.
+Remedy   Store the groups as one list or supply a format override.
 ```
+
+Reserve this diagnostic for a missing **structural decision**. A general proof of GLR unambiguity is outside the [acceptance criteria](README.md#acceptance). Exercise unproved interactions with parser tests. Failure to find a discarded separator simply [leaves the committed text intact](Algorithm.md#commit-text-and-ranges).
 
 ### Runtime errors for unrepresentable trees
 
-Under the [ordinary round-trip contract](Algorithm.md#what-counts-as-a-solution), if no complete input produces the effective target under the requested entry, report `PrinterNoRepresentation` when the generated printer receives that tree. Even when ParserGen proves this for a whole family, emit the failing branch alongside the successful cases. Reject only after considering other legal parent plans and grouping. Include the entry, the path to the failing occurrence and the reason.
+Report `PrinterNoRepresentation` when no structural plan fits an input tree at the requested entry. Try other legal parent paths and grouping before rejecting the request. Include the entry, path and reason. This happens before the printer commits output operations.
 
 ```text
 PrinterNoRepresentation
-Entry    Module
-Path     Module.expr
-Target   Increment(a) as a single expression
-Reason   Two applications of the postfix Add clause consume the
-         same two "+" tokens as one application of Increment.
-Result   a++ produces ExprToResolve([Increment(a), Add(Add(a))]).
+Entry    _Statement
+Path     TryStatement.protectedStatement
+Target   ReturnStatement
+Reason   The try clause requires _Block in this position.
+         A return statement alone cannot satisfy _Block.
 ```
 
-Test the same printer with the [full wrapper](Algorithm.md#printing-a-preserved-ambiguity), the lone increment and a second valid input. The wrapper prints `a++`. Only the lone increment fails. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) cannot recover their intended `else` binding.
+Test this by removing the block around a return in a [generated RPC wrapper](Facts.md#compiler-generated-statements). The [Workflow clause](../../../Test/Source/BuiltIn-Workflow/Syntax/Syntax/Statements.txt) accepts the original block. Inventing one while printing the malformed tree would change the tree. Likewise, the [5,532 losing targets](Algorithm.md#checking-preferred-optionals) cannot recover their requested `else` binding in the preferred-optional example.
 
-A [compiler-built field](Generation.md#printing-a-stored-spelling) can explicitly request its stored spelling. In that case, `WfFloatingExpression("2")` succeeds even though the lexer returns `INTEGER`. The same mismatch in an ordinary `FLOAT` capture still fails. Check that allowing the field does not also admit a missing operand or a bare return in a required block slot. For the latter test, remove the block around a return in a [generated RPC wrapper](Facts.md#compiler-generated-statements).
-
-An incomplete proof still requires a generation diagnostic. If the grammar admits the tree but a formatting constraint rules out its spellings, report the conflicting directive during generation when known, or the actual option or token conflict at runtime when it depends on data. Such a conflict cannot establish that the grammar excludes the tree.
+Keep this failure distinct from a token's spelling. `WfFloatingExpression("2")` supplies a value for the float capture even though the lexer reads `INTEGER`. The printer emits `2` without a special directive. A missing required child still fails structurally. A [tokenization check](Algorithm.md#automatic-separation) never raises `PrinterNoRepresentation` or reopens a choice.
 
 ### Replacement paths and overrides
 
@@ -164,7 +165,7 @@ For a custom layout, an application can add either of two overrides. `format Cla
 Validate `desugar C.items;` with `items : T[]` before looking for ties. The question is where an instance of **`C`** can occur. Inspecting the type of `items` alone misses scalar uses of its owner.
 
 1. Include every concrete subclass of `C`. Index incoming references by the concrete classes their declared types can hold. Include inherited fields, printer roots and replacement links. Follow reuse and partial rules back to the actual storage location. They introduce no new parent.
-2. Require an array destination at every possible use of the owner. A scalar field, including an optional one, or a single-node printer root fails this check. A formatting flag can be turned on, so its default value cannot waive the check. A pointer redirection must preserve the incoming destination through the chain.
+2. Require an array destination at every possible use of the owner. A scalar field, including an optional one, or a single-node printer root fails this check. A formatting flag can be turned on, so its default value cannot waive the check. Follow pointer `desugar` links with the same incoming destination.
 3. For each destination `U[]`, require the replacement type `T` to be assignable to `U`. Check nested replacements against the enclosing array that ultimately receives them. Propagate possible destinations to a fixed point. At print time validate the [effective sequence](Algorithm.md#splicing-an-array-into-its-parent) against all captures of that array.
 
 For example, suppose a grammar adds a scalar field `Header.member : Declaration` alongside the usual declaration lists. The type admits an `AutoPropertyDeclaration`. Report the offending field and the declaration together.
@@ -187,9 +188,9 @@ This invalid declaration blocks generation. A single-element test input would hi
 
 For each source choice, compare the sets of ASTs accepted by its alternatives. A nonempty intersection gives a **candidate** witness. The following checks turn that candidate into a diagnostic.
 
-1. Start from the requested entries. Keep the original choice and arm locations through specialization, partial expansion and reuse. Include choices inside a clause, such as skipping an optional, stopping a loop or advancing one of several lists.
-2. Match two paths against the **same** AST. Compose all [writes to the current object](Algorithm.md#accumulate-the-whole-objects-writes), including weak assignments and field redirections. Preserve correlations between fields. Two independent examples that happen to have the same root class prove nothing about the intersection.
-3. Complete both paths in the same reachable caller and formatting context. Check their [boundaries](Algorithm.md#checking-a-child-in-context) and the full [round-trip contract](Algorithm.md#what-counts-as-a-solution). Include visible formatting tokens, priority decisions and any required ambiguity node. A local overlap can disappear in every caller.
+1. Start at the public entries with their default switch settings. Follow each mapped specialization while keeping original choice and arm locations through rewriting, partial expansion and reuse. Include choices inside a clause, such as skipping an optional, stopping a loop or advancing one of several lists.
+2. Match two paths against the **same** AST. Compose all [writes to the current object](Algorithm.md#accumulate-the-whole-objects-writes), including weak assignments and local field redirections. Preserve correlations between fields. Two independent examples that happen to have the same root class prove nothing about the intersection.
+3. Complete both paths in the same reachable caller and formatting context. Check their [boundaries](Algorithm.md#checking-a-child-in-context), including visible formatting tokens and applicable priority decisions. A local overlap can disappear in every caller.
 4. Apply the [selection order](Algorithm.md#choosing-the-fewest-grouping-pairs) across **all** viable paths. Two paths can both lose to a third. Resolve [`@prefer` and AST-neutral optionals](Algorithm.md#applying-printer-preferences) from outer choices to inner ones, merge equivalent operations and apply the [operand rules](Algorithm.md#grouping-by-operand-rule) where the ladder permits local grouping. Retain a distinction in layout, field origins or range markers even if the two example strings look identical. The [writer](Specification.md#record-output-positions) can report different node occurrences to a recorder even when range updates are disabled.
 5. Report the original choice only when two alternatives still survive. Keep searching if this example fails but other inputs in the intersection remain. A concrete example proves existence. Print a general condition only when the analysis establishes it for the stated domain.
 
@@ -210,9 +211,9 @@ until no state was added and no example improved
 propagate reachable entry contexts back through the recorded transitions
 ```
 
-Keep the transitions even when their resulting set is already known. Otherwise a unique path to a state could hide a second path that needs a decision. Minimize the number of AST occurrences in the complete example, then its token count. Use source order only to display equally small examples. If the available summary cannot preserve a distinction needed by a caller, refine it or report the limitation.
+Keep the transitions even when their resulting set is already known. Otherwise a unique path to a state could hide a second path that needs a decision. Minimize the number of AST occurrences in the complete example, then its token count. Use source order only to display equally small examples.
 
-For a fixed finite set of rules and boundary states, only finitely many sets can arise. This handles recursive shapes without a depth limit. Arbitrary C++ predicates, unbounded correlations between lists and general GLR continuations may exceed the supported analysis. Never infer that a predicate can be true for a particular witness just because the generator cannot inspect it.
+For a fixed finite set of rules and boundary states, only finitely many sets can arise. This handles recursive shapes without a depth limit. If the summary loses information needed to select a body, refine it or identify the unsupported structural dependency. Never infer that an opaque C++ predicate can be true for a particular witness just because the generator cannot inspect it.
 
 ### Check against the dangling else grammars
 
