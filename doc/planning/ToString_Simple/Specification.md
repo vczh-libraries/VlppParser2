@@ -910,7 +910,9 @@ desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 - **Pointer.** Keep the requested rule and surrounding context. In `a & $"hi $(name)"`, the format string fits directly. If the analyzer expands it to `"hi " & name`, the right operand requires `a & ("hi " & name)`. A function body can similarly switch from the coroutine-provider arm to the block arm. A caller explicitly requiring `_CoProvider` alone cannot accept a block.
 - **Array.** Splice the replacement into the parent's array at the original index. If `M` in `[A,M]` expands to `[B,C]`, match `[A,B,C]` against the whole rule. In the [class member list](Workflow.md#printing-declaration-lists) all three can now print as ordinary declarations. The optional suffix disappears. The parent supplies separators, indentation and item order.
 
-The compiler checks every possible destination of the **owner** of an array expansion, including derived instances, printer roots and chained replacements. Every destination must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal. Printing a declaration on its own still needs a [list fragment entry](Workflow.md#printing-declaration-lists).
+For an array expansion the compiler checks every possible parent field of the **owner**, including derived instances and chained replacements. Each field must be an array accepting the replacement element type. A scalar `Header.member : Declaration` can hold an expandable property and would cause `InvalidDesugarContainer`. The optional state machine above writes to an array and is legal.
+
+You can export a rule for one declaration. A disabled or empty array expansion lets the rule print the original declaration. If the root would expand to a nonempty array, the generated method reports `PrinterNoRepresentation` before writing anything, even for one element. There is no parent to supply a list. The [standalone `WfPrint` wrapper](Workflow.md#print-a-standalone-declaration) handles the expansion first and calls the generated methods on the individual declarations.
 
 No expansion mutates the input tree. Supply a tree with distinct nodes, including its expansion subtrees. The visitor assumes this precondition and performs no graph validation. If an enabled replacement does not fit, consider the legal parent forms before committing to one. Never silently use the original node. The [container diagnostic](Diagnostics.md#checking-array-replacements) and [selection examples](Algorithm.md#selecting-after-desugaring) cover both cases.
 
@@ -965,7 +967,7 @@ A compiler can construct `WfFloatingExpression("2")` directly. Keep `2 of (::sys
 
 Emit the [stored spelling](Generation.md#printing-a-stored-spelling) as one field, including names such as `<prop>Name`. No opt-in, origin test or special declaration is needed. Choose grouping from the AST. For example, a [unary minus](Workflow.md#printing-compiler-built-trees) under `of` needs parentheses. A sign stored inside an integer token does not create a unary node. Tokenization cannot supply the missing parentheses or correct the resulting binding.
 
-The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt#L5) differ only in the token kind of the same field. Merge their identical output actions. `XmlPrint(Text("a b"))` writes `a b` once, even though the lexer reads two names. Empty and whitespace-only text also pass through unchanged. No enclosing element or fragment entry is required.
+The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt#L5) differ only in the token kind of the same field. Merge their identical output actions. `XmlPrint(Text("a b"))` writes `a b` once, even though the lexer reads two names. Empty and whitespace-only text also pass through unchanged. Use `WriteXSubNode` to print the text on its own.
 
 Test the requested spelling and ranges for these cases. Reparsing a number can change its AST class and a synthetic name can prevent parsing altogether. A lexer mismatch never licenses a different syntax plan.
 
@@ -1257,7 +1259,7 @@ namespace vl::glr::xml
 
 ### Print XML content
 
-Keep `XmlPrintContent` as a handwritten loop over the public child entry. The [XML definition](Examples.md#xml) exports `XSubNode`, so this function needs neither a generated list entry nor a `format` override.
+Keep `XmlPrintContent` as a handwritten loop. Export `XSubNode` in the [XML definition](Examples.md#xml) and call `WriteXSubNode` once per child.
 
 ```cpp
 // In vl::glr::xml
@@ -1416,7 +1418,7 @@ Ordered overlaps serve a purpose. Place `"return" @@! ";";` before `"return" @@"
 | Diagnostic | Reject |
 | --- | --- |
 | `PrinterInvalidDesugar` | The selected field is neither a node nor an array of nodes, or multiple replacement declarations can apply to one concrete owner, including through inheritance. |
-| `InvalidDesugarContainer` | An array replacement can occur at a scalar root or field, or its destination array cannot hold its elements. Show the [path to the owner](Diagnostics.md#checking-array-replacements). |
+| `InvalidDesugarContainer` | An array replacement can reach a scalar parent field or a destination array that cannot hold its elements. Show the [path to the owner](Diagnostics.md#checking-array-replacements). |
 | `PrinterInvalidOverride` | A field override cannot identify one repetition, for example a scalar field or a list split between two loops. Delegate the containing node if the decision spans several loops. |
 | `PrinterConflictingOverride` | Multiple declarations claim the same node or repetition on the same concrete class. Check derived classes and generated method names too. |
 | `PrinterMissingSpelling` | A reachable, uncaptured token such as `NAME` has no fixed spelling and no override supplies it. A conditional literal such as `'printer'` supplies its own spelling. |
@@ -1429,6 +1431,6 @@ Check remaining generated children and any exposed default body even when an ove
 ### Distinguish bad definitions from bad input
 
 - **Generation.** A contradiction in the definition fails generation even if the sample tree never exercises it. Report missing decisions only for reachable generated code.
-- **Printing.** A valid definition can receive a structurally impossible tree. Report `PrinterNoRepresentation` with the entry and field path, for example a bare `return` where the protected body of `try` requires a block. An error in one tree does not invalidate the definition.
+- **Printing.** A valid definition can receive a structurally impossible tree. Report `PrinterNoRepresentation` with the entry and field path, for example a bare `return` where the protected body of `try` requires a block or an enabled nonempty [array expansion at the root](Diagnostics.md#checking-array-replacements). An error in one tree does not invalidate the definition.
 - **Tokenization.** If separators cannot preserve the requested token sequence, write the committed plan unchanged. This includes [stored spellings](#print-compiler-built-spellings) and standalone XML text. No syntax retry or spelling diagnostic follows.
 - **Caller precondition.** Pass a tree without cycles or shared nodes. Escaping and printing can assume this directly.

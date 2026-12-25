@@ -138,7 +138,7 @@ The tests add 14 direct call sites, counting the template body once across its i
 - In `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp`, `PrintSyntaxSample` at line 32 prints expressions, declarations and modules. Lines 65, 306 and 310 print expressions, including a `ParsingWriter&` for range tests. The declaration cases at lines 95–99 and 378–387 print parsed or copied declarations. Lines 499–508 route parsed declarations to the sample logger.
 - In the same test project, `TestAnalyzer.cpp` at lines 24 and 304 and `TestRpcCompile.cpp` at lines 169, 428, 432 and 436 print modules.
 
-No independent caller of the attribute or type overloads was found. The inspected code prints declarations individually in tests, but no caller was found that passes a single declaration with populated `expandedDeclarations`. [Expansion inside a module or class](Workflow.md#printing-declaration-lists) still needs list splicing. Compatibility for an expanded declaration passed directly to the public API is a [separate decision](README.md#known-issue).
+No independent caller of the attribute or type overloads was found. The inspected code prints declarations individually in tests, but no caller was found that passes a single declaration with populated `expandedDeclarations`. [Expansion inside a module or class](Workflow.md#printing-declaration-lists) still needs list splicing. The [standalone wrapper](Workflow.md#print-a-standalone-declaration) keeps the recursive behavior of `PrintExpandedDeclarations` in `<Workflow repo>/Source/Parser/WfExpression.cpp` (lines 1852–1876).
 
 ## Workflow ambiguity probes
 

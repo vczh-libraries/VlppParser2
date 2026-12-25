@@ -14,7 +14,7 @@ The [definition error catalog](Specification.md#errors-in-printer-definitions) c
 
 ## What the author sees
 
-For shorter examples, expose three Workflow rules directly with no preferences, overrides or desugaring. The [full printer](Workflow.md#printertxt) uses a list context for declarations because it enables array expansion.
+For shorter examples, expose three Workflow rules directly with no preferences, overrides or desugaring. The [full printer](Workflow.md#printertxt) exports these rules too and enables declaration expansion.
 
 ```text
 @public printer _Declaration, _Expression, _StateMachine;
@@ -164,8 +164,8 @@ For a custom layout, an application can add either of two overrides. `format Cla
 
 Validate `desugar C.items;` with `items : T[]` before looking for ties. The question is where an instance of **`C`** can occur. Inspecting the type of `items` alone misses scalar uses of its owner.
 
-1. Include every concrete subclass of `C`. Index incoming references by the concrete classes their declared types can hold. Include inherited fields, printer roots and replacement links. Follow reuse and partial rules back to the actual storage location. They introduce no new parent.
-2. Require an array destination at every possible use of the owner. A scalar field, including an optional one, or a single-node printer root fails this check. A formatting flag can be turned on, so its default value cannot waive the check. Follow pointer `desugar` links with the same incoming destination.
+1. Include every concrete subclass of `C`. Index incoming fields by the concrete classes their declared types can hold. Include inherited fields and replacement links. Follow reuse and partial rules back to the actual storage location. They introduce no new parent.
+2. Require an array for every possible parent field. A scalar field fails this check even when optional or when the formatting flag defaults to false. Follow pointer `desugar` links with the same incoming destination.
 3. For each destination `U[]`, require the replacement type `T` to be assignable to `U`. Check nested replacements against the enclosing array that ultimately receives them. Propagate possible destinations to a fixed point. At print time validate the [effective sequence](Algorithm.md#splicing-an-array-into-its-parent) against all captures of that array.
 
 For example, suppose a grammar adds a scalar field `Header.member : Declaration` alongside the usual declaration lists. The type admits an `AutoPropertyDeclaration`. Report the offending field and the declaration together.
@@ -183,6 +183,19 @@ Use an array or narrow the selector or field type to exclude this case.
 ```
 
 This invalid declaration blocks generation. A single-element test input would hide the error. Conversely, Workflow's `[_StateMachine:declarations]` is legal. The optional appends to [`ClassDeclaration.declarations`](../../../Test/Source/BuiltIn-Workflow/Syntax/Ast/DeclsClass.txt), an array. The surrounding EBNF operator alone cannot determine the storage type. The [Workflow reference check](Facts.md#workflow-expansion-fields) also explains why two scalar declaration fields are harmless.
+
+A public entry has no parent field. Allow generation and check the actual root after following pointer replacements. A disabled or empty array expansion leaves the node available for ordinary printing. An enabled, nonempty expansion needs an array even when it contains just one element. Fail before any output or range marker.
+
+```text
+PrinterNoRepresentation
+Entry    _Declaration
+Path     AutoPropertyDeclaration.expandedDeclarations
+Target   AutoPropertyDeclaration
+Reason   The entry accepts one node and has no parent array.
+         Print the expanded declarations individually.
+```
+
+The [`WfPrint` wrapper](Workflow.md#print-a-standalone-declaration) handles this case before calling the generated method. Inside a module or class, the parent splices the items before requesting `_Declaration` for a child.
 
 ## Finding a witness
 

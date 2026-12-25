@@ -28,7 +28,7 @@ The first version targets **ParserGen itself, JSON, XML, InstanceQuery and Workf
 | JSON | Exercise scalar and container entries, escaping, empty lists and nested layout settings. |
 | XML | Exercise short and long elements, local closing-name redirection and [adjacent text](Examples.md#adjacent-xml-text) with `{XSubNode:subNodes ; @@!}`. Check the handwritten [`XmlPrintContent` loop](Specification.md#print-xml-content) on the same children. |
 | InstanceQuery | Distinguish the wildcard from intersection. Check cascades and set-operation grouping with and without forced parentheses. |
-| Workflow | Exercise all public entries, operator precedence and associativity, types, declaration lists and expansions. |
+| Workflow | Exercise all eight printer entries, operator precedence and associativity, types and declaration lists. Compare expansion in a parent list with [standalone `WfPrint`](Workflow.md#print-a-standalone-declaration), including nested and single-item expansions, raw state machines, indentation and ranges. |
 
 Use ordinary parser-shaped trees. Each node has one occurrence. Assume no cycles or shared subtrees, including in expansions. Neither escaping nor printing needs a graph check. Reject printer generation if **any** input AST definition declares an `@ambiguous class`. None of the five targets needs `ToResolve`. ParserGen can still print an AST definition *describing* such a class. The definition parser's own node types determine eligibility.
 
@@ -44,11 +44,19 @@ These examples turn optional wrapping off. Also reparse ordinary output and comp
 
 Report impossible **structure** at print time, for example a bare `return` in a `try` slot that requires a block. For stored text outside the source grammar, test the expected spelling and ranges directly. [Workflow literals and synthetic names](Workflow.md#printing-compiler-built-trees) such as `-7`, `2` in a floating node and `<prop>Name` need no special declaration or provenance test. Likewise `XmlPrint(Text("a b"))` writes `a b` even though [`XText`](../../../Source/Xml/Syntax/Syntax.txt#L5) accepts one token. Neither case promises a source round trip.
 
-## Known Issue
+## Manually Exposing APIs
 
-**Standalone Workflow declarations.** A [caller inventory](Facts.md#wfprint-callers) found tests of `WfPrint(Ptr<WfDeclaration>, ...)` on parsed declarations. No independent caller was found that passes one expanded declaration. GacUI prints whole modules.
+ParserGen generates `PrinterVisitor` and one `WriteR` method per exported rule `R`. Implement the following public functions by hand. For JSON, XML and Workflow, escape the tree once in the `ParsingWriter&` overload and reuse that writer for every generated call. [Plain writer overloads](Specification.md#provide-both-public-writer-overloads) delegate with `ParsingWriter(output, false)`.
 
-The current public API also handles one declaration that expands to several siblings or a raw final state machine. Preserving that behavior needs a [member list at the caller's indentation](Workflow.md#printing-declaration-lists), with no class header, braces or owner range. Decide how much standalone compatibility to keep. Printing a module still needs expansion in its actual parent list.
+| Handwritten API | How to implement it |
+| --- | --- |
+| `TypeAstToCode`, `SyntaxAstToCode`, `PrinterAstToCode` | Wrap the output in `ParsingWriter(output, false)` and call [`WriteFile` on the corresponding visitor](Specification.md#print-parsergens-own-definitions). |
+| `JsonPrint` | [Map `crlf` and `compact` to `multilineOption`](Examples.md#choosing-a-layout), copy spacing and indentation, then call `WriteJValue` on a visitor implementing `IsEmpty` and `IsCompact`. |
+| `XmlPrint`, [`XmlPrintContent`](Specification.md#print-xml-content) | For a node, call `Write`. For content, call `WriteXSubNode` on each child in order. Add no separators, tags or range for the parent. |
+| `JsonToString`, `XmlToString` | Capture the plain writer overload's output with `GenerateToStream`. |
+| `GuiIqPrint` | Call `WriteQueryRoot` with a `ParsingWriter` over the stream writer. To retain [cascade flattening](Examples.md#cascade-grouping), implement `FormatCascadeQuery` to print both sides in order. |
+| [`WfPrint`](Workflow.md#wfprint-overloads) | Forward `indent` to each entry. Set `indentFirstLine` only for `Write_Module`. Pass the original statement to `Write_CoProvider` for a surviving coroutine provider or `Write_Statement` otherwise. |
+| [`WfPrint` for one declaration](Workflow.md#print-a-standalone-declaration) | Recursively walk enabled, nonempty `expandedDeclarations`. Bracket each origin with `BeforePrint` and `AfterPrint`. Write a blank line and `indent` between items. Call `Write_StateMachine` or `Write_Declaration` for each surviving node. |
 
 ## Future Versions
 

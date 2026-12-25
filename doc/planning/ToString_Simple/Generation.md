@@ -232,7 +232,9 @@ The optional argument names a boolean formatting field. Omit it to enable the de
 
 The application prepares the expansion. ParserGen follows the links recursively without changing the input AST. Supply an ordinary tree, including the expansions used for printing. The printer assumes distinct nodes and performs no cycle or sharing checks. The enclosing list supplies the grammar, separators and indentation for all resulting elements. In particular, the empty array convention preserves unexpanded Workflow declarations. It cannot express deletion.
 
-Resolve the field and condition at generation time. Reject conflicting selectors for the same concrete class, unknown fields, non-boolean flags and token or enum targets. For an array, [prove that the owner can occur only as a list element](Diagnostics.md#checking-array-replacements) and that every destination accepts the replacement element type. Check the resulting sequence against the parent's grammar.
+Resolve the field and condition at generation time. Reject conflicting selectors for the same concrete class, unknown fields, non-boolean flags and token or enum targets. For an array, [check all possible parent fields](Diagnostics.md#checking-array-replacements). Each must be an array accepting the replacement element type. Check the resulting sequence against the parent's grammar.
+
+Allow a public entry for the owner. If an enabled array expansion at the root is nonempty, report `PrinterNoRepresentation` before emitting anything, even for one element. A [handwritten wrapper](Workflow.md#print-a-standalone-declaration) can visit the elements separately. Child lists within each call still use the generated expansion logic.
 
 ## Choosing an output
 

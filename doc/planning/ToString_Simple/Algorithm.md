@@ -14,7 +14,7 @@ Choose a simple spelling that satisfies the syntax of each occurrence and preser
 
 To obtain the effective tree, follow enabled, populated [`desugar` links](#selecting-after-desugaring) and then apply any [unique placement of a distinct list suffix](#a-list-with-a-distinct-final-item). Compare grammar-owned fields. Compiler caches used to find the tree are outside the comparison. Keeping a populated expansion disabled requests the original syntax.
 
-Use **round trips as tests**. For canonical inputs, compare `input == print(parse(input))`. For inputs with redundant parentheses or different layout, hardcode the expected text and check `simplified == print(parse(input))`. Reparse the result under the same entry. Compare concrete classes, enum and decoded token values, absent fields, children and ordered lists recursively. Ignore source positions and discarded layout. XML derives the closing name from the chosen element form and compares [runs of text](Examples.md#adjacent-xml-text). InstanceQuery can compare [cascade steps](Examples.md#cascade-grouping) in order.
+Use **round trips as tests**. For canonical inputs, compare `input == print(parse(input))`. For inputs with redundant parentheses or different layout, hardcode the expected text and check `simplified == print(parse(input))`. Reparse under the same entry when available. For a printer-only rule such as [`_StateMachine`](Workflow.md#print-a-standalone-declaration), embed the output in a legal parent and compare the corresponding subtree. Compare concrete classes, enum and decoded token values, absent fields, children and ordered lists recursively. Ignore source positions and discarded layout. XML derives the closing name from the chosen element form and compares [runs of text](Examples.md#adjacent-xml-text). InstanceQuery can compare [cascade steps](Examples.md#cascade-grouping) in order.
 
 The first [acceptance suite](README.md#acceptance) covers [ParserGen’s three definition printers](Specification.md#print-parsergens-own-definitions), JSON, XML, InstanceQuery and Workflow. Exercise competing parses by enumerating examples, recording each failure and adding a regression for its fix. The generator does not have to prove round trips for arbitrary GLR grammars. It never runs a parser to search for a spelling at print time.
 
@@ -128,17 +128,21 @@ Derive the placement from the captures and accepted classes. It needs no languag
 Resolve the [replacement field](Generation.md#desugaring) before looking up a body by concrete class. For a **single pointer**, keep the incoming rule and continuation. The parent may have several possible child rules, so test the replacement against each viable slot before committing to an alternative. For an **array**, [rebuild the parent's logical sequence](#splicing-an-array-into-its-parent) before assigning any item to a slot.
 
 ```text
-planOccurrence(original, requested, continuation, inherited):
+planOccurrence(original, requested, continuation, inherited, atEntryRoot):
     node = original
     while a pointer desugar declaration applies to node:
         if its condition is false or its field is null: break
         remember node as the origin of this replacement
         node = the field value
+    if atEntryRoot and an enabled array desugar on node has elements:
+        fail PrinterNoRepresentation with the replacement path
     local = applyCommonBlock(requested, inherited)
     local = applyFirstMatchingBranchOrFallback(requested, node, local)
     plans = match(node, requested, continuation, local)
     return plans with the original range markers around the replacement
 ```
+
+Track `atEntryRoot` through pointer replacements, reuse and grouping. A public call requests one node and supplies no array for splicing, even for a single replacement element. Check this before running a layout, override or writer operation. A generated child call to the same rule is a different case. Its parent has already [expanded the array](#splicing-an-array-into-its-parent).
 
 Follow replacements once per occurrence. Each rule invocation then applies its [common block and guards](Generation.md#formatting-scope) before testing `wrap class` and dispatching `format` for the effective node. Reuse and grouping stay within the same occurrence. A disabled or null link falls through to ordinary printing of the current node, including its overrides. A taken link commits to the replacement. If it cannot fit, try another legal parent plan or report the failed request. Falling back to the original spelling here would silently change the selected target.
 
@@ -155,7 +159,7 @@ Check the effective subtree against the requested operand rule before choosing g
 
 ### Splicing an array into its parent
 
-For `desugar C.children;`, the occurrence being replaced is the **owner** of `children`. If a parent holds `[A, X, D]` and `X.children` holds `[B, C]`, its effective array is `[A, B, C, D]`. The [container check](Diagnostics.md#checking-array-replacements) ensures that every occurrence of this owner has an array to receive the new items.
+For `desugar C.children;`, the occurrence being replaced is the **owner** of `children`. If a parent holds `[A, X, D]` and `X.children` holds `[B, C]`, its effective array is `[A, B, C, D]`. The [container check](Diagnostics.md#checking-array-replacements) ensures that every parent field that can hold this owner is an array accepting its replacements. For a standalone call the [application wrapper](Workflow.md#print-a-standalone-declaration) can iterate the replacements itself.
 
 ```text
 expandItem(node, inherited, origins):

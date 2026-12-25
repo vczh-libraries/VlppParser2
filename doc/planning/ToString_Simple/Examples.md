@@ -370,7 +370,7 @@ desugar VirtualCfeDeclaration.expandedDeclarations(printExpandedDeclarations);
 desugar VirtualCseDeclaration.expandedDeclarations(printExpandedDeclarations);
 ```
 
-Suppose a property between `A` and `D` expands to declarations `B` and `C`. The enclosing list prints `A, B, C, D` in that order using its usual layout. With the switch off or an empty expansion it prints `A, property, D`. No override is needed to join the lists. The [state machine example](Workflow.md#printing-declaration-lists) shows how the splice can change the choice of grammar rule.
+Suppose a property between `A` and `D` expands to declarations `B` and `C`. The enclosing list prints `A, B, C, D` in that order using its usual layout. With the switch off or an empty expansion it prints `A, property, D`. No override is needed to join the lists. The [state machine example](Workflow.md#printing-declaration-lists) shows how the splice can change the choice of grammar rule. When the caller passes just the property to [`WfPrint`](Workflow.md#print-a-standalone-declaration), the wrapper prints `B` and `C` with one blank line between them.
 
 ## Python-style indentation
 
