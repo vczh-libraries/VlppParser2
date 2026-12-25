@@ -20,7 +20,7 @@ With `crlf` and `compact` enabled, the visitors test the immediate items of arra
 
 [`XmlUnescapeVisitor`](../../../Source/Xml/GlrXml.cpp) recovers a run of text spanning multiple tokens and the intervening whitespace, merges the nodes and decodes entities once. The four [`XText` clauses](../../../Source/Xml/Syntax/Syntax.txt) share one field. A single original token kind cannot describe all possible output text.
 
-`XmlEscapeVisitor` includes the double quotes in each attribute value. `XmlPrintVisitor` writes one space before each attribute and uses the opening name for both tags. `XmlElementWriter` can construct an element without setting `closingName`. Two calls to `Text` can also create adjacent children whose contents are printed without separators. `XmlPrintContent` emits the children alone.
+`XmlEscapeVisitor` includes the double quotes in each attribute value. `XmlPrintVisitor` writes one space before each attribute and uses the opening name for both tags. `XmlElementWriter` can construct an element without setting `closingName`. Two calls to `Text` can also create adjacent children whose contents are printed without separators. [`XmlPrintContent`](../../../Source/Xml/GlrXml.cpp#L343-L352) first escapes the whole element, then prints only the children. The [builder test](../../../Test/UnitTest/BuiltInTest_Xml/TestParser.cpp#L85-L99) checks that this also refreshes the unprinted parent attribute's `valueRaw.value`. The [proposed loop](Specification.md#print-xml-content) keeps this behavior.
 
 The [builder](../../../Source/Xml/GlrXml.cpp#L509) appends a child even for `Text(L"")`. The [printer](../../../Source/Xml/GlrXml.cpp#L182) tests the child count, so that element prints as `<p></p>`. On input the [lexer](../../../Source/Xml/Syntax/Lexer.txt) discards whitespace. The [decoder](../../../Source/Xml/GlrXml.cpp#L49) recovers surrounding whitespace only when a run has at least one `XText` token. Both `<p></p>` and `<p> </p>` therefore return an empty child list. In `<p> a </p>` the spaces survive.
 
@@ -103,6 +103,42 @@ In `<Workflow repo>/Source/Analyzer/Rpc/WfAnalyzer_GenerateRpc_JsonSerialization
 `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestRpcCompile.cpp` inspects both wrapper trees before linking. After `Rebuild` it checks the blocks in the expanded switch and the resolved references to `jsonObject`. Linking consumes the trees directly, so these checks establish no round-trip guarantee for [synthetic names](Workflow.md#printing-compiler-built-trees).
 
 At Workflow `8ef106195`, each of `<Workflow repo>/Test/Generated/RpcMetadata32/` and `<Workflow repo>/Test/Generated/RpcMetadata64/` contains 142 `var jsonObject =` declarations across 130 JSON wrappers and no `var object =` declarations. All 130 regular wrappers still contain `return -100;`. The text alone cannot distinguish a [stored sign](#compiler-generated-spellings) from a unary expression.
+
+## WfPrint callers
+
+The public overloads in `<Workflow repo>/Source/Parser/WfExpression.h` accept six node types and two writer types. In `<Workflow repo>/Source/Parser/WfExpression.cpp` (lines 2044–2214), the `TextWriter&` overloads forward to the `ParsingWriter&` overloads. The latter run the escape visitor and call `WfPrintInternal`. The handwritten visitors recurse through those internal functions. They do not start a new public print or escape pass for every child.
+
+This inventory counts direct `WfPrint` call sites in the sibling checkouts at Workflow `1744ce123` and GacUI `db1e4cac2`. It excludes overload declarations, implementations, forwarding calls and packaged copies in `Import` and `Release`. The other sibling repositories supplied no additional independent C++ callers.
+
+### GacUI
+
+All six sites pass a `Ptr<WfModule>`, an empty base indentation and a `StreamWriter&`, selecting the `TextWriter&` overload. None passes a standalone expression, statement or declaration.
+
+| Source file | Lines | Input |
+| --- | --- | --- |
+| `<GacUI repo>/Source/Compiler/GuiCppGen.cpp` | 71, 171, 174 | A compiled resource's module and the two RPC wrapper modules |
+| `<GacUI repo>/Source/Compiler/WorkflowCodegen/GuiInstanceLoader_WorkflowParser.cpp` | 81 | The argument of `Workflow_ModuleToString`. No caller of this helper was found in the checkouts. |
+| `<GacUI repo>/Tools/GacGen/GacGen/Main.cpp` | 769 | The RPC metadata module |
+| `<GacUI repo>/Test/GacUISrc/GacUI_Compiler/ResourceCompiler.cpp` | 186 | The RPC metadata module in the test resource compiler |
+
+The expression call in `<GacUI repo>/Import/VlppWorkflowCompiler.cpp` comes from Workflow's C++ generator below. The copy of GacGen under `<Release repo>/Tools/Executables/GacGen` duplicates the tool source.
+
+### Workflow source and tests
+
+Outside the printer implementation, Workflow has two production calls.
+
+| Source file | Overload | Purpose |
+| --- | --- | --- |
+| `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, line 176 | `WfModule`, `ParsingWriter&` | Emit module text and collect the original and generated [debugger positions](#positions). |
+| `<Workflow repo>/Source/Cpp/WfCpp_Expression.cpp`, line 1937 | `WfExpression`, `TextWriter&` | Include a `WfTypeTestingExpression` in a diagnostic comment for an unsupported generic type test. |
+
+The tests add 14 direct call sites, counting the template body once across its instantiations.
+
+- `<Workflow repo>/Test/Source/Helper.cpp`, lines 339–351, dispatches parsed samples to the expression, statement, declaration and module overloads with a plain writer.
+- In `<Workflow repo>/Test/UnitTest/CompilerTest_LoadAndCompile/TestSamples.cpp`, `PrintSyntaxSample` at line 32 prints expressions, declarations and modules. Lines 65, 306 and 310 print expressions, including a `ParsingWriter&` for range tests. The declaration cases at lines 95–99 and 378–387 print parsed or copied declarations. Lines 499–508 route parsed declarations to the sample logger.
+- In the same test project, `TestAnalyzer.cpp` at lines 24 and 304 and `TestRpcCompile.cpp` at lines 169, 428, 432 and 436 print modules.
+
+No independent caller of the attribute or type overloads was found. The inspected code prints declarations individually in tests, but no caller was found that passes a single declaration with populated `expandedDeclarations`. [Expansion inside a module or class](Workflow.md#printing-declaration-lists) still needs list splicing. Compatibility for an expanded declaration passed directly to the public API is a [separate decision](README.md#known-issue).
 
 ## Workflow ambiguity probes
 

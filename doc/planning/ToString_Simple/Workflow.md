@@ -99,7 +99,7 @@ Workflow and GacUI can construct an AST directly. A token field then contains th
 
 The examples turn optional wrapping off. An integer or floating-point node fits `_ExpPrimitive` directly. A leading minus inside the field stays inside its token range. There is no additional `WfUnaryExpression` to visit or record. For a real unary node the grammar uses `_Exp0`. The operand of `of` and the element of `in` require `_ExpPrimitive`, so those slots group an actual unary node even with `fullParentheses = false`.
 
-These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. In `return -7;`, the lexical rule for `return` supplies the space. The lexer reads the integer field as two tokens. Inserting discarded separators cannot turn them into one integer, so [automatic separation](Generation.md#automatic-separation) leaves the entire plan unchanged. The field still covers indices 7–8. No layout rule inserts a space inside the sign and digits. Likewise, the binary operator rules cannot split `<prop>Name`.
+These [compiler-built spellings](Facts.md#compiler-generated-spellings) can occur with any `desugar` setting. In `return -7;`, the lexical rule for `return` supplies the space. The lexer reads the integer field as two tokens. The inserted space fixes that gap. [Automatic separation](Generation.md#automatic-separation) keeps the joined spelling intact and may still separate other words elsewhere. The field still covers indices 7–8. No layout rule inserts a space inside the sign and digits. Likewise, the binary operator rules cannot split `<prop>Name`.
 
 Check the output and ranges of the original objects with both writer overloads. For numeric examples, compare the intended binding and value where the text is valid source. An unannotated `2` alone cannot promise a floating-point type. Keep the [ordinary round-trip check](Algorithm.md#what-counts-as-a-solution) for source trees.
 
@@ -128,12 +128,12 @@ With `fullParentheses` off, `a - -b` has two minus tokens. The first comes direc
 | `x.observe(a on b)`, `observe (func () : (int))[]` | The leading `.` distinguishes the member form. The first rule stops the later space after `observe`. |
 | `return;`, `return (x + y);`, `$switch (continue, return)` | The next token distinguishes a missing operand from a parenthesized one. |
 | `x : int`, `@meta:id`, `done:;` | Colons normally have spaces on both sides. The attribute and end label each mark both gaps with `@@!`. |
-| `new (Button)()` | The explicit `@@"("` becomes a visible token. The `"new"` rule sees it. Suppressing formatting beside every `@@` would give `new(Button)()`. |
+| `new (Button)()` | The explicit `@@"("` becomes a visible token. The `"new"` rule sees it. Lexical formatting supplies the space before the tokenization check freezes both sides of the inserted parenthesis. |
 | `cast (T) (a + b)`, `new (T)()` | The same `)` and `(` meet in both. Only the strong cast requests a space after its type. |
 | `(a ? b : c)`, `T?` | Only the conditional expression adds spaces around `?`. |
 | `static func`, `else if` | The [lexer check](Generation.md#output-and-positions) separates words that would merge. |
 
-The six explicit spaces cover the constructor separator, the operand of a strong cast, both sides of the conditional `?`, inline parameter attributes and the configuration of an automatic property. The nine `@@!` hints keep punctuation tight in attributes, labels, switch cases and base constructor calls.
+The six explicit spaces cover the constructor separator, the operand of a strong cast, both sides of the conditional `?`, inline parameter attributes and the configuration of an automatic property. The nine `@@!` hints keep punctuation tight in attributes, labels, switch cases and base constructor calls. After lexical formatting, the [tokenization check](Algorithm.md#decide-what-can-change) leaves all of these joins and insertions untouched. The unmarked gap in `else if` remains editable.
 
 ## Constructor separators
 
@@ -821,7 +821,7 @@ Suppose a class contains an ordinary declaration `A` and a final state machine `
 
 The parent [splices before selecting the split](Algorithm.md#splicing-an-array-into-its-parent). In the last row the state machine disappears. The class puts one blank line between `A` and `B` and another between `B` and `C`. The same mechanism works for properties in a module, namespace or `new` interface body.
 
-The standalone `WfPrint(Ptr<WfDeclaration>, ...)` overload needs a [fragment entry](README.md#known-issue). Its context is the member list of a class with one input declaration. Expansion may produce several ordinary declarations, or the original declaration may be a raw state machine. Use the caller's depth and a blank line between items. Emit no class header, braces, initial break or synthetic owner range. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar entry. Putting the declaration in a temporary array still leaves the protected list helper without an active print session.
+Preserving the full standalone `WfPrint(Ptr<WfDeclaration>, ...)` behavior raises a [compatibility question](README.md#known-issue). Tests print individual parsed declarations. No [external caller](Facts.md#wfprint-callers) was found for an already expanded declaration. A list entry would cover the general case. Its context is the member list of a class with one input declaration. Expansion may produce several ordinary declarations, or the original declaration may be a raw state machine. Use the caller's depth and a blank line between items. Emit no class header, braces, initial break or synthetic owner range. The [container check](Diagnostics.md#checking-array-replacements) rules out a scalar entry. Putting the declaration in a temporary array still leaves the protected list helper without an active print session.
 
 ### An implicit constructor after a state machine
 
@@ -837,7 +837,9 @@ Compare the reparsed list with the printed order. The input list keeps its origi
 
 ## WfPrint overloads
 
-Keep both public overloads for each of the six node types in `<Workflow repo>/Source/Parser/WfExpression.h`. Here is the module pair inside `vl::workflow`. The [application printer](Generation.md#the-generated-printer-visitor) implements the [predicate below](#what-still-needs-the-application).
+The [caller inventory](Facts.md#wfprint-callers) separates public calls from the recursion in `<Workflow repo>/Source/Parser/WfExpression.cpp`. GacUI calls only the module overload with a plain writer. Workflow also prints an expression from its C++ backend, and its tests exercise individual statements and declarations. The visitor recurses through generated rule calls. It never needs to re-enter a public `WfPrint` wrapper.
+
+The compatibility target in `<Workflow repo>/Source/Parser/WfExpression.h` has two writer overloads for each of six node types. Here is the module pair inside `vl::workflow`. The [application printer](Generation.md#the-generated-printer-visitor) implements the [predicate below](#what-still-needs-the-application).
 
 ```cpp
 void WfPrint(Ptr<WfModule> node, const WString& indent, glr::ParsingWriter& writer)
@@ -854,7 +856,7 @@ void WfPrint(Ptr<WfModule> node, const WString& indent, stream::TextWriter& outp
 }
 ```
 
-The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. Only the module overload sets `indentFirstLine` to `true`. This prefixes `module` or `unit` inside the output plan without adding an initial newline. Other entries can begin inline. The escape visitor overwrites `valueRaw.value` for ordinary and format strings. To keep the input spellings, print the result of `analyzer::CopyModule(node, false)`. Generated child calls stay on the same writer and never repeat the escape pass. The [declaration fragment](#printing-declaration-lists) will need the same guarantee.
+The `ParsingWriter&` overload replaces the call to `WfPrintInternal` with the generated entry. Pass `indent` as base indentation. Only the module overload sets `indentFirstLine` to `true`. This prefixes `module` or `unit` inside the output plan without adding an initial newline. Other entries can begin inline. The escape visitor overwrites `valueRaw.value` for ordinary and format strings. To keep the input spellings, print the result of `analyzer::CopyModule(node, false)`. Generated child calls stay on the same writer and never repeat the escape pass. Any [standalone declaration adapter](#printing-declaration-lists) should preserve the same guarantee.
 
 The plain overload preserves input positions. A caller supplying a `ParsingWriter` gets [range updates by default](Specification.md#record-output-positions). In `<Workflow repo>/Source/Emitter/WfEmitter_Assembly.cpp`, keep both debugger maps while preserving the input positions by passing `false` explicitly.
 

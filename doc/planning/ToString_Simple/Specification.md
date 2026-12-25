@@ -203,9 +203,9 @@ Place output hints at the point where text belongs, including inside a separator
 
 | Form | Effect | Learn more |
 | --- | --- | --- |
-| `@@COMMA`, `@@" "` | Emit a fixed token by name or spelling. | [Output tokens](#emit-tokens-and-separators) |
+| `@@COMMA`, `@@" "` | Emit a fixed token by name or spelling. Automatic separation leaves the insertion intact. | [Output tokens](#emit-tokens-and-separators) |
 | `@@" "(spaceAfterColon)`, `@@"("(flag)` | Emit a discarded or visible token when a flag is set. | [Conditional output](#emit-tokens-and-separators) |
-| `@@!` | Cancel lexical insertion at this gap. | [Local overrides](#set-lexical-defaults-and-override-one-gap) |
+| `@@!` | Suppress lexical formatting and automatic separation at this gap. | [Fixed gaps](#give-explicit-syntax-hints-priority) |
 | `{E:items ";" ; @@" "}` | Print a separator that consumes no input. | [Separators](#emit-tokens-and-separators) |
 | `@indent_push`, `@indent_push(flag)` | Save an indentation unit. | [Push](#place-line-breaks-and-indentation) |
 | `@indent_pop`, `@indent_pop(flag)` | Remove the matching unit. | [Pop](#place-line-breaks-and-indentation) |
@@ -246,7 +246,7 @@ In `Printer.txt`, keep `@public` on exported entries and use `@@` and `@@!` for 
 | `(local) "," @@" ";` | Match a token named `local` followed by a comma. | [Token names](#restrict-a-pattern-to-one-rule-invocation) |
 | `wrap class SetQuery;`, `wrap class BinaryExpression(NeedParentheses);` | Request one legal grouping pair around a node of the named AST class, optionally by flag or predicate. | [Grouping](#request-grouping-with-wrap-class) |
 | `local Element.closingName <- Element.name;` | Read another field for this rule's own capture. | [Field redirection](#redirect-a-field-and-prefer-a-spelling) |
-| `"," @@" ";`, `("return" \| "raise") @@! ";";` | Match token context and insert or suppress output. Child calls inherit these rules. | [Patterns and actions](#set-lexical-defaults-and-override-one-gap) |
+| `"," @@" ";`, `("return" \| "raise") @@! ";";` | Insert or suppress output at the matching gap. The winning action fixes that gap for tokenization. | [Patterns and actions](#set-lexical-defaults-and-override-one-gap) |
 | `@@" " "=" @@" ";` | Request separate actions before and after a pattern. | [Two actions](#write-a-pattern-once-for-both-sides) |
 
 ## Define the languages with ParserGen
@@ -735,6 +735,7 @@ A separator runs once **between** items. For zero or one item it never runs.
 | `{E:items ; "," @@" "}` | `{E:items ; ","}` | `a, b` |
 | `{E:items ";" ; @@" "}` | `{E:items ";"}` | `a; b;` |
 | `{E:items ";" ; @@!}` | `{E:items ";"}` | `a;b;` |
+| `{XSubNode:subNodes ; @@!}` | `{XSubNode:subNodes}` | `ab` for [two text children](Examples.md#adjacent-xml-text) |
 
 The second row is the body of the [Workflow constructor](Workflow.md#constructor-separators) that prints `{a; b;}`. Moving the space into the repeated body would leave a trailing space.
 
@@ -819,11 +820,17 @@ Local operations take precedence at the gap where they execute.
 | An enabled line break or explicit C++ layout | The explicit layout owns that gap. |
 | A push, pop, disabled line break or skipped syntax | The gap remains available. |
 
+**Formatting runs before tokenization.** Once the layout is final, the tokenization check must respect every `@@!` and every token actually inserted by `@@NAME` or `@@"text"`. This includes the winning lexical actions from `Printer.txt`. No automatic separator can appear at an explicit join or on either side of an inserted token. The space in `new (Button)()` above comes from the lexical rule for `new`, before this restriction takes effect.
+
+With a false flag no token is inserted. A discarded hint still suppresses the lexical default, but the tokenization check can separate words if needed. Choose `@@!` when adjoining spellings must stay together.
+
 ### Choose a discarded separator
 
 The proposed file-level declaration `discard " ";` selects the spelling used for [automatic separation](Generation.md#automatic-separation) across every entry. A concrete spelling works even for `SPACE:/s+`. Reject a second declaration or a value that fails to lex as one complete, nonempty discarded token. When omitted, use a single space if it passes the same test. Otherwise no automatic separator is available.
 
-The final [tokenization check](Algorithm.md#automatic-separation) runs even after `@@!`. Joining `var` and `x` would create one identifier. In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. Try to preserve token boundaries with the fewest additional copies of the separator. Earlier gaps win ties, giving `1 .2` here.
+The [tokenization check](Algorithm.md#decide-what-can-change) can insert separators only at the remaining gaps. With `name = x`, `"var" NAME:name` can become `var x` while `"var" @@! NAME:name` must give `varx`. The latter can change what the parser reads. In XML, this is exactly how `Text("a")` followed by `Text("b")` becomes `ab` with no added character.
+
+In Workflow, `1`, `.` and `2` together can become a float even when each adjacent pair looks safe. For editable gaps try the fewest additional copies of the separator. Earlier gaps win ties, giving `1 .2` here.
 
 Once the syntax, formatting and C++ output have supplied their tokens, the plan is fixed. Only discarded separators may be added. If the check cannot find and verify a repair, emit the original plan with its explicit layout and markers. For example, with `FUSED:a/s*b` and a space separator, even `a b` fuses. A plan requesting `a` followed immediately by `b` still prints `ab`. Never retry a different arm, re-evaluate `@prefer` or invoke an override again.
 
@@ -882,7 +889,7 @@ After redirection both empty forms are possible. Put `@prefer` directly on the s
 ```text
 @parser XElement
     ::= "<" NAME:name {XAttribute:attributes}
-        (@prefer "/>" | ">" {XSubNode:subNodes} "</" NAME:closingName ">") as Element
+        (@prefer "/>" | ">" {XSubNode:subNodes ; @@!} "</" NAME:closingName ">") as Element
     ;
 ```
 
@@ -1208,7 +1215,6 @@ The grammar still owns the brackets, push, pop and final line break. The overrid
 | Member | Contract |
 | --- | --- |
 | `Literal(text)`, `Space()`, `Indent()` | Submit a token, explicit space or line break. `Indent()` has the same deferred indentation semantics as an enabled `@indent`. |
-| `PreparedFragment(pieces)` | Queue encoded text and the markers for each piece in the active session. Check the two outer boundaries and preserve the interior, as in [adjacent XML text](Examples.md#adjacent-xml-text). |
 | `PrintR(child)` | Print a child under the named rule. Normal dispatch applies, including this override for nested arrays. |
 | `Format…Default(node)` | Execute the generated body in the current scope and open range, bypassing just this override. Available only when the compiler can derive a complete default. |
 | `PrintModuleDeclarations(node)` and other generated list helpers | Print the planned sequence in the parent context. For custom gaps, use the selected item plans and their origins. |
@@ -1249,7 +1255,32 @@ namespace vl::glr::xml
 2. The `TextWriter&` overload constructs `ParsingWriter writer(output, false)` and delegates with the same node and formatting. The escape pass runs only in the delegated call. The [Workflow overloads](Workflow.md#wfprint-overloads) follow the same pattern and forward the caller's base indentation.
 3. `JsonToString` and `XmlToString` collect the text through the `TextWriter&` overload, for example with `vl::stream::GenerateToStream`. The generated visitor has a single writer interface.
 
-The `XmlPrintContent` signatures above are migration targets. How to start a session for just the children remains [open](README.md#known-issue), as does printing one Workflow declaration that expands to several. Only the children get ranges for `XmlPrintContent`. The enclosing element, its tags and its attributes have no output occurrence here.
+### Print XML content
+
+Keep `XmlPrintContent` as a handwritten loop over the public child entry. The [XML definition](Examples.md#xml) exports `XSubNode`, so this function needs neither a generated list entry nor a `format` override.
+
+```cpp
+// In vl::glr::xml
+void XmlPrintContent(Ptr<XmlElement> element, ParsingWriter& writer)
+{
+    XmlEscapeVisitor().InspectInto(element.Obj());
+    printer::PrinterVisitor visitor;
+    for (auto child : element->subNodes)
+    {
+        visitor.WriteXSubNode(child, writer);
+    }
+}
+
+void XmlPrintContent(Ptr<XmlElement> element, stream::TextWriter& output)
+{
+    ParsingWriter writer(output, false);
+    XmlPrintContent(element, writer);
+}
+```
+
+Prepare the whole element once, including the [attributes whose raw spellings are refreshed](Facts.md#xml). Each generated call completes its own tokenization check. The same writer advances across calls without inserting anything between them. Only printed children receive output markers. An empty list emits nothing. The parent, its tags and attributes receive no output ranges.
+
+For `Text("a"), Text("b")` the result on a fresh writer is `ab` with ranges `[0,0]` and `[1,1]`. Printing the enclosing element achieves the same adjacency inside the tags with `{XSubNode:subNodes ; @@!}`.
 
 ### Record output positions
 
@@ -1279,7 +1310,7 @@ Every generated path calls `BeforePrint` and `AfterPrint` for nodes and captured
 Positions refer to the final text, use zero-based indices and inclusive ends, and carry the writer's `codeIndex`. With `{"k": 1}` the key occupies indices 1 through 3 and the number starts at 6. Removing the space moves the number to 5. Toggling range updates alone never changes the output text.
 
 - A grouped node includes its parentheses. Reuse does not open a second range. A replaced node covers its replacement. An array expansion covers its first through last replacement in final output order. Its range includes separators and any [intervening siblings](Algorithm.md#a-list-with-a-distinct-final-item) after a required move.
-- A prepared fragment can have markers inside a lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder. A [stored spelling](#print-compiler-built-spellings) such as `-7` has one field range covering both characters.
+- Joining [adjacent XML text](Examples.md#adjacent-xml-text) with `@@!` can put markers inside a single lexer token. A piece that emits zero characters has no inclusive range. Consume its markers without assigning a range or notifying the recorder. A [stored spelling](#print-compiler-built-spellings) such as `-7` has one field range covering both characters.
 - For escaped tokens both members refer to the complete encoded spelling. With XML field redirection, the opening occurrence belongs to `name` and the closing occurrence to `closingName`. A field without an output occurrence gets no new range. Input token kinds and token indices remain separate from positions.
 - The recorder receives nodes only. The writer handles the [token markers](Generation.md#output-and-positions) directly. Each node in the input tree occurs once.
 
@@ -1359,7 +1390,7 @@ printer R
 }
 ```
 
-Report `PrinterRedirectChain` at the second line mentioning `N.b` and point to its first use. To read `c` for both fields, write `local N.a <- N.c;` and `local N.b <- N.c;`. Sharing a source is legal. The [XML example](#redirect-a-field-and-prefer-a-spelling) can combine a redirect for `closingName` with `format Element.subNodes;` because they act on different fields.
+Report `PrinterRedirectChain` at the second line mentioning `N.b` and point to its first use. To read `c` for both fields, write `local N.a <- N.c;` and `local N.b <- N.c;`. Sharing a source is legal. The [XML example](#redirect-a-field-and-prefer-a-spelling) uses a redirect for `closingName` and `@@!` between children. Both remain local to the selected syntax.
 
 ### Check layout and token rules
 
@@ -1378,7 +1409,7 @@ Check literal spellings against the **target** lexer during generation. This val
 | `PrinterInvalidWrap` | The named class has no legal identity grouping in a required position. Report the requesting directive and operand rule. |
 | `PrinterInvalidInsertion` | A visible insertion is known to contradict the selected grammar, for example an extra unmatched closing delimiter on the only path. |
 
-Ordered overlaps serve a purpose. Place `"return" @@! ";";` before `"return" @@" ";` to suppress just one case. A shared `local` operator list can mention operators emitted by different rules. No single rule has to emit the whole list. A disabled hint, two `@indent` operations requesting a blank line and an explicit `@@!` followed by automatic separation all have defined behavior.
+Ordered overlaps serve a purpose. Place `"return" @@! ";";` before `"return" @@" ";` to suppress just one case. A shared `local` operator list can mention operators emitted by different rules. No single rule has to emit the whole list. A disabled hint, two `@indent` operations requesting a blank line and an explicit `@@!` next to a separately editable gap all have defined behavior.
 
 ### Check expansions, overrides and selection
 

@@ -15,7 +15,7 @@
 ## Goal of the Feature
 
 - Generate a C++ visitor that chooses syntax from an AST and supports formatting. Resolve choices from the grammar and fields whenever possible. If a decision still belongs to the author, report it during generation and accept a DSL policy or a typed C++ override.
-- The [tokenization check](Algorithm.md#automatic-separation) can only add discarded separators to the chosen output. If separation fails, emit the original plan unchanged. Never reconsider a clause, change a field or rerun user code.
+- The [tokenization check](Algorithm.md#automatic-separation) can only add discarded separators at gaps left open by the chosen output. An emitted `@@` token or an executed `@@!` fixes that position. If separation fails, emit the original plan unchanged. Never reconsider a clause, change a field or rerun user code.
 - Send node and token markers to `vl::glr::ParsingWriter`. It updates ranges by default. Plain `TextWriter` overloads delegate with updates disabled. String-returning functions collect their output through the plain overload.
 
 ## Acceptance
@@ -26,7 +26,7 @@ The first version targets **ParserGen itself, JSON, XML, InstanceQuery and Workf
 | --- | --- |
 | ParserGen | Cover [all three definition printers](Specification.md#print-parsergens-own-definitions) together. Test `TypeAstToCode` for `Ast.txt`, `SyntaxAstToCode` for `Syntax.txt` including printer annotations, and `PrinterAstToCode` for `Printer.txt` including its own printer definition. |
 | JSON | Exercise scalar and container entries, escaping, empty lists and nested layout settings. |
-| XML | Exercise short and long elements, local closing-name redirection and adjacent text. |
+| XML | Exercise short and long elements, local closing-name redirection and [adjacent text](Examples.md#adjacent-xml-text) with `{XSubNode:subNodes ; @@!}`. Check the handwritten [`XmlPrintContent` loop](Specification.md#print-xml-content) on the same children. |
 | InstanceQuery | Distinguish the wildcard from intersection. Check cascades and set-operation grouping with and without forced parentheses. |
 | Workflow | Exercise all public entries, operator precedence and associativity, types, declaration lists and expansions. |
 
@@ -46,10 +46,9 @@ Report impossible **structure** at print time, for example a bare `return` in a 
 
 ## Known Issue
 
-Two public APIs still need a way to start and finish a print session for a list. A `format` override only operates inside an existing session.
+**Standalone Workflow declarations.** A [caller inventory](Facts.md#wfprint-callers) found tests of `WfPrint(Ptr<WfDeclaration>, ...)` on parsed declarations. No independent caller was found that passes one expanded declaration. GacUI prints whole modules.
 
-- **XML content.** `XmlPrintContent(element)` must print just the children, including an empty list, with no tags, attributes or range for the element.
-- **Standalone Workflow declarations.** [`WfPrint(Ptr<WfDeclaration>, ...)`](Workflow.md#printing-declaration-lists) needs a member list at the caller's indentation. One declaration can expand to several siblings or remain a raw final state machine. A scalar entry cannot consume the siblings, and printing a class would add a header, braces and an owner range.
+The current public API also handles one declaration that expands to several siblings or a raw final state machine. Preserving that behavior needs a [member list at the caller's indentation](Workflow.md#printing-declaration-lists), with no class header, braces or owner range. Decide how much standalone compatibility to keep. Printing a module still needs expansion in its actual parent list.
 
 ## Future Versions
 
@@ -82,7 +81,7 @@ Two public APIs still need a way to start and finish a print session for a list.
 ## Facts
 
 - [Escaped fields and the JSON and XML printers](Facts.md#escaped-fields)
-- [Workflow](Facts.md#workflow), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
+- [Workflow](Facts.md#workflow), [`WfPrint` callers](Facts.md#wfprint-callers), [InstanceQuery](Facts.md#instancequery) and [position recording](Facts.md#positions)
 - [Workflow ambiguity probes by grammar revision](Facts.md#workflow-ambiguity-probes), [empty lists and missing clauses](Facts.md#empty-lists-and-missing-clauses) and [exhaustive comparison of the earlier and current membership rules](Algorithm.md#checking-infix-expressions)
 - [Three grammars for dangling `else`](Facts.md#three-grammars-for-dangling-else) and [testing the preferred optional](Algorithm.md#checking-preferred-optionals)
 - [Rule sets computed for recursive statements](Diagnostics.md#check-against-the-dangling-else-grammars)

@@ -506,11 +506,18 @@ A second lexer has `A:a`, `B:b`, `FUSED:ab|a b` and `discard SPACE:/s+`. With `d
 
 ### Decide what can change
 
-Record the committed operations before touching the writer. Resolve [pending indentation](Generation.md#layout-in-syntax) at each token and discard any remaining flag at EOF. Retain this unmodified text and its node and token markers for replay. In the search model mark each retained token's characters, expected kind or set of kinds, start and end. Visible `@@` insertions count as retained tokens. Mark the remaining layout as discarded. For an application-supplied [prepared fragment](Generation.md#preparing-the-ast), obtain the spans by lexing the complete fragment when possible. A marker inside it never creates a gap.
+Record the committed operations before touching the writer. Resolve [pending indentation](Generation.md#layout-in-syntax) and [lexical formatting](Generation.md#lexical-formatting) first. Keep the original text and its node and token markers for replay.
 
-For example, the Workflow fields `WfIntegerExpression("-7")`, `WfFloatingExpression("2")` and a name containing `Value<Cached>` follow the same rule as ordinary fields. Emit the stored text as one field with its own markers. There is no annotation, producer test or alternative binding for these spellings. If the field cannot be verified as the requested token, keep the committed output. Likewise a standalone XML `Text("a b")` can print `a b` even though `XText` requests a single token.
+1. **Identify fixed gaps.** An executed `@@!` fixes the join between its neighbors. An emitted `@@TOKEN` or `@@"text"` fixes the entire insertion, including both sides of the inserted text. This applies to syntax hints and to winning lexical actions. Preserve any other explicit layout there. A skipped insertion fixes nothing. A disabled discarded hint can still [suppress a lexical default](Generation.md#local-overrides).
+2. **Read each fixed run as written.** Join the output units connected by fixed gaps, including their intervening layout. Lex the resulting spelling as a whole to obtain its reference spans. A run can cross rule calls. Empty pieces and writer markers neither split a run nor create editable gaps. Keep each marker at its own character offset. Never merge AST nodes or alter their fields.
+3. **Preserve the remaining boundaries.** Outside fixed runs, mark each retained token's spelling, expected kind or set of kinds, start and end as usual. Keep prepared fields intact. Mark discarded text too. If a fixed spelling cannot be tokenized, keep the original plan under the [best-effort rule](#commit-text-and-ranges).
+4. **Number only the editable positions** from left to right. Never insert inside a fixed run, terminal, layout spelling or prepared field. Insert no leading or trailing padding. Every inserted character must be discarded in context. Adjacent discarded runs may merge or split.
 
-Number the editable positions from left to right. Allow insertion between output units, including on either side of fixed layout between them. Never split a terminal, a layout spelling or a prepared fragment. A gap owned by `@@!` still admits automatic separation. Keep its lexical default suppressed. Insert no leading or trailing padding. Every inserted character must be discarded in context. Adjacent discarded runs may merge or split.
+For example, suppose `var` is a keyword and `a` and `b` are identifiers. In `"var" NAME:first @@! NAME:second` the fixed run is `ab`, so the reference tokens are `var` and `ab`. An automatic space before `ab` yields `var ab`. Merely forbidding insertion after `a` while insisting on two separate identifiers there would make the entire check fail and lose the useful space after `var`. [Adjacent XML text](Examples.md#adjacent-xml-text) uses the same rule.
+
+In `"a" @@" " "b"` the explicit space is final. With `FUSED:ab|a b` the result is `a b` even though that is one token. Without the hint the two original tokens remain distinct targets and require two spaces. The check never revises the syntax to recover the lost distinction.
+
+Stored Workflow fields such as `WfIntegerExpression("-7")`, `WfFloatingExpression("2")` and a name containing `Value<Cached>` use their own field markers. There is no annotation, producer test or alternative binding for these spellings. A standalone XML `Text("a b")` also prints its stored spelling even though `XText` requests a single token.
 
 First lex the unchanged text through EOF with the target lexer **before filtering discarded tokens**. To verify a candidate require recognition, completeness and positive progress. Each retained match must cover its entire marked span with an allowed kind and the exact spelling. Discarded matches must cover the remaining input. If the unchanged text passes, use it immediately. If it fails and no separator is available, keep it unchanged as well.
 
@@ -614,11 +621,13 @@ The [printer validation pass](Diagnostics.md) reports each unresolved structural
 
 An independent JavaScript model compared the [finite search](#search-all-insertion-counts-with-finite-state) with direct longest-match lexing of complete strings. The checks used ordinary tokens and ASCII spaces. They did not run the native VlppRegex lexer or test extended delimiters.
 
-- For `LONG:ab/s+c` the search chose one space at each gap. Locking either gap made the target impossible. Direct replay checked zero through forty spaces per editable gap under all four combinations of locked gaps.
+- For `LONG:ab/s+c` the search chose one space at each gap. Disabling insertion at either gap while keeping the original `A B C` target made it impossible. This experiment fixed the token spans in advance. An explicit `@@!` instead establishes the [joined reference spelling](#decide-what-can-change) before search. Direct replay checked zero through forty spaces per editable gap under all four combinations of locked gaps.
 - For `FUSED:ab|a b` the search chose two spaces at the only gap. For `FUSED:a/s*b` it exhausted the search with no solution.
 - Start with `A:a`, `B:b` and `discard SPACE:/s+`. Add every subset of seven retained patterns (`aa`, `ab`, `bb`, `a b`, `ba b`, `ab/s+a`, `b/s*a`) and one discarded pattern (`␠b`, with a literal leading space). For each of these 256 lexers, try all 28 sequences of two through four `A` or `B` tokens. Compare the chosen insertion list with replay of zero, one or two spaces per gap. For this family, extra spaces beyond two cannot change which boundaries survive.
 
 The two methods agreed on all 7,168 cases across 132,096 trial strings. There were 5,120 repairable inputs including unchanged spellings and 2,048 with no solution. The replay bound belongs only to this test family. For the 2,048 cases, a writer regression should check that the original characters and markers are replayed once.
+
+In addition, test the printer's conversion from hints to reference spans. With the lexer above, `"a" "b" @@! "c"` must give `abc` with `A BC`. For `var ab` check that the open gap receives a space and that each identifier's markers still cover its own letter. Run the [XML cases](Examples.md#adjacent-xml-text) through both public writer overloads and compare child ranges with and without a parent.
 
 ### Checking preferred optionals
 

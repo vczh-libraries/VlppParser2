@@ -85,7 +85,7 @@ Related    Printer.txt  local Element.closingName <- Element.name;
     <p></p>
 
 To select the short form when possible, mark the first arm in Syntax.txt
-    (@prefer "/>" | ">" {XSubNode:subNodes} "</" NAME:closingName ">")
+    (@prefer "/>" | ">" {XSubNode:subNodes ; @@!} "</" NAME:closingName ">")
 ```
 
 Keeping the redirection and adding the [preference](Examples.md#xml) settles the empty case. An element with children still needs the long form. The rule has only one clause, so a marker immediately after `::=` would have no competing clause to select against.

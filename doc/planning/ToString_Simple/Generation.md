@@ -141,7 +141,9 @@ Resolve a position by looking at what the selected syntax emits there. Two adjac
 
 For example, `"new" @@"(" _Type:type @@")" "(" ")"` prints `new (Button)()` for the type `Button`. Disabling the formatter on both sides of every explicit token would lose the space after `new`. To request tight spacing on the left alone, write `"new" @@! @@"("`. For `@meta:id`, use `"@" NAME:category @@! ":" @@! NAME:name` to override both colon defaults.
 
-Keep multiple explicit hints in execution order. [Automatic separation](#automatic-separation) runs last. Even `"var" @@! NAME:name` can receive a discarded separator if joining the spellings would produce one identifier.
+Keep multiple explicit hints in execution order. Once lexical formatting finishes, [automatic separation](#automatic-separation) respects every executed `@@!` and every emitted `@@` token, whether from syntax or a winning lexical rule. It cannot insert at that join or on either side of the insertion. For example, `"var" @@! NAME:name` with `name = x` gives `varx`. Omit `@@!` to let the lexer check supply the space.
+
+A false condition emits no token, so it creates no restriction on automatic separation. The discarded hint in `"var" @@" "(flag) NAME:name` still suppresses the lexical default when `flag` is false. The lexer check may then supply a necessary space. Use `@@!` for a mandatory join.
 
 ## Layout in syntax
 
@@ -358,7 +360,7 @@ The [public wrappers](Specification.md#provide-both-public-writer-overloads) sha
 
 Follow the [Workflow pattern](Workflow.md#wfprint-overloads) for JSON and XML. Each print leaves the new `fieldRaw.value` on the node. Callers that need the input spelling can [print a copy](Specification.md#parse-edit-and-print). The recorder and node-keyed overrides such as `FormatArrayItems` receive the original pointers.
 
-The [XML list override](Examples.md#adjacent-xml-text) submits a prepared fragment to the same session. Accept the encoded pieces and their node and token markers together. Determine the retained tokens from the concatenation, including cases where a single token spans several pieces. Check boundaries with the surrounding output. Preserve every character inside the fragment. Marker offsets within a token create no gaps for formatting or separator insertion. An empty piece contributes no characters and receives no new range.
+The [XML grammar](Examples.md#adjacent-xml-text) uses `{XSubNode:subNodes ; @@!}`. Generate the ordinary repetition and its separator. Retain the child and field markers even if the lexer reads several children as a single token. A [content-only wrapper](Specification.md#print-xml-content) can use the public child entry once per item on the same writer.
 
 ### Printing a stored spelling
 
@@ -376,7 +378,7 @@ Use one output session per print. Every generated call and C++ override appends 
 
 Use the specified spelling for automatic separation. Validate it with the target lexer before generation. It must produce one complete, nonempty discarded token in isolation. In the examples a single space satisfies `discard SPACE:/s+`. A token name alone cannot specify the width of that match.
 
-1. Check the frozen text with the target lexer, including discarded matches. A successful check preserves each retained span's spelling and exact extent and accepts its kind. Keep [prepared fragments](#preparing-the-ast) intact.
+1. [Form the reference spans](Algorithm.md#decide-what-can-change) after lexical formatting. Read each contiguous run joined by `@@!` or an emitted `@@` token as a single piece of text. Its interior may lex as one or several tokens. Check the surrounding boundaries and keep all marker offsets. Outside these runs, preserve the planned token kinds and extents.
 2. If necessary, [search the editable gaps](Algorithm.md#search-all-insertion-counts-with-finite-state) for the fewest copies of the separator. A repair can revisit an earlier gap or use several copies at one gap. `IsClosedToken` alone cannot justify releasing a prefix.
 3. Use the insertions only if the full result verifies through EOF. Otherwise drop all tentative insertions and write the original plan, including its layout and markers. This is a best-effort check. It never selects another clause, changes grouping, retries formatting, calls application code again or reports a structural error. Replay the final operations to the writer once.
 
